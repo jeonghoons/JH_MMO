@@ -116,6 +116,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-309** (2026-11-24) A5.4 완료(사용자 승인). P4 폐기. A4.4 = DB 경로 구조 점검표만(문서용, 지연 주입 시험 없음)
 - **D-311** (2026-11-24) A7.4 시연 영상: A7.1·A7.3보다 먼저, FP2는 촬영에 합침. 1편·한국어 자막·YouTube 일부 공개(영상 파일은 저장소 밖). Claude가 PIE 자동 조작(`pie_play`·`hunt`, 개발 명령 `Interact`·`QuickSlotSet`·`QuickSlot`·`TradeOffer`) + ffmpeg 녹화, 사용자 컷 편집, Claude 자막(`Tools/Demo/`). 반복 구간은 DB 수정·촬영 전용 데이터 사본·`PortalNoRange`로 줄이고 자막에 밝힘(서버 코드 변경 없음). 동접 장면 녹화 수치는 그대로(PC 공유 — 합격 판정은 BENCHMARK)
 - **D-310** (2026-11-24) A7.2 보고서 `Docs/BENCHMARK.md`: 한국어, 서사 10-31부터(11-19 이전은 문서 수치만), 그래프 7개(`Tools/Benchmark/make_figures.py`), 대표 문구 "5,000명 서버 합격(틱 지연 p99 6ms)" + 조건(핑은 판정 제외 D-305, CPU 70%는 12 논리 코어 대비 + 워커 6 포화 대비 약 85% 병기), P2 뒤 핫존 50·100 재측정 합격, Fable 교차 검증, 승인 뒤 커밋 한 번
+- **D-312** (2026-11-30) README는 최소한(소개·시연·수치·구조·폴더·AI 작업 방식·빌드·에셋 출처). SQL Server 설정은 `schema.sql` 한 줄, 부하 시험·한계는 `BENCHMARK.md` 링크로 갈음 — A7.3 완료 기준을 이에 맞춤
 - **D-055** (2026-10-31) 서버 설정 = 계층형 INI(기본값 → `ServerConfig.ini` → `.local.ini` → 환경변수 `JH_DB_CONNECTION` → 명령줄), 시작 시 엄격 검증(fail-fast), `PWD` 가림, 게임 수치는 DataTable
 - **D-056** (2026-10-31) 로거 = 자체 비동기(`Utils/Logger`): 게임 스레드는 push만, 큐 가득 차면(65,536) 버리고 `logDrop` 집계. 서버 소스·출력 UTF-8 통일 — 게임 스레드를 막지 않는 것이 우선
 - **D-052** (2026-10-30) 이동 = 클라 예측 + 서버 검증·보정(속도 토큰 버킷·내비메시·NaN·빈도, `correction_seq`로 연쇄 차단), 속도는 서버 스탯 `MoveSpeed`, 허용치는 `MovementTable` `Server*` 열
