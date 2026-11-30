@@ -80,6 +80,7 @@
     <ClCompile Include="Packet\BotPacketHandler.cpp" />
     <ClCompile Include="Data\BotData.cpp" />
     <ClCompile Include="Data\BotNav.cpp" />
+    <ClCompile Include="Data\BotPaths.cpp" />
     <ClCompile Include="Stats\LoadReport.cpp" />
     <ClCompile Include="Stats\ServerProcSampler.cpp" />
     <ClCompile Include="Viewer\ViewerApp.cpp" />
@@ -99,6 +100,7 @@
     <ClInclude Include="Bot\BotInternal.h" />
     <ClInclude Include="Data\BotData.h" />
     <ClInclude Include="Data\BotNav.h" />
+    <ClInclude Include="Data\BotPaths.h" />
     <ClInclude Include="Stats\ServerProcSampler.h" />
     <ClInclude Include="Viewer\Renderer.h" />
   </ItemGroup>

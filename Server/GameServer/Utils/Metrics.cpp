@@ -19,7 +19,8 @@ namespace
 		return static_cast<double>(sorted[idx]);
 	}
 
-	constexpr const char* CSV_PATH = "metrics.csv";
+	// 설정 [Paths] SavedDir 아래(지워도 되는 출력, CC4d·D-320). 열 구성이 다른 옛 파일도 같은 폴더에 metrics_old_<run_id>.csv로 남긴다
+	std::string CsvPath() { return GServerConfig.savedDir + "/metrics.csv"; }
 	constexpr const char* CSV_HEADER =
 		"run_id,time,sessions,rooms,players,packets_in_ps,messages_out_ps,tick_late_avg_ms,tick_late_max_ms,tick_body_avg_ms,tick_body_max_ms,"
 		"send_calls_ps,bufs_per_send,tick_late_p99_ms,tick_body_p99_ms,sendq_session_max,"
@@ -92,6 +93,8 @@ namespace
 		namespace fs = std::filesystem;
 		std::error_code ec;
 		bool needHeader = true;
+		const std::string CSV_PATH = CsvPath();
+		fs::create_directories(GServerConfig.savedDir, ec);
 		if (fs::exists(CSV_PATH, ec) && fs::file_size(CSV_PATH, ec) > 0)
 		{
 			std::string firstLine;
@@ -107,7 +110,7 @@ namespace
 			}
 			else
 			{
-				const std::string oldName = std::format("metrics_old_{}.csv", Logger::StartStamp());
+				const std::string oldName = std::format("{}/metrics_old_{}.csv", GServerConfig.savedDir, Logger::StartStamp());
 				fs::rename(CSV_PATH, oldName, ec);
 				if (ec)
 					LOG_WARN("metrics", "metrics.csv의 열 구성이 다른데 이름을 바꾸지 못했습니다({}) — 그대로 이어 씁니다", ec.message());

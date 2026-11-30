@@ -203,10 +203,14 @@ bool BotEngine::ParseArgs(int argc, char** argv)
 // 맵 로직 JSON에서 몬스터 스폰 위치를 읽는다.
 static void LoadMonsterSpawns()
 {
-	const char* candidates[] = { "../../MapResource/Export/Continent01/Logic/Continent01_Logic.json", "../MapResource/Export/Continent01/Logic/Continent01_Logic.json" };
+	// --map이 없으면 exe 기준 <Server 루트>/Data/Map/Continent01/Continent01_Logic.json(CC4d, D-320)
 	string path = GConfig.mapLogic;
 	if (path.empty())
-		for (const char* cand : candidates) { ifstream probe(cand); if (probe.is_open()) { path = cand; break; } }
+	{
+		const string cand = BotPaths::ServerRoot() + "/Data/Map/Continent01/Continent01_Logic.json";
+		ifstream probe(cand);
+		if (probe.is_open()) path = cand;
+	}
 
 	ifstream file(path);
 	if (!path.empty() && file.is_open())

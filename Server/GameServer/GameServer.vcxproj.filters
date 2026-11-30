@@ -132,6 +132,9 @@
     <ClInclude Include="Utils\Metrics.h">
       <Filter>Utils</Filter>
     </ClInclude>
+    <ClInclude Include="Utils\ServerPaths.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
     <ClInclude Include="pch.h" />
     <ClInclude Include="Protocol\Enum.pb.h">
       <Filter>Protocol</Filter>
@@ -202,6 +205,9 @@
       <Filter>Session</Filter>
     </ClCompile>
     <ClCompile Include="Utils\Metrics.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="Utils\ServerPaths.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
     <ClCompile Include="gameserver.cpp" />

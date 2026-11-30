@@ -1,112 +1,118 @@
-<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <ItemGroup>
-    <Filter Include="Bot">
-      <UniqueIdentifier>{ed136d73-e993-5282-af8b-d875b858a2c5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Network">
-      <UniqueIdentifier>{e53c2d87-a7a3-5c1f-9e42-a21337e209f8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Packet">
-      <UniqueIdentifier>{1faaf15f-bcb6-59bd-bcf3-c2700bfbcc8e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Data">
-      <UniqueIdentifier>{88ded84c-a9cb-5202-bac7-4de2a7e91026}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Stats">
-      <UniqueIdentifier>{2e9f902e-f874-559c-9b0e-cd46c1511da8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Viewer">
-      <UniqueIdentifier>{63d4f75b-0110-58e9-8ce3-fb6e0272b55b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="ThirdParty">
-      <UniqueIdentifier>{fe6b5802-5e6d-5316-90df-f272330ca37a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Protocol">
-      <UniqueIdentifier>{71493667-22d4-5c1e-97a5-bdcda7f07413}</UniqueIdentifier>
-    </Filter>
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="main.cpp" />
-    <ClCompile Include="Bot\BotEngine.cpp">
-      <Filter>Bot</Filter>
-    </ClCompile>
-    <ClCompile Include="Bot\BotWorker.cpp">
-      <Filter>Bot</Filter>
-    </ClCompile>
-    <ClCompile Include="Bot\BotMovement.cpp">
-      <Filter>Bot</Filter>
-    </ClCompile>
-    <ClCompile Include="Network\BotConnection.cpp">
-      <Filter>Network</Filter>
-    </ClCompile>
-    <ClCompile Include="Packet\BotPacketHandler.cpp">
-      <Filter>Packet</Filter>
-    </ClCompile>
-    <ClCompile Include="Data\BotData.cpp">
-      <Filter>Data</Filter>
-    </ClCompile>
-    <ClCompile Include="Data\BotNav.cpp">
-      <Filter>Data</Filter>
-    </ClCompile>
-    <ClCompile Include="Stats\LoadReport.cpp">
-      <Filter>Stats</Filter>
-    </ClCompile>
-    <ClCompile Include="Stats\ServerProcSampler.cpp">
-      <Filter>Stats</Filter>
-    </ClCompile>
-    <ClCompile Include="Viewer\ViewerApp.cpp">
-      <Filter>Viewer</Filter>
-    </ClCompile>
-    <ClCompile Include="Viewer\Renderer.cpp">
-      <Filter>Viewer</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourAlloc.cpp">
-      <Filter>ThirdParty</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourAssert.cpp">
-      <Filter>ThirdParty</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourCommon.cpp">
-      <Filter>ThirdParty</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourNavMesh.cpp">
-      <Filter>ThirdParty</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourNavMeshQuery.cpp">
-      <Filter>ThirdParty</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourNode.cpp">
-      <Filter>ThirdParty</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\GameServer\Protocol\Enum.pb.cc">
-      <Filter>Protocol</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\GameServer\Protocol\Protocol.pb.cc">
-      <Filter>Protocol</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\GameServer\Protocol\Struct.pb.cc">
-      <Filter>Protocol</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Bot\BotEngine.h">
-      <Filter>Bot</Filter>
-    </ClInclude>
-    <ClInclude Include="Bot\BotInternal.h">
-      <Filter>Bot</Filter>
-    </ClInclude>
-    <ClInclude Include="Data\BotData.h">
-      <Filter>Data</Filter>
-    </ClInclude>
-    <ClInclude Include="Data\BotNav.h">
-      <Filter>Data</Filter>
-    </ClInclude>
-    <ClInclude Include="Stats\ServerProcSampler.h">
-      <Filter>Stats</Filter>
-    </ClInclude>
-    <ClInclude Include="Viewer\Renderer.h">
-      <Filter>Viewer</Filter>
-    </ClInclude>
-  </ItemGroup>
-</Project>
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Bot">
+      <UniqueIdentifier>{ed136d73-e993-5282-af8b-d875b858a2c5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Network">
+      <UniqueIdentifier>{e53c2d87-a7a3-5c1f-9e42-a21337e209f8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Packet">
+      <UniqueIdentifier>{1faaf15f-bcb6-59bd-bcf3-c2700bfbcc8e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Data">
+      <UniqueIdentifier>{88ded84c-a9cb-5202-bac7-4de2a7e91026}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Stats">
+      <UniqueIdentifier>{2e9f902e-f874-559c-9b0e-cd46c1511da8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Viewer">
+      <UniqueIdentifier>{63d4f75b-0110-58e9-8ce3-fb6e0272b55b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ThirdParty">
+      <UniqueIdentifier>{fe6b5802-5e6d-5316-90df-f272330ca37a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Protocol">
+      <UniqueIdentifier>{71493667-22d4-5c1e-97a5-bdcda7f07413}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="Bot\BotEngine.cpp">
+      <Filter>Bot</Filter>
+    </ClCompile>
+    <ClCompile Include="Bot\BotWorker.cpp">
+      <Filter>Bot</Filter>
+    </ClCompile>
+    <ClCompile Include="Bot\BotMovement.cpp">
+      <Filter>Bot</Filter>
+    </ClCompile>
+    <ClCompile Include="Network\BotConnection.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Packet\BotPacketHandler.cpp">
+      <Filter>Packet</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\BotData.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\BotNav.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Data\BotPaths.cpp">
+      <Filter>Data</Filter>
+    </ClCompile>
+    <ClCompile Include="Stats\LoadReport.cpp">
+      <Filter>Stats</Filter>
+    </ClCompile>
+    <ClCompile Include="Stats\ServerProcSampler.cpp">
+      <Filter>Stats</Filter>
+    </ClCompile>
+    <ClCompile Include="Viewer\ViewerApp.cpp">
+      <Filter>Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="Viewer\Renderer.cpp">
+      <Filter>Viewer</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourAlloc.cpp">
+      <Filter>ThirdParty</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourAssert.cpp">
+      <Filter>ThirdParty</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourCommon.cpp">
+      <Filter>ThirdParty</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourNavMesh.cpp">
+      <Filter>ThirdParty</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourNavMeshQuery.cpp">
+      <Filter>ThirdParty</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourNode.cpp">
+      <Filter>ThirdParty</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\GameServer\Protocol\Enum.pb.cc">
+      <Filter>Protocol</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\GameServer\Protocol\Protocol.pb.cc">
+      <Filter>Protocol</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\GameServer\Protocol\Struct.pb.cc">
+      <Filter>Protocol</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Bot\BotEngine.h">
+      <Filter>Bot</Filter>
+    </ClInclude>
+    <ClInclude Include="Bot\BotInternal.h">
+      <Filter>Bot</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\BotData.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\BotNav.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Data\BotPaths.h">
+      <Filter>Data</Filter>
+    </ClInclude>
+    <ClInclude Include="Stats\ServerProcSampler.h">
+      <Filter>Stats</Filter>
+    </ClInclude>
+    <ClInclude Include="Viewer\Renderer.h">
+      <Filter>Viewer</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

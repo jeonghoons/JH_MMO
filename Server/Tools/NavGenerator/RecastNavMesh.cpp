@@ -13,7 +13,7 @@ RecastNavMesh::~RecastNavMesh()
 	if (m_navMesh) dtFreeNavMesh(m_navMesh);
 }
 
-// 반드시 남길 연결 영역의 기준점을 읽는다(L5, D-203): 지오메트리 옆 로직 JSON(<맵>/Logic/<맵>_Logic.json)의
+// 반드시 남길 연결 영역의 기준점을 읽는다(L5, D-203): 지오메트리와 같은 폴더의 로직 JSON(<맵>/<맵>_Logic.json — CC4d, D-320)의
 // PlayerStart 마커와 같은 레벨 안을 잇는 PortalTrigger 마커. 마을을 벽으로 막으면 마을 안이 가장 넓은 영역과 끊어지는데, 플레이어가 시작하고
 // 포털로 드나드는 곳이므로 걷는 영역으로 남아야 한다. 파일이 없으면 빈 목록(가장 넓은 영역만 남김).
 // 반환 좌표는 Detour(x, y, z) = UE(y, z, -x).
@@ -23,11 +23,12 @@ static std::vector<std::array<float, 3>> LoadKeepSeeds(const std::string& geoBin
 
     std::string path = geoBinPath;
     std::replace(path.begin(), path.end(), '\\', '/');
-    const size_t geoDir = path.rfind("/Geometry/");
+    const size_t slash = path.rfind('/');
+    const size_t nameStart = (slash == std::string::npos) ? 0 : slash + 1;
     const size_t suffix = path.rfind("_Geo.bin");
-    if (geoDir == std::string::npos || suffix == std::string::npos || suffix < geoDir + 10) return seeds;
-    const std::string mapName = path.substr(geoDir + 10, suffix - (geoDir + 10));
-    const std::string logicPath = path.substr(0, geoDir) + "/Logic/" + mapName + "_Logic.json";
+    if (suffix == std::string::npos || suffix <= nameStart) return seeds;
+    const std::string mapName = path.substr(nameStart, suffix - nameStart);
+    const std::string logicPath = path.substr(0, nameStart) + mapName + "_Logic.json";
 
     std::ifstream file(logicPath);
     if (!file.is_open()) {

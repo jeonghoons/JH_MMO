@@ -1,6 +1,7 @@
 ﻿#include "pch.h"
 #include "Data/ServerConfig.h"
 #include "Utils/ConfigFile.h"
+#include "Utils/ServerPaths.h"
 #include <filesystem>
 #include <cstdlib>
 #include <cerrno>
@@ -12,7 +13,6 @@ namespace
 {
 	namespace fs = std::filesystem;
 
-	const char* DEFAULT_CONFIG_PATH = "ServerConfig.ini";
 	const char* LOCAL_CONFIG_NAME = "ServerConfig.local.ini";
 
 	bool ParseInt(const std::string& text, int minValue, int maxValue, int& out)
@@ -175,6 +175,13 @@ namespace
 			{
 				cfg.logDir = e.value; cfg.logDirFrom = from;
 			}
+			else if (name == "Paths.DataRoot" || name == "Paths.DataTable" || name == "Paths.SavedDir")
+			{
+				if (e.value.empty()) { err = where + name.substr(6) + " must not be empty"; return false; }
+				if (name == "Paths.DataRoot") { cfg.dataRoot = e.value; cfg.dataRootFrom = from; }
+				else if (name == "Paths.DataTable") { cfg.dataTable = e.value; cfg.dataTableFrom = from; }
+				else { cfg.savedDir = e.value; cfg.savedDirFrom = from; }
+			}
 			else if (name == "World.MapName")
 			{
 				// 파일 이름으로 쓰이므로 영문·숫자·밑줄만 받는다.
@@ -308,7 +315,7 @@ int ServerConfig::ResolvedWorkerThreads() const
 bool ServerConfig::Load(int argc, char* argv[], std::string& err)
 {
 	// 명령줄을 먼저 훑어 설정 파일 경로를 알아내고, 덮어쓸 값은 마지막에 적용한다.
-	std::string configPath = DEFAULT_CONFIG_PATH;
+	std::string configPath = (ServerPaths::Root() / "Data" / "Config" / "ServerConfig.ini").string();
 	std::string cliPort, cliRollDrops;
 	for (int i = 1; i < argc; ++i)
 	{
@@ -333,7 +340,7 @@ bool ServerConfig::Load(int argc, char* argv[], std::string& err)
 	// 1) 설정 파일 (필수)
 	if (!fs::exists(configPath))
 	{
-		err = configPath + ": config file not found (working directory: " + fs::current_path().string() + ")";
+		err = configPath + ": config file not found (default = <Server 루트>/Data/Config/ServerConfig.ini, 루트 = " + ServerPaths::Root().string() + ")";
 		return false;
 	}
 	if (!LoadFile(*this, configPath, err)) return false;
@@ -367,6 +374,12 @@ bool ServerConfig::Load(int argc, char* argv[], std::string& err)
 	{
 		if (!ParseInt(cliRollDrops, 1, 10000000, rollDropsKills)) { err = "command line: --roll-drops must be 1~10000000: '" + cliRollDrops + "'"; return false; }
 	}
+
+	// 5) 경로를 절대 경로로(작업 폴더와 무관하게 — CC4d, D-320). 로그 폴더가 상대면 SavedDir 아래
+	dataRoot = ServerPaths::Resolve(dataRoot).string();
+	dataTable = ServerPaths::Resolve(dataTable).string();
+	savedDir = ServerPaths::Resolve(savedDir).string();
+	if (!logDir.empty()) logDir = ServerPaths::ResolveFrom(fs::path(savedDir), logDir).string();
 	return true;
 }
 
@@ -390,6 +403,10 @@ void ServerConfig::Print() const
 	LOG_INFO("Config", "Database.AuctionDbMaxInFlight = {}  ({})", auctionDbMaxInFlight, auctionDbMaxInFlightFrom);
 	LOG_INFO("Config", "Log.Level                 = {}  ({})", LogLevelName(logLevel), logLevelFrom);
 	LOG_INFO("Config", "Log.Dir                   = {}  ({})", logDir.empty() ? "(파일 출력 안 함)" : logDir, logDirFrom);
+	LOG_INFO("Config", "Paths.Root(exe 기준)      = {}", ServerPaths::Root().string());
+	LOG_INFO("Config", "Paths.DataRoot            = {}  ({})", dataRoot, dataRootFrom);
+	LOG_INFO("Config", "Paths.DataTable           = {}  ({})", dataTable, dataTableFrom);
+	LOG_INFO("Config", "Paths.SavedDir            = {}  ({})", savedDir, savedDirFrom);
 	LOG_INFO("Config", "World.MapName             = {}  ({})", mapName, mapNameFrom);
 	if (dummyZones.empty())
 		LOG_INFO("Config", "Debug.DummySpawnZone      = (끔: 맵 전체 무작위)  ({})", dummySpawnZoneFrom);

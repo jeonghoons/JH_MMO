@@ -4,7 +4,7 @@
 
 | 경로 | 내용 |
 |---|---|
-| `env.sh` | 서버·봇 exe, 서버 작업 폴더, 설정 원본, `metrics.csv`, DataTable, 결과 폴더 경로. **저장소 구조가 바뀌면 이 파일만 고칩니다** |
+| `env.sh` | 서버·봇 exe, 실행 폴더, 설정 원본(`Server/Data/Config/ServerConfig.ini`), `metrics.csv`, DataTable, 결과 폴더 경로. **저장소 구조가 바뀌면 이 파일만 고칩니다** |
 | `Integration/` | 서버를 띄워 Python 원시 소켓으로 붙는 **각본 시나리오**(Test1~4 계정, 검사마다 PASS/FAIL, DB 값 대조) |
 | `Integration/regress.sh` | 회귀 62개: `growth_main` 39 · `growth_err` 9 · `auction_plain` 4 · `auction_race` 2 · `raw` 8 |
 | `Integration/scenarios/` | `move_test`(DG3b) · `party_test`(DG2) · `dungeon_test`(DG3c) · `dg4_test`(DG4) · `auction_test`(A4.3) · `growth_test`(A2.3b) · `quest_test`(Q1) |

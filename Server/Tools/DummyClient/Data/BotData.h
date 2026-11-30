@@ -16,7 +16,7 @@ namespace BotData
 		int moveLockMs = 0;
 	};
 
-	// dir이 비면 작업 폴더 기준 후보(../../Common/DataTable/, ../Common/DataTable/, Common/DataTable/)에서 찾는다
+	// dir이 비면 exe 기준 <Server 루트>/../Common/DataTable/에서 찾는다(CC4d, D-320)
 	bool Load(const std::string& dir);
 	bool Loaded();
 	// 없는 id면 nullptr

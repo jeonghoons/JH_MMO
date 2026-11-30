@@ -118,6 +118,7 @@
     <ClInclude Include="Session\GameSession.h" />
     <ClInclude Include="Utils\MathUtils.h" />
     <ClInclude Include="Utils\Metrics.h" />
+    <ClInclude Include="Utils\ServerPaths.h" />
     <ClInclude Include="pch.h" />
   </ItemGroup>
   <ItemGroup>
@@ -141,6 +142,7 @@
     <ClCompile Include="Packet\PacketSerializer.cpp" />
     <ClCompile Include="Session\GameSession.cpp" />
     <ClCompile Include="Utils\Metrics.cpp" />
+    <ClCompile Include="Utils\ServerPaths.cpp" />
     <ClCompile Include="gameserver.cpp" />
   </ItemGroup>
   <ItemGroup>

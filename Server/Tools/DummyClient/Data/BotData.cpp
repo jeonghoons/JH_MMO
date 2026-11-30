@@ -1,4 +1,5 @@
 #include "Data/BotData.h"
+#include "Data/BotPaths.h"
 
 #include <cstdio>
 #include <fstream>
@@ -63,7 +64,7 @@ bool BotData::Load(const string& dir)
 {
 	vector<string> dirs;
 	if (!dir.empty()) dirs.push_back(dir + "/");
-	else dirs = { "../../Common/DataTable/", "../Common/DataTable/", "Common/DataTable/" };
+	else dirs = { BotPaths::ServerRoot() + "/../Common/DataTable/" };   // exe 기준(CC4d, D-320)
 
 	for (const string& d : dirs)
 	{

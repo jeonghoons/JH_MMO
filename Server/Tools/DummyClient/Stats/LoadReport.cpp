@@ -17,6 +17,8 @@
 
 #include "Bot/BotEngine.h"
 #include "Stats/ServerProcSampler.h"
+#include "Data/BotPaths.h"
+#include <filesystem>
 
 using namespace std;
 using BotEngine::NowUs;
@@ -72,9 +74,13 @@ int RunHeadless()
 
 	if (GConfig.outFile.empty())
 	{
+		// 기본 출력은 exe 기준 <Server 루트>/Saved/(지워도 되는 출력, CC4d·D-320). 이름 규칙은 그대로
 		char name[64];
 		snprintf(name, sizeof(name), "loadtest_%lld.csv", static_cast<long long>(time(nullptr)));
-		GConfig.outFile = name;
+		const string saved = BotPaths::ServerRoot() + "/Saved";
+		std::error_code ec;
+		std::filesystem::create_directories(std::filesystem::path(std::u8string(saved.begin(), saved.end())), ec);
+		GConfig.outFile = saved + "/" + name;
 	}
 
 	printf("[loadtest] host=%s:%d bots=%d ramp=%d/s duration=%ds threads=%d profile=%s login=%s body=%s chaos=%d out=%s\n",

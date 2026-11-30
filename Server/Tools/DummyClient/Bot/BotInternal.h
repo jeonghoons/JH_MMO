@@ -30,6 +30,7 @@
 #include "Bot/BotEngine.h"
 #include "Data/BotNav.h"
 #include "Data/BotData.h"
+#include "Data/BotPaths.h"
 #include "Protocol.pb.h"
 #include <nlohmann/json.hpp>
 

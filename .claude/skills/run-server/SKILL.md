@@ -17,7 +17,7 @@ msbuild Server/GameServer/GameServer.vcxproj /p:Configuration=Debug /p:Platform=
 
 ## 실행
 
-- 작업 폴더는 반드시 `Server/GameServer` — DataTable·`Resource/Map`·`../MapResource`가 상대 경로라 다른 곳에서 띄우면 데이터를 못 찾고 종료된다.
+- 작업 폴더는 상관없다(CC4d, D-320) — 서버는 exe 위치의 두 단계 위(`Server/`)를 루트로 `Data/Config/ServerConfig.ini`(+ 같은 폴더의 `ServerConfig.local.ini`)를 읽고, 설정 `[Paths]`로 `Data/Map/<레벨>/`·`Common/DataTable`을 찾으며, 로그·`metrics.csv`는 `Server/Saved/`에 쓴다. 시작 로그의 `Paths.*` 줄로 실제 경로를 확인한다.
 - `..\Binaries\Debug\GameServer.exe`를 **Bash `run_in_background`로** 띄운다(세션 종료 훅이 정리할 수 있게, `Start-Process` 분리 금지).
 - SQL Server Express가 필요하다.
 - 서버를 띄웠으면 사용자에게 알린다. 실행 중에는 사용자가 VS로 빌드할 때 "쓰기용으로 열 수 없습니다" 오류가 난다.

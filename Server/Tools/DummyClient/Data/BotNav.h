@@ -1,5 +1,5 @@
 #pragma once
-// 봇의 내비메시(A5.1, D-293): 서버와 같은 .nav 파일(Server/GameServer/Resource/Map/<레벨>_Geo.nav)을 읽어
+// 봇의 내비메시(A5.1, D-293): 서버와 같은 .nav 파일(Server/Data/Map/<레벨>/<레벨>_Geo.nav)을 읽어
 // 이동 패킷의 높이(z)를 바닥에 맞추고, 목표까지 걷는 영역 위의 길을 찾는다.
 // 실제 클라이언트는 UE 충돌로 바닥을 딛고 길을 돌아가므로, 봇도 같은 모양의 이동을 보내야 서버 부하(이동 검증·거부 보정)가 실제와 같다.
 // 메시는 레벨마다 한 번 읽어 모든 워커가 읽기 전용으로 공유하고, 질의 객체(dtNavMeshQuery)는 스레드 안전하지 않아 워커 스레드마다 따로 만든다.
@@ -9,7 +9,7 @@
 
 namespace BotNav
 {
-	// 메시 파일을 찾을 폴더(--nav-dir). 비면 작업 폴더 기준 후보(Resource/Map/, ../GameServer/Resource/Map/, ../../GameServer/Resource/Map/)
+	// 메시 파일을 찾을 폴더(--nav-dir). 비면 exe 기준 <Server 루트>/Data/Map/<레벨>/(CC4d, D-320)
 	void SetDir(const std::string& dir);
 
 	// 그 레벨의 메시가 있는가(처음 부를 때 읽음, 없으면 한 번만 경고). level이 비면 false

@@ -79,7 +79,9 @@ bool GameMap::LoadMapData(const string& fileName, const string& area)
 
     // 1. 지형 데이터 (NavMesh) 로드 및 Bounds 동적 추출
     _navManager = std::make_unique<NavmeshManager>();
-    string navPath = "Resource/Map/" + fileName + "_Geo.nav";
+    // 맵 파일은 <DataRoot>/Map/<레벨>/ 한 폴더(CC4d, D-320 — DataRoot는 설정 [Paths], 작업 폴더와 무관)
+    const string mapDir = GServerConfig.dataRoot + "/Map/" + fileName + "/";
+    string navPath = mapDir + fileName + "_Geo.nav";
 
     if (!_navManager->LoadNavMesh(navPath, _minX, _maxX, _minY, _maxY)) {
         LOG_ERROR("GameMap", "NavMesh 로드 실패: {}", navPath);
@@ -96,7 +98,7 @@ bool GameMap::LoadMapData(const string& fileName, const string& area)
     }
 
     
-    string logicPath = "../MapResource/Export/" + fileName + "/Logic/" + fileName + "_Logic.json";
+    string logicPath = mapDir + fileName + "_Logic.json";
     std::ifstream file(logicPath);
     if (!file.is_open())
     {

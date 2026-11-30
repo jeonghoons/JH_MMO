@@ -3,7 +3,8 @@
 
 // 서버 운영 설정(포트, DB 연결, 스레드 수, 로그 레벨). 게임 수치는 여기 두지 않고 DataTable(ServerData)에 둔다.
 // 우선순위(뒤가 앞을 덮어씀): 코드 기본값 → ServerConfig.ini → ServerConfig.local.ini(있으면) → 환경변수 → 명령줄.
-//   설정 파일: --config <경로>, 없으면 작업 폴더의 ServerConfig.ini (없으면 시작 중단)
+//   설정 파일: --config <경로>, 없으면 <Server 루트>/Data/Config/ServerConfig.ini (없으면 시작 중단). 루트 = exe 폴더의 두 단계 위(Utils/ServerPaths, CC4d·D-320)
+//   [Paths]의 상대 경로는 작업 폴더가 아니라 Server 루트 기준이다. Load가 끝나면 dataRoot·dataTable·savedDir·logDir를 절대 경로로 바꿔 둔다.
 //   환경변수: JH_DB_CONNECTION (DB 연결 문자열 — 비밀번호가 필요한 환경은 파일 대신 여기로 준다)
 //   명령줄:   --port <n>, --roll-drops <kills>(시험용 — DataTable을 읽고 드랍 롤 빈도만 로그에 남긴 뒤 종료, A3.2)
 // 값이 틀리거나 모르는 키가 있으면 Load가 false를 돌려주고 서버는 시작하지 않는다.
@@ -47,9 +48,14 @@ struct ServerConfig
 
 	// [Log] — Logger(ServerCore Utils/Logger)에 넘긴다
 	LogLevel logLevel = LogLevel::Info;
-	std::string logDir = "Logs";    // 비우면 파일에 쓰지 않는다(콘솔만)
+	std::string logDir = "Logs";    // 비우면 파일에 쓰지 않는다(콘솔만). 상대 경로면 savedDir 아래
 
-	// [World] — 이 서버 프로세스가 띄우는 레벨(D-172). 맵 리소스 파일 이름(Resource/Map/<이름>_Geo.nav, MapResource/Export/<이름>)이자 WorldTable.MapName
+	// [Paths] (CC4d, D-320) — 상대 경로는 Server 루트 기준
+	std::string dataRoot = "Data";                  // 런타임 데이터: Map/<레벨>/<레벨>_Geo.nav·<레벨>_Logic.json
+	std::string dataTable = "../Common/DataTable";  // 게임 수치 CSV(환경변수 JH_DATA_DIR가 있으면 그쪽이 먼저)
+	std::string savedDir = "Saved";                 // 지워도 되는 출력: 로그(Log.Dir)·metrics.csv
+
+	// [World] — 이 서버 프로세스가 띄우는 레벨(D-172). 맵 리소스 폴더·파일 이름(<DataRoot>/Map/<이름>/<이름>_Geo.nav·_Logic.json)이자 WorldTable.MapName
 	std::string mapName = "Continent01";
 	// Room 이동(DG3b, D-216) 전에 끝나지 않은 일(DB 작업·저장)을 기다리는 최대 시간. 넘으면 이동을 취소하고 MOVE_RESULT_TIMEOUT
 	int moveWaitTimeoutMs = 5000;
@@ -91,6 +97,7 @@ struct ServerConfig
 	std::string portalNoRangeFrom = "default";
 	std::string devCommandsFrom = "default", dbItemFailEveryFrom = "default";
 	std::string mapNameFrom = "default";
+	std::string dataRootFrom = "default", dataTableFrom = "default", savedDirFrom = "default";
 	std::string maxDungeonInstancesFrom = "default", loadTimeoutSecFrom = "default";
 	std::string moveWaitTimeoutMsFrom = "default", dummyRoomFrom = "default", moveHandoffDelayMsFrom = "default";
 	std::string dummyTownPercentFrom = "default", allowDummyLoginFrom = "default", botAccountPrefixFrom = "default";

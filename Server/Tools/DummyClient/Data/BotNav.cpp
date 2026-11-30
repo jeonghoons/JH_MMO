@@ -1,4 +1,5 @@
 #include "Data/BotNav.h"
+#include "Data/BotPaths.h"
 
 #include <cstdio>
 #include <memory>
@@ -70,7 +71,7 @@ namespace
 		const string file = level + "_Geo.nav";
 		vector<string> candidates;
 		if (!GDir.empty()) candidates.push_back(GDir + "/" + file);
-		else candidates = { "Resource/Map/" + file, "../GameServer/Resource/Map/" + file, "../../GameServer/Resource/Map/" + file };
+		else candidates = { BotPaths::ServerRoot() + "/Data/Map/" + level + "/" + file };   // exe 기준(CC4d, D-320)
 		shared_ptr<dtNavMesh> mesh;
 		for (const string& path : candidates)
 		{

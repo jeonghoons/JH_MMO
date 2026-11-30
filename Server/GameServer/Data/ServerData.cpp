@@ -14,7 +14,7 @@ namespace
 	constexpr int ITEM_ID_PREFIX_NO_SLOT = 8;
 
 	// Common/DataTable 위치를 찾는다. 환경변수 JH_DATA_DIR가 있으면 그것을 쓰고,
-	// 없으면 서버 작업 디렉터리(Server/GameServer) 기준 상대 경로 후보를 차례로 확인한다.
+	// 없으면 설정 [Paths] DataTable(Server 루트 기준 — 작업 폴더와 무관, CC4d·D-320).
 	bool FindDataDir(fs::path& out)
 	{
 		std::vector<fs::path> candidates;
@@ -26,10 +26,7 @@ namespace
 			candidates.push_back(env);
 			free(env);
 		}
-		candidates.push_back("../../Common/DataTable");
-		candidates.push_back("../Common/DataTable");
-		candidates.push_back("Common/DataTable");
-		candidates.push_back("DataTable");
+		candidates.push_back(fs::path(std::u8string(GServerConfig.dataTable.begin(), GServerConfig.dataTable.end())));
 
 		for (const fs::path& p : candidates)
 		{
@@ -139,7 +136,7 @@ bool DataManager::Init()
 	fs::path dir;
 	if (!FindDataDir(dir))
 	{
-		LOG_ERROR("Data", "Common/DataTable 폴더를 찾을 수 없습니다. 환경변수 JH_DATA_DIR로 경로를 지정하세요.");
+		LOG_ERROR("Data", "Common/DataTable 폴더를 찾을 수 없습니다({}). 설정 [Paths] DataTable이나 환경변수 JH_DATA_DIR로 경로를 지정하세요.", GServerConfig.dataTable);
 		return false;
 	}
 	LOG_INFO("Data", "DataTable 경로: {}", dir.string());

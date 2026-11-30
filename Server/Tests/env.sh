@@ -6,13 +6,13 @@ TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$TESTS_DIR/../.." && pwd)"
 SERVER_ROOT="$REPO/Server"
 
-# 서버 작업 폴더(지금은 DataTable·Resource/Map·../MapResource를 작업 폴더 기준 상대 경로로 찾음 — CC4d에서 exe 기준으로 바뀜)
-SERVER_CWD="$SERVER_ROOT/GameServer"
+# 서버·봇은 작업 폴더와 무관하게 exe 기준으로 설정·데이터를 찾는다(CC4d, D-320). 실행기는 결과가 섞이지 않게 Server/Saved에서 띄운다
+SERVER_CWD="$SERVER_ROOT/Saved"
 SERVER_EXE_DEBUG="$SERVER_ROOT/Binaries/Debug/GameServer.exe"      # 빌드 출력(CC4a, Directory.Build.props)
 SERVER_EXE_RELEASE="$SERVER_ROOT/Binaries/Release/GameServer.exe"
 BOT_EXE="${BOT_EXE:-$SERVER_ROOT/Binaries/Release/DummyClient.exe}"   # 봇(CC4b: 옛 LoadTest.exe = DummyClient 기본 창 없는 모드), BOT_EXE=로 바꿀 수 있음
-CONFIG_SRC="$SERVER_CWD/ServerConfig.ini"      # 실행마다 이 파일을 복사해 고친 뒤 --config로 넘긴다
-METRICS_CSV="$SERVER_CWD/metrics.csv"          # 서버가 작업 폴더에 이어 쓰는 지표
+CONFIG_SRC="$SERVER_ROOT/Data/Config/ServerConfig.ini"   # 실행마다 이 파일을 복사해 고친 뒤 --config로 넘긴다([Paths]는 Server 루트 기준이라 복사해도 같은 곳)
+METRICS_CSV="$SERVER_ROOT/Saved/metrics.csv"   # 서버가 [Paths] SavedDir에 이어 쓰는 지표
 DATATABLE_DIR="$REPO/Common/DataTable"
 RESULTS_ROOT="$SERVER_ROOT/PerfResults"
 
