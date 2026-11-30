@@ -23,17 +23,9 @@ AI(Claude Code)와 함께 혼자 만든 MMORPG입니다. **자체 C++ IOCP 게�
 
 ## 구조
 
-```
-UE 5.8 클라이언트 / 부하 시험 봇
-        ⇅  Protobuf 패킷
-게임 서버 (C++, IOCP 워커 스레드)
-  Listener(AcceptEx) → Session(패킷 조립) → 패킷 핸들러
-  → JobQueue(한 번에 한 스레드) → Room(이동 검증·전투·100ms 틱, 상태는 여기서만 변경)
-  → 세션별 송신 묶기 → WSASend
-  Timer 스레드 · DB 큐(DB 작업 스레드, 결과는 다시 JobQueue로) · 전역 AuctionService
-        ⇅  ODBC
-SQL Server
-```
+![시스템 구성](Docs/architecture/1_system.svg)
+
+![게임 서버 스레드·작업 흐름](Docs/architecture/2_server_threads.svg)
 
 - **서버 권위**: 위치·스탯·전투 결과·장비·아이템은 서버가 계산하고 클라이언트는 반영만 합니다.
 - **아이템 정합**: DB 저장이 성공한 뒤에만 메모리와 화면에 반영합니다. 동시 요청·끊김·DB 실패 시나리오에서 시험 전후 DB의 골드·아이템 합계를 대조해 복사·소실이 없는지 자동으로 판정합니다.

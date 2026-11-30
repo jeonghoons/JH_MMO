@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="0 0 1120 790" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <style>
+    .t{font-size:28px;font-weight:700;fill:#1f2328}
+    .st{font-size:17px;fill:#57606a}
+    .h{font-size:20px;font-weight:700;fill:#1f2328}
+    .l{font-size:16px;fill:#3d444d}
+    .s{font-size:15px;fill:#57606a}
+    .n{font-size:16px;font-weight:700;fill:#1f2328}
+    .net{fill:#e8f0fe;stroke:#4a74c9;stroke-width:1.5}
+    .jq{fill:#e6f4ea;stroke:#3a8a55;stroke-width:1.5}
+    .th{fill:#fdf0e1;stroke:#c77a2a;stroke-width:1.5}
+    .db{fill:#f1eafb;stroke:#7b56b5;stroke-width:1.5}
+    .ext{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.5}
+    .ar{stroke:#57606a;stroke-width:2;fill:none;marker-end:url(#a)}
+  </style>
+  <rect width="1120" height="790" fill="#ffffff"/>
+
+  <text x="20" y="42" class="t">게임 서버 스레드·작업 흐름</text>
+  <text x="20" y="70" class="st">게임 상태는 JobQueue 작업 안에서만 바꿉니다 — 큐마다 한 번에 한 스레드라 락이 필요 없습니다</text>
+
+  <!-- 클라이언트 -->
+  <rect x="20" y="120" width="150" height="75" rx="8" class="ext"/>
+  <text x="95" y="153" text-anchor="middle" class="h">클라이언트</text>
+  <text x="95" y="178" text-anchor="middle" class="s">TCP · Protobuf</text>
+
+  <!-- IOCP 워커 영역 -->
+  <rect x="190" y="100" width="910" height="470" rx="12" fill="#fafbfc" stroke="#4a74c9" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="215" y="530" class="h" fill="#2f5aa8">IOCP 워커 스레드 × N</text>
+  <text x="215" y="555" class="s">논리 코어 ÷ 2 · 소켓 완료와 JobQueue 작업을 같은 워커가 실행</text>
+
+  <!-- 행 1: 수신 → 처리, 송신 -->
+  <rect x="215" y="120" width="220" height="75" rx="8" class="net"/>
+  <text x="325" y="152" text-anchor="middle" class="h">Session</text>
+  <text x="325" y="178" text-anchor="middle" class="s">접속 · 패킷 조립</text>
+
+  <rect x="470" y="120" width="230" height="75" rx="8" class="net"/>
+  <text x="585" y="152" text-anchor="middle" class="h">PacketHandler</text>
+  <text x="585" y="178" text-anchor="middle" class="s">패킷 → 담당 큐</text>
+
+  <rect x="830" y="120" width="250" height="75" rx="8" class="net"/>
+  <text x="955" y="152" text-anchor="middle" class="h">송신 묶기</text>
+  <text x="955" y="178" text-anchor="middle" class="s">Room은 세션당 10ms 간격</text>
+
+  <path d="M170,157 H213" class="ar"/>
+  <text x="192" y="214" text-anchor="middle" class="n">① 수신</text>
+  <path d="M435,157 H468" class="ar"/>
+  <path d="M955,120 V90 H95 V118" class="ar"/>
+  <text x="765" y="116" text-anchor="middle" class="n">④ 응답 · 방송</text>
+
+  <!-- JobQueue 띠 -->
+  <rect x="215" y="245" width="865" height="200" rx="10" fill="#f3faf5" stroke="#3a8a55" stroke-width="1.5"/>
+  <text x="235" y="273" class="n" fill="#2d6b43">JobQueue — 큐마다 한 번에 한 스레드만 실행</text>
+  <text x="235" y="296" class="s">작업이 들어오면 IOCP에 실행 신호 → 빈 워커가 그 큐의 작업을 차례로 실행</text>
+
+  <rect x="230" y="312" width="190" height="118" rx="8" class="jq"/>
+  <text x="325" y="342" text-anchor="middle" class="h">AuthLobby</text>
+  <text x="325" y="370" text-anchor="middle" class="l">로그인 · 중복 접속</text>
+  <text x="325" y="394" text-anchor="middle" class="l">유휴 세션 검사</text>
+
+  <rect x="434" y="312" width="190" height="118" rx="8" class="jq"/>
+  <text x="529" y="342" text-anchor="middle" class="h">WorldService</text>
+  <text x="529" y="370" text-anchor="middle" class="l">채널 · 파티 · 던전</text>
+  <text x="529" y="394" text-anchor="middle" class="l">Room 간 이동 승인</text>
+
+  <rect x="644" y="306" width="230" height="118" rx="8" class="jq" opacity="0.6"/>
+  <rect x="638" y="312" width="230" height="118" rx="8" class="jq" stroke-width="2.4"/>
+  <text x="753" y="342" text-anchor="middle" class="h">Room × 여러 개</text>
+  <text x="753" y="370" text-anchor="middle" class="l">이동 검증 · 전투 · 시야</text>
+  <text x="753" y="394" text-anchor="middle" class="l">100ms 틱</text>
+  <text x="753" y="418" text-anchor="middle" class="s">아이템은 DB 성공 뒤 반영</text>
+
+  <rect x="888" y="312" width="180" height="118" rx="8" class="jq"/>
+  <text x="978" y="342" text-anchor="middle" class="h">Auction</text>
+  <text x="978" y="370" text-anchor="middle" class="l">판매 목록 · 검색</text>
+  <text x="978" y="394" text-anchor="middle" class="s">Room이 검증한</text>
+  <text x="978" y="414" text-anchor="middle" class="s">요청만 받음</text>
+
+  <path d="M585,195 V243" class="ar"/>
+  <text x="595" y="226" class="n">② PushJob</text>
+  <path d="M955,245 V197" class="ar"/>
+  <text x="945" y="226" text-anchor="end" class="n">③ 실행 중 Send</text>
+
+  <!-- 전용 스레드 -->
+  <text x="215" y="600" class="n" fill="#9a5a17">워커가 아닌 전용 스레드</text>
+  <rect x="215" y="612" width="225" height="85" rx="8" class="th"/>
+  <text x="327" y="645" text-anchor="middle" class="h">Logger · Metrics</text>
+  <text x="327" y="673" text-anchor="middle" class="s">로그 쓰기 · 5초 지표</text>
+
+  <rect x="470" y="612" width="225" height="85" rx="8" class="th"/>
+  <text x="582" y="645" text-anchor="middle" class="h">Timer 스레드</text>
+  <text x="582" y="673" text-anchor="middle" class="s">예약 작업을 큐에 넣음</text>
+  <path d="M582,610 V447" class="ar"/>
+  <text x="592" y="478" class="s">틱 · 이동 묶음 · 만료</text>
+
+  <rect x="725" y="612" width="225" height="85" rx="8" class="db"/>
+  <text x="837" y="645" text-anchor="middle" class="h">DB 스레드 × 4</text>
+  <text x="837" y="673" text-anchor="middle" class="s">아이템은 한 트랜잭션</text>
+  <path d="M790,447 V610" class="ar"/>
+  <text x="782" y="520" text-anchor="end" class="s">PushDBJob</text>
+  <path d="M885,610 V447" class="ar"/>
+  <text x="895" y="478" class="s">결과 → 담당 큐</text>
+
+  <rect x="975" y="617" width="125" height="75" rx="8" class="ext"/>
+  <text x="1037" y="650" text-anchor="middle" class="h">SQL</text>
+  <text x="1037" y="674" text-anchor="middle" class="s">Server</text>
+  <path d="M950,655 H973" class="ar"/>
+
+  <text x="20" y="740" class="s">※ 로그인·가입 조회는 PacketHandler가 DB에 바로 요청하고 결과는 AuthLobby로 갑니다. 경매의 DB 요청은 Auction이 넣고 결과를 Room에 돌려줍니다.</text>
+  <text x="20" y="764" class="s">※ AuthLobby·WorldService·Auction의 응답은 작업이 끝나면 바로 송신합니다(10ms 간격은 Room만).</text>
+</svg>

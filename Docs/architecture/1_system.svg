@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <style>
+    .t{font-size:28px;font-weight:700;fill:#1f2328}
+    .st{font-size:17px;fill:#57606a}
+    .h{font-size:20px;font-weight:700;fill:#1f2328}
+    .l{font-size:16px;fill:#3d444d}
+    .s{font-size:15px;fill:#57606a}
+    .k{font-size:16px;font-weight:700;fill:#2d6b43}
+    .cl{fill:#e8f0fe;stroke:#4a74c9;stroke-width:1.5}
+    .sv{fill:#e6f4ea;stroke:#3a8a55;stroke-width:2.4}
+    .db{fill:#f1eafb;stroke:#7b56b5;stroke-width:1.5}
+    .sh{fill:#fdf0e1;stroke:#c77a2a;stroke-width:1.5}
+    .ar2{stroke:#57606a;stroke-width:2;fill:none;marker-start:url(#a);marker-end:url(#a)}
+  </style>
+  <rect width="1120" height="700" fill="#ffffff"/>
+
+  <text x="20" y="42" class="t">시스템 구성</text>
+  <text x="20" y="70" class="st">이동은 서버가 검증하고 전투·스탯·장비·아이템은 서버가 계산합니다 — 클라이언트는 결과를 반영</text>
+
+  <!-- 클라이언트·봇 -->
+  <rect x="20" y="105" width="250" height="120" rx="8" class="cl"/>
+  <text x="145" y="140" text-anchor="middle" class="h">UE 5.8 클라이언트</text>
+  <text x="145" y="170" text-anchor="middle" class="l">이동·요청을 보내고</text>
+  <text x="145" y="195" text-anchor="middle" class="l">서버 결과를 화면에 반영</text>
+
+  <rect x="20" y="250" width="250" height="110" rx="8" class="cl"/>
+  <text x="145" y="285" text-anchor="middle" class="h">부하 시험 봇</text>
+  <text x="145" y="314" text-anchor="middle" class="l">LoadTest · DummyClient</text>
+  <text x="145" y="340" text-anchor="middle" class="s">동접 5,000명 측정</text>
+
+  <!-- 서버 -->
+  <rect x="400" y="105" width="360" height="255" rx="10" class="sv"/>
+  <text x="580" y="142" text-anchor="middle" class="h">게임 서버 (C++ · IOCP)</text>
+  <text x="580" y="178" text-anchor="middle" class="k">서버 권위: 이동 검증 · 전투 · 아이템</text>
+  <text x="580" y="210" text-anchor="middle" class="l">Room: 채널마다 마을 · 사냥터</text>
+  <text x="580" y="238" text-anchor="middle" class="l">인스턴스 던전 (파티 · 개인)</text>
+  <text x="580" y="266" text-anchor="middle" class="l">시야(AOI) 안에만 상태 방송</text>
+  <text x="580" y="294" text-anchor="middle" class="l">송신 묶기 · 이동 패킷 묶기</text>
+  <text x="580" y="334" text-anchor="middle" class="s">스레드 구조는 아래 그림</text>
+
+  <path d="M270,165 H398" class="ar2"/>
+  <text x="335" y="155" text-anchor="middle" class="s">TCP · Protobuf</text>
+  <path d="M270,305 H398" class="ar2"/>
+  <text x="335" y="295" text-anchor="middle" class="s">같은 패킷</text>
+
+  <!-- DB -->
+  <rect x="860" y="135" width="240" height="195" rx="8" class="db"/>
+  <text x="980" y="172" text-anchor="middle" class="h">SQL Server</text>
+  <text x="980" y="206" text-anchor="middle" class="l">계정 · 캐릭터 · 아이템</text>
+  <text x="980" y="232" text-anchor="middle" class="l">경매 · 거래 기록 · 퀘스트</text>
+  <text x="980" y="272" text-anchor="middle" class="k" fill="#5b3c91">아이템·골드의 권위는 DB</text>
+  <text x="980" y="298" text-anchor="middle" class="s">트랜잭션 성공 뒤 메모리 반영</text>
+  <path d="M760,232 H858" class="ar2"/>
+  <text x="809" y="222" text-anchor="middle" class="s">ODBC</text>
+
+  <!-- 공유 자료 -->
+  <rect x="20" y="410" width="1080" height="270" rx="12" fill="#fffaf3" stroke="#c77a2a" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text x="42" y="442" class="h" fill="#9a5a17">빌드·도구 — 서버와 클라이언트가 함께 쓰는 자료</text>
+
+  <rect x="40" y="465" width="320" height="190" rx="8" class="sh"/>
+  <text x="200" y="498" text-anchor="middle" class="h">Common/Protocol</text>
+  <text x="200" y="530" text-anchor="middle" class="l">.proto 원본 한 곳</text>
+  <text x="200" y="556" text-anchor="middle" class="l">GanPackets.bat이 생성 코드를</text>
+  <text x="200" y="582" text-anchor="middle" class="l">서버·UE에 복사</text>
+  <text x="200" y="620" text-anchor="middle" class="s">봇은 서버 사본을 컴파일</text>
+
+  <rect x="395" y="465" width="330" height="190" rx="8" class="sh"/>
+  <text x="560" y="498" text-anchor="middle" class="h">Common/DataTable</text>
+  <text x="560" y="530" text-anchor="middle" class="l">CSV 하나를 서버·UE가 함께 읽음</text>
+  <text x="560" y="560" text-anchor="middle" class="s">공통: 스탯 · 스킬 · 아이템 · 몬스터</text>
+  <text x="560" y="584" text-anchor="middle" class="s">서버만: 드랍 · 스폰 · 상점 · 월드</text>
+  <text x="560" y="608" text-anchor="middle" class="s">UE만: 외형 · UI</text>
+  <text x="560" y="638" text-anchor="middle" class="s">수치의 권위는 서버</text>
+
+  <rect x="760" y="465" width="320" height="190" rx="8" class="sh"/>
+  <text x="920" y="498" text-anchor="middle" class="h">내비메시</text>
+  <text x="920" y="530" text-anchor="middle" class="l">UE 맵 → MapExport</text>
+  <text x="920" y="556" text-anchor="middle" class="l">→ NavGenerator (Recast)</text>
+  <text x="920" y="582" text-anchor="middle" class="l">→ .nav 파일</text>
+  <text x="920" y="620" text-anchor="middle" class="s">서버 이동 검증 · 봇 길 찾기</text>
+</svg>
