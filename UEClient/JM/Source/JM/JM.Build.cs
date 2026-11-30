@@ -20,6 +20,9 @@ public class JM : ModuleRules
 
         PrivateDependencyModuleNames.AddRange(new string[] { "ProtobufCore" });
 
+        // 생성 코드(protobuf)는 UE가 자동으로 컴파일하지 않는 ThirdParty/JMProtocol/에 두고, Protocol/JMProtocol_*.cpp가 감싸서 컴파일한다(CC4f, D-324)
+        PrivateIncludePaths.Add(System.IO.Path.Combine(ModuleDirectory, "..", "..", "ThirdParty", "JMProtocol"));
+
         
 
         // Uncomment if you are using Slate UI

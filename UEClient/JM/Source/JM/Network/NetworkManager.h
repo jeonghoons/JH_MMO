@@ -2,7 +2,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Tickable.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 
 
 #include "NetworkManager.generated.h"

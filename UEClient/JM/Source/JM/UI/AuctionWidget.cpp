@@ -15,7 +15,7 @@
 #include "Game/DataManager.h"
 #include "Game/JMAuctionManager.h"
 #include "Game/JMInventoryManager.h"
-#include "Protocol/Enum.pb.h"
+#include "Protocol/JMProtocol.h"
 
 namespace
 {

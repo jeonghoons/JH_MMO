@@ -54,7 +54,7 @@ void SendPacket(Bot& b, uint16_t id, const google::protobuf::Message& msg)
 	vector<uint8_t> out(sizeof(Header) + payload);
 	Header h{ static_cast<uint16_t>(out.size()), id };
 	memcpy(out.data(), &h, sizeof(h));
-	msg.SerializeToArray(out.data() + sizeof(h), static_cast<int>(payload));
+	(void)msg.SerializeToArray(out.data() + sizeof(h), static_cast<int>(payload));   // 크기는 위에서 쟀고 proto3라 실패하지 않음 — 36.x [[nodiscard]](CC4f)
 
 	if (b.pending.size() > (1u << 20)) { GStat.sendDropped.fetch_add(1); return; }
 

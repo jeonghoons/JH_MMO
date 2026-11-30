@@ -6,7 +6,7 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Network/NetworkManager.h"
-#include "Protocol/Enum.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "UI/JMUIManager.h"
 #include "UI/UIStyle.h"
 #include "Misc/FileHelper.h"

@@ -12,7 +12,7 @@
 
 서버에는 자동화된 테스트 스위트가 없습니다 — 검증은 `GameServer`를 빌드해서 `DummyClient` 봇이나 UE 클라이언트로 붙여보는 방식으로 합니다.
 
-프로토콜(생성된 `.pb.h`/`.pb.cc`)은 `Server/GameServer/Protocol/Generated/`에 복사되어 들어옵니다. protobuf 라이브러리와 protoc는 vcpkg가 `Server/vcpkg.json`(+ `vcpkg-configuration.json` 기준선) 버전대로 받아 `Server/vcpkg_installed/`에 둡니다 — 빌드할 때 자동, 연결은 `Directory.Build.props`·`.targets`의 `JHUseProtobuf`(CC4e, D-321). 이 파일들은 [Common/Protocol/CLAUDE.md](../Common/Protocol/CLAUDE.md)에서 관리하며, 절대 손으로 수정하지 마세요.
+프로토콜(생성된 `.pb.h`/`.pb.cc`)은 `Server/GameServer/Protocol/Generated/`에 복사되어 들어옵니다. protobuf 라이브러리(36.x — Abseil·utf8_range 포함)와 protoc는 vcpkg가 `Server/vcpkg.json`(+ `vcpkg-configuration.json` 기준선) 버전대로 받아 `Server/vcpkg_installed/`에 둡니다 — 빌드할 때 자동, 연결은 `Directory.Build.props`·`.targets`의 `JHUseProtobuf`(외부 헤더 경고 끔, lib은 이름·`absl_*.lib`로 링크, CC4e·CC4f·D-321). UE도 같은 버전을 `Server/Scripts/Setup/setup_deps.ps1`로 받습니다. **36.x는 `SerializeToArray` 등에 `[[nodiscard]]`가 붙어 있으므로 반환값을 버릴 때는 이유를 적고 `(void)`로 밝힙니다.** 이 파일들은 [Common/Protocol/CLAUDE.md](../Common/Protocol/CLAUDE.md)에서 관리하며, 절대 손으로 수정하지 마세요.
 
 ## 서버 아키텍처
 

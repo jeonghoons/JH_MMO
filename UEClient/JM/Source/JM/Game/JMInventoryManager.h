@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "JMInventoryManager.generated.h"
 
 // 내 아이템 한 개(스택이면 한 묶음) = 서버 DB Player_Item 한 행 (A3.3)

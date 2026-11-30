@@ -6,7 +6,7 @@
 
 빌드는 `ue-build` 스킬을 따릅니다(에디터가 켜져 있으면 Live Coding이 명령줄 빌드를 막음).
 
-프로토콜(생성된 Protobuf 소스)은 `UEClient/JM/Source/JM/Protocol/`에 복사되어 들어옵니다. 이 파일들은 [Common/Protocol/CLAUDE.md](../../Common/Protocol/CLAUDE.md)에서 관리하며, 절대 손으로 수정하지 마세요.
+프로토콜(생성된 Protobuf 소스)은 `UEClient/JM/ThirdParty/JMProtocol/`에 복사되어 들어오고(UE가 자동 컴파일하지 않는 곳), JM의 `Source/JM/Protocol/JMProtocol_*.cpp`가 감싸서 컴파일합니다. **게임 코드는 `.pb.h`가 아니라 래퍼 `Protocol/JMProtocol.h`를 include합니다**(UE 경고·`check`/`verify` 매크로로부터 보호, CC4f·D-324). protobuf 라이브러리(`Source/ProtobufCore/Include`·`Lib`, git 제외)는 저장소 최상위에서 `powershell -NoProfile -ExecutionPolicy Bypass -File Server\Scripts\Setup\setup_deps.ps1`로 서버와 같은 버전(`Server/vcpkg.json`)을 복사합니다 — 없으면 `ProtobufCore.Build.cs`가 빌드를 멈추고 이 명령을 알려 줍니다. 이 파일들은 [Common/Protocol/CLAUDE.md](../../Common/Protocol/CLAUDE.md)에서 관리하며, 절대 손으로 수정하지 마세요.
 
 ## UE 클라이언트 아키텍처 (`UEClient/JM/Source/JM/`)
 

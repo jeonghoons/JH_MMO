@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "JMTradeManager.generated.h"
 
 // 거래 창이 지금 보여 줄 화면

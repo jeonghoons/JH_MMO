@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "JMAuctionManager.generated.h"
 
 // 경매 등록 한 건(검색 결과·내 등록). 서버가 보낸 값이고, 검색 결과의 줄은 구매 응답으로만 고친다(AU2, D-281).

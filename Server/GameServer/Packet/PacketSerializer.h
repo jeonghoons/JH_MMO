@@ -93,7 +93,8 @@ public:
 		header->size = packetSize;
 		header->id = packetId; 
 
-		pkt.SerializeToArray(&header[1], dataSize);
+		// 크기는 위에서 ByteSizeLong으로 맞췄고 proto3에는 필수 필드가 없어 실패하지 않는다 — 36.x의 [[nodiscard]]에 맞춰 반환값을 버림을 밝힌다(CC4f)
+		(void)pkt.SerializeToArray(&header[1], dataSize);
 		sendBuffer->Commit(packetSize);
 
 		return sendBuffer;

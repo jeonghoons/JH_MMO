@@ -33,4 +33,10 @@
     <VcpkgAutoLink>false</VcpkgAutoLink>
   </PropertyGroup>
   <Import Project="$(VcpkgRoot)scripts\buildsystems\msbuild\vcpkg.props" Condition="'$(JHUseProtobuf)' == 'true' And Exists('$(VcpkgRoot)scripts\buildsystems\msbuild\vcpkg.props')" />
+  <!-- vcpkg 헤더(protobuf·Abseil)는 외부 헤더(/external:I)로 들어오므로 그 안의 경고는 끈다(/external:W0, CC4f) — 우리 코드의 경고는 그대로 -->
+  <ItemDefinitionGroup Condition="'$(JHUseProtobuf)' == 'true'">
+    <ClCompile>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+    </ClCompile>
+  </ItemDefinitionGroup>
 </Project>

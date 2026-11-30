@@ -9,7 +9,7 @@
 `Common/Protocol/`에서 `GanPackets.bat`을 실행하세요. 이 배치 파일은 서버 빌드(vcpkg)가 받아 둔 protoc(`Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe` — 버전은 `Server/vcpkg.json`, 런타임과 같음, CC4e·D-321)를 `Enum.proto`, `Struct.proto`, `Protocol.proto`에 대해 실행한 뒤, 생성된 `.pb.h`/`.pb.cc` 파일을 다음 두 곳에 복사합니다. 이 폴더에는 원본(`.proto`)만 둡니다.
 
 - `Server/GameServer/Protocol/Generated/`
-- `UEClient/JM/Source/JM/Protocol/`
+- `UEClient/JM/ThirdParty/JMProtocol/` — UE가 자동으로 컴파일하지 않는 곳. JM 모듈의 `Source/JM/Protocol/JMProtocol_*.cpp`가 경고·매크로 보호(`THIRD_PARTY_INCLUDES_START`, `check`·`verify` 치우기) 안에서 컴파일하고, 게임 코드는 래퍼 `Protocol/JMProtocol.h`만 include합니다(CC4f, D-324)
 
 새로 받은 저장소에서는 protoc가 아직 없으므로 서버를 한 번 빌드(또는 `Server` 폴더에서 `vcpkg install`)한 뒤 실행합니다.
 

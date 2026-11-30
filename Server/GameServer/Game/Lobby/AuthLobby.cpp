@@ -155,7 +155,8 @@ void AuthLobby::OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo in
     header->size = packetSize;
     header->id = Protocol::SC_LOGIN;
 
-    logInPacket.SerializeToArray(&header[1], dateSize);
+    // 크기는 위에서 ByteSizeLong으로 맞췄고 proto3에는 필수 필드가 없어 실패하지 않는다 — 36.x의 [[nodiscard]]에 맞춰 반환값을 버림을 밝힌다(CC4f)
+    (void)logInPacket.SerializeToArray(&header[1], dateSize);
     sendBuffer->Commit(packetSize);
 
     session->Send(sendBuffer);

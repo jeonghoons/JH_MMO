@@ -1,7 +1,7 @@
 """생성된 Protobuf 코드(.pb.h/.pb.cc)가 .proto와 맞는지 검사합니다.
 
 .proto를 임시 폴더에서 protoc로 다시 생성해, 추적 중인 두 사본
-(Server/GameServer/Protocol/Generated, UEClient/JM/Source/JM/Protocol)과 비교합니다.
+(Server/GameServer/Protocol/Generated, UEClient/JM/ThirdParty/JMProtocol)과 비교합니다.
 protoc는 서버 빌드(vcpkg)가 받아 둔 Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe(CC4e, D-321).
 아직 없으면(새로 받은 저장소에서 서버를 빌드하기 전) 훅은 안내만 하고 통과시킵니다.
 줄바꿈(CRLF/LF) 차이는 무시합니다(core.autocrlf=true, .gitattributes text=auto).
@@ -25,7 +25,7 @@ PROTO_DIR = ROOT / "Common" / "Protocol"
 PROTOC = ROOT / "Server" / "vcpkg_installed" / "x64-windows" / "tools" / "protobuf" / "protoc.exe"
 NO_PROTOC = f"[프로토콜 검사] protoc가 없어 건너뜁니다({PROTOC}) — 서버를 한 번 빌드하거나 Server 폴더에서 vcpkg install 을 실행하세요."
 PROTOS = ["Enum.proto", "Struct.proto", "Protocol.proto"]
-OUT_DIRS = ["Server/GameServer/Protocol/Generated", "UEClient/JM/Source/JM/Protocol"]
+OUT_DIRS = ["Server/GameServer/Protocol/Generated", "UEClient/JM/ThirdParty/JMProtocol"]
 GENERATED = [p.replace(".proto", ext) for p in PROTOS for ext in (".pb.h", ".pb.cc")]
 
 PROTO_PATHS = [f"Common/Protocol/{p}" for p in PROTOS]

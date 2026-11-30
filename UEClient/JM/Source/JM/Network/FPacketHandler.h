@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 
 class NetworkSession;
 class UJMObjectManager;

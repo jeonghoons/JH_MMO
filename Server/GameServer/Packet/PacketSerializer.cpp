@@ -51,7 +51,7 @@ void PacketSerializer::AppendMoveEntry(const shared_ptr<GameObject>& object, str
 	out.push_back(static_cast<char>(0x0A));
 	while (len >= 0x80) { out.push_back(static_cast<char>((len & 0x7F) | 0x80)); len >>= 7; }
 	out.push_back(static_cast<char>(len));
-	entry.AppendToString(&out);
+	(void)entry.AppendToString(&out);   // 크기는 위에서 쟀고 proto3라 실패하지 않음 — 36.x [[nodiscard]](CC4f)
 }
 
 shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_MOVE_BATCH_RAW(const string& body)

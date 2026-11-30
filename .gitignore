@@ -94,6 +94,9 @@ UEClient/JM/Content/FirstPerson/
 UEClient/**/Binaries/
 UEClient/**/Intermediate/
 UEClient/**/Saved/
+# UE protobuf(+ Abseil·utf8_range) 헤더·lib — Server/Scripts/Setup/setup_deps.ps1이 Server/vcpkg.json 버전대로 복사(CC4f, D-321)
+UEClient/JM/Source/ProtobufCore/Include/
+UEClient/JM/Source/ProtobufCore/Lib/
 UEClient/**/DerivedDataCache/
 UEClient/**/Build/
 UEClient/**/Plugins/**/Binaries/

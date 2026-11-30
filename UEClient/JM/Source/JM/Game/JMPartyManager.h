@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "JMPartyManager.generated.h"
 
 // 파티원 한 명. 다른 Room에 있을 수 있어(화면에 액터가 없음) 이름·레벨·있는 곳을 서버가 보낸 값으로 갖는다.

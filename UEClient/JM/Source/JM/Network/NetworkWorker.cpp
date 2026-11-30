@@ -2,7 +2,7 @@
 #include "NetworkSession.h"
 #include "Sockets.h"
 #include "SendBuffer.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 
 namespace
 {

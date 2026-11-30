@@ -1,5 +1,7 @@
 # External Assets (git에 포함되지 않음)
 
+**라이브러리**(2026-11-30 CC4f, D-321): protobuf(+ Abseil·utf8_range)는 저장소에 두지 않습니다. clone 뒤 저장소 최상위에서 `powershell -NoProfile -ExecutionPolicy Bypass -File Server\Scripts\Setup\setup_deps.ps1`을 한 번 실행하면 vcpkg(Visual Studio 2022의 'C++용 vcpkg 패키지 관리자' 구성 요소, 또는 환경변수 `VCPKG_ROOT`)가 `Server/vcpkg.json` 버전대로 받아 서버(`Server/vcpkg_installed/`)와 UE(`UEClient/JM/Source/ProtobufCore/Include`·`Lib`)에 둡니다. protoc도 같은 것을 씁니다.
+
 용량/라이선스 문제로 아래 에셋은 저장소에 올리지 않습니다. clone 후 직접 설치하세요. 엔진 버전: **Unreal Engine 5.6**
 
 현재 `UEClient/JM/Content`의 에셋은 다른 프로젝트에서 필요한 것만 이주한 상태입니다. 원본 팩을 전부 다시 받은 뒤 작업을 이어갈 예정이므로, 받은 팩은 아래 표에 기록해 두세요.

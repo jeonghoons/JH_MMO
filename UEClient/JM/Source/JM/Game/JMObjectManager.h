@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "JMObjectManager.generated.h"
 
 class AJMCharacterBase;

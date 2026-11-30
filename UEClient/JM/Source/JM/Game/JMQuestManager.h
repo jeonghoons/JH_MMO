@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "JMQuestManager.generated.h"
 
 // 내 퀘스트 한 개. 서버가 보낸 값(QuestInfo) 그대로다. 받지 않은 퀘스트는 목록에 없다(= NONE).

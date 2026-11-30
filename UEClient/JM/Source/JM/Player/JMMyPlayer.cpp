@@ -7,7 +7,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Network/NetworkManager.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Game/DataManager.h"
 #include "Camera/PlayerCameraManager.h"

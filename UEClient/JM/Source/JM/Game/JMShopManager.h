@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/JMProtocol.h"
 #include "JMShopManager.generated.h"
 
 // 상점 품목 한 줄. 구매가는 서버가 알려 준 값(ShopTable은 서버 전용)이다.
