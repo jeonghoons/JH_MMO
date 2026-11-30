@@ -47,7 +47,7 @@
       <WarningLevel>Level3</WarningLevel>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>$(SolutionDir)ThirdParty\ProtoBuf\Include;$(SolutionDir)ThirdParty\Json\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)Server\Protocol;$(SolutionDir)ThirdParty\ProtoBuf\Include;$(SolutionDir)ThirdParty\Json\Include;$(SolutionDir)ThirdParty\Detour\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 /wd4251 /wd4100 /wd4946 /wd4244 /wd4267 /wd4996 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
@@ -73,15 +73,34 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="Renderer.cpp" />
+    <ClCompile Include="Bot\BotEngine.cpp" />
+    <ClCompile Include="Bot\BotWorker.cpp" />
+    <ClCompile Include="Bot\BotMovement.cpp" />
+    <ClCompile Include="Network\BotConnection.cpp" />
+    <ClCompile Include="Packet\BotPacketHandler.cpp" />
+    <ClCompile Include="Data\BotData.cpp" />
+    <ClCompile Include="Data\BotNav.cpp" />
+    <ClCompile Include="Stats\LoadReport.cpp" />
+    <ClCompile Include="Stats\ServerProcSampler.cpp" />
+    <ClCompile Include="Viewer\ViewerApp.cpp" />
+    <ClCompile Include="Viewer\Renderer.cpp" />
+    <ClCompile Include="..\ThirdParty\Detour\Source\DetourAlloc.cpp" />
+    <ClCompile Include="..\ThirdParty\Detour\Source\DetourAssert.cpp" />
+    <ClCompile Include="..\ThirdParty\Detour\Source\DetourCommon.cpp" />
+    <ClCompile Include="..\ThirdParty\Detour\Source\DetourNavMesh.cpp" />
+    <ClCompile Include="..\ThirdParty\Detour\Source\DetourNavMeshQuery.cpp" />
+    <ClCompile Include="..\ThirdParty\Detour\Source\DetourNode.cpp" />
+    <ClCompile Include="..\Server\Protocol\Enum.pb.cc" />
+    <ClCompile Include="..\Server\Protocol\Protocol.pb.cc" />
+    <ClCompile Include="..\Server\Protocol\Struct.pb.cc" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Renderer.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\BotEngine\BotEngine.vcxproj">
-      <Project>{b07e0a1c-6c2d-4e8f-a3b5-1d9f2c7e4b60}</Project>
-    </ProjectReference>
+    <ClInclude Include="Bot\BotEngine.h" />
+    <ClInclude Include="Bot\BotInternal.h" />
+    <ClInclude Include="Data\BotData.h" />
+    <ClInclude Include="Data\BotNav.h" />
+    <ClInclude Include="Stats\ServerProcSampler.h" />
+    <ClInclude Include="Viewer\Renderer.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

@@ -10,7 +10,7 @@ SERVER_ROOT="$REPO/Server"
 SERVER_CWD="$SERVER_ROOT/Server"
 SERVER_EXE_DEBUG="$SERVER_ROOT/Binaries/Debug/GameServer.exe"      # 빌드 출력(CC4a, Directory.Build.props)
 SERVER_EXE_RELEASE="$SERVER_ROOT/Binaries/Release/GameServer.exe"
-BOT_EXE="$SERVER_ROOT/Binaries/Release/LoadTest.exe"
+BOT_EXE="${BOT_EXE:-$SERVER_ROOT/Binaries/Release/DummyClient.exe}"   # 봇(CC4b: 옛 LoadTest.exe = DummyClient 기본 창 없는 모드), BOT_EXE=로 바꿀 수 있음
 CONFIG_SRC="$SERVER_CWD/ServerConfig.ini"      # 실행마다 이 파일을 복사해 고친 뒤 --config로 넘긴다
 METRICS_CSV="$SERVER_CWD/metrics.csv"          # 서버가 작업 폴더에 이어 쓰는 지표
 DATATABLE_DIR="$REPO/Common/DataTable"

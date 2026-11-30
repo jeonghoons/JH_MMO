@@ -186,7 +186,7 @@ bool Room::InitRoom(bool allowBroken)
 static constexpr float START_UP_CM = 100.f;
 
 // 더미 봇의 캐릭터 중심 높이 = 바닥 + 플레이어 캡슐 반높이(BP_Player·BP_MyPlayer CapsuleHalfHeight 96, 메시 Z −88).
-// 원격 캐릭터는 중력 없이 받은 z에 그대로 서므로 시작 마커의 +100을 쓰면 4cm 떠 보인다(A5.1). 봇(BotEngine SendMove)과 같은 값
+// 원격 캐릭터는 중력 없이 받은 z에 그대로 서므로 시작 마커의 +100을 쓰면 4cm 떠 보인다(A5.1). 봇(DummyClient `Bot/BotMovement.cpp` SendMove)과 같은 값
 static constexpr float DUMMY_STAND_UP_CM = 96.f;
 
 // [Debug] DummySpawnZone 원 안에서 내비메시 위의 점을 고른다(핫존·시야 경계 시험). 구역이 없거나 다 찼거나 못 찾으면 false

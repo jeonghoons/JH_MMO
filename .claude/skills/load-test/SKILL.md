@@ -1,6 +1,6 @@
 ---
 name: load-test
-description: LoadTest·DummyClient 봇으로 부하 시험, 연결 혼란 시험, 드랍 롤 시험을 돌릴 때 사용. 서버 [Debug] 시험 키, 봇 인자, 시험 스크립트 위치, 지표 읽는 곳.
+description: DummyClient 봇(기본 창 없는 부하 모드, --view 창)으로 부하 시험, 연결 혼란 시험, 드랍 롤 시험을 돌릴 때 사용. 서버 [Debug] 시험 키, 봇 인자, 시험 스크립트 위치, 지표 읽는 곳.
 ---
 
 # 부하·혼란 시험
@@ -39,7 +39,7 @@ description: LoadTest·DummyClient 봇으로 부하 시험, 연결 혼란 시험
 - **클라이언트 지표(A5.3, D-301)**: `--out <경로>.csv`(5초 구간, 끝에 접속·로그인 누적 수·`login_p99_ms`·`bot_mem_mb` 열) 옆에 실행 전체 요약 `<경로>.summary.csv` 한 줄(RTT·로그인 p50/p95/p99/max, 평균 packets/s, 서버·봇 CPU 평균/최대·메모리 최대)이 생긴다 — 단계 비교·보고서 표는 이 파일을 모은다. 열 설명은 `Docs/TESTING.md` "부하 테스트 하니스". 최신 실행기 `Server/PerfData/2026-11-24_A5.3/run_one.sh`(A5.2와 같음)
 - **측정 환경(A5.4a, D-303)**: 성능 수치를 남기는 측정은 전원 계획 "고성능"(`powercfg //setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c`)에서 하고 끝나면 "균형 조정"(`381b4222-f694-41f0-9685-ff5bb260df2e`)으로 되돌린다 — 실행기에 `trap`을 둔다(`Server/PerfData/2026-11-24_A5.4a/run_matrix.sh`). `args.txt`에 전원 계획 GUID가 남는다. 균형 조정에서는 이동 250명부터 틱 지연 p99가 합격선을 넘는다(이전 기록의 "PC 상태 두 모드"). 서버 `TcpNoDelay`는 실행기 `NODELAY=true`. 틱 지연은 `[metrics] tickSplit`(타이머 늦음·큐 대기·앞 작업 수·틱당 이동 수)으로 가른다
 - **로그인 처리량(A5.4b, D-304)**: `Server/PerfData/2026-11-24_A5.4b/run_login.sh [속도...]`(계정 봇 + `--profile idle`, 고성능, 실행 전 TIME_WAIT 3,000 넘으면 기다림, `DBCONN=8 TAG=_db8`로 DB 연결 비교) → `summarize.py`. 봇 접속 시간은 `loadtest.csv`·요약의 `enter_*`(첫 연결 → 방 입장), 서버는 `[metrics] loginRate/loginMs/dbWait`. 기준: 1,600명/초까지 p99 ≤ 109ms, 5,000명 한꺼번에 p99 1.19초(DB 연결 4)
-- **다른 PC에서 봇 돌리기(A5.4c, D-305)**: 봇 패키지 `Tools/BotPack/`(미리 빌드한 LoadTest + VC++ DLL 3개 + 데이터, exe·dll은 `.gitignore`라 `git add -f`) — LoadTest를 다시 빌드하면 패키지의 exe를 새로 복사·커밋한다. 노트북 Claude는 `LAPTOP_TASK.md`대로 pull → `run_bots.ps1`(단계 목록 = 서버 PC `run_stages.sh`와 같아야 함, 포트 열림·닫힘으로 단계 맞춤) → `results/`만 푸시. 서버 IP는 `server_ip.txt`(커밋 안 함)·결과에서 `<SERVER_IP>`로 가림. 서버 PC 방화벽: 관리자 PowerShell `New-NetFirewallRule -DisplayName "JH_MMO GameServer 8888 (부하 시험)" -Direction Inbound -Protocol TCP -LocalPort 8888 -Action Allow -RemoteAddress LocalSubnet`. 한계: 노트북 한 대의 Wi-Fi는 봇 2,500명(수신 약 400Mbps)에서 핑이 쌓임, PC 쪽 봇은 서버와 CPU를 나눔
+- **다른 PC에서 봇 돌리기(A5.4c, D-305)**: 봇 패키지 `Tools/BotPack/`(미리 빌드한 봇 — CC4g까지는 옛 `LoadTest.exe`, 이후 `DummyClient.exe` — + VC++ DLL 3개 + 데이터, exe·dll은 `.gitignore`라 `git add -f`) — LoadTest를 다시 빌드하면 패키지의 exe를 새로 복사·커밋한다. 노트북 Claude는 `LAPTOP_TASK.md`대로 pull → `run_bots.ps1`(단계 목록 = 서버 PC `run_stages.sh`와 같아야 함, 포트 열림·닫힘으로 단계 맞춤) → `results/`만 푸시. 서버 IP는 `server_ip.txt`(커밋 안 함)·결과에서 `<SERVER_IP>`로 가림. 서버 PC 방화벽: 관리자 PowerShell `New-NetFirewallRule -DisplayName "JH_MMO GameServer 8888 (부하 시험)" -Direction Inbound -Protocol TCP -LocalPort 8888 -Action Allow -RemoteAddress LocalSubnet`. 한계: 노트북 한 대의 Wi-Fi는 봇 2,500명(수신 약 400Mbps)에서 핑이 쌓임, PC 쪽 봇은 서버와 CPU를 나눔
 - **이동 묶음(P2, D-307)**: 서버 `[Network] MoveBatchMs`(33, 0 = 묶지 않음 — 전/후 비교). A5.4d 실행기 `Server/PerfData/2026-11-24_A5.4d/run_one.sh`(A5.3과 같음 + `MOVEBATCH=`·실행 동안 고성능)·`run_ab.sh`(0/33 비교)·`summarize.py`, 노트북 재측정 `run_stages.sh`(단계 이름 `d_<A5.4c 단계>` — 노트북 `run_bots.ps1 -Stages d_...`, 결과 `results\d_*`). 지표 `[metrics] moveBatch(packets/entries/early per s)`, 봇 요약 `moveBatchRecv`. 원격 이동 회귀(MC4.1b)는 관찰자 PIE(Test1, `NetMoveStats 1`로 초기화·읽기 — `pie_exec`는 `{"cmds": [...]}`) + `--profile turn --turn-send --turn-interval 550 --move-interval 200` 3명 60초, 서버 `DummyRoom=town`·`DummySpawnZone=-14200,0,300`·봇 `--zone` 같은 값 — 마을에서는 묶음과 상관없이 실행마다 1.2배 초과가 0~5%로 갈리므로 같은 날 0/33을 3회씩 비교
 - 마을 비율 유지: `--town-wander`(마을에서 시작한 사냥 봇은 문 포털로 나가지 않고 마을 안전 구역 안을 걸음, 사냥터 출신은 마을에서 부활하면 포털로 돌아감 — `DummyRoom=spread`와 함께). 본 부하 시험 실행기는 `Server/PerfData/2026-11-24_A5.1/run_one.sh`(기본 `DummyRoom=spread`·`AllowDummyLogin=true`, 봇 프로세스 CPU `bot_cpu.csv`도 기록)
 - 개발 지급·칸 옮기기: `--give-gear`·`--give-interval`·`--slot-interval`(서버 `DevCommands=true` 필요)
@@ -57,7 +57,7 @@ description: LoadTest·DummyClient 봇으로 부하 시험, 연결 혼란 시험
 
 ## 읽는 법
 
-- 사냥 봇은 쿨타임을 보지 않아 공격 요청의 약 77%가 거부된다(정상, LoadTest 요약 `[summary] attack:`).
+- 사냥 봇은 쿨타임을 보지 않아 공격 요청의 약 77%가 거부된다(정상, DummyClient 요약 `[summary] attack:`).
 - 봇은 공격하면서 움직여 잠금 중 이동이 보정된다(`move(...speed...)` 증가).
 - 접속이 모두 끝난 뒤 `world(roster/chMax)`가 0이 아니거나 `login(forced)`가 0이 아니면 정리 신호가 빠진 경로가 있다.
 - 끊긴 세션이 실제로 사라졌는지는 `conn(sessionObjs)`(바닥 1)·핸들 수·`sendQ(total)`로 본다.

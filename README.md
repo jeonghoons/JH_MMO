@@ -35,7 +35,7 @@ AI(Claude Code)와 함께 혼자 만든 MMORPG입니다. **자체 C++ IOCP 게�
 
 | 경로 | 내용 |
 |---|---|
-| [`Server/`](Server/) | `ServerCore`(IOCP·세션·JobQueue), `Server`(게임 서버), `BotEngine`·`LoadTest`·`DummyClient`(부하 시험 봇), `NavGenerator`(Recast 내비메시) |
+| [`Server/`](Server/) | `ServerCore`(IOCP·세션·JobQueue), `Server`(게임 서버), `DummyClient`(부하 시험·시연 봇), `NavGenerator`(Recast 내비메시) |
 | [`UEClient/JM/`](UEClient/JM/) | UE 5.8 클라이언트 (`JM.uproject`) |
 | [`Common/Protocol/`](Common/Protocol/) | `.proto` 원본, 생성 코드는 서버·클라이언트로 복사 |
 | [`Common/DataTable/`](Common/DataTable/) | 서버와 UE가 함께 읽는 CSV 데이터 |

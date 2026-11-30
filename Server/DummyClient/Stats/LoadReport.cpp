@@ -1,5 +1,5 @@
-﻿// 헤드리스 부하 테스트 클라이언트. 봇 동작은 BotEngine이 맡고, 여기서는 지연/처리량/서버 CPU를 CSV와 콘솔로 기록한다.
-// 사용법: LoadTest.exe --bots 1000 --ramp-rate 100 --duration 60 [--host 127.0.0.1] [--port 8888]
+﻿// 창 없는 부하 모드(기본, 옛 LoadTest.exe — CC4b에서 DummyClient로 합침). 봇 동작은 봇 엔진이 맡고, 여기서는 지연/처리량/서버 CPU를 CSV와 콘솔로 기록한다.
+// 사용법: DummyClient.exe --bots 1000 --ramp-rate 100 --duration 60 [--host 127.0.0.1] [--port 8888]
 //         [--threads 4] [--move-interval 1000] [--ping-interval 1000] [--profile move|idle|hunt|turn] [--out loadtest.csv]
 #include <algorithm>
 #include <chrono>
@@ -15,7 +15,8 @@
 #include <windows.h>
 #include <psapi.h>
 
-#include "../BotEngine/BotEngine.h"
+#include "Bot/BotEngine.h"
+#include "Stats/ServerProcSampler.h"
 
 using namespace std;
 using BotEngine::NowUs;
@@ -66,9 +67,8 @@ static string SummaryPath(const string& out)
 	return out.substr(0, dot) + ".summary" + out.substr(dot);
 }
 
-int main(int argc, char** argv)
+int RunHeadless()
 {
-	if (!BotEngine::ParseArgs(argc, argv)) return 1;
 
 	if (GConfig.outFile.empty())
 	{

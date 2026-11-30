@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "../BotEngine/BotEngine.h"
+#include "Bot/BotEngine.h"
 
 // 화면 왼쪽 위에 표시할 통계(1초 구간)
 struct HudStats

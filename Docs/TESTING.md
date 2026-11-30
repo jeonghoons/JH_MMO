@@ -1,25 +1,25 @@
 # 수동 테스트 절차
 
-서버에는 자동화된 테스트 스위트가 없습니다. 아래는 봇(`LoadTest` 콘솔, `DummyClient` 시각화 — 둘 다 같은 `BotEngine`)으로 서버 로직을 수동 검증하는 절차입니다. 아키텍처/빌드 전반은 [Server/CLAUDE.md](../Server/CLAUDE.md)를 참고하세요.
+서버에는 자동화된 테스트 스위트가 없습니다. 아래는 봇(`Server/DummyClient` — 기본 창 없는 부하 모드, `--view` 창 모드)으로 서버 로직을 수동 검증하는 절차입니다. 아키텍처/빌드 전반은 [Server/CLAUDE.md](../Server/CLAUDE.md)를 참고하세요.
 
 > **읽는 법 (2026-11-12, ROADMAP W4)**: 이 문서는 통째로 읽지 않습니다. 사용법은 "기본 절차"·"부하 테스트 하니스"·맨 끝 "새 패킷/기능 체크리스트" 절만 읽고, 검증 기록은 `grep -n "| 날짜 | ID"` 또는 `grep -n "MC4.2c"`로 줄 번호를 찾아 그 행만 `Read(offset, limit=1)`로 읽습니다(한 행 = 한 줄). 새 기록 행은 날짜순으로 표 끝에 추가하고, 단계 열 맨 앞에 ROADMAP ID를 씁니다(같은 ID가 여러 번이면 `MC2.3 (2/5) 투구 4·5차`처럼 구분).
 
 ## 기본 절차
 
 1. `GameServer`를 빌드하고 실행합니다: `msbuild Server.sln /p:Configuration=Debug /p:Platform=x64 /t:GameServer`
-2. 수치 검증은 `LoadTest`(아래), 눈으로 보는 확인·시연은 `DummyClient`를 빌드해 `Server/Server` 폴더에서 실행합니다: `..\Binaries\Release\DummyClient.exe --bots 100 --ramp-rate 20 --profile hunt [--hero archer] [--chaos]`. 인자는 LoadTest와 같고(`--duration`·`--out`은 무시, 창을 닫을 때까지 실행), 창에 봇(초록)·시야 안 몬스터(빨강, 죽으면 회색)·몬스터 스폰(주황 +)·통계(접속/로그인 실패, 핑 p50/p95/p99, 패킷/초, 서버 CPU·메모리, 처치 수)가 보입니다. 휠 = 확대/축소, 드래그 = 이동, F = 전체 맞춤, Esc = 종료. 종료 시 콘솔에 실패 집계가 찍힙니다.
+2. 수치 검증은 기본 모드(아래), 눈으로 보는 확인·시연은 `--view` 창 모드를 `Server/Server` 폴더에서 실행합니다: `..\Binaries\Release\DummyClient.exe --view --bots 100 --ramp-rate 20 --profile hunt [--hero archer] [--chaos]`. 인자는 기본 모드와 같고(`--duration`·`--out`은 무시, 창을 닫을 때까지 실행), 창에 봇(초록)·시야 안 몬스터(빨강, 죽으면 회색)·몬스터 스폰(주황 +)·통계(접속/로그인 실패, 핑 p50/p95/p99, 패킷/초, 서버 CPU·메모리, 처치 수)가 보입니다. 휠 = 확대/축소, 드래그 = 이동, F = 전체 맞춤, Esc = 종료. 종료 시 콘솔에 실패 집계가 찍힙니다.
 3. 서버 콘솔/로그에서 접속·이동·전투 등 확인하려는 패킷 흐름을 관찰합니다.
 
-## 부하 테스트 하니스 (LoadTest)
+## 부하 테스트 하니스 (DummyClient 기본 모드)
 
-`Server/LoadTest` — 헤드리스 콘솔 봇 클라이언트(봇 동작은 `Server/BotEngine`, `DummyClient`가 같은 엔진의 시각화 화면). 서버의 `metrics.csv`/콘솔 `[metrics]` 줄과 함께 본다.
+`Server/DummyClient` 기본 모드 — 헤드리스 콘솔 봇 클라이언트(CC4b 전 이름 `LoadTest.exe`, 같은 exe의 `--view`가 시각화 화면). 서버의 `metrics.csv`/콘솔 `[metrics]` 줄과 함께 본다.
 
 ```
 msbuild Server/Server/Server.vcxproj /p:Configuration=Release /p:Platform=x64
-msbuild Server/LoadTest/LoadTest.vcxproj /p:Configuration=Release /p:Platform=x64
+msbuild Server/DummyClient/DummyClient.vcxproj /p:Configuration=Release /p:Platform=x64
 cd Server\Server && ..\Binaries\Release\GameServer.exe          # 서버 (SQL Server Express 필요)
 #   설정: Server/Server/ServerConfig.ini (포트·DB·스레드·로그 레벨). 임시 변경은 --port <n>, --config <경로>, 개인 PC 값은 ServerConfig.local.ini
-..\Binaries\Release\LoadTest.exe --bots 1000 --ramp-rate 200 --duration 60 --threads 4
+..\Binaries\Release\DummyClient.exe --bots 1000 --ramp-rate 200 --duration 60 --threads 4
 ```
 
 | 옵션 | 기본 | 설명 |
@@ -45,7 +45,7 @@ cd Server\Server && ..\Binaries\Release\GameServer.exe          # 서버 (SQL Se
 | `--server-proc` | GameServer.exe | CPU/메모리를 샘플링할 서버 프로세스 이름 |
 | `--zone x,y,r` | 끔 | 핫존: 봇이 (x,y) 반경 r(cm) 안에서만 움직인다(밖이면 중심으로 걸어감). 봇을 처음부터 그 안에 두려면 서버 `ServerConfig.ini` `[Debug] DummySpawnZone=x,y,r`을 같이 준다(더미 로그인만 적용) |
 
-- CSV 열: `t_sec, connected, in_game, connect_fail, unexpected_close, login_p50/p95, ping_p50/p95/p99/max, sent_ps, recv_ps, recv_kbps(전체, kbit/s), move_corrected, server_cpu_pct, server_mem_mb, max_bot_recv_KBps`(구간에서 가장 많이 받은 봇 1명의 수신량, KB/s — 합격선 64KB/s), `bot_cpu_pct`(LoadTest 프로세스 CPU — 봇 쪽 한계 구분용), `room_change`·`move_rejected`(구간 수), A5.3(D-301)부터 `connect_attempts, connect_ok, login_ok, login_fail, login_retry, login_give_up, login_timeout`(누적), `login_p99_ms`(구간), `bot_mem_mb`(LoadTest 작업 집합), A5.4b(D-304)부터 `enter_p50/p95/p99_ms, enter_n`(접속 시간 = 첫 연결 시작 → 내 SC_ADD_OBJECT, 재시도 포함 — `login_*`은 CS_LOGIN → SC_LOGIN만). 실행 끝에 전체 요약 한 줄 `<out 이름>.summary.csv`(예: `loadtest.summary.csv` — `bots, duration_s`, 접속·로그인 성공/실패/재시도 누적, `login_*`·`ping_*` p50/p95/p99/max·표본 수 `_n`, `sent_ps_avg·recv_ps_avg`, `server_cpu_avg/max_pct, server_mem_max_mb, bot_cpu_avg/max_pct, bot_mem_max_mb`, A5.4b부터 `enter_p50/p95/p99/max_ms, enter_n`).
+- CSV 열: `t_sec, connected, in_game, connect_fail, unexpected_close, login_p50/p95, ping_p50/p95/p99/max, sent_ps, recv_ps, recv_kbps(전체, kbit/s), move_corrected, server_cpu_pct, server_mem_mb, max_bot_recv_KBps`(구간에서 가장 많이 받은 봇 1명의 수신량, KB/s — 합격선 64KB/s), `bot_cpu_pct`(봇 프로세스 CPU — 봇 쪽 한계 구분용), `room_change`·`move_rejected`(구간 수), A5.3(D-301)부터 `connect_attempts, connect_ok, login_ok, login_fail, login_retry, login_give_up, login_timeout`(누적), `login_p99_ms`(구간), `bot_mem_mb`(봇 프로세스 작업 집합), A5.4b(D-304)부터 `enter_p50/p95/p99_ms, enter_n`(접속 시간 = 첫 연결 시작 → 내 SC_ADD_OBJECT, 재시도 포함 — `login_*`은 CS_LOGIN → SC_LOGIN만). 실행 끝에 전체 요약 한 줄 `<out 이름>.summary.csv`(예: `loadtest.summary.csv` — `bots, duration_s`, 접속·로그인 성공/실패/재시도 누적, `login_*`·`ping_*` p50/p95/p99/max·표본 수 `_n`, `sent_ps_avg·recv_ps_avg`, `server_cpu_avg/max_pct, server_mem_max_mb, bot_cpu_avg/max_pct, bot_mem_max_mb`, A5.4b부터 `enter_p50/p95/p99/max_ms, enter_n`).
 - 실제 클라이언트는 이동을 200ms마다 보낸다(`MovementTable.MoveSendIntervalMs`) — 부하 측정은 `--move-interval 200`으로 한다(A1.3부터).
 
 - 봇은 `CS_LOGIN`(`is_dummy`) → `CS_ENTER_ROOM` → 주기적 `CS_MOVE` / `CS_PING`을 보낸다. 핑 RTT는 서버 Room의 JobQueue를 거쳐 응답되므로 Room 처리 지연이 포함된다.
@@ -59,7 +59,7 @@ cd Server\Server && ..\Binaries\Release\GameServer.exe          # 서버 (SQL Se
   - 설정·데이터: 저장소의 `ServerConfig.ini`를 실행 폴더에 복사해 고친 뒤 `--config`로 넘긴다(저장소 설정·DataTable은 건드리지 않음). 실행마다 서버를 새로 띄운다.
   - 기록: 검증 기록 행에 폴더 경로와 빌드한 커밋(커밋 전이면 "작업 트리 + 직전 커밋")을 적는다. 전/후 비교는 같은 스크립트·같은 인자로 새 폴더에 잰다.
   - 틀: `Server/PerfData/2026-11-19_P1a_baseline/`(스크립트를 복사해 시작).
-- 악성 패킷 주입은 PowerShell 원시 소켓으로 수행했다(결과는 아래 기록). 한 PC에서 서버와 LoadTest를 같이 돌리면 CPU를 공유하므로 보고서에 명시한다.
+- 악성 패킷 주입은 PowerShell 원시 소켓으로 수행했다(결과는 아래 기록). 한 PC에서 서버와 봇(DummyClient)을 같이 돌리면 CPU를 공유하므로 보고서에 명시한다.
 
 ## 검증 기록 (ROADMAP 검증 게이트)
 
@@ -237,7 +237,7 @@ cd Server\Server && ..\Binaries\Release\GameServer.exe          # 서버 (SQL Se
 
 - [ ] `GanPackets.bat`을 실행해 `Server`/`UEClient` 양쪽에 최신 프로토콜이 복사됐는지 확인
 - [ ] `GameServer`가 경고 없이 빌드되는지 확인
-- [ ] `LoadTest`/`DummyClient`로 봇을 붙여 새 패킷이 의도한 `Handle_CS_*`/클라이언트 핸들러로 도달하는지 확인
+- [ ] `DummyClient`로 봇을 붙여 새 패킷이 의도한 `Handle_CS_*`/클라이언트 핸들러로 도달하는지 확인
 - [ ] 여러 봇을 동시에 붙였을 때 `Room`의 `PushJob`/`ReserveJob` 경로 밖에서 상태가 바뀌지 않는지 확인 (동시성 이슈)
 | 2026-11-24 | FP1 사용자 PIE 버그 5건 수정(D-283·D-284): ① 공격 후 마우스로 몸이 돎 — `BP_MyPlayer`의 `bUseControllerDesiredRotation`·`bUseControllerRotationPitch`·`Roll`이 true(MCP로 읽어 확인) → BP 끄고 `AJMMyPlayer::BeginPlay`에서도 끔 ② 인벤토리 캐릭터 그림 자세 — 복사한 속도 0으로(Claude PIE: 걷는 중 창을 열어도 활 Idle) ③ 멈춘 몬스터 떨림 — 임시 로그로 서 있는 몬스터 14구간의 화면 z 흔들림 6.4~9.8cm 측정 → 반높이 보정 뒤 16구간(몬스터 12마리) 자리 잡은 뒤 0.3cm 미만(처음 나타날 때 한 번 올라가며 자리 잡음) ④ 1301 투구 — 기준 자세 촬영(남녀 × 투구 4종 정면·옆)으로 1301만 90° 돌아가 있음 확인(컨셉 `02_Helmet_multiview`와 비교), `items.json` yaw 90 → 0 → `item_table_export` → `DT_ItemTable` ⑤ 3003 — 서버 끝점 전달·화살 지면 따라가기·출발선 맞춤·데칼 깊이(Claude PIE: 평지에서 일정 높이로 날아 몬스터 명중, 시전 시각 228ms에 시전자 앞 0.6m 출발). 미확인: 벽 앞에서 서버 끝점에 멈추는 모습·비탈 비행(카메라 방향을 벽으로 돌리는 도구 없음 — 사용자 PIE), 3003 피격 이펙트가 마지막 스킬로 바뀌는 것은 남김. 서버 Debug 빌드 경고 0 추가, UE 빌드 성공 |
 | 2026-11-24 | FP1 2차(D-285~D-288): 인벤토리 80칸 — 서버 로그 "인벤토리 80칸", Claude PIE 캡처로 8열·6줄 보임·스크롤 막대·"41 / 80" 확인, `fill_items.py Test1 Test2`로 45종 모두 들어감(가방 41·43/80). HP바 — Claude PIE: 봇이 때린 몬스터는 HP바 없음, 내가 맞힌 몬스터에만 표시(처음 빌드는 컴포넌트를 숨긴 채 시작해 다시 켜도 안 그려짐 → 위젯 표시로 고친 뒤 통과). 대상 해제·복귀·HP 가득·10초 숨김은 코드로만 확인(사용자 PIE). 드랍 — Claude PIE: 물약·가죽 조각이 카메라를 향한 아이콘 판, 골드 원판이 바닥에 놓임, `[F] 줍기` 안내 정상. 메시 드랍(투구·무기·방패)과 낙하 모습은 미확인(사용자 PIE). 3003 — Claude PIE 옆모습: 판정 폭 150 데칼, 굵어진 화살, 앞끝이 판정점, 내 몸에 데칼이 칠해지지 않음. 서버 판정점과 화살의 거리 실측은 하지 않음. 서버 Debug·LoadTest·UE 빌드 성공, 프로토콜 세 사본 일치 |
@@ -247,3 +247,4 @@ cd Server\Server && ..\Binaries\Release\GameServer.exe          # 서버 (SQL Se
 | 2026-11-24 | A7.2 핫존 재측정(P2 뒤 판정 범위 D-210, 자료 `Server/PerfData/2026-11-24_A7.2_hot/` — `run_one.sh`(A5.4d 사본 + `TOWNWANDER`)·`run_matrix.sh`·`analyze.py`(P1b 사본)·`results.md`): 같은 PC, Release(A5.4d와 같은 exe, 코드 `fb2ed30d`), 고성능, 워커 6, 더미 이동 봇 P1b 인자(`--ramp-rate 50 --duration 45 --move-interval 200 --zone -14200,0,1000`), 서버 `DummyRoom=town`·봇 `--town-wander` 없음, `MoveBatchMs` 0/33 × 50·100명 × 2회. 서버 코드 변경 없음 | smoke 100명: 전원 마을 Room·시야 인원 평균 99. 8회 모두 접속 실패 0·logDrop 0·WARN·ERROR 0, 전원 계획 복원 확인 | 0 → 33: **핫존 50** 핑 p99 12 → 9~11ms, 틱 지연 p99 2 → 2ms, 송신 1.16만 → 738~882/s, 봇 1명 최대 수신 21.4~21.6 → 8.7KB/s. **핫존 100** 핑 p99 12~13 → 11ms, 틱 지연 p99 2 → 2ms, 송신 4.67~4.68만 → 1,525~1,762/s, 봇 1명 수신 43.5 → 17.5KB/s, 서버 CPU 13~14 → 6~7%, 호출당 메시지 13.8~16.1 → 1.01 | **8회 모두 D-057 합격**(Claude 테스트) — P2가 판정 범위(핫존 50)와 참고(핫존 100)를 나쁘게 하지 않음. 11-19 P1b 값과는 Room 분할(DG3b) 뒤라 절대 비교 안 함. 보고서 `Docs/BENCHMARK.md` §5-3 |
 | 2026-11-30 | CC4-0 시험 실행기 이동(D-319·D-323): 회귀 실행기 두 개(Q1·A4.3 raw)와 그 시나리오·공용 모듈·SQL을 `Server/Tests/`(`Integration/regress.sh`·`scenarios/`·`lib/`·`sql/`, `Load/load.sh`·`summarize_load.py`·봇 계정 도구, 경로는 `Tests/env.sh`)로 복사·정리, 결과는 git 제외 `Server/PerfResults/`. 기준선(옮기기 전, 옛 실행기, 빌드 `b053cefd` = 코드 `f623afb6`, 비교용 exe는 저장소 밖 `JH_MMO_Baseline/b053cefd/`): `growth_main` 38/39 2회 재현 — `damage-formula-sword` 2002 피해 없음. 원인: 시험 공용 모듈 `movekit.py`가 P2 이동 묶음 `SC_MOVE_BATCH`(D-307)를 읽지 않아 몬스터 위치가 옛 값 → 부채꼴 스킬이 빗나감(서버 문제 아님, P2 뒤 회귀를 돌린 기록 없음). 새 `lib/movekit.py`·`quest_test.py`가 묶음을 읽고 `dungeon_test.py` 로딩 중 금지 패킷에 묶음을 더함 | `Integration/regress.sh` 62/62 2회(`Scripts/Perf` 위치에서 1회, `Tests/`로 옮긴 뒤 1회 — growth_main 39·growth_err 9·auction_plain 4·auction_race 2·raw 8, 잔류 0·ERROR 0). `Load/load.sh hunt_200 200 50 75 "--profile hunt"`(Release): 접속·로그인 200/200, ERROR·WARN 0, 잔류 0, `[bot] nav loaded`, 틱 지연 p99 중앙값 2.0ms(최대 5.0)·본문 2.04ms·잡 대기 p99 최대 5ms — Q1 `hunt_200`(P2 전, 같은 인자) 9.0ms·2.08ms·8ms | 통과(Claude 테스트) — 시험 계정 Test1~4는 고정 상태로 남음(시험 전 상태 `JH_MMO_Baseline/b053cefd/test_accounts_before_cc4.txt`) |
 | 2026-11-30 | CC4a 빌드 출력·솔루션(D-319): `Server/Directory.Build.props` 새로 — 출력 `Binaries/<구성>/`·중간 파일 `Intermediate/<프로젝트>/<구성>/`·C++20 통일(GameServer·ServerCore Debug c++20/Release latest, 봇 3종 c++17, NavGenerator 기본값 → 모두 c++20)·`SolutionDir` 기본값(vcxproj 단독 빌드에 `/p:SolutionDir` 불필요). Win32·x86 구성 삭제(GameServer·ServerCore·NavGenerator), sln 가상 폴더 1.Core·2.Game·3.Tools(솔루션 대상 이름은 `3_Tools\LoadTest` 꼴 → 문서는 vcxproj 직접 빌드로), 옛 `x64/` 출력 삭제, `x64` 경로를 쓰던 `Tests/env.sh`·`MapExport.bat`·`run-server`·`nav-export` 스킬·`Server/CLAUDE.md`·TESTING 사용법을 `Binaries`로 | 깨끗한 상태에서 sln Debug·Release x64 빌드 성공(6개 프로젝트, 오류 0, 경고 2 = 기존 형 변환 `AuthLobby.cpp:149` C4267·`Monster.cpp:317` C4244). 회귀 62/62. `hunt_200`: 접속·로그인 200/200, ERROR·WARN 0, 틱 본문 p99 1.99ms(CC4-0 2.04)·잡 대기 p99 최대 5ms(같음), 틱 지연 p99 중앙값 10.5ms(CC4-0 2.0) — 늘어난 몫은 전부 `tick_timer_late`(2.8 → 9~10ms, 마을·사냥터 고르게). A/B: 같은 시각 CC4a 이전 exe(`JH_MMO_Baseline/b053cefd`)도 10.0ms·타이머 늦음 9~10ms → 코드가 아니라 그 시각 PC 타이머 상태(전원 계획 균형 조정, 측정 기준은 고성능 D-303) | 통과(Claude 테스트) — 틱 지연 차이는 환경. 성능 수치 비교는 고성능 전원 계획에서 같은 시각 A/B로 |
+| 2026-11-30 | CC4b 봇 통합(D-319): `BotEngine`(정적 lib)·`LoadTest`·`DummyClient` → `Server/DummyClient` 하나. `main.cpp`가 `--view`를 떼고 나머지를 `ParseArgs`(바꾸지 않음)에 넘김 — 기본 = 옛 LoadTest `main`(`Stats/LoadReport.cpp` `RunHeadless`), `--view` = 옛 DummyClient `main`(`Viewer/ViewerApp.cpp` `RunView`). 옛 `BotEngine.cpp`(2,563줄)는 줄 그대로 `Bot/BotEngine.cpp`(설정·API 355줄)·`Bot/BotWorker.cpp`(워커 915)·`Bot/BotMovement.cpp`(이동·포털 209)·`Network/BotConnection.cpp`(접속·송수신 166)·`Packet/BotPacketHandler.cpp`(패킷 반영 715)로 나누고 공유 상태·선언은 `Bot/BotInternal.h`(namespace `BotDetail`), `ServerProcSampler`는 `Stats/`, `BotData`·`BotNav`는 `Data/`, `Renderer`는 `Viewer/`(모두 `git mv`). CPU·메모리 샘플링 계산식은 `Stats/`에 모으기만 하고 합치지 않음(출력 비교 기준 유지). `Tests/env.sh` `BOT_EXE` = `DummyClient.exe`(덮어쓰기 가능), 현재형 문서·스킬의 이름 변경(BotPack·PerfData 스크립트는 CC4g) | sln Debug·Release 빌드 오류·경고 0. A/B(같은 서버, 같은 인자, 옛 = `JH_MMO_Baseline/b053cefd/Release/LoadTest.exe`): smoke 20명·`hunt_200` 모두 `loadtest.csv`·`.summary.csv` 머리글 diff 0, 열 수 34 같음, 콘솔 줄 형식 같음(다른 것은 폴더 이름·실행마다 달라지는 거부 사유 수), 접속·로그인 200/200·`nav loaded`. `--view`: 창 `JH_MMO DummyClient (부하 테스트 시각화)`, 봇 30 in-game·몬스터·처치 수 표시(창 캡처 확인). 회귀 61/62 — `auction_race` 1회 실패(`list=db` 목록 3 ≠ DB 4, 이어진 `cancelrace` 등록 실패) → 같은 묶음 재실행 2회 2/2 | 통과(Claude 테스트) — `auction_race`의 1회 실패는 시험 쪽 비교 시점(검색 전 0.3초 고정 대기, 서버 코드 변경은 주석 1줄뿐) — 백로그 |

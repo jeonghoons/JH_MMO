@@ -26,4 +26,4 @@ description: UE 클라이언트(JM) C++를 고친 뒤 명령줄로 컴파일할 
 - 5.8 전환 커밋이 없는 브랜치에서 엔진만 바꾸면 `BuildSettingsVersion` 불일치로 UBT가 시작부터 실패한다.
 - 컴파일러 버전 판정은 MSVC 폴더 이름이 아니라 `cl.exe` ProductVersion 기준이다.
 - 소스 인코딩 함정(CP949·BOM)은 `UEClient/JM/CLAUDE.md` "알려진 함정" 참고.
-- 서버·LoadTest는 에디터와 무관하게 MSBuild로 빌드한다(`run-server` 스킬).
+- 서버·DummyClient 봇은 에디터와 무관하게 MSBuild로 빌드한다(`run-server` 스킬).

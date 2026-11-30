@@ -1,5 +1,5 @@
 ﻿#pragma once
-// LoadTest(콘솔)와 DummyClient(시각화)가 함께 쓰는 봇 엔진.
+// DummyClient의 봇 엔진 바깥 API — 창 없는 부하 모드(Stats/LoadReport)와 창 모드(Viewer)가 함께 쓴다(CC4b, D-319).
 // 봇 N명을 램프업으로 접속시켜 로그인 -> 입장 -> (이동/사냥/핑)을 반복하고, 지연·처리량을 집계한다.
 // 네트워크는 논블로킹 소켓 + WSAPoll 워커 스레드(봇은 클라이언트 측이라 ServerCore를 쓰지 않는다, DECISIONS 2026-10-30).
 #include <atomic>
@@ -164,21 +164,3 @@ namespace BotEngine
 	// 워커를 멈추고 소켓을 닫는다.
 	void Stop();
 }
-
-// 서버 프로세스의 CPU·메모리 샘플링
-class ServerProcSampler
-{
-public:
-	~ServerProcSampler();
-	bool Open(const std::string& exeName);
-	bool IsOpen() const { return _handle != nullptr; }
-	// 서버 CPU 사용률(코어 1개 = 100%)과 메모리(MB)
-	void Sample(double& cpuPct, double& memMb);
-
-private:
-	unsigned long long Cpu();
-
-	void* _handle = nullptr;
-	unsigned long long _lastCpu100ns = 0;
-	long long _lastWallUs = 0;
-};

@@ -30,7 +30,7 @@
 
   <rect x="20" y="250" width="250" height="110" rx="8" class="cl"/>
   <text x="145" y="285" text-anchor="middle" class="h">부하 시험 봇</text>
-  <text x="145" y="314" text-anchor="middle" class="l">LoadTest · DummyClient</text>
+  <text x="145" y="314" text-anchor="middle" class="l">DummyClient (부하 · 시연)</text>
   <text x="145" y="340" text-anchor="middle" class="s">동접 5,000명 측정</text>
 
   <!-- 서버 -->

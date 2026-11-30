@@ -11,7 +11,7 @@
 | `Integration/lib/` | `rawsock.py`(패킷 틀) · `movekit.py`(protobuf 해석·클라이언트 상태·걷기·DB 합계) |
 | `Integration/sql/` | `restore_accounts.sql`(Test1~4 고정 상태) · `growth_pre.sql` · `reset_db.sql`(경매 흔적 정리) |
 | `Integration/tools/fill_items.py` | Test1~4에 모든 아이템 지급(`DevCommands=true` 서버) |
-| `Load/` | 봇 프로그램 `Tools/DummyClient`(지금은 `LoadTest.exe`)로 거는 **부하 시험** |
+| `Load/` | 봇 프로그램 `DummyClient.exe`(기본 창 없는 모드)로 거는 **부하 시험** |
 | `Load/load.sh` | 짧은 부하: `bash load.sh hunt_200 200 50 75 "--profile hunt"` → `python -I -X utf8 summarize_load.py <결과 폴더> 200 [비교 폴더]` |
 | `Load/make_bot_accounts.py` · `db_check.sql` | 봇 계정 `bot_0`~ SQL 생성(→ `Server/PerfResults/bot_accounts.sql`) · 계정 봇 실행 전후 판정 |
 | `Unit/` | (SV2) GoogleTest 단위 시험 — 그때 생깁니다 |
