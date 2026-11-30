@@ -8,9 +8,9 @@ SERVER_ROOT="$REPO/Server"
 
 # 서버 작업 폴더(지금은 DataTable·Resource/Map·../MapResource를 작업 폴더 기준 상대 경로로 찾음 — CC4d에서 exe 기준으로 바뀜)
 SERVER_CWD="$SERVER_ROOT/Server"
-SERVER_EXE_DEBUG="$SERVER_ROOT/x64/Debug/GameServer.exe"
-SERVER_EXE_RELEASE="$SERVER_ROOT/x64/Release/GameServer.exe"
-BOT_EXE="$SERVER_ROOT/x64/Release/LoadTest.exe"
+SERVER_EXE_DEBUG="$SERVER_ROOT/Binaries/Debug/GameServer.exe"      # 빌드 출력(CC4a, Directory.Build.props)
+SERVER_EXE_RELEASE="$SERVER_ROOT/Binaries/Release/GameServer.exe"
+BOT_EXE="$SERVER_ROOT/Binaries/Release/LoadTest.exe"
 CONFIG_SRC="$SERVER_CWD/ServerConfig.ini"      # 실행마다 이 파일을 복사해 고친 뒤 --config로 넘긴다
 METRICS_CSV="$SERVER_CWD/metrics.csv"          # 서버가 작업 폴더에 이어 쓰는 지표
 DATATABLE_DIR="$REPO/Common/DataTable"

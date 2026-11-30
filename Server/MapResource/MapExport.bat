@@ -16,7 +16,7 @@ set "UPROJECT=%~dp0..\..\UEClient\JM\JM.uproject"
 
 set "GEO_BIN=%~dp0Export\%MAP_NAME%\Geometry\%MAP_NAME%_Geo.bin"
 set "NAV_OUT=%~dp0..\Server\Resource\Map\%MAP_NAME%_Geo.nav"
-set "NAVGEN_EXE=%~dp0..\x64\%CONFIG%\NavGenerator.exe"
+set "NAVGEN_EXE=%~dp0..\Binaries\%CONFIG%\NavGenerator.exe"
 
 echo === [1/2] Unreal Editor Commandlet: %MAP_NAME% Geometry/Logic 익스포트 ===
 "%UE_EDITOR_CMD%" "%UPROJECT%" -run=MapExport -Map=%MAP_NAME% -unattended -nopause

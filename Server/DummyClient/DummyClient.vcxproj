@@ -46,7 +46,6 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp17</LanguageStandard>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <AdditionalIncludeDirectories>$(SolutionDir)ThirdParty\ProtoBuf\Include;$(SolutionDir)ThirdParty\Json\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 /wd4251 /wd4100 /wd4946 /wd4244 /wd4267 /wd4996 %(AdditionalOptions)</AdditionalOptions>

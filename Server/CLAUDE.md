@@ -4,7 +4,7 @@
 
 ## 빌드 & 실행
 
-빌드·실행·종료 절차는 `run-server` 스킬에 있습니다. 솔루션(`Server/Server.sln`, 구성 `Debug|Release` × `x64|x86`)의 다른 실행 프로젝트는 `msbuild Server.sln /p:Configuration=Debug /p:Platform=x64 /t:LoadTest`(`/t:DummyClient`·`/t:NavGenerator`)로 빌드합니다.
+빌드·실행·종료 절차는 `run-server` 스킬에 있습니다. 솔루션(`Server/Server.sln`, 구성 `Debug|Release` × `x64`, 가상 폴더 1.Core·2.Game·3.Tools)의 다른 실행 프로젝트도 vcxproj를 직접 빌드합니다(`msbuild LoadTest/LoadTest.vcxproj /p:Configuration=Release /p:Platform=x64`, DummyClient·NavGenerator도 같음). 공통 빌드 설정은 `Server/Directory.Build.props`(출력 `Binaries/<구성>/`·중간 파일 `Intermediate/`·C++20·`SolutionDir`, CC4a) 한 곳이고 프로젝트마다 따로 적지 않습니다.
 
 - `GameServer` (`Server/Server/Server.vcxproj`) — 실제 게임 서버, 진입점은 `gameserver.cpp`.
 - `BotEngine` (`Server/BotEngine/`, 정적 라이브러리) — LoadTest와 DummyClient가 공유하는 봇 엔진. 봇은 클라이언트 측이라 ServerCore를 쓰지 않습니다(DECISIONS 2026-10-30). 프로토콜은 `Server/Server/Protocol/`의 생성 코드를 직접 컴파일하므로 `GanPackets.bat` 뒤에 따로 복사할 것이 없습니다. 새 패킷을 봇이 보내거나 받아야 하면 `BotEngine.cpp`의 `HandlePacket`/`WorkerMain`에 추가합니다.
