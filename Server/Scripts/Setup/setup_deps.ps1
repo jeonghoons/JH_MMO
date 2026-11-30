@@ -39,6 +39,12 @@ New-Item (Join-Path $Dst 'Lib') -ItemType Directory | Out-Null
 $libs = Get-ChildItem (Join-Path $Installed 'lib\*.lib') | Where-Object { $_.Name -notmatch '^(libprotobuf-lite|libprotoc)' } | Sort-Object Name
 Copy-Item $libs.FullName (Join-Path $Dst 'Lib')
 $libs.Name | Set-Content (Join-Path $Dst 'Lib\libs.txt') -Encoding ascii
+# 라이선스 원문(protobuf BSD-3, Abseil Apache-2.0, utf8_range MIT) — vcpkg가 share/<포트>/copyright로 설치한 것을 함께 둔다
+New-Item (Join-Path $Dst 'Lib\licenses') -ItemType Directory | Out-Null
+foreach ($port in 'protobuf', 'abseil', 'utf8-range') {
+    $c = Join-Path $Installed "share\$port\copyright"
+    if (Test-Path $c) { Copy-Item $c (Join-Path $Dst "Lib\licenses\$port.txt") }
+}
 $version = (& (Join-Path $ServerRoot 'vcpkg_installed\x64-windows\tools\protobuf\protoc.exe') --version)
 "$version (Server/vcpkg.json, $Triplet release)" | Set-Content (Join-Path $Dst 'Lib\VERSION.txt') -Encoding utf8
 Write-Host "[setup]     헤더 + lib $($libs.Count)개, $version"

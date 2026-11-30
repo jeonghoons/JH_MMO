@@ -2,6 +2,29 @@
 
 이 문서는 `Server/` 디렉토리에서 작업할 때 참고하는 가이드입니다. 프로젝트 전체 구조는 [루트 CLAUDE.md](../CLAUDE.md)를 참고하세요.
 
+## 폴더 지도 (CC4, D-319~D-324)
+
+```
+Server/
+├─ Server.sln                 가상 폴더 1.Core / 2.Game / 3.Tools (x64만)
+├─ Directory.Build.props/.targets  공통 빌드 설정(출력·C++20·vcpkg 연결)
+├─ vcpkg.json, vcpkg-configuration.json  protobuf 버전(서버·UE 공통의 한 곳)
+├─ ServerCore/                [lib] 네트워크 라이브러리 — IOCP·세션·잡 큐·타이머·DB 연결·로거. 게임 코드를 모름
+├─ GameServer/                [exe] 게임 서버 — Game/(Room·로비·월드) · Data/(테이블·설정 로더 소스) · Packet/ · Protocol/Generated/(생성 코드)
+├─ Tools/
+│  ├─ DummyClient/            [exe] 시험 클라이언트(봇) — 기본 창 없는 부하 모드, --view 창 모드 · Data/는 봇 데이터 로더 소스
+│  └─ NavGenerator/           [exe] 내비메시(.nav) 생성 도구
+├─ Data/                      런타임 데이터(git 추적) — Config/ServerConfig.ini(+ git 밖 .local.ini) · Map/<레벨>/(_Geo.nav·_Logic.json)
+├─ Database/                  schema.sql · migrations/ · migrate.ps1
+├─ Tests/                     시험 실행기 — env.sh(경로 한 곳) · Integration/(회귀 regress.sh) · Load/(램프 load.sh)
+├─ Scripts/                   Setup/setup_deps.ps1(새 clone 1회) · MapExport.bat
+├─ ThirdParty/                소스로 함께 빌드하는 외부 코드(Detour·Recast·Json, 각 LICENSE·VERSION)
+└─ (git 제외) Binaries/ Intermediate/ vcpkg_installed/ Saved/(로그·metrics, 지워도 됨) PerfResults/(새 측정 원자료) PerfArchive/(옛 측정 zip을 푸는 곳)
+```
+- `Data/`라는 이름이 세 곳에 있습니다: `Server/Data/`는 **실행할 때 읽는 파일**, `GameServer/Data/`와 `Tools/DummyClient/Data/`는 그것을 읽는 **소스 코드** 폴더입니다.
+- 저장소 최상위 `Tools/`(Balance·Benchmark·BotPack·Demo — Python·PowerShell 도구)와 `Server/Tools/`(C++ 프로젝트)는 다른 폴더입니다.
+- 서버·봇은 **exe 위치 기준**(`Binaries/<구성>/../..` = `Server/`)으로 설정·데이터를 찾으므로 작업 폴더와 무관합니다. 옛 경로 → 새 경로 대응은 [Docs/TESTING.md](../Docs/TESTING.md) 머리의 표.
+
 ## 빌드 & 실행
 
 빌드·실행·종료 절차는 `run-server` 스킬에 있습니다. 솔루션(`Server/Server.sln`, 구성 `Debug|Release` × `x64`, 가상 폴더 1.Core·2.Game·3.Tools)의 다른 실행 프로젝트도 vcxproj를 직접 빌드합니다(`msbuild DummyClient/DummyClient.vcxproj /p:Configuration=Release /p:Platform=x64`, NavGenerator도 같음). 공통 빌드 설정은 `Server/Directory.Build.props`(출력 `Binaries/<구성>/`·중간 파일 `Intermediate/`·C++20·`SolutionDir`, CC4a) 한 곳이고 프로젝트마다 따로 적지 않습니다.

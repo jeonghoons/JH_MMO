@@ -1,5 +1,5 @@
 ﻿# A5.4c 노트북 봇 실행기. 서버 PC의 run_stages.sh와 같은 단계 목록을 차례로 돈다.
-# 단계마다: 서버 포트가 열릴 때까지 기다림 → LoadTest 실행(봇 CPU를 1초마다 기록) → 결과를 results\<단계>\ 에 남김
+# 단계마다: 서버 포트가 열릴 때까지 기다림 → DummyClient 실행(봇 CPU를 1초마다 기록) → 결과를 results\<단계>\ 에 남김
 #          → 서버가 내려가 포트가 닫힐 때까지 기다림 → TIME_WAIT가 줄 때까지 기다림 → 다음 단계.
 # 사용: powershell -ExecutionPolicy Bypass -File run_bots.ps1 [-ServerIp 1.2.3.4] [-Stages smoke,s1000_1,...]
 #       IP를 주지 않으면 server_ip.txt에서 읽고, 없으면 물어본다(server_ip.txt는 커밋하지 않음 — .gitignore).
@@ -83,7 +83,7 @@ foreach ($stage in $Stages) {
     }
     Start-Sleep -Seconds 3
 
-    # 2) LoadTest
+    # 2) DummyClient(기본 = 창 없는 부하 모드, 옛 LoadTest — CC4b)
     # 경로에 공백이 있어도 되게 따옴표로 감싼 한 줄로 넘긴다(PowerShell 5.1의 Start-Process는 배열 원소를 따옴표로 감싸지 않음)
     $ltArgs = "--host $ServerIp --port $Port --bots $($d.Bots) --ramp-rate $($d.Rate) --duration $($d.Dur) " +
         "--threads 8 --move-interval 200 --body male --login account --account-start $($d.Start) --town-wander --mix $Mix " +
@@ -91,7 +91,7 @@ foreach ($stage in $Stages) {
         "--server-proc none.exe --out `"$out\loadtest.csv`""
     "$(Get-Date -Format s) $ltArgs" | Set-Content "$out\args.txt" -Encoding utf8
     Write-Host "[bots] $stage — 봇 $($d.Bots)명, 초당 $($d.Rate), $($d.Dur)초"
-    $p = Start-Process -FilePath "$Here\LoadTest.exe" -ArgumentList $ltArgs -NoNewWindow -PassThru `
+    $p = Start-Process -FilePath "$Here\DummyClient.exe" -ArgumentList $ltArgs -NoNewWindow -PassThru `
         -RedirectStandardOutput "$out\console.txt" -RedirectStandardError "$out\console_err.txt"
     $null = $p.Handle   # 핸들을 잡아 두어야 끝난 뒤 ExitCode를 읽을 수 있다
     # 봇 CPU(코어 1개 = 100%)를 1초마다

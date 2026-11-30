@@ -1,7 +1,7 @@
 # 동접 부하 벤치마크 보고서
 
 JH_MMO 게임 서버(IOCP C++)가 동시 접속 5,000명을 어떻게 처리하게 되었는지를 측정 환경, 방법, 결과, 개선 과정 순서로 정리한 보고서입니다(ROADMAP A7.2, 2026-11-24).
-- 모든 숫자는 저장소에 커밋된 원자료(`Server/PerfData/`, `Tools/BotPack/results/`)에서 다시 뽑았습니다.
+- 모든 숫자는 측정 원자료에서 다시 뽑았습니다. 원자료는 GitHub Release `perfdata-2026-11`의 zip으로 보관하며, `Server/PerfArchive/`에 풀면 이 문서의 경로(`Server/PerfArchive/<날짜>_<ID>/`, 노트북 봇은 `Server/PerfArchive/BotPack_results/`) 그대로입니다(2026-12-01 저장소에서 옮김 — D-322).
 - 그래프와 표는 `Tools/Benchmark/make_figures.py`로 다시 만들 수 있습니다.
 - 2026-11-19 이전 구간은 원자료가 남아 있지 않아 당시 문서의 수치만 인용했고, 그 사실을 표마다 적었습니다.
 - 숫자와 논리는 다른 모델(Claude Fable) 에이전트가 원자료와 독립적으로 대조했습니다.
@@ -67,7 +67,7 @@ JH_MMO 게임 서버(IOCP C++)가 동시 접속 5,000명을 어떻게 처리하�
 | 네트워크 | Wi-Fi 6(802.11ax), 수신 링크 1,201Mbps(A5.4c)·961Mbps(A5.4d), 신호 87~88% (세션당 1회 기록) |
 | 전원 | 충전 중. 전원 모드 "최고 성능"(전원 연결 시 오버레이) |
 
-- 기록 파일 `env.txt`에는 전원 구성표가 "균형 조정"으로 찍혀 있습니다. 이 줄은 오버레이를 보여 주지 않기 때문입니다(`Tools/BotPack/results/status.md`).
+- 기록 파일 `env.txt`에는 전원 구성표가 "균형 조정"으로 찍혀 있습니다. 이 줄은 오버레이를 보여 주지 않기 때문입니다(`Server/PerfArchive/BotPack_results/status.md`).
 
 ### 2-3. 서버 설정 (`ServerConfig.ini` 사본은 실행 폴더마다 있음)
 | 키 | 값 | 뜻 |
@@ -138,7 +138,7 @@ JH_MMO 게임 서버(IOCP C++)가 동시 접속 5,000명을 어떻게 처리하�
 - 서버 송신 **바이트**는 기록하지 않았습니다. 받는 양은 봇 쪽 수신량으로만 압니다.
 
 ### 3-4. 집계와 합격선
-- **집계**: 실행마다 접속 인원이 목표의 98% 이상인 5초 구간만 골라 그 값들의 중앙값(괄호 안은 최대)을 냅니다(`Server/PerfData/2026-11-24_A5.4d/summarize.py`와 같은 규칙).
+- **집계**: 실행마다 접속 인원이 목표의 98% 이상인 5초 구간만 골라 그 값들의 중앙값(괄호 안은 최대)을 냅니다(`Server/PerfArchive/2026-11-24_A5.4d/summarize.py`와 같은 규칙).
 - **합격선(D-057)**:
   - 틱 본문·틱 지연 p99 ≤ 20ms, 핑 p99 ≤ 50ms
   - 봇 1명 수신 ≤ 64KB/s
@@ -188,7 +188,7 @@ JH_MMO 게임 서버(IOCP C++)가 동시 접속 5,000명을 어떻게 처리하�
 - **수정**: Room 잡 안에서 부른 `Session::Send`는 바로 보내지 않고 세션 큐에 넣습니다. 마지막 송신 뒤 10ms가 지난 세션만 세션당 `WSASend` 1회로 내보냅니다(D-206·D-207).
   - 내보낼 세션이 많으면 16개씩 IOCP 워커에게 넘겨, Room 스레드가 송신 시스템 콜에 막히지 않게 했습니다.
   - 타이머 해상도를 1ms로 올려 10ms 간격이 15.6ms로 늘어지지 않게 했습니다.
-- **측정**: 같은 PC·같은 오후에 수정 전 exe와 후 exe를 이어서 2회씩 쟀습니다(`Server/PerfData/2026-11-19_P1b_after/`). 이날은 전원 계획을 기록하지 않았습니다. 기본값인 균형 조정이었을 가능성이 높아, 아래 값은 그 조건의 전/후입니다.
+- **측정**: 같은 PC·같은 오후에 수정 전 exe와 후 exe를 이어서 2회씩 쟀습니다(`Server/PerfArchive/2026-11-19_P1b_after/`). 이날은 전원 계획을 기록하지 않았습니다. 기본값인 균형 조정이었을 가능성이 높아, 아래 값은 그 조건의 전/후입니다.
 
 | 핫존 100 (워커 6) | 수정 전 | P1b 후 |
 |---|---|---|
@@ -261,7 +261,7 @@ JH_MMO 게임 서버(IOCP C++)가 동시 접속 5,000명을 어떻게 처리하�
   - 봇의 원격 이동 회귀 측정(MC4.1b 기준)은 나빠지지 않았습니다.
   - 사람 눈으로 보는 확인은 아직 남아 있습니다(ROADMAP P2 `[확인 대기]`, FP2에서).
 
-**같은 PC A/B**(같은 exe에서 `MoveBatchMs` 0/33만 바꿈, 각 1회, `Server/PerfData/2026-11-24_A5.4d/results_ab.md`)
+**같은 PC A/B**(같은 exe에서 `MoveBatchMs` 0/33만 바꿈, 각 1회, `Server/PerfArchive/2026-11-24_A5.4d/results_ab.md`)
 
 | 혼합 봇 | 송신 메시지/s (0 → 33) | WSASend/s (0 → 33) | 서버 CPU (0 → 33) | 틱 지연 p99 (0 → 33) |
 |---|---|---|---|---|
@@ -328,7 +328,7 @@ JH_MMO 게임 서버(IOCP C++)가 동시 접속 5,000명을 어떻게 처리하�
 - P2 뒤 6회 모두 서버 콘솔·로그 WARN·ERROR 0입니다. 끝난 뒤 DB 정합 검사(`db_check.sql` — 경매 등록 수량·대금 정합 `broken`)도 0입니다.
 - P2 뒤 봇 1명 최대 수신은 구간 중앙값 22~25KB/s, 최대 29KB/s로 합격선 64KB/s 안입니다.
 
-### 5-3. 핫존 재측정 — P2 뒤 판정 범위 (2026-11-24, `Server/PerfData/2026-11-24_A7.2_hot/`)
+### 5-3. 핫존 재측정 — P2 뒤 판정 범위 (2026-11-24, `Server/PerfArchive/2026-11-24_A7.2_hot/`)
 A5.4에서는 핫존을 다시 재지 않아, 보고서 전에 같은 날 같은 exe로 `MoveBatchMs` 0/33을 2회씩 이어서 쟀습니다.
 - **조건**
   - 봇: 더미 이동 봇, 마을 광장 반경 10m(`--zone -14200,0,1000`), 초당 50명 접속, 45초
@@ -398,12 +398,12 @@ A5.4에서는 핫존을 다시 재지 않아, 보고서 전에 같은 날 같은
 | 무엇 | 실행 | 결과 |
 |---|---|---|
 | 그래프·표 | 저장소 루트에서 `python -I -X utf8 Tools/Benchmark/make_figures.py` (matplotlib·numpy) | `Docs/benchmark/*.png`, 표는 표준 출력 |
-| 단계 램프(서버 PC) | `Server/PerfData/2026-11-24_A5.4d/run_stages.sh` + 노트북 `Tools/BotPack/run_bots.ps1 -Stages d_...` (`Tools/BotPack/LAPTOP_TASK.md`) | `runs/d_*`, `Tools/BotPack/results/d_*` → `summarize.py` |
-| P2 A/B(같은 PC) | `Server/PerfData/2026-11-24_A5.4d/run_ab.sh` | `results_ab.md` |
-| 핫존 | `Server/PerfData/2026-11-24_A7.2_hot/run_matrix.sh` → `analyze.py hot` | `results.md` |
-| 전원 계획 A/B | `Server/PerfData/2026-11-24_A5.4a/run_matrix.sh` | `results.md` |
-| 로그인 처리량 | `Server/PerfData/2026-11-24_A5.4b/run_login.sh` | `results.md` |
-| P1b 전/후 | `Server/PerfData/2026-11-19_P1b_after/run_matrix.sh` (`PRE_EXE=`로 수정 전 exe) | `results.md` |
+| 단계 램프(서버 PC) | `Server/PerfArchive/2026-11-24_A5.4d/run_stages.sh` + 노트북 `Tools/BotPack/run_bots.ps1 -Stages d_...` (`Tools/BotPack/LAPTOP_TASK.md`) | `runs/d_*`, `Server/PerfArchive/BotPack_results/d_*` → `summarize.py` |
+| P2 A/B(같은 PC) | `Server/PerfArchive/2026-11-24_A5.4d/run_ab.sh` | `results_ab.md` |
+| 핫존 | `Server/PerfArchive/2026-11-24_A7.2_hot/run_matrix.sh` → `analyze.py hot` | `results.md` |
+| 전원 계획 A/B | `Server/PerfArchive/2026-11-24_A5.4a/run_matrix.sh` | `results.md` |
+| 로그인 처리량 | `Server/PerfArchive/2026-11-24_A5.4b/run_login.sh` | `results.md` |
+| P1b 전/후 | `Server/PerfArchive/2026-11-19_P1b_after/run_matrix.sh` (`PRE_EXE=`로 수정 전 exe) | `results.md` |
 
 - **봇 계정**: 실행기 폴더의 `make_bot_accounts.py`가 `bot_accounts.sql`(생성 파일, 커밋 안 함)을 만들고, 계정 봇 실행기가 서버를 띄우기 전에 적용합니다.
 - 봇 사용법과 지표 열 설명은 `Docs/TESTING.md` "부하 테스트 하니스"에 있습니다.
@@ -412,8 +412,8 @@ A5.4에서는 핫존을 다시 재지 않아, 보고서 전에 같은 날 같은
 
 | 시점 | 폴더 |
 |---|---|
-| 2026-11-19 | `Server/PerfData/2026-11-19_P1a_baseline`, `_P1b_after`, `_RC2_room_capacity` |
-| 2026-11-24 | `Server/PerfData/2026-11-24_A5.1` ~ `_A5.4d`, `_A7.2_hot`, `Tools/BotPack/results/` |
+| 2026-11-19 | `Server/PerfArchive/2026-11-19_P1a_baseline`, `_P1b_after`, `_RC2_room_capacity` |
+| 2026-11-24 | `Server/PerfArchive/2026-11-24_A5.1` ~ `_A5.4d`, `_A7.2_hot`, `Server/PerfArchive/BotPack_results/` |
 | 그 이전 | `Docs/PERF_BASELINE_2026-11-06.md`, `Docs/TESTING.md` 2026-10-31 행 |
 
 결정 경위는 `Docs/DECISIONS_CURRENT.md`의 D-057·D-206~D-208·D-210·D-303~D-309를 참고하세요.

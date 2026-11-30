@@ -1,5 +1,11 @@
 # 노트북 Claude 작업 지시서 — A5.4c 부하 시험 봇 실행 (+ A5.4d 재측정)
 
+## 받기 방식이 바뀌었습니다 (2026-12-01, CC4g·D-319)
+- 봇 실행 파일은 이제 **`DummyClient.exe`**입니다(옛 `LoadTest.exe`와 같은 인자·같은 출력 — 기본이 창 없는 부하 모드). 아래 옛 절의 `LoadTest.exe`는 `DummyClient.exe`로 읽습니다.
+- 실행 파일·VC 런타임 dll·데이터 사본(`data/`·`map/`·`nav/`)은 저장소에 없습니다. **GitHub Release의 `JH_MMO_BotPack.zip`을 받아 이 폴더(`Tools/BotPack/`)에 풉니다** — 서버 PC가 `make_botpack.ps1`로 만든 것이고 안의 `VERSION.txt`에 빌드한 커밋이 있습니다. 서버 PC 쪽 빌드가 바뀌면 zip을 새로 받습니다.
+- 측정 결과(`results/`)는 저장소에 올리지 않습니다(원자료는 Release zip, D-322). 결과는 사용자에게 알리고 필요하면 파일로 넘깁니다.
+
+
 ## A7.4 시연 촬영 (2026-11-24 추가 — 지금 할 일은 이것, D-311)
 측정이 아니라 영상 촬영용으로 봇 3,000명을 붙입니다(서버 PC가 DummyClient 2,000명 + PIE 2명, 합계 5,002명).
 - 받기·서버 IP·사전 확인은 아래 "순서" 1~3과 같습니다. 노트북 Wi-Fi 그대로 씁니다(사용자 결정).
@@ -22,7 +28,7 @@
 이 문서는 **노트북에서 실행 중인 Claude**가 읽고 그대로 수행하는 지시서입니다. 서버 PC의 Claude가 작성했고, 두 Claude는 git으로만 연락합니다(설계: `Docs/DECISIONS.md` D-305, 계획: ROADMAP A5.4c).
 
 ## 무엇을 하는가
-서버 PC에서 게임 서버가 단계마다 새로 뜨고 내려갑니다. 이 노트북은 같은 단계 목록에 맞춰 봇(LoadTest.exe)을 붙여 부하를 주고, 결과를 `Tools/BotPack/results/`에 남겨 푸시합니다.
+서버 PC에서 게임 서버가 단계마다 새로 뜨고 내려갑니다. 이 노트북은 같은 단계 목록에 맞춰 봇(DummyClient.exe)을 붙여 부하를 주고, 결과를 `Tools/BotPack/results/`에 남겨 푸시합니다.
 
 | 단계 | 노트북 봇 | 비고 |
 |---|---|---|
@@ -39,7 +45,7 @@
    - 없으면 GitHub Desktop의 git을 씁니다: `%LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`. 그것도 안 되면 사용자에게 "GitHub Desktop에서 Fetch/Pull을 눌러 주세요"라고 요청합니다.
 2. **서버 PC IP**: 사용자에게 물어봅니다(서버 PC Claude가 사용자에게 알려 줌). IP는 `Tools/BotPack/server_ip.txt`에 한 줄로 저장합니다 — 이 파일은 `.gitignore`에 있어 커밋되지 않습니다. **IP를 커밋 메시지·문서·결과 파일에 쓰지 마세요**(공개 저장소).
 3. **사전 확인**:
-   - `Tools\BotPack\LoadTest.exe --help`가 실행되는지(DLL 누락 오류가 없는지).
+   - `Tools\BotPack\DummyClient.exe --help`가 실행되는지(DLL 누락 오류가 없는지).
    - `Test-NetConnection <IP> -Port 8888` — 서버 PC가 smoke 단계를 띄워 두었으면 `TcpTestSucceeded : True`. False면 사용자에게 "서버 PC에서 방화벽 허용과 서버 대기를 확인해 달라"고 알립니다.
    - 전원이 충전기에 연결돼 있는지, 노트북 전원 모드가 "최고 성능"인지 확인합니다. 아니면 사용자에게 바꿔 달라고 요청합니다(바꾸지 못하면 그대로 진행하고 `status.md`에 적음).
 4. **실행**: `Tools\BotPack` 폴더에서

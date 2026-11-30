@@ -1,2 +1,11 @@
 # 서버 PC의 내부 IP — 공개 저장소에 올리지 않는다
 server_ip.txt
+# 봇 패키지(Release zip으로 받음 — make_botpack.ps1, CC4g): 실행 파일·런타임·데이터 사본·결과·만든 zip
+DummyClient.exe
+*.dll
+data/
+map/
+nav/
+results/
+dist/
+VERSION.txt

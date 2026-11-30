@@ -44,7 +44,7 @@ public:
 	static void	SetTcpNoDelay(bool on) { s_tcpNoDelay.store(on); }
 	static bool	TcpNoDelay() { return s_tcpNoDelay.load(memory_order_relaxed); }
 
-	// 패킷을 송신 큐에 넣는다. 잡 큐(Room·로비)의 작업을 실행 중인 스레드에서 부르면 바로 보내지 않고 그 잡 큐에
+	// 패킷을 송신 큐에 넣는다. 잡 큐(사용 예: GameServer의 Room·로비)의 작업을 실행 중인 스레드에서 부르면 바로 보내지 않고 그 잡 큐에
 	// 등록해 두었다가 작업이 끝난 뒤 세션당 WSASend 1회로 보낸다(송신 묶기 P1b — JobQueue.h). 그 밖의 스레드에서는 바로 보낸다.
 	void			Send(shared_ptr<SendBuffer> sendBuffer);
 

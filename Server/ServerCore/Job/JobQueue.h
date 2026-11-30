@@ -5,7 +5,7 @@
 
 class Session;
 
-// 오너(Room·AuthLobby)의 작업을 한 번에 한 스레드에서만 순서대로 실행하는 큐.
+// 오너(사용 예: GameServer의 Room·AuthLobby)의 작업을 한 번에 한 스레드에서만 순서대로 실행하는 큐.
 //
 // 송신 묶기(P1b, D-206): 이 큐의 작업을 실행 중인 스레드에서 부른 Session::Send는 바로 WSASend하지 않고
 // 세션 송신 큐에만 넣은 뒤 이 큐의 "보낼 세션 목록"에 등록한다. 작업 하나가 끝날 때마다 목록에서
@@ -59,7 +59,7 @@ public:
 	// 이 스레드가 지금 실행 중인 잡 큐(작업 실행 중이 아니면 nullptr). Session::Send가 묶을지 판단하는 데 쓴다.
 	static JobQueue* Current();
 	// 이 스레드가 지금 실행 중인 작업(작업 실행 중이 아니면 nullptr). 작업 안에서 자기 대기 시간(_enqueueUs)·
-	// 넣을 때 앞에 있던 작업 수(_aheadAtPush)를 읽는 데 쓴다(Room::Update의 틱 지연 분해, A5.4a).
+	// 넣을 때 앞에 있던 작업 수(_aheadAtPush)를 읽는 데 쓴다(사용 예: GameServer Room::Update의 틱 지연 분해, A5.4a).
 	static const Job* CurrentJob();
 
 	// Session::Send 전용: 이 큐가 작업을 실행 중인 스레드에서만 부른다(Current() == this).

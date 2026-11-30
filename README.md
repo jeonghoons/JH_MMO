@@ -17,7 +17,7 @@ AI(Claude Code)와 함께 혼자 만든 MMORPG입니다. **자체 C++ IOCP 게�
 | 서버 송신량 (5,000명) | 약 100만 → **18만 메시지/s** (이동 패킷 묶기) |
 | 한곳에 100명 밀집, 핑 p99 | 153~161ms → **21~23ms** (세션별 송신 묶기) |
 
-측정 환경과 방법, 한계는 [Docs/BENCHMARK.md](Docs/BENCHMARK.md)에 정리했습니다. 모든 수치는 저장소에 커밋된 원자료(`Server/PerfData/`)에서 다시 뽑았습니다.
+측정 환경과 방법, 한계는 [Docs/BENCHMARK.md](Docs/BENCHMARK.md)에 정리했습니다. 모든 수치는 측정 원자료(GitHub Release `perfdata-2026-11`의 zip — `Server/PerfArchive/`에 풂)에서 다시 뽑았습니다.
 
 ![동접 5,000명 틱 지연 시간축](Docs/benchmark/4_5000_timeline.png)
 

@@ -4,6 +4,27 @@
 
 > **읽는 법 (2026-11-12, ROADMAP W4)**: 이 문서는 통째로 읽지 않습니다. 사용법은 "기본 절차"·"부하 테스트 하니스"·맨 끝 "새 패킷/기능 체크리스트" 절만 읽고, 검증 기록은 `grep -n "| 날짜 | ID"` 또는 `grep -n "MC4.2c"`로 줄 번호를 찾아 그 행만 `Read(offset, limit=1)`로 읽습니다(한 행 = 한 줄). 새 기록 행은 날짜순으로 표 끝에 추가하고, 단계 열 맨 앞에 ROADMAP ID를 씁니다(같은 ID가 여러 번이면 `MC2.3 (2/5) 투구 4·5차`처럼 구분).
 
+> **옛 경로 → 새 경로 (CC4 저장소 구조 정리, 2026-11-30~12-01, D-319~D-324)** — 아래 검증 기록 행과 `DECISIONS.md`의 옛 경로는 당시 기록이라 고치지 않습니다. 지금 위치는 이 표로 읽습니다.
+
+| 옛 경로·이름 | 새 경로·이름 |
+|---|---|
+| `Server/Server/` (프로젝트 `Server`) | `Server/GameServer/` (`GameServer.vcxproj`) |
+| `Server/x64/<구성>/` | `Server/Binaries/<구성>/` (중간 파일 `Server/Intermediate/`) |
+| `LoadTest.exe`·`BotEngine`(lib) | `DummyClient.exe` 기본 모드(창 없음 — 같은 인자·같은 CSV) |
+| 옛 `DummyClient.exe`(창) | `DummyClient.exe --view` |
+| `Server/DummyClient/`·`Server/LoadTest/`·`Server/BotEngine/`·`Server/NavGenerator/` | `Server/Tools/DummyClient/`·`Server/Tools/NavGenerator/` |
+| `Server/Server/ServerConfig.ini`(+ `.local.ini`) | `Server/Data/Config/ServerConfig.ini`(+ `.local.ini`) — exe 위치 기준으로 찾음 |
+| `Server/Server/Resource/Map/<맵>_Geo.nav`, `Server/MapResource/Export/<맵>/…` | `Server/Data/Map/<맵>/`(`_Geo.nav`·`_Logic.json`·git 제외 `_Geo.bin`) |
+| `Server/MapResource/MapExport.bat` | `Server/Scripts/MapExport.bat` |
+| `Server/Server/metrics.csv`·`logs/` | `Server/Saved/`(`[Paths] SavedDir`) |
+| `Server/Resource/DB/` | `Server/Database/` |
+| `Server/ThirdParty/ProtoBuf/`(3.21.12 lib·헤더), `Common/Protocol/protoc.exe` | vcpkg(`Server/vcpkg.json`, protobuf 36.2) → `Server/vcpkg_installed/`, UE는 `Server/Scripts/Setup/setup_deps.ps1` |
+| 생성 코드 `Common/Protocol/*.pb.*`·`Server/Server/Protocol/`·`UEClient/JM/Source/JM/Protocol/*.pb.*` | `Server/GameServer/Protocol/Generated/`·`UEClient/JM/ThirdParty/JMProtocol/`(두 곳만) |
+| `Server/PerfData/<날짜>_<ID>/…`(현재 쓰던 회귀·램프 실행기) | `Server/Tests/Integration/regress.sh`·`Server/Tests/Load/load.sh`(경로는 `Server/Tests/env.sh`) |
+| `Server/PerfData/`(측정 원자료·옛 스크립트) | GitHub Release zip → `Server/PerfArchive/`에 풂(옛 스크립트는 이름·경로만 고침). 새 측정은 `Server/PerfResults/` |
+| `Tools/BotPack/LoadTest.exe`·dll·`data/`·`map/`·`nav/` | GitHub Release `JH_MMO_BotPack.zip`(`Tools/BotPack/make_botpack.ps1`로 만듦) |
+| `Tools/BotPack/results/` | PerfData zip의 `BotPack_results/` |
+
 ## 기본 절차
 
 1. `GameServer`를 빌드하고 실행합니다: `msbuild Server.sln /p:Configuration=Debug /p:Platform=x64 /t:GameServer`
@@ -52,13 +73,12 @@ Server\Binaries\Release\GameServer.exe                         # 서버 (SQL Ser
 - 현재 봇 로그인은 서버가 `dummy` 계정으로 치환한다(A5.1에서 제거 예정).
 - 서버 지표(`[metrics]` 로그 줄 5초마다, `Server/Saved/metrics.csv`는 일부 열만 — 아래): `sessions, rooms, players, in/s, out/s`, `sendCalls/s`(`WSASend` 호출 수)·`bufsPerSend`(호출 한 번에 실린 메시지 수 = WSABUF 평균 — 1이면 메시지마다 따로 호출, 송신 묶기 P1b의 효과 지표, P1a), `tickLate`(예정 대비 지연)·`tickBody`(Update 처리 시간)의 avg/p50/p95/p99/max(ms, 틱마다 표본), `viewPlayers`/`viewObjects`(플레이어 1명의 시야 안 플레이어 수/전체 오브젝트 수 avg/p99/max, 1초마다 표본), `sendQ(total/sessionMax)`(송신 큐에 쌓인 패킷: 전체 현재값/구간 중 한 세션 최대), `logDrop`. 송신 묶기 조사 지표(P1b, D-207 — 줄 끝): `sendPath(flush/continue/direct/kick per s)`(잡 큐가 모아서 내보낸 세션 수 / 송신 완료 직후 이어 보낸 수 — 송신 간격을 거치지 않으므로 0에 가까워야 함 / 잡 큐 밖 스레드에서 바로 보낸 수 / 모은 것 중 워커에게 넘긴 세션 수), `flushGap(p50/p90/p99 ms)`(한 세션의 연이은 내보내기 사이 간격 — p50이 `SendFlushIntervalMs` 근처여야 함, 127은 그 이상), `sendWake(per s, late avg/p50/p99/max ms)`(큐가 비어 예약한 송신 깨우기 수와 예약 시각 대비 지연 — 타이머 해상도가 기본이면 평균 3~6ms), `jobs(exec/repost per s)`(잡 큐 작업 수 / 독점 상한에 걸려 다시 포스트한 수), `jobWait(p50/p90/p99 ms)`(작업이 큐에 들어가 실행되기까지 — 방 스레드가 막히면 커짐), `jobRunMax`·`flushRunMax`(작업 하나·내보내기 한 번의 최대 시간), `jobDispatch`(IOCP 포스트 → 워커 실행 지연), `busy(job/flush ms per s)`(잡 큐 스레드가 작업·내보내기에 쓴 시간, 1,000 = 스레드 하나 가득), `flushRuns/s`. 합격선(DECISIONS 2026-10-31): 틱 본문·지연 p99 ≤ 20ms, 핑 p99 ≤ 50ms, 봇 1명 수신 ≤ 64KB/s, 송신 큐 꾸준한 증가 없음, 서버 CPU ≤ 70%, 실패·logDrop 0.
 - `metrics.csv`(P1a, D-205): 서버가 `[Paths] SavedDir`(기본 `Server/Saved/`, CC4d)에 이어 쓴다. 열 = `run_id, time, sessions, rooms, players, packets_in_ps, messages_out_ps, tick_late_avg_ms, tick_late_max_ms, tick_body_avg_ms, tick_body_max_ms, send_calls_ps, bufs_per_send, tick_late_p99_ms, tick_body_p99_ms, sendq_session_max` + 송신 묶기 조사 열(P1b, D-207) `send_flush_ps, send_continue_ps, send_direct_ps, flush_gap_p50_ms, flush_gap_p90_ms, flush_gap_p99_ms, send_wake_ps, send_wake_late_avg_ms, send_wake_late_p99_ms, send_wake_late_max_ms, jobs_ps, job_repost_ps, job_wait_p50_ms, job_wait_p90_ms, job_wait_p99_ms, job_run_max_ms, flush_run_max_ms, job_dispatch_p50_ms, job_dispatch_p99_ms, job_busy_ms_ps, flush_busy_ms_ps, flush_runs_ps, send_kick_ps`. `run_id` = 서버 시작 시각 `YYYYMMDD_HHMMSS`(로그 파일 `GameServer_<run_id>.log`와 같은 값)이라 한 파일에 여러 실행(PIE 포함)이 섞여도 실행별로 뽑을 수 있다. 헤더는 파일이 없거나 비었을 때만 쓰고, 첫 줄이 지금 열 구성과 다르면 옛 파일을 `metrics_old_<run_id>.csv`로 옮긴 뒤 새로 시작한다(열을 바꾸면 `Metrics.cpp`의 `CSV_HEADER`만 고치면 됨).
-- **측정 자료 보관 (P1a, D-205)** — 수치를 문서에 적는 부하 측정은 원자료를 남긴다:
-  - 위치: `Server/PerfData/<날짜>_<ROADMAP ID>_<내용>/`에 실행 스크립트(`run_one.sh`·`run_matrix.sh`)·`analyze.py`·`results.md`, 실행마다 `runs/<시나리오>_w<워커 수>_r<회차>/`.
-  - 실행 폴더에 남기는 것: 그 실행에 쓴 `ServerConfig.ini`, `args.txt`(시작 시각·봇 인자·종료 코드·`run_id`), `loadtest.csv`, `loadtest_console.txt`, `server_console.txt`(서버 로그와 같은 내용), `server_cpu.csv`, `server_metrics.csv`(서버 `metrics.csv`에서 그 실행의 `run_id` 행만 — `metrics.csv`라는 이름은 `.gitignore` 대상), `logs/`(서버 로그 파일).
-  - 커밋: 위 파일은 커밋한다. `logs/*.log`만 `.gitignore`(`*.log`)라 로컬에 남는다 — 내용은 `server_console.txt`에 있다.
-  - 설정·데이터: 저장소의 `ServerConfig.ini`를 실행 폴더에 복사해 고친 뒤 `--config`로 넘긴다(저장소 설정·DataTable은 건드리지 않음). 실행마다 서버를 새로 띄운다.
-  - 기록: 검증 기록 행에 폴더 경로와 빌드한 커밋(커밋 전이면 "작업 트리 + 직전 커밋")을 적는다. 전/후 비교는 같은 스크립트·같은 인자로 새 폴더에 잰다.
-  - 틀: `Server/PerfData/2026-11-19_P1a_baseline/`(스크립트를 복사해 시작).
+- **측정 자료 보관 (D-322 — 2026-12-01부터, 옛 D-205 "원자료 커밋"을 대체)** — 수치를 문서에 적는 부하 측정은 원자료를 남기되 **저장소에 커밋하지 않는다**:
+  - 위치: `Server/PerfResults/<날짜_시각>_<종류>/`(git 제외 — `Server/Tests/Load/load.sh`·`Integration/regress.sh`가 자동으로 만든다, `OUT=`로 바꿀 수 있음). 실행마다 그 실행에 쓴 `ServerConfig.ini`·인자·봇 CSV(`loadtest.csv`·`.summary.csv`)·콘솔·`server_metrics.csv`(그 실행의 `run_id` 행)·`server_cpu.csv`를 남긴다.
+  - 설정·데이터: 저장소의 `Server/Data/Config/ServerConfig.ini`를 실행 폴더에 복사해 고친 뒤 `--config`로 넘긴다(저장소 설정·DataTable은 건드리지 않음). 실행마다 서버를 새로 띄운다.
+  - 기록: 검증 기록 행에 결과 폴더 이름과 빌드한 커밋을 적는다. 전/후 비교는 같은 스크립트·같은 인자로 잰다.
+  - 보관: 문서(BENCHMARK 등)가 인용하는 표·그림은 `Docs/benchmark/`에 커밋하고, 원자료는 마일스톤마다 zip으로 묶어 GitHub Release에 올린 뒤(올리기 직전 사용자 확인) 검증 기록에 Release 이름을 적는다.
+  - 옛 원자료(2026-11-19~11-24, 옛 `Server/PerfData/`): Release `perfdata-2026-11` zip을 `Server/PerfArchive/`에 풀면 문서의 `Server/PerfArchive/<날짜>_<ID>/` 경로 그대로이고, 안의 스크립트는 새 이름·경로로만 고쳐 그 자리에서 다시 돌릴 수 있다(`runs/` 기록은 당시 그대로, 폴더의 `README.md`). 그림은 `python -I -X utf8 Tools/Benchmark/make_figures.py`(기본 `--perf Server/PerfArchive`).
 - 악성 패킷 주입은 PowerShell 원시 소켓으로 수행했다(결과는 아래 기록). 한 PC에서 서버와 봇(DummyClient)을 같이 돌리면 CPU를 공유하므로 보고서에 명시한다.
 
 ## 검증 기록 (ROADMAP 검증 게이트)

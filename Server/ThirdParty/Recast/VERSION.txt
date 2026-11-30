@@ -1,0 +1,2 @@
+recastnavigation Recast — 소스 파일 머리의 zlib 라이선스(Copyright 2009-2010 Mikko Mononen). 정확한 릴리스 버전 표기는 원본에 없음
+쓰는 곳: NavGenerator(.nav 생성) — 소스를 함께 컴파일

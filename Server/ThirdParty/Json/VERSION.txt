@@ -1,0 +1,2 @@
+nlohmann/json 3.11.3 (json.hpp 머리의 SPDX: MIT, 2013-2023 Niels Lohmann)
+쓰는 곳: GameServer(맵 로직 JSON)·DummyClient·NavGenerator — 헤더 하나
