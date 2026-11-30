@@ -9,7 +9,9 @@ description: LoadTest·DummyClient 봇으로 부하 시험, 연결 혼란 시험
 
 ## 시험 스크립트
 
-시험 스크립트는 `Server/PerfData/2026-11-19_A5.0/`(원시 소켓 `rawsock.py`·`stall_recv.py`·`idle.py`·`login_loop.py`, 실행 `f4.sh`·`verify.sh`·`chaos.sh`).
+**지금 쓰는 시험은 `Server/Tests/`**(CC4-0, D-319·D-323 — 사용법 `README.md`): 통합 회귀 62개 `bash Integration/regress.sh [growth_main growth_err auction_plain auction_race raw]`, 짧은 부하 `bash Load/load.sh hunt_200 200 50 75 "--profile hunt"` → `python -I -X utf8 Load/summarize_load.py <결과 폴더> 200`, 경로는 `Tests/env.sh` 한 곳, 결과는 git 제외 `Server/PerfResults/`. 원시 소켓 공용 모듈의 최신본은 `Tests/Integration/lib/movekit.py`(P2 `SC_MOVE_BATCH`를 읽음 — PerfData의 옛 사본은 읽지 않음). 아래 `Server/PerfData/` 경로는 그때의 측정 기록이고 CC4g에서 정리합니다.
+
+연결 시험 스크립트는 `Server/PerfData/2026-11-19_A5.0/`(원시 소켓 `rawsock.py`·`stall_recv.py`·`idle.py`·`login_loop.py`, 실행 `f4.sh`·`verify.sh`·`chaos.sh`).
 
 ## 드랍 롤 시험
 
@@ -32,7 +34,7 @@ description: LoadTest·DummyClient 봇으로 부하 시험, 연결 혼란 시험
 ## 기능별 봇 인자
 
 - 내비메시(A5.1, D-293): 봇은 서버와 같은 `<레벨>_Geo.nav`를 읽어 이동 z를 바닥에 맞추고 길을 따라 걷는다. 작업 폴더 `Server/Server`에서 띄우면 자동으로 찾고(`[bot] nav loaded:`), 다른 곳이면 `--nav-dir <폴더>`. 못 찾으면 예전처럼 z 유지·직선(A/B 비교용으로 없는 폴더를 주면 됨). 요약 `[summary] nav: pathSearch=… pathFail=…`
-- **봇 계정(A5.2, D-296·D-297)**: `bot_0`~`bot_4999`(1234)는 `Server/PerfData/2026-11-24_A5.2/bot_accounts.sql`로 만들고 되돌린다(서버를 끈 채로 `sqlcmd ... -I -b -f 65001 -i bot_accounts.sql` — 지우고 다시 넣음, Test1~4는 건드리지 않음. ItemTable이 바뀌면 `python -I make_bot_accounts.py`로 다시 생성). 봇 `--login account`(일반 로그인, `--account-start N`으로 번호를 밀 수 있음) + 서버 `[Debug] BotAccountPrefix=bot_`(봇 계정도 `DummyRoom` 배치). 실행기 `Server/PerfData/2026-11-24_A5.2/run_one.sh`는 `LOGIN=account`이면 서버를 띄우기 전에 SQL로 되돌리고 끝나면 `db_check.sql`(골드·아이템 수량 합·경매 정합 `broken`)을 `db_before.txt`·`db_after.txt`로 남긴다 — 거래·경매만 섞은 실행이면 골드·수량이 같아야 한다. `KILLAFTER=초`는 그때 봇 프로세스를 강제 종료(오류 시험). 프로필별 묶음 `run_profiles.sh`, 요약 `PYTHONIOENCODING=utf-8 python -I summarize.py [이름...]`
+- **봇 계정(A5.2, D-296·D-297)**: `bot_0`~`bot_4999`(1234)는 `bot_accounts.sql`(생성 `python -I Server/Tests/Load/make_bot_accounts.py` → `Server/PerfResults/bot_accounts.sql`, 판정 `Tests/Load/db_check.sql`)로 만들고 되돌린다(서버를 끈 채로 `sqlcmd ... -I -b -f 65001 -i bot_accounts.sql` — 지우고 다시 넣음, Test1~4는 건드리지 않음. ItemTable이 바뀌면 다시 생성). 봇 `--login account`(일반 로그인, `--account-start N`으로 번호를 밀 수 있음) + 서버 `[Debug] BotAccountPrefix=bot_`(봇 계정도 `DummyRoom` 배치). 실행기 `Server/PerfData/2026-11-24_A5.2/run_one.sh`는 `LOGIN=account`이면 서버를 띄우기 전에 SQL로 되돌리고 끝나면 `db_check.sql`(골드·아이템 수량 합·경매 정합 `broken`)을 `db_before.txt`·`db_after.txt`로 남긴다 — 거래·경매만 섞은 실행이면 골드·수량이 같아야 한다. `KILLAFTER=초`는 그때 봇 프로세스를 강제 종료(오류 시험). 프로필별 묶음 `run_profiles.sh`, 요약 `PYTHONIOENCODING=utf-8 python -I summarize.py [이름...]`
 - **프로필(A5.2, D-298)**: `--profile idle|move|turn|chat|hunt|loot|trade|auction` 또는 `--mix idle=25,move=15,chat=10,hunt=20,loot=20,trade=5,auction=5`(합 100). 줍기·거래·경매는 계정 봇에서만 된다(더미는 서버가 거부). 간격 `--chat-interval`·`--trade-interval`·`--auction-interval`(ms). 사냥 봇은 `Common/DataTable/SkillTable.csv`를 읽어 이동 잠금·쿨타임을 지킨다(`--data-dir`, 못 찾으면 예전 고정 700ms). 로그인 재시도 `--login-retries`(기본 5)·`--login-timeout`(ms). 요약 줄 `[summary] profiles/login/lock/chat/loot/trade/auction`
 - **클라이언트 지표(A5.3, D-301)**: `--out <경로>.csv`(5초 구간, 끝에 접속·로그인 누적 수·`login_p99_ms`·`bot_mem_mb` 열) 옆에 실행 전체 요약 `<경로>.summary.csv` 한 줄(RTT·로그인 p50/p95/p99/max, 평균 packets/s, 서버·봇 CPU 평균/최대·메모리 최대)이 생긴다 — 단계 비교·보고서 표는 이 파일을 모은다. 열 설명은 `Docs/TESTING.md` "부하 테스트 하니스". 최신 실행기 `Server/PerfData/2026-11-24_A5.3/run_one.sh`(A5.2와 같음)
 - **측정 환경(A5.4a, D-303)**: 성능 수치를 남기는 측정은 전원 계획 "고성능"(`powercfg //setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c`)에서 하고 끝나면 "균형 조정"(`381b4222-f694-41f0-9685-ff5bb260df2e`)으로 되돌린다 — 실행기에 `trap`을 둔다(`Server/PerfData/2026-11-24_A5.4a/run_matrix.sh`). `args.txt`에 전원 계획 GUID가 남는다. 균형 조정에서는 이동 250명부터 틱 지연 p99가 합격선을 넘는다(이전 기록의 "PC 상태 두 모드"). 서버 `TcpNoDelay`는 실행기 `NODELAY=true`. 틱 지연은 `[metrics] tickSplit`(타이머 늦음·큐 대기·앞 작업 수·틱당 이동 수)으로 가른다

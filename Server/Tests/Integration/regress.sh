@@ -1,0 +1,113 @@
+#!/bin/bash
+# 서버 공통 회귀(원시 소켓) — 62개 = growth_main 39 + growth_err 9 + auction_plain 4 + auction_race 2 + raw 8.
+# 옛 실행기 두 개(PerfData 2026-11-22_Q1/run_regress.sh, 2026-11-21_A4.3/run_regress.sh raw)를 하나로 옮긴 것(CC4-0, D-319·D-323). 판정은 그대로.
+# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [raw]   (생략하면 전부)
+#   결과: Server/PerfResults/<날짜_시각>_regress/<이름>/  (OUT=<폴더>로 바꿀 수 있음)
+#   growth_* : 포트 8897. 시험 전에 계정을 되돌린 뒤 sql/growth_pre.sql로 전제(Test1~4 = 1레벨, Test1 HP 300)를 맞춘다.
+#   auction_*: 포트 8888(auction_test.py는 기본 포트로 붙는다 — 주 줄 서버가 꺼져 있어야 한다). 시험 전에 계정을 되돌리고 sql/reset_db.sql.
+#   raw      : 포트 8888. DG3b 이동(starts trade) + DG4 던전(solo isolate cut_load dup_load party revive) — 시작 전에 모든 GameServer.exe를 끈다.
+# 시험 계정 Test1~4는 끝나면 고정 상태(sql/restore_accounts.sql)로 남는다 — 돌리기 전에 조회해 두고 끝나면 되살릴지 정한다.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+source "$HERE/../env.sh"
+WHAT="${*:-growth_main growth_err auction_plain auction_race raw}"
+OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_regress}"
+mkdir -p "$OUT"
+SC="$HERE/scenarios"
+TOTAL_FAIL=0
+
+for W in $WHAT; do
+  RUN="$OUT/$W"
+  rm -rf "$RUN"; mkdir -p "$RUN"
+  PORT=8897; DEV=true; NORANGE=false; WANT=0
+  case "$W" in
+    growth_main)   WANT=39 ;;
+    growth_err)    DEV=false; WANT=9 ;;
+    auction_plain) PORT=8888; NORANGE=true; WANT=4 ;;
+    auction_race)  PORT=8888; NORANGE=true; WANT=2 ;;
+    raw)           PORT=8888; NORANGE=true; WANT=8 ;;
+    *) echo "모르는 이름: $W"; TOTAL_FAIL=1; continue ;;
+  esac
+  sed -e "s/^Port=.*/Port=$PORT/" -e "s/^DevCommands=.*/DevCommands=$DEV/" -e "s/^PortalNoRange=.*/PortalNoRange=$NORANGE/" -e "s/^Level=.*/Level=Debug/" \
+      -e "s#^Dir=.*#Dir=$(winpath "$RUN/logs")#" -e "s/^AllowDummyLogin=.*/AllowDummyLogin=true/" "$CONFIG_SRC" > "$RUN/ServerConfig.ini"
+  unset JH_DATA_DIR
+  # 묶음마다 시험 계정을 고정 상태로(옛 raw는 Q1 회귀가 끝나 되돌린 상태에서 돌았으므로 같은 전제)
+  sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
+  case "$W" in
+    growth_*)  sql_file "$HERE/sql/growth_pre.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (전제 맞추기 실패)"; TOTAL_FAIL=1; continue; } ;;
+    auction_*) sql_file "$HERE/sql/reset_db.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (경매 정리 실패)"; TOTAL_FAIL=1; continue; } ;;
+    raw)       taskkill //IM GameServer.exe //F > /dev/null 2>&1 ;;
+  esac
+  if [ "$W" = "growth_err" ]; then
+    # B2 run_tests.sh의 err 묶음과 같은 SkillTable 사본(2002 MpCost 100·CooldownMs 1)
+    cp -r "$DATATABLE_DIR" "$RUN/data"
+    python -I -X utf8 - "$RUN/data/SkillTable.csv" <<'EOF'
+import csv, io, sys
+p = sys.argv[1]
+rows = list(csv.reader(open(p, encoding="utf-8", newline="")))
+h = rows[0]
+for r in rows[1:]:
+    if r and r[0] == "2002":
+        r[h.index("MpCost")] = "100"; r[h.index("CooldownMs")] = "1"
+out = io.StringIO(); csv.writer(out, lineterminator="\n").writerows(rows)
+open(p, "w", encoding="utf-8", newline="").write(out.getvalue())
+EOF
+    export JH_DATA_DIR="$(cygpath -w "$RUN/data")"
+  fi
+
+  cd "$SERVER_CWD"
+  "$SERVER_EXE_DEBUG" --config "$(cygpath -w "$RUN/ServerConfig.ini")" > "$RUN/server_console.txt" 2>&1 &
+  SPID=$!
+  sleep 1
+  WPID="$(server_pid_for "$(basename "$OUT")*$W*")"
+  wait_port $PORT
+  sleep 7
+  echo "== regress $W (server pid $WPID, port $PORT, DevCommands=$DEV PortalNoRange=$NORANGE, data ${JH_DATA_DIR:-repo})" | tee "$RUN/test_out.txt"
+  case "$W" in
+    growth_main)   (cd "$SC" && python -I -X utf8 growth_test.py $PORT main) 2>&1 | tee -a "$RUN/test_out.txt" ;;
+    growth_err)    (cd "$SC" && python -I -X utf8 growth_test.py $PORT err) 2>&1 | tee -a "$RUN/test_out.txt" ;;
+    auction_plain) (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py basic partial rejects dungeon) 2>&1 | tee -a "$RUN/test_out.txt" ;;
+    auction_race)  (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py race cancelrace) 2>&1 | tee -a "$RUN/test_out.txt" ;;
+    raw)
+      # DG3b: 시작 지점·거래 중 이동(PortalNoRange를 켜면 거리 거부를 보는 basic의 일부가 달라지므로 거리와 무관한 것만)
+      (cd "$SC" && python -I -X utf8 move_test.py starts trade) 2>&1 | tee -a "$RUN/test_out.txt"
+      # DG4: 혼자 입장·격리·로딩 대기 중 끊김·중복 로그인·파티 동반 입장·던전 안 부활
+      (cd "$SC" && python -I -X utf8 dg4_test.py solo isolate cut_load dup_load party revive) 2>&1 | tee -a "$RUN/test_out.txt" ;;
+  esac
+  sleep 12
+  if [ -n "$WPID" ]; then taskkill //F //PID "$WPID" > /dev/null 2>&1; else taskkill //IM GameServer.exe //F > /dev/null 2>&1; fi
+  wait $SPID 2>/dev/null
+  unset JH_DATA_DIR
+  cd "$HERE"
+
+  pick="sessions=[0-9]+|rooms=[0-9]+|players=[0-9]+|itemOp\([^)]*\)=\S+ \S+|login\(total kick/busy/forced\)=\S+|world\(channels/roster/chMax\)=\S+|roomMove\([^)]*\)=\S+ \S+|party\([^)]*\)=\S+ \S+ \S+|roomsAlive=[0-9]+|dungeon\([^)]*\)=\S+ \S+|auction\([^)]*\)=\S+ \S+ \S+ \S+|quest\([^)]*\)=\S+ \S+ \S+|mailNotice=[0-9]+"
+  last="$(grep -h "\[metrics\]" "$RUN"/logs/*.log | tail -1 | grep -oE "$pick" | tr '\n' ' ')"
+  echo "$last" | tee "$RUN/metrics_last.txt"
+  bad=0; why=""
+  echo "$last" | grep -q "sessions=0 " || { bad=1; why="$why sessions"; }
+  echo "$last" | grep -q "players=0 " || { bad=1; why="$why players"; }
+  echo "$last" | grep -qE "forced\)=[0-9]+/[0-9]+/0 " || { bad=1; why="$why forced"; }
+  echo "$last" | grep -qE "chMax\)=[0-9]+/0/0 " || { bad=1; why="$why roster"; }
+  echo "$last" | grep -qE "ownerBad\)=\S+ 0/0/0" || { bad=1; why="$why roomMove"; }
+  echo "$last" | grep -qE "dungeon\([^)]*\)=0/([0-9]+)/\1 0" || { bad=1; why="$why dungeon"; }
+  if [ "$W" != "raw" ]; then
+    # 옛 A4.3 raw 판정에는 아래 셋이 없었다(그대로 둠)
+    echo "$last" | grep -qE "itemOp\([^)]*\)=\S+ 0 " || { bad=1; why="$why itemOpInflight"; }
+    echo "$last" | grep -qE "auction\([^)]*\)=[0-9]+/0 " || { bad=1; why="$why auctionDbInFlight"; }
+    echo "$last" | grep -qE "quest\([^)]*\)=\S+ [0-9]+/0 0 " || { bad=1; why="$why questSave"; }
+  fi
+  errs="$(cat "$RUN"/logs/*.log | grep -cE " ERROR ")"
+  [ "$errs" = "0" ] || { bad=1; why="$why ERROR"; grep -hE " ERROR " "$RUN"/logs/*.log | cut -c1-240 | head -5; }
+  fails="$(grep -c "^FAIL" "$RUN/test_out.txt")"
+  passes="$(grep -c "^PASS" "$RUN/test_out.txt")"
+  echo "ERROR 줄 수: $errs" | tee -a "$RUN/test_out.txt"
+  if [ "$bad" = "0" ] && [ "$fails" = "0" ] && [ "$passes" = "$WANT" ]; then
+    echo "REGRESS PASS $W (PASS $passes/$WANT)" | tee -a "$RUN/test_out.txt"
+  else
+    echo "REGRESS FAIL $W (잔류·오류:$why, PASS $passes/$WANT, FAIL $fails, ERROR 로그 $errs)" | tee -a "$RUN/test_out.txt"; TOTAL_FAIL=1
+  fi
+done
+
+sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after_regress.txt" 2>&1 || { echo "계정 복원 실패"; TOTAL_FAIL=1; }
+echo "결과: $OUT"
+exit $TOTAL_FAIL

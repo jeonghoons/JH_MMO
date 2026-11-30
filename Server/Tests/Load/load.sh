@@ -1,0 +1,48 @@
+#!/bin/bash
+# 짧은 부하(서버 공통 완료 기준의 "200명 짧은 램프"): bash load.sh hunt_200 200 50 75 "--profile hunt"
+# 옛 실행기 PerfData/2026-11-22_Q1/run_load.sh를 옮긴 것(CC4-0, D-319·D-323) — 포트 8897, 이 스크립트가 띄운 서버 PID만 끄고 그 PID의 CPU만 잰다.
+# 사용: [SERVER_EXE=<Release exe>] [DATA=<DataTable 폴더>] [DUMMYROOM=field] load.sh <이름> <봇 수> <초당 접속> <지속 초> [봇 추가 인자]
+#   결과: Server/PerfResults/<날짜_시각>_load/<이름>/ (OUT=<폴더>로 바꿀 수 있음) → 요약 python -I -X utf8 summarize_load.py <결과 폴더> <봇 수> [비교 결과 폴더]
+set -u
+source "$(cd "$(dirname "$0")" && pwd)/../env.sh"
+NAME="$1"; BOTS="$2"; RAMP="$3"; DUR="$4"; EXTRA="${5:-}"
+OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_load}"
+RUN="$OUT/$NAME"
+PORT=8897
+rm -rf "$RUN"; mkdir -p "$RUN"
+
+sed -e "s/^Port=.*/Port=$PORT/" \
+    -e "s/^DummyRoom=.*/DummyRoom=${DUMMYROOM:-field}/" \
+    -e "s#^Dir=.*#Dir=$(winpath "$RUN/logs")#" \
+    -e "s/^AllowDummyLogin=.*/AllowDummyLogin=true/" "$CONFIG_SRC" > "$RUN/ServerConfig.ini"
+
+cd "$SERVER_CWD"
+if [ -n "${DATA:-}" ]; then export JH_DATA_DIR="$(cygpath -w "$DATA")"; else unset JH_DATA_DIR; fi
+"${SERVER_EXE:-$SERVER_EXE_RELEASE}" --config "$(cygpath -w "$RUN/ServerConfig.ini")" > "$RUN/server_console.txt" 2>&1 &
+SPID=$!
+sleep 1
+WPID="$(server_pid_for "$(basename "$OUT")*$NAME*")"
+wait_port $PORT
+sleep 3
+
+powershell -NoProfile -Command "\$p = Get-Process -Id $WPID -ErrorAction SilentlyContinue; if (\$p) { 'epoch_ms,user_ms,kernel_ms'; while (-not \$p.HasExited) { '{0},{1},{2}' -f [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(), [int64]\$p.UserProcessorTime.TotalMilliseconds, [int64]\$p.PrivilegedProcessorTime.TotalMilliseconds; Start-Sleep -Milliseconds 1000; \$p.Refresh() } }" > "$RUN/server_cpu.csv" 2>/dev/null &
+
+ARGS="--bots $BOTS --ramp-rate $RAMP --duration $DUR --port $PORT --threads 4 --move-interval 200 --body male $EXTRA --out $(cygpath -w "$RUN/loadtest.csv")"
+echo "$(date +%s) $ARGS" > "$RUN/args.txt"
+echo "exe ${SERVER_EXE:-after} data ${DATA:-repo} pid $WPID bot $BOT_EXE" >> "$RUN/args.txt"
+"$BOT_EXE" $ARGS > "$RUN/loadtest_console.txt" 2>&1
+echo "loadtest exit $?" >> "$RUN/args.txt"
+
+sleep 2
+[ -n "$WPID" ] && taskkill //F //PID "$WPID" > /dev/null 2>&1
+wait
+
+# 이 실행의 metrics.csv 행만 server_metrics.csv로 뽑아 둔다(run_id = 로그 파일 이름의 시작 시각)
+LOG="$(ls "$RUN/logs"/GameServer_*.log 2>/dev/null | head -1)"
+RID="$(basename "$LOG" .log)"; RID="${RID#GameServer_}"
+if [ -n "$RID" ]; then
+  head -1 "$METRICS_CSV" > "$RUN/server_metrics.csv"
+  grep "^$RID," "$METRICS_CSV" >> "$RUN/server_metrics.csv"
+  echo "run_id $RID" >> "$RUN/args.txt"
+fi
+echo "done $NAME → $RUN"

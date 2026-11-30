@@ -31,10 +31,11 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-316** (2026-11-30) 범위 제외에서 비밀번호 해시와 CI를 뺌(SV1·SV2). 토큰·다중 머신·Prometheus/Grafana는 계속 제외
 - **D-317** (2026-11-30) 사냥터 개성(GP4: 테마·몬스터 구성·퀘스트 2~3개)은 함, 소품은 테마를 보여 주는 최소한
 - **D-318** (2026-11-30) 마일스톤 3에서 README 고치지 않음. 문서는 역할이 끝났고 흡수됐거나 다시 만들 수 있으면 삭제(자주 쓰면 유지) — HANDOFF·FX_REVIEW·PERF_BASELINE 삭제, FX_CATALOG·AUDIT 2개 유지
-- **D-319** (2026-11-30) CC4 = 서버 저장소 구조 정리(CC4-0·CC4a~g, CC6 흡수): `GameServer`·`Tools/`(DummyClient·NavGenerator)·`Database`·`Scripts/`, `Binaries/`·`Intermediate/`, x64만·C++20. 봇 3종 → `DummyClient`(기본 창 없음, `--view`), 내부 Network/Packet/Bot/Data/Stats/Viewer. 회귀·램프 실행기는 먼저 `Scripts/Perf/` + `env.sh`. README 명령 수정은 D-318 예외
+- **D-319** (2026-11-30) CC4 = 서버 저장소 구조 정리(CC4-0·CC4a~g, CC6 흡수): `GameServer`·`Tools/`(DummyClient·NavGenerator)·`Database`·`Tests/`(Integration·Load·Unit)·`Scripts/`(Setup·MapExport.bat), `Binaries/`·`Intermediate/`, x64만·C++20. 봇 3종 → `DummyClient`(기본 창 없음, `--view`), 내부 Network/Packet/Bot/Data/Stats/Viewer. 회귀·램프 실행기는 먼저 `Tests/` + `Tests/env.sh`. README 명령 수정은 D-318 예외 (일부: 시험 폴더는 D-323)
 - **D-320** (2026-11-30) 서버·봇은 exe 기준으로 `Server/Data/Config/ServerConfig.ini`를 찾음(`--config` 가능), `[Paths]` DataRoot·DataTable, 데이터 `Server/Data/`. 출력: `Saved/`(지워도 됨)·`PerfResults/`(보관)·`PerfArchive/`(옛 zip 풀 곳), 모두 git 제외
 - **D-321** (2026-11-30) protobuf = vcpkg(버전은 `Server/vcpkg.json` + baseline 한 곳) + 서버·UE 모두 36.x. UE 헤더·lib은 `setup_deps.ps1`이 같은 빌드에서 복사, UE 생성 코드는 전용 모듈 `JMProtocol` + 래퍼. 생성 코드 2벌(`GameServer/Protocol/Generated`·`JMProtocol`), `Common/Protocol`엔 `.proto`만
 - **D-322** (2026-11-30) 측정 원자료는 커밋하지 않음: 과거분은 Release zip, 새 측정은 `Server/PerfResults/`, 인용 표·그림은 `Docs/benchmark/`. 옛 스크립트는 새 이름·경로로 고치되 실행 내용은 그대로(`PerfArchive/`에 풀면 동작)
+- **D-323** (2026-11-30) 시험은 `Server/Tests/`(`Integration/` 원시 소켓 각본·회귀 62개, `Load/` 봇 부하, `Unit/` SV2), `Server/Scripts/`는 개발 절차만(`Setup/`·`MapExport.bat`)
 - **D-290** (2026-11-24) CL1 범위: DG3b·DG2·DG3c-1·DG3c-2·DG4 코드 점검(수정은 사용자 결정) + `ParagonSample` 맵·`World/Dep` 리디렉터·로컬 `KiteDemo`·`StarterContent` 정리(기본값 → `Continent01`, `ParagonProps`·`ParagonRampage`·`_ThirdParty`는 남김) + `ProtobufCore/Include` 헤더만. M3 Paragon Move 폐기 — Rampage는 팩 경로(git 제외) 참조 유지(D-227)
 - **D-284** (2026-11-24) 관통 투사체(3003): 서버가 끝점(내비메시에 막히는 곳)을 `SC_ATTACK` `aim_x`·`aim_y`에 싣고, 클라이언트 화살은 그 끝점에서 멈추며 서버 판정선에서 출발해 지면 높이를 따라감, 범위 데칼 깊이 확대(FP1). 판정 높이 무시·피격 이펙트 = 마지막 스킬은 그대로
 - **D-288** (2026-11-24) 3003 2차: 판정 폭 150, 화살 앞끝 = 판정점·굵기 = 판정 폭, 출발 = 중심 + `SkillTable.ProjStartFwdCm`(서버·클라 공용), 서버 투사체 판정 33ms 주기, 이동 중 시전 시 멈춘 위치를 공격보다 먼저 보냄

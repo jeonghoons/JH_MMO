@@ -53,6 +53,11 @@ Server/**/[Xx]86/
 Server/**/[Dd]ebug/
 Server/**/[Rr]elease/
 
+# 서버 실행·측정 출력 (D-320·D-322): 지워도 되는 출력 / 측정 원자료(Release zip 전까지 보관) / 옛 측정 zip을 푸는 곳
+Server/Saved/
+Server/PerfResults/
+Server/PerfArchive/
+
 # ==========================================
 # 3. UEClient (언리얼 엔진 프로젝트 'JM')
 # ==========================================
