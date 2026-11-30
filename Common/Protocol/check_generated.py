@@ -1,7 +1,7 @@
 """생성된 Protobuf 코드(.pb.h/.pb.cc)가 .proto와 맞는지 검사합니다.
 
 .proto를 임시 폴더에서 protoc로 다시 생성해, 추적 중인 세 사본
-(Common/Protocol, Server/Server/Protocol, UEClient/JM/Source/JM/Protocol)과 비교합니다.
+(Common/Protocol, Server/GameServer/Protocol, UEClient/JM/Source/JM/Protocol)과 비교합니다.
 줄바꿈(CRLF/LF) 차이는 무시합니다(core.autocrlf=true, .gitattributes text=auto).
 
 사용법:
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROTO_DIR = ROOT / "Common" / "Protocol"
 PROTOC = PROTO_DIR / "protoc.exe"
 PROTOS = ["Enum.proto", "Struct.proto", "Protocol.proto"]
-OUT_DIRS = ["Common/Protocol", "Server/Server/Protocol", "UEClient/JM/Source/JM/Protocol"]
+OUT_DIRS = ["Common/Protocol", "Server/GameServer/Protocol", "UEClient/JM/Source/JM/Protocol"]
 GENERATED = [p.replace(".proto", ext) for p in PROTOS for ext in (".pb.h", ".pb.cc")]
 
 PROTO_PATHS = [f"Common/Protocol/{p}" for p in PROTOS]

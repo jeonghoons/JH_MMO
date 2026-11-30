@@ -55,7 +55,7 @@ AI(Claude Code)와 함께 혼자 만든 MMORPG입니다. **자체 C++ IOCP 게�
 
 ## 빌드
 
-- **서버**: Visual Studio 2022에서 `Server/Server.sln` 빌드 (x64). DB는 SQL Server(ODBC)가 필요하고, `Server/Resource/DB/schema.sql`로 만듭니다.
+- **서버**: Visual Studio 2022에서 `Server/Server.sln` 빌드 (x64). DB는 SQL Server(ODBC)가 필요하고, `Server/Database/schema.sql`로 만듭니다.
 - **클라이언트**: `UEClient/JM/JM.uproject` (Unreal Engine 5.8)
 - **부하 시험 재현**: [Docs/BENCHMARK.md](Docs/BENCHMARK.md) §7
 - 일부 외부 에셋(Fab 팩)은 용량·라이선스 때문에 저장소에 없습니다. 목록은 [Docs/ExternalAssets.md](Docs/ExternalAssets.md)를 참고하세요.

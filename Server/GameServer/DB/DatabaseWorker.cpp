@@ -58,12 +58,12 @@ bool DatabaseWorker::CheckSchemaVersion()
 
 	if (!read)
 	{
-		LOG_ERROR("DB", "Schema_Version 테이블을 읽을 수 없습니다. Server/Resource/DB/migrate.ps1 을 실행해 DB를 버전 {}(으)로 올리세요.", DbQueries::DB_SCHEMA_VERSION);
+		LOG_ERROR("DB", "Schema_Version 테이블을 읽을 수 없습니다. Server/Database/migrate.ps1 을 실행해 DB를 버전 {}(으)로 올리세요.", DbQueries::DB_SCHEMA_VERSION);
 		return false;
 	}
 	if (dbVersion != DbQueries::DB_SCHEMA_VERSION)
 	{
-		LOG_ERROR("DB", "DB 스키마 버전이 서버와 다릅니다 (DB {}, 서버 {}). DB가 낮으면 Server/Resource/DB/migrate.ps1 을 실행하고, 높으면 서버 코드를 최신으로 받으세요.",
+		LOG_ERROR("DB", "DB 스키마 버전이 서버와 다릅니다 (DB {}, 서버 {}). DB가 낮으면 Server/Database/migrate.ps1 을 실행하고, 높으면 서버 코드를 최신으로 받으세요.",
 			dbVersion, DbQueries::DB_SCHEMA_VERSION);
 		return false;
 	}

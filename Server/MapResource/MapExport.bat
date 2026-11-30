@@ -15,7 +15,7 @@ set "UE_EDITOR_CMD=C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\Unre
 set "UPROJECT=%~dp0..\..\UEClient\JM\JM.uproject"
 
 set "GEO_BIN=%~dp0Export\%MAP_NAME%\Geometry\%MAP_NAME%_Geo.bin"
-set "NAV_OUT=%~dp0..\Server\Resource\Map\%MAP_NAME%_Geo.nav"
+set "NAV_OUT=%~dp0..\GameServer\Resource\Map\%MAP_NAME%_Geo.nav"
 set "NAVGEN_EXE=%~dp0..\Binaries\%CONFIG%\NavGenerator.exe"
 
 echo === [1/2] Unreal Editor Commandlet: %MAP_NAME% Geometry/Logic 익스포트 ===

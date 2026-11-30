@@ -70,7 +70,7 @@ namespace
 		const string file = level + "_Geo.nav";
 		vector<string> candidates;
 		if (!GDir.empty()) candidates.push_back(GDir + "/" + file);
-		else candidates = { "Resource/Map/" + file, "../Server/Resource/Map/" + file, "../../Server/Resource/Map/" + file };
+		else candidates = { "Resource/Map/" + file, "../GameServer/Resource/Map/" + file, "../../GameServer/Resource/Map/" + file };
 		shared_ptr<dtNavMesh> mesh;
 		for (const string& path : candidates)
 		{

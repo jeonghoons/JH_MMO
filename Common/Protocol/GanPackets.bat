@@ -6,7 +6,7 @@ setlocal
 cd /d "%~dp0"
 
 set "OUT_DIR=.\Generated"
-set "SERVER_DIR=..\..\Server\Server\Protocol"
+set "SERVER_DIR=..\..\Server\GameServer\Protocol"
 set "CLIENT_DIR=..\..\UEClient\JM\Source\JM\Protocol"
 
 if exist %OUT_DIR% rmdir /s /q %OUT_DIR%

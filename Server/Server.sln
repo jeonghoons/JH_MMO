@@ -3,11 +3,11 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.11.35222.181
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GameServer", "Server\Server.vcxproj", "{608CACF7-11EC-4FA8-82EE-13E61EB2F7EE}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GameServer", "GameServer\GameServer.vcxproj", "{608CACF7-11EC-4FA8-82EE-13E61EB2F7EE}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "NavGenerator", "NavGenerator\NavGenerator.vcxproj", "{3B173681-D77B-4091-9C8A-168EA76AF58F}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "NavGenerator", "Tools\NavGenerator\NavGenerator.vcxproj", "{3B173681-D77B-4091-9C8A-168EA76AF58F}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DummyClient", "DummyClient\DummyClient.vcxproj", "{224F2F29-4229-4530-9F6A-B2BD643B33DE}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DummyClient", "Tools\DummyClient\DummyClient.vcxproj", "{224F2F29-4229-4530-9F6A-B2BD643B33DE}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ServerCore", "ServerCore\ServerCore.vcxproj", "{5E3A1C27-8D4B-4F6A-9C1E-2B7D0F4A6E13}"
 EndProject

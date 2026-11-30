@@ -99,11 +99,11 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 ## 서버 기반
 
 - **D-016** (2026-10-20) DB는 SQL Server Express(ODBC) 유지, 설정 외부화·README 설치 절차로 재현성 보완
-- **D-150** (2026-11-16) DB 스키마 = `Schema_Version` + `migrations/NNNN_*.sql`(한 트랜잭션·재실행 안전·자기 버전 행 INSERT) + `migrate.ps1`(백업 후 순번대로) + 서버 시작 검사(`DB_SCHEMA_VERSION`과 다르면 시작 거부, 서버는 마이그레이션을 실행하지 않음). SQL은 저장 프로시저 없이 인라인, 문자열은 `Server/Server/DB/DbQueries.h`에만. 스키마를 바꾸면 마이그레이션 + `schema.sql` + `DB_SCHEMA_VERSION`을 함께
+- **D-150** (2026-11-16) DB 스키마 = `Schema_Version` + `migrations/NNNN_*.sql`(한 트랜잭션·재실행 안전·자기 버전 행 INSERT) + `migrate.ps1`(백업 후 순번대로) + 서버 시작 검사(`DB_SCHEMA_VERSION`과 다르면 시작 거부, 서버는 마이그레이션을 실행하지 않음). SQL은 저장 프로시저 없이 인라인, 문자열은 `Server/GameServer/DB/DbQueries.h`에만. 스키마를 바꾸면 마이그레이션 + `schema.sql` + `DB_SCHEMA_VERSION`을 함께
 - **D-151** (2026-11-16) 진행 상황(레벨·경험치·HP·골드 — 골드는 A3.3부터 제외, D-152) 저장 = `DB_PlayerProgress` 스냅숏이 DB 값과 다를 때만, 주기(`ServerConfig` `PlayerSaveIntervalSec` 60초, id로 분산) + 퇴장, 플레이어당 동시 1건(`Player::SaveState`), 더미 봇 제외. 로그인: DB 레벨로 `PlayerStatTable` 조회(없으면 `SERVER_ERROR`), HP = DB 값을 최대치 안으로(저장 이력 없으면 최대치, 0 이하면 부활 규칙 값). 죽은 채 끊으면 HP = 최대 × `ReviveHpPercent`로 저장. 중복 접속 차단은 A2.7, 위치 저장 없음
 - **D-048** (2026-10-30) `Server/ServerCore` 정적 lib(Network/Job/DB/Utils) + GameServer 도메인 폴더. Core는 Protocol·게임 헤더 금지, 가상 훅·`SessionFactory`로 연결, 같은 파일명 금지, `#include`는 프로젝트 루트 기준 (일부: 봇의 Core 재사용은 D-051로 대체)
 - **D-044** (2026-10-28) (일부: D-319로 하나의 DummyClient — 기본 창 없음, `--view` 창) DummyClient 유지 = LoadTest와 같은 봇 엔진의 부하 테스트 시각화 프런트엔드 — 검증은 콘솔 LoadTest, 시연은 DummyClient
-- **D-051** (2026-10-30) (일부: D-319로 정적 lib을 없애고 `Server/DummyClient` 안 `Bot/`·`Network/`로) 봇 네트워크는 논블로킹 + WSAPoll 루프를 `Server/BotEngine`(정적 lib)으로, LoadTest·DummyClient 공유
+- **D-051** (2026-10-30) (일부: D-319로 정적 lib을 없애고 `Server/Tools/DummyClient` 안 `Bot/`·`Network/`로) 봇 네트워크는 논블로킹 + WSAPoll 루프를 `Server/BotEngine`(정적 lib)으로, LoadTest·DummyClient 공유
 - **D-293** (2026-11-24) 봇 이동 = 내비메시(`BotEngine/BotNav`, 서버와 같은 `.nav`): 이동 z = 새 위치 바닥 + 캡슐 반높이 96(클라이언트와 같은 캡슐 중심), 목표까지 길찾기(닿을 수 없으면 가장 가까운 곳), 서버 보정의 z 반영. 메시가 없으면 z 유지·직선(옛 D-054)
 - **D-291** (2026-11-24) `[Debug] AllowDummyLogin`(기본 false): 꺼지면 `is_dummy` 요청과 `dummy` 계정 일반 로그인을 `NO_ACCOUNT`로 거부. 시험 스크립트는 설정 사본에 true
 - **D-292** (2026-11-24) `[Debug] DummyRoom=spread` + `DummyTownPercent`(30): 마을 30 : 사냥터 70을 들어오는 순서대로 고르게, 사냥터는 스폰 지점마다 차례로(스폰 원 + 5m), 마을은 안전 구역 안(시작 지점에서 길이 이어지는 곳), 높이 = 바닥 + 96. 봇 `--town-wander` = 마을 출신은 마을 안을 걷고 사냥터 출신은 부활 뒤 포털로

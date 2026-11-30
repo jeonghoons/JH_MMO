@@ -5,7 +5,7 @@ description: DummyClient 봇(기본 창 없는 부하 모드, --view 창)으로 
 
 # 부하·혼란 시험
 
-봇 사용법과 지표 열 설명, 측정 자료 보관 규칙은 `Docs/TESTING.md` "부하 테스트 하니스"가 기준이다. 서버 빌드·실행·종료는 `run-server` 스킬. 시험용 설정은 커밋하지 않는 `Server/Server/ServerConfig.local.ini`나 `--config <경로>`로 준다.
+봇 사용법과 지표 열 설명, 측정 자료 보관 규칙은 `Docs/TESTING.md` "부하 테스트 하니스"가 기준이다. 서버 빌드·실행·종료는 `run-server` 스킬. 시험용 설정은 커밋하지 않는 `Server/GameServer/ServerConfig.local.ini`나 `--config <경로>`로 준다.
 
 ## 시험 스크립트
 
@@ -33,7 +33,7 @@ description: DummyClient 봇(기본 창 없는 부하 모드, --view 창)으로 
 
 ## 기능별 봇 인자
 
-- 내비메시(A5.1, D-293): 봇은 서버와 같은 `<레벨>_Geo.nav`를 읽어 이동 z를 바닥에 맞추고 길을 따라 걷는다. 작업 폴더 `Server/Server`에서 띄우면 자동으로 찾고(`[bot] nav loaded:`), 다른 곳이면 `--nav-dir <폴더>`. 못 찾으면 예전처럼 z 유지·직선(A/B 비교용으로 없는 폴더를 주면 됨). 요약 `[summary] nav: pathSearch=… pathFail=…`
+- 내비메시(A5.1, D-293): 봇은 서버와 같은 `<레벨>_Geo.nav`를 읽어 이동 z를 바닥에 맞추고 길을 따라 걷는다. 작업 폴더 `Server/GameServer`에서 띄우면 자동으로 찾고(`[bot] nav loaded:`), 다른 곳이면 `--nav-dir <폴더>`. 못 찾으면 예전처럼 z 유지·직선(A/B 비교용으로 없는 폴더를 주면 됨). 요약 `[summary] nav: pathSearch=… pathFail=…`
 - **봇 계정(A5.2, D-296·D-297)**: `bot_0`~`bot_4999`(1234)는 `bot_accounts.sql`(생성 `python -I Server/Tests/Load/make_bot_accounts.py` → `Server/PerfResults/bot_accounts.sql`, 판정 `Tests/Load/db_check.sql`)로 만들고 되돌린다(서버를 끈 채로 `sqlcmd ... -I -b -f 65001 -i bot_accounts.sql` — 지우고 다시 넣음, Test1~4는 건드리지 않음. ItemTable이 바뀌면 다시 생성). 봇 `--login account`(일반 로그인, `--account-start N`으로 번호를 밀 수 있음) + 서버 `[Debug] BotAccountPrefix=bot_`(봇 계정도 `DummyRoom` 배치). 실행기 `Server/PerfData/2026-11-24_A5.2/run_one.sh`는 `LOGIN=account`이면 서버를 띄우기 전에 SQL로 되돌리고 끝나면 `db_check.sql`(골드·아이템 수량 합·경매 정합 `broken`)을 `db_before.txt`·`db_after.txt`로 남긴다 — 거래·경매만 섞은 실행이면 골드·수량이 같아야 한다. `KILLAFTER=초`는 그때 봇 프로세스를 강제 종료(오류 시험). 프로필별 묶음 `run_profiles.sh`, 요약 `PYTHONIOENCODING=utf-8 python -I summarize.py [이름...]`
 - **프로필(A5.2, D-298)**: `--profile idle|move|turn|chat|hunt|loot|trade|auction` 또는 `--mix idle=25,move=15,chat=10,hunt=20,loot=20,trade=5,auction=5`(합 100). 줍기·거래·경매는 계정 봇에서만 된다(더미는 서버가 거부). 간격 `--chat-interval`·`--trade-interval`·`--auction-interval`(ms). 사냥 봇은 `Common/DataTable/SkillTable.csv`를 읽어 이동 잠금·쿨타임을 지킨다(`--data-dir`, 못 찾으면 예전 고정 700ms). 로그인 재시도 `--login-retries`(기본 5)·`--login-timeout`(ms). 요약 줄 `[summary] profiles/login/lock/chat/loot/trade/auction`
 - **클라이언트 지표(A5.3, D-301)**: `--out <경로>.csv`(5초 구간, 끝에 접속·로그인 누적 수·`login_p99_ms`·`bot_mem_mb` 열) 옆에 실행 전체 요약 `<경로>.summary.csv` 한 줄(RTT·로그인 p50/p95/p99/max, 평균 packets/s, 서버·봇 CPU 평균/최대·메모리 최대)이 생긴다 — 단계 비교·보고서 표는 이 파일을 모은다. 열 설명은 `Docs/TESTING.md` "부하 테스트 하니스". 최신 실행기 `Server/PerfData/2026-11-24_A5.3/run_one.sh`(A5.2와 같음)

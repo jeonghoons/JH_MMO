@@ -7,7 +7,7 @@ REPO="$(cd "$TESTS_DIR/../.." && pwd)"
 SERVER_ROOT="$REPO/Server"
 
 # 서버 작업 폴더(지금은 DataTable·Resource/Map·../MapResource를 작업 폴더 기준 상대 경로로 찾음 — CC4d에서 exe 기준으로 바뀜)
-SERVER_CWD="$SERVER_ROOT/Server"
+SERVER_CWD="$SERVER_ROOT/GameServer"
 SERVER_EXE_DEBUG="$SERVER_ROOT/Binaries/Debug/GameServer.exe"      # 빌드 출력(CC4a, Directory.Build.props)
 SERVER_EXE_RELEASE="$SERVER_ROOT/Binaries/Release/GameServer.exe"
 BOT_EXE="${BOT_EXE:-$SERVER_ROOT/Binaries/Release/DummyClient.exe}"   # 봇(CC4b: 옛 LoadTest.exe = DummyClient 기본 창 없는 모드), BOT_EXE=로 바꿀 수 있음

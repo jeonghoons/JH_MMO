@@ -8,7 +8,7 @@
 
 `Common/Protocol/`에서 `GanPackets.bat`을 실행하세요. 이 배치 파일은 번들된 `protoc.exe`를 `Enum.proto`, `Struct.proto`, `Protocol.proto`에 대해 실행한 뒤, 생성된 `.pb.h`/`.pb.cc` 파일을 다음 세 곳에 복사합니다.
 
-- `Server/Server/Protocol/`
+- `Server/GameServer/Protocol/`
 - `UEClient/JM/Source/JM/Protocol/`
 - `Common/Protocol/` 자기 자신
 
@@ -31,5 +31,5 @@
 1. `Enum.proto`에 enum 값 추가
 2. `Protocol.proto`에 메시지 추가
 3. `GanPackets.bat` 실행
-4. `Server/Server/Packet/PacketHandler.cpp`에 `Handle_CS_*` 구현 (`PacketHandler::Init()`에 등록, 송신 패킷 생성은 같은 폴더 `PacketSerializer`) — 서버 구조 세부 내용은 [Server/CLAUDE.md](../../Server/CLAUDE.md) 참고
+4. `Server/GameServer/Packet/PacketHandler.cpp`에 `Handle_CS_*` 구현 (`PacketHandler::Init()`에 등록, 송신 패킷 생성은 같은 폴더 `PacketSerializer`) — 서버 구조 세부 내용은 [Server/CLAUDE.md](../../Server/CLAUDE.md) 참고
 5. UE 클라이언트의 `FPacketHandler`/`NetworkManager`에 대응하는 처리 구현 — 클라이언트 구조 세부 내용은 [UEClient/JM/CLAUDE.md](../../UEClient/JM/CLAUDE.md) 참고

@@ -246,7 +246,7 @@ bool UMapExportCommandlet::ExportGeometry(UWorld* World, const FString& OutBinPa
 		return false;
 	}
 
-	// Server/NavGenerator/RecastNavMesh.cpp의 LoadBinFile이 기대하는 포맷과 정확히 일치해야 한다:
+	// Server/Tools/NavGenerator/RecastNavMesh.cpp의 LoadBinFile이 기대하는 포맷과 정확히 일치해야 한다:
 	// int32 vCount + vCount*(float x,y,z) + int32 iCount + iCount*int32
 	// NavGenerator는 좌표를 변환하지 않고 Detour 좌표(Y-up)로 그대로 쓰므로 여기서 바꿔 저장한다.
 	// UE(x, y, z) -> Detour(y, z, -x) = 서버 NavmeshManager::UeToDetour와 같은 변환. (2026-10-30 S1: 예전 .nav와 같은 형식)

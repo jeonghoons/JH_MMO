@@ -7,8 +7,8 @@
 // GameServer가 실행하는 SQL을 모두 여기에 둔다(A2.5, DECISIONS 2026-11-16). DatabaseWorker는 바인딩·실행·결과 전달만 한다.
 // 규칙:
 //   - SQL 문자열은 이 파일에만 쓴다. 값은 ? 파라미터로 넘기고, 쿼리에 직접 넣는 것은 서버가 검증한 정수뿐이다.
-//   - 테이블·열을 바꾸면 Resource/DB/migrations/NNNN_<날짜>_<내용>.sql 추가 + Resource/DB/schema.sql 갱신 +
-//     아래 DB_SCHEMA_VERSION 증가를 한 커밋에서 함께 한다. (실행: Resource/DB/migrate.ps1)
+//   - 테이블·열을 바꾸면 Server/Database/migrations/NNNN_<날짜>_<내용>.sql 추가 + Server/Database/schema.sql 갱신 +
+//     아래 DB_SCHEMA_VERSION 증가를 한 커밋에서 함께 한다. (실행: Server/Database/migrate.ps1)
 namespace DbQueries
 {
 	// 이 서버 코드가 기대하는 스키마 버전 = 마지막 마이그레이션 순번. DB의 Schema_Version과 다르면 서버가 시작하지 않는다.

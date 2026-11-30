@@ -4,7 +4,7 @@
 #   적용 여부는 DB의 Schema_Version 테이블(Version = 파일 순번)에 남는다. 각 마이그레이션 파일이 자기 행을 직접 넣는다.
 #   서버(GameServer)는 시작할 때 MAX(Version)이 코드의 DB_SCHEMA_VERSION과 다르면 시작하지 않는다.
 #
-# 사용법 (Server\Resource\DB 에서):
+# 사용법 (Server\Database 에서):
 #   .\migrate.ps1 -Status          적용 상태만 본다(바꾸지 않음)
 #   .\migrate.ps1                  백업 후 남은 마이그레이션을 적용한다
 #   .\migrate.ps1 -SkipBackup      백업 없이 적용한다(시험용 DB)

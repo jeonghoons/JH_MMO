@@ -14,7 +14,7 @@ namespace
 	constexpr int ITEM_ID_PREFIX_NO_SLOT = 8;
 
 	// Common/DataTable 위치를 찾는다. 환경변수 JH_DATA_DIR가 있으면 그것을 쓰고,
-	// 없으면 서버 작업 디렉터리(Server/Server) 기준 상대 경로 후보를 차례로 확인한다.
+	// 없으면 서버 작업 디렉터리(Server/GameServer) 기준 상대 경로 후보를 차례로 확인한다.
 	bool FindDataDir(fs::path& out)
 	{
 		std::vector<fs::path> candidates;

@@ -19,7 +19,7 @@ int main(int argc, char** argv)
 	else {
 		std::string mapName = (argc == 2) ? argv[1] : "Continent01";
 		binPath = "../MapResource/Export/" + mapName + "/Geometry/" + mapName + "_Geo.bin";
-		navPath = "../Server/Resource/Map/" + mapName + "_Geo.nav";
+		navPath = "../GameServer/Resource/Map/" + mapName + "_Geo.nav";
 	}
 
 	RecastNavMesh navMesh;

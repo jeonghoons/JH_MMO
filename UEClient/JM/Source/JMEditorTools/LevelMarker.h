@@ -5,7 +5,7 @@
 #include "StructUtils/InstancedStruct.h"
 #include "LevelMarker.generated.h"
 
-// 서버 Server/Server/Game/World/GameMap.h의 마커 구조체와 대응된다.
+// 서버 Server/GameServer/Game/World/GameMap.h의 마커 구조체와 대응된다.
 // 새 마커 타입을 추가할 때는 이 enum에 값을 추가하고(끝에 — 저장된 레벨의 값이 밀리지 않게), 아래에 대응하는 FXxxParams 구조체를 하나 추가한다.
 // 함께 고칠 곳: MapExportCommandlet의 MarkerTypeToString, LandscapeBuildLibrary의 SpawnLevelMarker·ListLevelMarkers, 서버 GameMap::LoadMapData.
 // (구조체에 필드만 추가할 때는 커맨드렛을 고치지 않아도 JSON에 나간다 — 서버 로더만 읽게 하면 됨)
