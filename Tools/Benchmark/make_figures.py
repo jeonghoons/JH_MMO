@@ -1,5 +1,5 @@
 # A7.2 벤치마크 보고서(Docs/BENCHMARK.md)의 그래프와 표를 원자료에서 다시 만든다.
-# 원자료(저장소 밖, GitHub Release zip을 Server/PerfArchive/에 풂 — CC4g·D-322):
+# 원자료(저장소 밖 zip JH_MMO_PerfData_2026-11.zip을 Server/PerfArchive/에 풂 — CC4g·D-322·D-325):
 #   <PERF>/<날짜>_<ID>/runs/<실행>/ (server_metrics.csv·server_cpu.csv·loadtest.csv·loadtest.summary.csv)
 #   <PERF>/BotPack_results/<실행>/ (노트북 봇 — A5.4c·A5.4d 단계 램프, 옛 Tools/BotPack/results)
 #   위치 바꾸기: --perf <폴더>(기본 Server/PerfArchive), --laptop <폴더>(기본 <PERF>/BotPack_results)
@@ -26,7 +26,7 @@ def _arg(name, default):
 PERF = _arg('--perf', os.path.join(ROOT, 'Server', 'PerfArchive'))
 LAPTOP = _arg('--laptop', os.path.join(PERF, 'BotPack_results'))
 if not os.path.isdir(PERF):
-    sys.exit(f'원자료 폴더가 없습니다: {PERF} — GitHub Release의 PerfData zip을 Server/PerfArchive/에 풀거나 --perf로 지정하세요')
+    sys.exit(f'원자료 폴더가 없습니다: {PERF} — 보관해 둔 JH_MMO_PerfData_2026-11.zip을 Server/PerfArchive/에 풀거나 --perf로 지정하세요')
 OUT = os.path.join(ROOT, 'Docs', 'benchmark')
 # --demo(A7.4 시연 영상 카드, D-311): 그림 4·5만 시연용 표기(내부 항목 ID·날짜·괄호 설명 없음)로 Docs/demo/fig/에 그린다. 보고서 그림은 건드리지 않음
 DEMO = '--demo' in sys.argv

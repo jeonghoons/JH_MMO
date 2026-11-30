@@ -2,8 +2,8 @@
 
 ## 받기 방식이 바뀌었습니다 (2026-12-01, CC4g·D-319)
 - 봇 실행 파일은 이제 **`DummyClient.exe`**입니다(옛 `LoadTest.exe`와 같은 인자·같은 출력 — 기본이 창 없는 부하 모드). 아래 옛 절의 `LoadTest.exe`는 `DummyClient.exe`로 읽습니다.
-- 실행 파일·VC 런타임 dll·데이터 사본(`data/`·`map/`·`nav/`)은 저장소에 없습니다. **GitHub Release의 `JH_MMO_BotPack.zip`을 받아 이 폴더(`Tools/BotPack/`)에 풉니다** — 서버 PC가 `make_botpack.ps1`로 만든 것이고 안의 `VERSION.txt`에 빌드한 커밋이 있습니다. 서버 PC 쪽 빌드가 바뀌면 zip을 새로 받습니다.
-- 측정 결과(`results/`)는 저장소에 올리지 않습니다(원자료는 Release zip, D-322). 결과는 사용자에게 알리고 필요하면 파일로 넘깁니다.
+- 실행 파일·VC 런타임 dll·데이터 사본(`data/`·`map/`·`nav/`)은 저장소에 없습니다. **서버 PC가 `make_botpack.ps1`로 만든 `JH_MMO_BotPack.zip`을 사용자에게 받아 이 폴더(`Tools/BotPack/`)에 풉니다**(공개 게시하지 않음, D-325) — 안의 `VERSION.txt`에 빌드한 커밋이 있습니다. 서버 PC 쪽 빌드가 바뀌면 zip을 새로 받습니다.
+- 측정 결과(`results/`)는 저장소에 올리지 않습니다(원자료는 커밋하지 않음, D-322). 결과는 사용자에게 알리고 필요하면 파일로 넘깁니다.
 
 
 ## A7.4 시연 촬영 (2026-11-24 추가 — 지금 할 일은 이것, D-311)
@@ -42,7 +42,7 @@
 ## 순서
 1. **받기**: 이 저장소를 최신으로 받습니다(브랜치 `Jeonghoon`).
    - `git`이 PATH에 있으면 `git pull`.
-   - **봇 패키지**: GitHub Release의 최신 `JH_MMO_BotPack.zip`을 받아 `Tools/BotPack/`에 풉니다(실행 파일·dll·데이터는 저장소에 없음 — 풀지 않으면 3번 `--help`가 실패). 사용자에게 받아 달라고 요청해도 됩니다.
+   - **봇 패키지**: 사용자에게 최신 `JH_MMO_BotPack.zip`(서버 PC가 만든 것)을 받아 `Tools/BotPack/`에 풉니다(실행 파일·dll·데이터는 저장소에 없음 — 풀지 않으면 3번 `--help`가 실패). zip이 없으면 사용자에게 서버 PC에서 만들어 옮겨 달라고 요청합니다.
    - 없으면 GitHub Desktop의 git을 씁니다: `%LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`. 그것도 안 되면 사용자에게 "GitHub Desktop에서 Fetch/Pull을 눌러 주세요"라고 요청합니다.
 2. **서버 PC IP**: 사용자에게 물어봅니다(서버 PC Claude가 사용자에게 알려 줌). IP는 `Tools/BotPack/server_ip.txt`에 한 줄로 저장합니다 — 이 파일은 `.gitignore`에 있어 커밋되지 않습니다. **IP를 커밋 메시지·문서·결과 파일에 쓰지 마세요**(공개 저장소).
 3. **사전 확인**:

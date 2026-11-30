@@ -1,4 +1,4 @@
-﻿# 다른 PC(노트북)용 봇 패키지 zip 만들기(CC4g, D-319) — 저장소에는 실행 스크립트만 두고, 실행 파일·데이터 사본은 이 zip으로 GitHub Release에 올린다.
+﻿# 다른 PC(노트북)용 봇 패키지 zip 만들기(CC4g, D-319) — 저장소에는 실행 스크립트만 두고, 실행 파일·데이터 사본은 필요할 때 이 zip을 만들어 다른 PC로 직접 옮긴다(공개 게시 안 함, D-325).
 # 사용(서버 PC, 저장소 최상위): 먼저 Server/Tools/DummyClient/DummyClient.vcxproj를 Release로 빌드한 뒤
 #   powershell -NoProfile -ExecutionPolicy Bypass -File Tools\BotPack\make_botpack.ps1
 # 결과: Tools/BotPack/dist/JH_MMO_BotPack.zip (git 제외). 노트북은 이 zip을 Tools/BotPack/에 풀고 run_bots.ps1을 실행한다(LAPTOP_TASK.md).

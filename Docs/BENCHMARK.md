@@ -1,7 +1,7 @@
 # 동접 부하 벤치마크 보고서
 
 JH_MMO 게임 서버(IOCP C++)가 동시 접속 5,000명을 어떻게 처리하게 되었는지를 측정 환경, 방법, 결과, 개선 과정 순서로 정리한 보고서입니다(ROADMAP A7.2, 2026-11-24).
-- 모든 숫자는 측정 원자료에서 다시 뽑았습니다. 원자료는 GitHub Release `perfdata-2026-11`의 zip으로 보관하며, `Server/PerfArchive/`에 풀면 이 문서의 경로(`Server/PerfArchive/<날짜>_<ID>/`, 노트북 봇은 `Server/PerfArchive/BotPack_results/`) 그대로입니다(2026-12-01 저장소에서 옮김 — D-322).
+- 모든 숫자는 측정 원자료에서 다시 뽑았습니다. 원자료는 zip(`JH_MMO_PerfData_2026-11.zip`)으로 저장소 밖에 보관하며(공개 게시는 하지 않음 — 2026-12-01 이전 커밋에는 원본이 그대로 있음, D-325), `Server/PerfArchive/`에 풀면 이 문서의 경로(`Server/PerfArchive/<날짜>_<ID>/`, 노트북 봇은 `Server/PerfArchive/BotPack_results/`) 그대로입니다(2026-12-01 저장소에서 옮김 — D-322).
 - 그래프와 표는 `Tools/Benchmark/make_figures.py`로 다시 만들 수 있습니다.
 - 2026-11-19 이전 구간은 원자료가 남아 있지 않아 당시 문서의 수치만 인용했고, 그 사실을 표마다 적었습니다.
 - 숫자와 논리는 다른 모델(Claude Fable) 에이전트가 원자료와 독립적으로 대조했습니다.

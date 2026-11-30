@@ -57,7 +57,7 @@ Server/**/[Xx]86/
 Server/**/[Dd]ebug/
 Server/**/[Rr]elease/
 
-# 서버 실행·측정 출력 (D-320·D-322): 지워도 되는 출력 / 측정 원자료(Release zip 전까지 보관) / 옛 측정 zip을 푸는 곳
+# 서버 실행·측정 출력 (D-320·D-322): 지워도 되는 출력 / 측정 원자료(마일스톤마다 zip으로 저장소 밖 보관, D-325) / 옛 측정 zip을 푸는 곳
 Server/Saved/
 Server/PerfResults/
 Server/PerfArchive/
@@ -134,5 +134,5 @@ UEClient/JM/Content/CoreC/
 # SK2(D-278): 동작 비교용으로 가져왔지만 쓰지 않는 공격 동작 — 로컬 보관만(jm_kit.skill_fx UNUSED_ANIMS, si_unused_move)
 UEClient/JM/Content/Character/Mannequin/Anims/_Unused/
 UEClient/JM/Content/Character/Mixamo/Anims/_Unused/
-# 옛 측정 원자료 자리(Release zip으로 옮김, CC4g·D-322) — 실수로 다시 만들어도 올라가지 않게
+# 옛 측정 원자료 자리(저장소 밖 zip으로 옮김, CC4g·D-322·D-325) — 실수로 다시 만들어도 올라가지 않게
 Server/PerfData/
