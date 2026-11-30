@@ -122,4 +122,4 @@ foreach ($stage in $Stages) {
     # 4) 이 노트북의 TIME_WAIT 소켓이 줄 때까지(봇이 먼저 닫아 포트가 약 2분 묶임)
     while ((Get-TimeWaitCount) -gt 3000) { Write-Host "[bots] TIME_WAIT 기다림"; Start-Sleep -Seconds 15 }
 }
-Write-Host "[bots] 모든 단계 끝 — results 폴더를 커밋·푸시하세요(LAPTOP_TASK.md)"
+Write-Host "[bots] 모든 단계 끝 — results 폴더를 zip으로 묶어 사용자에게 넘기세요(커밋하지 않음, LAPTOP_TASK.md 7번)"

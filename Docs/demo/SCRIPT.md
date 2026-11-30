@@ -7,7 +7,7 @@
 
 | 무엇 | 어디 | 하는 일 |
 |---|---|---|
-| 촬영 서버 | `Server/PerfData/2026-11-24_A7.4_demo/run_demo.sh` | Release, A5.4d와 같은 설정 + 고성능 전원. `BG=`(배경 봇, 더미 로그인), `PCBOTS=`(DummyClient, 계정 bot_0~), `PIE_COUNT=`, `TOWNPCT=`, `PORTALNORANGE=true`(포털 거리 검사 끔 — 순간이동), `DATA=<폴더>`(데이터 사본). 끝낼 때 같은 폴더에 `stop` 파일 |
+| 촬영 서버 | `Server/PerfArchive/2026-11-24_A7.4_demo/run_demo.sh` | Release, A5.4d와 같은 설정 + 고성능 전원. `BG=`(배경 봇, 더미 로그인), `PCBOTS=`(DummyClient, 계정 bot_0~), `PIE_COUNT=`, `TOWNPCT=`, `PORTALNORANGE=true`(포털 거리 검사 끔 — 순간이동), `DATA=<폴더>`(데이터 사본). 끝낼 때 같은 폴더에 `stop` 파일 |
 | 데이터 사본 | `Tools/Demo/demo_data.py <폴더>` | 촬영 서버만 읽는 `Common/DataTable` 사본 — 1001 HP 120·공격력 5, 1004 HP 60, 1005 HP 600 |
 | 시험 계정 | `prepare_accounts.sh` / `prepare_accounts.sh restore` | Q1 고정 상태 → 촬영 상태(Test2 Lv5 경험치 2300·강철 무기 3종·MP 물약, Test1 Lv30 근위 장비). 촬영 뒤 restore |
 | 퀘스트 건너뛰기 | `quest_skip.sql` | Test2 퀘스트 1 진행을 15로(StopPIE → SQL → StartPIE) |
@@ -30,7 +30,7 @@
 | C12·C13 | 동접: PC DummyClient 2,500 + 노트북 2,500 + PIE 1 = 약 4,950명, PIE `t.MaxFPS 30` | 원본 데이터, `PCBOTS=2500 PIE_COUNT=1` |
 
 ## 기록과 수치
-- 서버 기록: `Server/PerfData/2026-11-24_A7.4_demo/runs/` — `play`(촬영 1·2 후반), `shoot1_part/play_C1-C3`, `load`(촬영 3, `rec_marks.txt` = 녹화 시작 시각), `try1/`(사용자 시험 촬영). 촬영 중 서버 ERROR 0.
+- 서버 기록: `Server/PerfArchive/2026-11-24_A7.4_demo/runs/` — `play`(촬영 1·2 후반), `shoot1_part/play_C1-C3`, `load`(촬영 3, `rec_marks.txt` = 녹화 시작 시각), `try1/`(사용자 시험 촬영). 촬영 중 서버 ERROR 0.
 - 동접 장면 녹화 구간: 인원 약 4,900~4,980명, 틱 지연 p99 중앙값 23ms(마을)·41ms(사냥터). 에디터·봇·서버가 PC 한 대를 함께 쓴 상태이며, 합격 판정은 `Docs/BENCHMARK.md` 측정(6ms)을 따릅니다. 영상 자막에 그대로 적었습니다.
 - 영상에 밝힌 단축: 퀘스트 15마리 건너뜀, 던전 몬스터 체력 낮춤(촬영 전용 데이터).
 

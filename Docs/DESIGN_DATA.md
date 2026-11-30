@@ -124,7 +124,7 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 | `RewardItemId`·`RewardItemCount` | 보상 아이템(없으면 둘 다 0) | 있으면 `ItemTable`에 있고 수량 1 ~ 그 아이템의 `MaxStack` |
 | `Description` | 설명(클라 전용) | 읽지 않음(열이 없어도 됨). 쉼표를 쓰지 않음 |
 
-`NpcTable`·`ItemTable`·`MonsterTable`·`EconomyTable`·`PlayerStatTable` 뒤에 읽고, 조회는 `DataManager::GetQuestData(questId)`. 이 테이블이 가리키는 NPC가 **퀘스트 NPC**입니다(`NpcData.hasQuest` → `ObjectInfo.npc_kind` = `NPC_KIND_QUEST`) — `NpcTable`에 따로 열을 두지 않습니다. 현재 행: 1 초원 정리(1001 15마리) · 2 뿔 모으기(8052 10개) · 3 던전의 군주(1005 1회), 모두 NPC 1003. UE는 `DT_QuestTable`로 임포트해 이름·설명·목표·보상을 표시합니다(3일차). 로더 시험은 `Server/PerfData/2026-11-22_Q1/loader_test.sh`.
+`NpcTable`·`ItemTable`·`MonsterTable`·`EconomyTable`·`PlayerStatTable` 뒤에 읽고, 조회는 `DataManager::GetQuestData(questId)`. 이 테이블이 가리키는 NPC가 **퀘스트 NPC**입니다(`NpcData.hasQuest` → `ObjectInfo.npc_kind` = `NPC_KIND_QUEST`) — `NpcTable`에 따로 열을 두지 않습니다. 현재 행: 1 초원 정리(1001 15마리) · 2 뿔 모으기(8052 10개) · 3 던전의 군주(1005 1회), 모두 NPC 1003. UE는 `DT_QuestTable`로 임포트해 이름·설명·목표·보상을 표시합니다(3일차). 로더 시험은 `Server/PerfArchive/2026-11-22_Q1/loader_test.sh`.
 
 ### NpcTable (서버 전용, 2026-11-18 L4)
 퀘스트 NPC(2026-11-22 Q1): 1003 "경비대장"(`ShopId` 0·`Auction` 0, Male, 강철 투구·상의·하의·장갑·장화 + 강철 한손검·방패) 추가. 퀘스트를 주는지는 이 테이블이 아니라 `QuestTable.NpcId`가 정합니다(위 "QuestTable"). 맵 마커는 `Continent01`의 `pointId` 402(마을 북문 안쪽).
