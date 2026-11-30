@@ -1,0 +1,11 @@
+{
+  "$comment": "서버 외부 라이브러리 버전의 단일 출처(CC4e·D-321). 기준선은 vcpkg-configuration.json. UE 쪽 protobuf도 CC4f부터 같은 버전을 Scripts/Setup에서 받는다.",
+  "name": "jh-mmo-server",
+  "version-string": "0",
+  "dependencies": [
+    "protobuf"
+  ],
+  "overrides": [
+    { "name": "protobuf", "version": "3.21.12", "port-version": 4 }
+  ]
+}

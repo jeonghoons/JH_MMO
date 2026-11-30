@@ -6,14 +6,20 @@ setlocal
 cd /d "%~dp0"
 
 set "OUT_DIR=.\Generated"
-set "SERVER_DIR=..\..\Server\GameServer\Protocol"
+set "SERVER_DIR=..\..\Server\GameServer\Protocol\Generated"
 set "CLIENT_DIR=..\..\UEClient\JM\Source\JM\Protocol"
 
 if exist %OUT_DIR% rmdir /s /q %OUT_DIR%
 mkdir %OUT_DIR%
 
-rem 전체 경로로 실행: NoDefaultCurrentDirectoryInExePath 환경에서도 현재 폴더의 protoc.exe를 찾도록
-"%~dp0protoc.exe" --cpp_out=%OUT_DIR% .\Enum.proto .\Struct.proto .\Protocol.proto
+rem protoc는 서버 빌드(vcpkg)가 Server/vcpkg.json의 protobuf 버전대로 받아 둔 것을 쓴다(CC4e, D-321: 런타임과 같은 버전)
+set "PROTOC=%~dp0..\..\Server\vcpkg_installed\x64-windows\tools\protobuf\protoc.exe"
+if not exist "%PROTOC%" (
+    echo [JH_MMO] protoc가 없습니다: %PROTOC%
+    echo [JH_MMO] 서버를 한 번 빌드하거나 Server 폴더에서 vcpkg install 을 실행하세요.
+    goto :fail
+)
+"%PROTOC%" --cpp_out=%OUT_DIR% .\Enum.proto .\Struct.proto .\Protocol.proto
 if errorlevel 1 goto :fail
 
 if not exist %SERVER_DIR% mkdir %SERVER_DIR%
@@ -22,9 +28,6 @@ if errorlevel 1 goto :fail
 
 if not exist %CLIENT_DIR% mkdir %CLIENT_DIR%
 xcopy /y "%OUT_DIR%\*" "%CLIENT_DIR%\"
-if errorlevel 1 goto :fail
-
-xcopy /y "%OUT_DIR%\*" ".\"
 if errorlevel 1 goto :fail
 
 rmdir /s /q %OUT_DIR%

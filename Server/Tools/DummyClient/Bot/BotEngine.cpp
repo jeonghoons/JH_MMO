@@ -2,11 +2,7 @@
 #include "Bot/BotInternal.h"
 
 #pragma comment(lib, "ws2_32.lib")
-#ifdef _DEBUG
-#pragma comment(lib, "libprotobufd.lib")
-#else
-#pragma comment(lib, "libprotobuf.lib")
-#endif
+// protobuf lib은 Server/Directory.Build.targets가 링크한다(vcpkg, CC4e·D-321)
 
 using namespace std;
 using namespace BotDetail;

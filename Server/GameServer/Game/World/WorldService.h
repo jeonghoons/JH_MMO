@@ -1,7 +1,7 @@
 #pragma once
 #include "Job/JobQueue.h"
 #include "Job/Timer.h"
-#include "Protocol/Enum.pb.h"
+#include "Protocol/Generated/Enum.pb.h"
 
 extern shared_ptr<Timer> GTimer;
 

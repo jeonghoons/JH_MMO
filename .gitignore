@@ -50,6 +50,8 @@ Server/**/ServerConfig.local.ini
 # 서버 빌드 출력 디렉토리 전체 차단 (CC4a부터 Binaries/·Intermediate/, Server/Directory.Build.props)
 Server/Binaries/
 Server/Intermediate/
+# vcpkg가 vcpkg.json대로 받아 빌드한 라이브러리·protoc (CC4e, D-321)
+Server/vcpkg_installed/
 Server/**/[Xx]64/
 Server/**/[Xx]86/
 Server/**/[Dd]ebug/

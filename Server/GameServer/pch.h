@@ -3,11 +3,7 @@
 
 #include "CorePch.h"
 
-#ifdef _DEBUG
-#pragma comment(lib, "libprotobufd.lib")
-#else
-#pragma comment(lib, "libprotobuf.lib")
-#endif
+// protobuf lib은 Server/Directory.Build.targets가 링크한다(vcpkg, CC4e·D-321)
 
 #include <DirectXMath.h>
 
@@ -18,7 +14,7 @@ using namespace DirectX;
 #pragma warning(disable: 4251)  // dll-interface 경고 끄기
 #pragma warning(disable: 4100)  // 참조되지 않은 매개변수 경고 끄기
 #pragma warning(disable: 4946) // reinterpret_cast 경고 끄기
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/Generated/Protocol.pb.h"
 #pragma warning(pop)
 
 #include "Session/GameSession.h"

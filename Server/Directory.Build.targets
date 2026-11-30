@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Server/ 아래 C++ 프로젝트의 공통 빌드 설정 — 프로젝트 파일 뒤에 읽는 쪽(CC4e, D-321). 앞쪽은 Directory.Build.props.
+  - JHUseProtobuf 프로젝트: vcpkg가 받은 protobuf를 링크(Debug = libprotobufd.lib, Release = libprotobuf.lib — 이름으로 적음)
+-->
+<Project>
+  <Import Project="$(VcpkgRoot)scripts\buildsystems\msbuild\vcpkg.targets" Condition="'$(JHUseProtobuf)' == 'true' And Exists('$(VcpkgRoot)scripts\buildsystems\msbuild\vcpkg.targets')" />
+  <ItemDefinitionGroup Condition="'$(JHUseProtobuf)' == 'true' And '$(Configuration)' == 'Debug'">
+    <Link>
+      <AdditionalDependencies>libprotobufd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(JHUseProtobuf)' == 'true' And '$(Configuration)' != 'Debug'">
+    <Link>
+      <AdditionalDependencies>libprotobuf.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>

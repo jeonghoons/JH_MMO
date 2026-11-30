@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "Protocol/Protocol.pb.h"
+#include "Protocol/Generated/Protocol.pb.h"
 class GameSession;
 
 using PacketHandlerFunc = std::function<bool(shared_ptr<GameSession>, BYTE*, int)>;

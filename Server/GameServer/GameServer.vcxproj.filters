@@ -136,13 +136,13 @@
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="pch.h" />
-    <ClInclude Include="Protocol\Enum.pb.h">
+    <ClInclude Include="Protocol\Generated\Enum.pb.h">
       <Filter>Protocol</Filter>
     </ClInclude>
-    <ClInclude Include="Protocol\Protocol.pb.h">
+    <ClInclude Include="Protocol\Generated\Protocol.pb.h">
       <Filter>Protocol</Filter>
     </ClInclude>
-    <ClInclude Include="Protocol\Struct.pb.h">
+    <ClInclude Include="Protocol\Generated\Struct.pb.h">
       <Filter>Protocol</Filter>
     </ClInclude>
   </ItemGroup>
@@ -233,13 +233,13 @@
     <ClCompile Include="..\ThirdParty\Detour\Source\DetourNode.cpp">
       <Filter>ThirdParty\Detour</Filter>
     </ClCompile>
-    <ClCompile Include="Protocol\Enum.pb.cc">
+    <ClCompile Include="Protocol\Generated\Enum.pb.cc">
       <Filter>Protocol</Filter>
     </ClCompile>
-    <ClCompile Include="Protocol\Protocol.pb.cc">
+    <ClCompile Include="Protocol\Generated\Protocol.pb.cc">
       <Filter>Protocol</Filter>
     </ClCompile>
-    <ClCompile Include="Protocol\Struct.pb.cc">
+    <ClCompile Include="Protocol\Generated\Struct.pb.cc">
       <Filter>Protocol</Filter>
     </ClCompile>
   </ItemGroup>

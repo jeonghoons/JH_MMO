@@ -82,13 +82,13 @@
     <ClCompile Include="..\..\ThirdParty\Detour\Source\DetourNode.cpp">
       <Filter>ThirdParty</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\GameServer\Protocol\Enum.pb.cc">
+    <ClCompile Include="..\..\GameServer\Protocol\Generated\Enum.pb.cc">
       <Filter>Protocol</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\GameServer\Protocol\Protocol.pb.cc">
+    <ClCompile Include="..\..\GameServer\Protocol\Generated\Protocol.pb.cc">
       <Filter>Protocol</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\GameServer\Protocol\Struct.pb.cc">
+    <ClCompile Include="..\..\GameServer\Protocol\Generated\Struct.pb.cc">
       <Filter>Protocol</Filter>
     </ClCompile>
   </ItemGroup>

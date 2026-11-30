@@ -1,7 +1,9 @@
 """생성된 Protobuf 코드(.pb.h/.pb.cc)가 .proto와 맞는지 검사합니다.
 
-.proto를 임시 폴더에서 protoc로 다시 생성해, 추적 중인 세 사본
-(Common/Protocol, Server/GameServer/Protocol, UEClient/JM/Source/JM/Protocol)과 비교합니다.
+.proto를 임시 폴더에서 protoc로 다시 생성해, 추적 중인 두 사본
+(Server/GameServer/Protocol/Generated, UEClient/JM/Source/JM/Protocol)과 비교합니다.
+protoc는 서버 빌드(vcpkg)가 받아 둔 Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe(CC4e, D-321).
+아직 없으면(새로 받은 저장소에서 서버를 빌드하기 전) 훅은 안내만 하고 통과시킵니다.
 줄바꿈(CRLF/LF) 차이는 무시합니다(core.autocrlf=true, .gitattributes text=auto).
 
 사용법:
@@ -20,9 +22,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROTO_DIR = ROOT / "Common" / "Protocol"
-PROTOC = PROTO_DIR / "protoc.exe"
+PROTOC = ROOT / "Server" / "vcpkg_installed" / "x64-windows" / "tools" / "protobuf" / "protoc.exe"
+NO_PROTOC = f"[프로토콜 검사] protoc가 없어 건너뜁니다({PROTOC}) — 서버를 한 번 빌드하거나 Server 폴더에서 vcpkg install 을 실행하세요."
 PROTOS = ["Enum.proto", "Struct.proto", "Protocol.proto"]
-OUT_DIRS = ["Common/Protocol", "Server/GameServer/Protocol", "UEClient/JM/Source/JM/Protocol"]
+OUT_DIRS = ["Server/GameServer/Protocol/Generated", "UEClient/JM/Source/JM/Protocol"]
 GENERATED = [p.replace(".proto", ext) for p in PROTOS for ext in (".pb.h", ".pb.cc")]
 
 PROTO_PATHS = [f"Common/Protocol/{p}" for p in PROTOS]
@@ -120,6 +123,9 @@ def main() -> int:
             return 0  # 이미 한 번 막았음: 무한 반복 방지
         if not changed_paths(staged=False):
             return 0  # 프로토콜 관련 파일이 HEAD와 같음(HEAD는 pre-commit이 지킴)
+        if not PROTOC.exists():
+            print(NO_PROTOC, file=sys.stderr)
+            return 0
         problems = find_problems(staged=False)
         if problems:
             print(report(problems, "작업 폴더"), file=sys.stderr)
@@ -129,10 +135,13 @@ def main() -> int:
     if mode == "--staged":
         if not changed_paths(staged=True):
             return 0
+        if not PROTOC.exists():
+            print(NO_PROTOC, file=sys.stderr)
+            return 0
         problems = find_problems(staged=True)
         if problems:
             print(report(problems, "스테이징된 내용"), file=sys.stderr)
-            print("재생성 뒤에는 세 폴더의 .pb.* 파일을 git add 하세요.", file=sys.stderr)
+            print("재생성 뒤에는 두 폴더의 .pb.* 파일을 git add 하세요.", file=sys.stderr)
             return 1
         return 0
 
@@ -140,7 +149,7 @@ def main() -> int:
     if problems:
         print(report(problems, "작업 폴더"))
         return 1
-    print("[프로토콜 검사] 세 곳의 생성 코드가 모두 .proto와 맞습니다.")
+    print("[프로토콜 검사] 두 곳(서버·UE)의 생성 코드가 모두 .proto와 맞습니다.")
     return 0
 
 

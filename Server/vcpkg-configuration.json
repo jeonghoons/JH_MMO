@@ -1,0 +1,8 @@
+{
+  "$comment": "vcpkg 포트 기준선 고정(CC4e·D-321) — vcpkg 프로그램 버전과 상관없이 같은 포트·버전을 받는다. 올릴 때는 baseline 커밋을 바꾸고 vcpkg.json의 overrides를 함께 본다.",
+  "default-registry": {
+    "kind": "git",
+    "repository": "https://github.com/microsoft/vcpkg",
+    "baseline": "ba33ef1a2fb3c6519e819cd767bb8fd1677f1323"
+  }
+}
