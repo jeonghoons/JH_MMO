@@ -2,7 +2,6 @@
 #include "Game/DataManager.h"
 #include "Game/JMInventoryManager.h"
 #include "Game/JMObjectManager.h"
-#include "UI/ChatWidget.h"
 #include "Game/JMShopManager.h"
 #include "Game/JMTradeManager.h"
 #include "Network/NetworkManager.h"
@@ -355,10 +354,7 @@ void UJMAuctionManager::HandleMailNotice(const Protocol::SC_MAIL_NOTICE_PACKET& 
 	{
 		ShowMessage(FText::FromString(Message));
 		UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr;
-		if (UChatWidget* ChatWidget = UIManager ? Cast<UChatWidget>(UIManager->GetWidget(WidgetNames::Chatting)) : nullptr)
-		{
-			ChatWidget->AddChatMessage(TEXT("경매"), Message);
-		}
+		if (UIManager) UIManager->AddChatLine(TEXT("경매"), Message);
 	}
 	// 수령함 탭을 보고 있었으면 바로 새 목록을 받는다.
 	if (bOpen) RequestMy();

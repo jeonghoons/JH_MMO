@@ -70,6 +70,12 @@ public:
     // 사라지는 알림 줄(D-266): 확인 버튼 없이 HUD 위쪽에 잠깐 띄운다. HUD가 없으면(레벨 전환 중) 버린다.
     void ShowNotice(const FText& Message);
 
+    // 채팅 기록 한 줄(CC9, D-327): 받은 채팅(SC_CHAT)·경매·퀘스트 알림이 채팅 위젯을 직접 찾지 않고 이것으로 알린다.
+    // 채팅 위젯(UChatWidget)이 NativeConstruct에서 OnChatLine을 구독한다. 채팅 위젯이 없으면(로그인 화면 등) 버려진다.
+    DECLARE_MULTICAST_DELEGATE_TwoParams(FOnJMChatLine, const FString& /*SenderName*/, const FString& /*Message*/);
+    FOnJMChatLine OnChatLine;
+    void AddChatLine(const FString& SenderName, const FString& Message) { OnChatLine.Broadcast(SenderName, Message); }
+
     // 지금 보이는 시스템 메시지를 닫고 다음 메시지를 띄운다.
     void CloseSystemMessage();
 

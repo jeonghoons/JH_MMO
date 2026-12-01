@@ -13,7 +13,6 @@
 #include "Protocol/JMProtocol.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
-#include "UI/CombatHudWidget.h"
 #include "UI/PlayerMenuWidget.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -120,8 +119,7 @@ void UMyInteractionComponent::UpdateInteractPrompt()
 	InteractPortalId = NearestPortalId;
 	bInteractPromptShown = bShown;
 
-	UJMUIManager* UIManager = GameInstance->GetSubsystem<UJMUIManager>();
-	if (UCombatHudWidget* Hud = UIManager ? Cast<UCombatHudWidget>(UIManager->GetWidget(WidgetNames::HUD)) : nullptr)
+	if (UJMObjectManager* PromptTarget = GameInstance->GetSubsystem<UJMObjectManager>())
 	{
 		FText Prompt;
 		if (Nearest) Prompt = FText::FromString(FString::Printf(TEXT("[F] 줍기: %s"), *Nearest->GetDisplayText().ToString()));
@@ -134,7 +132,7 @@ void UMyInteractionComponent::UpdateInteractPrompt()
 		else if (NearestPortalId != 0 && NearestPortalKind == Protocol::PORTAL_KIND_DUNGEON_ENTER) Prompt = FText::FromString(TEXT("[F] 던전 입장"));
 		else if (NearestPortalId != 0 && NearestPortalKind == Protocol::PORTAL_KIND_DUNGEON_EXIT) Prompt = FText::FromString(TEXT("[F] 던전 나가기"));
 		else if (NearestPortalId != 0) Prompt = FText::FromString(TEXT("[F] 포털 이동"));
-		Hud->SetInteractPrompt(Prompt);
+		PromptTarget->OnInteractPromptChanged.Broadcast(Prompt);
 	}
 }
 
@@ -212,9 +210,9 @@ void UMyInteractionComponent::ResetForRoomChange()
 	InteractPortalId = 0;
 	bInteractPromptShown = false;
 	InteractCheckTimer = 0.f;
-	UJMUIManager* UIManager = GetUIManager();
-	if (UCombatHudWidget* Hud = UIManager ? Cast<UCombatHudWidget>(UIManager->GetWidget(WidgetNames::HUD)) : nullptr)
-		Hud->SetInteractPrompt(FText::GetEmpty());
+	UGameInstance* GameInstance = GetMyPlayer()->GetGameInstance();
+	if (UJMObjectManager* ObjectManager = GameInstance ? GameInstance->GetSubsystem<UJMObjectManager>() : nullptr)
+		ObjectManager->OnInteractPromptChanged.Broadcast(FText::GetEmpty());
 }
 
 // ---- 커서 모드 상호작용(UI6, D-274) ----

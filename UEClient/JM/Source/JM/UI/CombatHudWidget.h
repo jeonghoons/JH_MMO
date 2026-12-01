@@ -186,6 +186,10 @@ private:
 	void RefreshQuestTracker();
 	void RefreshMailNotice();
 	FDelegateHandle QuestChangedHandle;
+	// 내 캐릭터 HUD 이벤트(UJMObjectManager, CC9 D-327)
+	FDelegateHandle MyStatsHandle, MyQuickSlotsHandle, MyCooldownHandle, DungeonStateHandle, InteractPromptHandle;
+	void OnMyStatsChanged(const struct FJMMyStats& Stats);
+	void OnMyCooldown(const struct FJMCooldownEvent& Event);
 	FDelegateHandle AuctionChangedHandle;
 
 	// 던전 상태 표시(SetDungeonState). ShownDungeonSec = 지금 글자에 적힌 남은 초(같으면 다시 쓰지 않는다)

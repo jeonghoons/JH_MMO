@@ -10,7 +10,6 @@
 #include "Game/JMAuctionManager.h"
 #include "Game/JMQuestManager.h"
 #include "UI/JMUIManager.h"
-#include "UI/ChatWidget.h"
 #include "UI/LoginWidget.h"
 #include "UI/WidgetNames.h"
 
@@ -497,10 +496,7 @@ void FPacketHandler::Handle_SC_CHAT(TSharedPtr<NetworkSession>& session, Protoco
 	UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 	UJMUIManager* UIManager = GameInstance ? GameInstance->GetSubsystem<UJMUIManager>() : nullptr;
-	if (UChatWidget* ChatWidget = UIManager ? Cast<UChatWidget>(UIManager->GetWidget(WidgetNames::Chatting)) : nullptr)
-	{
-		ChatWidget->AddChatMessage(UTF8_TO_TCHAR(pkt.sender_name().c_str()), UTF8_TO_TCHAR(pkt.message().c_str()));
-	}
+	if (UIManager) UIManager->AddChatLine(UTF8_TO_TCHAR(pkt.sender_name().c_str()), UTF8_TO_TCHAR(pkt.message().c_str()));
 }
 
 // ---- 경매장(A6.3b): 검색 결과·내 등록·수령함의 사본과 결과 안내는 UJMAuctionManager가 맡는다 ----

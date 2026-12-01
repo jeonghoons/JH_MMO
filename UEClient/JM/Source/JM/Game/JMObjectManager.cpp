@@ -56,7 +56,7 @@ void UJMObjectManager::ClearDungeonState()
 {
 	DungeonState = Protocol::DUNGEON_STATE_NONE;
 	DungeonClearEndSec = 0.0;
-	if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetDungeonState(DungeonState, DungeonClearEndSec);
+	OnDungeonStateChanged.Broadcast(DungeonState, DungeonClearEndSec);
 }
 
 void UJMObjectManager::HandleDungeonState(const Protocol::SC_DUNGEON_STATE_PACKET& Pkt)
@@ -65,7 +65,7 @@ void UJMObjectManager::HandleDungeonState(const Protocol::SC_DUNGEON_STATE_PACKE
 	// 남은 시간은 클리어일 때만 뜻이 있다(그 밖은 0). 받은 순간부터 클라이언트가 줄여 가며 보여 준다.
 	DungeonClearEndSec = (Pkt.state() == Protocol::DUNGEON_STATE_CLEARED) ? FPlatformTime::Seconds() + FMath::Max(Pkt.remain_sec(), 0) : 0.0;
 	UE_LOG(LogTemp, Log, TEXT("[Dungeon] state=%d remain=%d sec"), DungeonState, Pkt.remain_sec());
-	if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetDungeonState(DungeonState, DungeonClearEndSec);
+	OnDungeonStateChanged.Broadcast(DungeonState, DungeonClearEndSec);
 }
 
 void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
@@ -196,14 +196,12 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 		if (SpawnedActor == MyPlayer)
 		{
 			MyPlayer->RebuildQuickSlots();
-			if (UCombatHudWidget* Hud = GetCombatHud())
-			{
-				Hud->SetIdentity(UTF8_TO_TCHAR(ObjInfo.name().c_str()), ObjInfo.level());
-				Hud->SetQuickSlots(MyPlayer->GetQuickSlots(), MyPlayer->GetWeaponType());
-				Hud->SetHp(ObjInfo.stat().hp(), ObjInfo.stat().max_hp());
-				Hud->SetMp(ObjInfo.stat().mp(), ObjInfo.stat().max_mp());
-				Hud->SetExp(ObjInfo.exp(), ObjInfo.level());
-			}
+			OnMyQuickSlotsChanged.Broadcast(MyPlayer->GetQuickSlots(), MyPlayer->GetWeaponType());
+			OnMyStatsChanged.Broadcast(FJMMyStats()
+				.WithIdentity(UTF8_TO_TCHAR(ObjInfo.name().c_str()), ObjInfo.level())
+				.WithHp(ObjInfo.stat().hp(), ObjInfo.stat().max_hp())
+				.WithMp(ObjInfo.stat().mp(), ObjInfo.stat().max_mp())
+				.WithExp(ObjInfo.exp(), ObjInfo.level()));
 
 			UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>();
 
@@ -217,8 +215,7 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 				for (auto It = MyItemCooldowns.CreateIterator(); It; ++It)
 				{
 					if (It->Value.EndSec <= CooldownNow) { It.RemoveCurrent(); continue; }
-					if (UCombatHudWidget* Hud = GetCombatHud())
-						Hud->SetItemCooldownRemain(It->Key, FMath::CeilToInt32((It->Value.EndSec - CooldownNow) * 1000.0), It->Value.TotalMs);
+					BroadcastCooldown(EJMCooldownEvent::ItemRemain, It->Key, FMath::CeilToInt32((It->Value.EndSec - CooldownNow) * 1000.0), It->Value.TotalMs);
 				}
 
 				// 로딩 시간(완료 기준의 측정값): 서버는 SC_ROOM_CHANGE부터 CS_ENTER_ROOM까지 LoadTimeoutSec(60초)을 기다린다.
@@ -252,12 +249,6 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 			}
 		}
 	}
-}
-
-UCombatHudWidget* UJMObjectManager::GetCombatHud() const
-{
-	UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr;
-	return UIManager ? Cast<UCombatHudWidget>(UIManager->GetWidget(WidgetNames::HUD)) : nullptr;
 }
 
 ADropItemActor* UJMObjectManager::FindNearestDrop(const FVector& From, float RangeCm) const
@@ -484,7 +475,7 @@ void UJMObjectManager::HandleAttack(int32 AttackerId, int32 SkillId, int32 Targe
 		// 내 시전만 HUD 쿨타임에 반영한다. 길이는 서버가 적용한 값이다.
 		if (Skill && Attacker == MyPlayer)
 		{
-			if (UCombatHudWidget* Hud = GetCombatHud()) Hud->StartCooldown(Skill->Slot, CooldownMs);
+			BroadcastCooldown(EJMCooldownEvent::SkillStart, Skill->Slot, CooldownMs, CooldownMs);
 			MyPlayer->NoteSkillCooldown(SkillId, CooldownMs);
 		}
 	}
@@ -628,11 +619,8 @@ void UJMObjectManager::HandleUseItem(int32 ObjectId, int32 ItemId, int32 Hp, int
 	(*FoundActor)->SetServerHp(Hp);
 	if (*FoundActor == MyPlayer)
 	{
-		if (UCombatHudWidget* Hud = GetCombatHud())
-		{
-			Hud->SetHp(Hp, MyPlayer->GetObjectInfo().stat().max_hp());
-			Hud->StartItemCooldown(ItemId, CooldownMs);
-		}
+		OnMyStatsChanged.Broadcast(FJMMyStats().WithHp(Hp, MyPlayer->GetObjectInfo().stat().max_hp()));
+		BroadcastCooldown(EJMCooldownEvent::ItemStart, ItemId, CooldownMs, CooldownMs);
 		// 레벨 전환 뒤 새 HUD에 남은 시간을 다시 그리려고 끝 시각을 남겨 둔다(서버는 재사용 대기를 이어 감 — CL1 리뷰 C2).
 		if (CooldownMs > 0) MyItemCooldowns.Add(ItemId, { FPlatformTime::Seconds() + CooldownMs / 1000.0, CooldownMs });
 	}
@@ -646,7 +634,7 @@ void UJMObjectManager::HandleChangeHp(int32 ObjectId, int32 Hp)
 	(*FoundActor)->SetServerHp(Hp);
 	if (*FoundActor == MyPlayer)
 	{
-		if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetHp(Hp, MyPlayer->GetObjectInfo().stat().max_hp());
+		OnMyStatsChanged.Broadcast(FJMMyStats().WithHp(Hp, MyPlayer->GetObjectInfo().stat().max_hp()));
 	}
 }
 
@@ -655,7 +643,7 @@ void UJMObjectManager::HandleGainExp(int64 Exp, int64 Gained)
 	if (MyPlayer == nullptr) return;
 	MyPlayer->SetServerExp(Exp);
 	UE_LOG(LogTemp, Log, TEXT("[Growth] exp=%lld (+%lld) level=%d"), Exp, Gained, MyPlayer->GetObjectInfo().level());
-	if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetExp(Exp, MyPlayer->GetObjectInfo().level());
+	OnMyStatsChanged.Broadcast(FJMMyStats().WithExp(Exp, MyPlayer->GetObjectInfo().level()));
 }
 
 void UJMObjectManager::HandleChangeMp(int32 Mp)
@@ -663,7 +651,7 @@ void UJMObjectManager::HandleChangeMp(int32 Mp)
 	if (MyPlayer == nullptr) return;
 	MyPlayer->SetServerMp(Mp);
 	UE_LOG(LogTemp, Verbose, TEXT("[Growth] mp=%d/%d"), Mp, MyPlayer->GetObjectInfo().stat().max_mp());
-	if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetMp(Mp, MyPlayer->GetObjectInfo().stat().max_mp());
+	OnMyStatsChanged.Broadcast(FJMMyStats().WithMp(Mp, MyPlayer->GetObjectInfo().stat().max_mp()));
 }
 
 void UJMObjectManager::HandleLevelUp(int32 ObjectId, int32 Level, const Protocol::StatInfo& Stat)
@@ -676,15 +664,13 @@ void UJMObjectManager::HandleLevelUp(int32 ObjectId, int32 Level, const Protocol
 		Stat.hp(), Stat.max_hp(), Stat.mp(), Stat.max_mp(), Stat.attack_damage());
 	if (*FoundActor == MyPlayer)
 	{
-		if (UCombatHudWidget* Hud = GetCombatHud())
-		{
-			const Protocol::ObjectInfo& Info = MyPlayer->GetObjectInfo();
-			Hud->SetIdentity(UTF8_TO_TCHAR(Info.name().c_str()), Level);
-			Hud->SetHp(Stat.hp(), Stat.max_hp());
-			Hud->SetMp(Stat.mp(), Stat.max_mp());
-			// 뒤따르는 SC_GAIN_EXP가 새 레벨 안의 누적값을 다시 준다. 그 전까지는 지금 저장된 값으로 그린다.
-			Hud->SetExp(Info.exp(), Level);
-		}
+		const Protocol::ObjectInfo& Info = MyPlayer->GetObjectInfo();
+		// 뒤따르는 SC_GAIN_EXP가 새 레벨 안의 누적값을 다시 준다. 그 전까지는 지금 저장된 경험치로 그린다.
+		OnMyStatsChanged.Broadcast(FJMMyStats()
+			.WithIdentity(UTF8_TO_TCHAR(Info.name().c_str()), Level)
+			.WithHp(Stat.hp(), Stat.max_hp())
+			.WithMp(Stat.mp(), Stat.max_mp())
+			.WithExp(Info.exp(), Level));
 	}
 }
 
@@ -701,7 +687,7 @@ void UJMObjectManager::HandleDamage(int32 AttackerId, int32 TargetId, int32 Dama
 
 		if (*FoundActor == MyPlayer)
 		{
-			if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetHp(RemainHp, MyPlayer->GetObjectInfo().stat().max_hp());
+			OnMyStatsChanged.Broadcast(FJMMyStats().WithHp(RemainHp, MyPlayer->GetObjectInfo().stat().max_hp()));
 		}
 	}
 }
@@ -749,12 +735,9 @@ void UJMObjectManager::HandleChangeEquip(int32 ObjectId, Protocol::EquipPart Par
 	if (*FoundActor == MyPlayer)
 	{
 		MyPlayer->RebuildQuickSlots();   // 무기가 바뀌면 칸 N의 스킬도 바뀐다(규칙 배치, D-148)
-		if (UCombatHudWidget* Hud = GetCombatHud())
-		{
-			Hud->SetQuickSlots(MyPlayer->GetQuickSlots(), MyPlayer->GetWeaponType());
-			Hud->SetHp(Stat.hp(), Stat.max_hp());
-			Hud->SetMp(Stat.mp(), Stat.max_mp());   // 투구는 최대 MP를 올린다(D-253)
-		}
+		OnMyQuickSlotsChanged.Broadcast(MyPlayer->GetQuickSlots(), MyPlayer->GetWeaponType());
+		// 투구는 최대 MP를 올린다(D-253)
+		OnMyStatsChanged.Broadcast(FJMMyStats().WithHp(Stat.hp(), Stat.max_hp()).WithMp(Stat.mp(), Stat.max_mp()));
 	}
 }
 
@@ -784,7 +767,7 @@ void UJMObjectManager::HandleDead(int32 CharacterId, int32 ReviveDelayMs)
 
 		if (*FoundActor == MyPlayer)
 		{
-			if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetHp(0, MyPlayer->GetObjectInfo().stat().max_hp());
+			OnMyStatsChanged.Broadcast(FJMMyStats().WithHp(0, MyPlayer->GetObjectInfo().stat().max_hp()));
 
 			// 죽은 채 다른 레벨로 옮겨질 때를 위해 부활할 수 있게 되는 시각을 적어 둔다(HandleSpawn이 부활 창을 다시 맞춤).
 			MyReviveReadySec = FPlatformTime::Seconds() + FMath::Max(ReviveDelayMs, 0) / 1000.0;
@@ -935,7 +918,7 @@ void UJMObjectManager::HandleRevive(int32 CharacterId, const Protocol::PositionI
 
 	MyPlayer->OnMyRevive(Pos, Hp, CorrectionSeq);
 	MyReviveReadySec = 0.0;
-	if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetHp(Hp, MyPlayer->GetObjectInfo().stat().max_hp());
+	OnMyStatsChanged.Broadcast(FJMMyStats().WithHp(Hp, MyPlayer->GetObjectInfo().stat().max_hp()));
 	if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
 		UIManager->SetWidgetVisible(WidgetNames::Revive, false);
 }

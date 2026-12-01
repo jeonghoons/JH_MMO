@@ -3,7 +3,6 @@
 #include "Game/JMInventoryManager.h"
 #include "Game/JMObjectManager.h"
 #include "Network/NetworkManager.h"
-#include "UI/ChatWidget.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 
@@ -321,8 +320,5 @@ void UJMQuestManager::Announce(const FString& Message, const FString& Notice)
 	UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr;
 	// 화면 위쪽에 잠깐 뜨는 알림 줄(D-266) + 기록으로 남는 채팅 한 줄
 	if (UIManager) UIManager->ShowNotice(FText::FromString(Notice));
-	if (UChatWidget* ChatWidget = UIManager ? Cast<UChatWidget>(UIManager->GetWidget(WidgetNames::Chatting)) : nullptr)
-	{
-		ChatWidget->AddChatMessage(TEXT("퀘스트"), Message);
-	}
+	if (UIManager) UIManager->AddChatLine(TEXT("퀘스트"), Message);
 }

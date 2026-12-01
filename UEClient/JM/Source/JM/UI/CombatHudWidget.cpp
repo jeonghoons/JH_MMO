@@ -39,6 +39,15 @@ void UCombatHudWidget::NativeConstruct()
 	}
 
 	UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr;
+	// 내 캐릭터 HUD 이벤트(CC9, D-327): 패킷 처리·시전·상호작용은 HUD를 직접 찾지 않고 이 델리게이트로 알린다.
+	if (ObjectManager)
+	{
+		MyStatsHandle = ObjectManager->OnMyStatsChanged.AddUObject(this, &UCombatHudWidget::OnMyStatsChanged);
+		MyQuickSlotsHandle = ObjectManager->OnMyQuickSlotsChanged.AddUObject(this, &UCombatHudWidget::SetQuickSlots);
+		MyCooldownHandle = ObjectManager->OnMyCooldown.AddUObject(this, &UCombatHudWidget::OnMyCooldown);
+		DungeonStateHandle = ObjectManager->OnDungeonStateChanged.AddUObject(this, &UCombatHudWidget::SetDungeonState);
+		InteractPromptHandle = ObjectManager->OnInteractPromptChanged.AddUObject(this, &UCombatHudWidget::SetInteractPrompt);
+	}
 	if (ObjectManager && ObjectManager->MyPlayer)
 	{
 		AJMMyPlayer* MyPlayer = ObjectManager->MyPlayer;
@@ -270,7 +279,35 @@ void UCombatHudWidget::NativeDestruct()
 	{
 		Auction->OnAuctionChanged.Remove(AuctionChangedHandle);
 	}
+	if (UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr)
+	{
+		ObjectManager->OnMyStatsChanged.Remove(MyStatsHandle);
+		ObjectManager->OnMyQuickSlotsChanged.Remove(MyQuickSlotsHandle);
+		ObjectManager->OnMyCooldown.Remove(MyCooldownHandle);
+		ObjectManager->OnDungeonStateChanged.Remove(DungeonStateHandle);
+		ObjectManager->OnInteractPromptChanged.Remove(InteractPromptHandle);
+	}
 	Super::NativeDestruct();
+}
+
+void UCombatHudWidget::OnMyStatsChanged(const FJMMyStats& Stats)
+{
+	// 보낸 항목만 반영한다(정체 → HP → MP → 경험치, 예전 호출 순서)
+	if (Stats.Fields & FJMMyStats::Identity) SetIdentity(Stats.Name, Stats.Level);
+	if (Stats.Fields & FJMMyStats::Hp) SetHp(Stats.HpValue, Stats.MaxHp);
+	if (Stats.Fields & FJMMyStats::Mp) SetMp(Stats.MpValue, Stats.MaxMp);
+	if (Stats.Fields & FJMMyStats::Exp) SetExp(Stats.ExpValue, Stats.ExpLevel);
+}
+
+void UCombatHudWidget::OnMyCooldown(const FJMCooldownEvent& Event)
+{
+	switch (Event.Kind)
+	{
+	case EJMCooldownEvent::SkillStart: StartCooldown(Event.Id, Event.RemainMs); break;
+	case EJMCooldownEvent::SkillRemain: SetCooldownRemain(Event.Id, Event.RemainMs, Event.TotalMs); break;
+	case EJMCooldownEvent::ItemStart: StartItemCooldown(Event.Id, Event.RemainMs); break;
+	case EJMCooldownEvent::ItemRemain: SetItemCooldownRemain(Event.Id, Event.RemainMs, Event.TotalMs); break;
+	}
 }
 
 void UCombatHudWidget::OnInventoryChanged()

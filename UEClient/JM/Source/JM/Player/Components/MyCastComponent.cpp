@@ -9,9 +9,6 @@
 #include "Character/NpcCharacter.h"
 #include "Network/NetworkManager.h"
 #include "Protocol/JMProtocol.h"
-#include "UI/JMUIManager.h"
-#include "UI/WidgetNames.h"
-#include "UI/CombatHudWidget.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -285,11 +282,10 @@ void UMyCastComponent::TickSkillIndicator()
 	}
 }
 
-UCombatHudWidget* UMyCastComponent::GetCombatHud() const
+UJMObjectManager* UMyCastComponent::GetObjectManager() const
 {
-	const AJMMyPlayer* Me = GetMyPlayer();
-	UJMUIManager* UIManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr;
-	return UIManager ? Cast<UCombatHudWidget>(UIManager->GetWidget(WidgetNames::HUD)) : nullptr;
+	const UGameInstance* GameInstance = GetMyPlayer()->GetGameInstance();
+	return GameInstance ? GameInstance->GetSubsystem<UJMObjectManager>() : nullptr;
 }
 
 bool UMyCastComponent::CanCastLocally(int32 SkillId)
@@ -398,7 +394,7 @@ void UMyCastComponent::CastSkillSlot(int32 Slot)
 	// 쿨타임 표시(길이는 SkillTable 값 = 서버가 적용하는 값)
 	if (Skill->CooldownMs > 0)
 	{
-		if (UCombatHudWidget* Hud = GetCombatHud()) Hud->StartCooldown(Skill->Slot, Skill->CooldownMs);
+		if (UJMObjectManager* ObjectManager = GetObjectManager()) ObjectManager->BroadcastCooldown(EJMCooldownEvent::SkillStart, Skill->Slot, Skill->CooldownMs, Skill->CooldownMs);
 		NoteSkillCooldown(SkillId, Skill->CooldownMs);
 	}
 
@@ -471,7 +467,7 @@ void UMyCastComponent::UndoPendingCast()
 	if (Skill && Skill->CooldownMs > 0 && DataManager->FindSkillIdBySlot(Me->GetWeaponType(), PendingCast.Slot) == PendingCast.SkillId)
 	{
 		const int32 RemainMs = FMath::Max(0, FMath::RoundToInt32((PendingCast.PrevCooldownEnd - PlatformNow) * 1000.0));
-		if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetCooldownRemain(Skill->Slot, RemainMs, Skill->CooldownMs);
+		if (UJMObjectManager* ObjectManager = GetObjectManager()) ObjectManager->BroadcastCooldown(EJMCooldownEvent::SkillRemain, Skill->Slot, RemainMs, Skill->CooldownMs);
 	}
 
 	// 잠금·방향 고정·범위 표시
@@ -522,7 +518,7 @@ void UMyCastComponent::RollbackCast(uint32 Seq, int32 Result, int32 RemainMs)
 		UDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
 		const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
 		if (Skill && DataManager->FindSkillIdBySlot(Me->GetWeaponType(), Slot) == SkillId)
-			if (UCombatHudWidget* Hud = GetCombatHud()) Hud->SetCooldownRemain(Skill->Slot, RemainMs, Skill->CooldownMs);
+			if (UJMObjectManager* ObjectManager = GetObjectManager()) ObjectManager->BroadcastCooldown(EJMCooldownEvent::SkillRemain, Skill->Slot, RemainMs, Skill->CooldownMs);
 	}
 }
 
@@ -643,8 +639,8 @@ void UMyCastComponent::ApplyTravelState(uint32 InAttackSeq, uint32 InAimSeq, con
 	SkillCooldownEnd = InSkillCooldownEnd;
 	const AJMMyPlayer* Me = GetMyPlayer();
 	UDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
-	UCombatHudWidget* Hud = GetCombatHud();
-	if (DataManager == nullptr || Hud == nullptr) return;
+	UJMObjectManager* ObjectManager = GetObjectManager();
+	if (DataManager == nullptr || ObjectManager == nullptr) return;
 	const double Now = FPlatformTime::Seconds();
 	for (int32 Slot = 1; Slot <= NumQuickSlots; ++Slot)
 	{
@@ -652,6 +648,6 @@ void UMyCastComponent::ApplyTravelState(uint32 InAttackSeq, uint32 InAimSeq, con
 		const int32 SkillId = DataManager->FindSkillIdBySlot(Me->GetWeaponType(), Slot);
 		const double* End = (Skill && SkillId != 0) ? SkillCooldownEnd.Find(SkillId) : nullptr;
 		if (End == nullptr || *End <= Now) continue;
-		Hud->SetCooldownRemain(Skill->Slot, FMath::CeilToInt32((*End - Now) * 1000.0), Skill->CooldownMs);
+		ObjectManager->BroadcastCooldown(EJMCooldownEvent::SkillRemain, Skill->Slot, FMath::CeilToInt32((*End - Now) * 1000.0), Skill->CooldownMs);
 	}
 }

@@ -18,6 +18,9 @@ public:
 	void AddChatMessage(const FString& SenderName, const FString& Message);
 protected:
 	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+	// UJMUIManager::OnChatLine 구독(CC9, D-327)
+	FDelegateHandle ChatLineHandle;
 
 	UPROPERTY(meta = (BindWidget))
 	UEditableText* ChatInput;

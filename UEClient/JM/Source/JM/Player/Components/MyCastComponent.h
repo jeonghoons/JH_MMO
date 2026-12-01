@@ -75,7 +75,8 @@ private:
 	bool CanCastLocally(int32 SkillId);
 	// 먼저 시작한 것을 되돌린다(몽타주·이펙트·쿨타임 표시·이동 잠금·방향 고정·범위 표시).
 	void UndoPendingCast();
-	class UCombatHudWidget* GetCombatHud() const;
+	// HUD 쿨타임 표시는 UJMObjectManager::OnMyCooldown으로 알린다(위젯을 직접 찾지 않음)
+	class UJMObjectManager* GetObjectManager() const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UMaterialInstanceDynamic> SkillIndicatorMID;

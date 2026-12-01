@@ -75,6 +75,21 @@ void UChatWidget::NativeConstruct()
 		// 텍스트 박스에서 엔터를 치거나 포커스를 잃었을 때 OnChatTextCommitted 함수가 실행되도록 연결
 		ChatInput->OnTextCommitted.AddDynamic(this, &UChatWidget::OnChatTextCommitted);
 	}
+
+	// 받은 채팅·경매·퀘스트 알림 줄(CC9, D-327 — 보내는 쪽은 UJMUIManager::AddChatLine)
+	if (UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr)
+	{
+		ChatLineHandle = UIManager->OnChatLine.AddUObject(this, &UChatWidget::AddChatMessage);
+	}
+}
+
+void UChatWidget::NativeDestruct()
+{
+	if (UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr)
+	{
+		UIManager->OnChatLine.Remove(ChatLineHandle);
+	}
+	Super::NativeDestruct();
 }
 
 bool UChatWidget::HandleCommand(const FString& Input)

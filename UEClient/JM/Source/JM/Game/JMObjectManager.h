@@ -3,11 +3,47 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Protocol/JMProtocol.h"
+#include "Player/QuickSlot.h"
 #include "JMObjectManager.generated.h"
 
 class AJMCharacterBase;
 class AJMMyPlayer;
 class ADropItemActor;
+enum class EWeaponType : uint8;
+
+// ---- 내 캐릭터 HUD 이벤트(CC9, D-327) ----
+// 패킷 처리·시전·상호작용이 HUD 위젯을 직접 찾지 않고 UJMObjectManager의 델리게이트로 알린다. HUD(UCombatHudWidget)가 NativeConstruct에서 구독한다.
+// 내 HP·MP·경험치·정체: Fields에 든 항목만 HUD에 반영한다(보낸 값 그대로 — 사망 0, 피해 뒤 남은 HP 등은 ObjectInfo와 다를 수 있다).
+struct FJMMyStats
+{
+	enum EField : uint8 { Identity = 1, Hp = 2, Mp = 4, Exp = 8 };
+	uint8 Fields = 0;
+	FString Name;
+	int32 Level = 0;
+	int32 HpValue = 0, MaxHp = 0;
+	int32 MpValue = 0, MaxMp = 0;
+	int64 ExpValue = 0;
+	int32 ExpLevel = 0;
+
+	FJMMyStats& WithIdentity(const FString& InName, int32 InLevel) { Fields |= Identity; Name = InName; Level = InLevel; return *this; }
+	FJMMyStats& WithHp(int32 InHp, int32 InMaxHp) { Fields |= Hp; HpValue = InHp; MaxHp = InMaxHp; return *this; }
+	FJMMyStats& WithMp(int32 InMp, int32 InMaxMp) { Fields |= Mp; MpValue = InMp; MaxMp = InMaxMp; return *this; }
+	FJMMyStats& WithExp(int64 InExp, int32 InLevel) { Fields |= Exp; ExpValue = InExp; ExpLevel = InLevel; return *this; }
+};
+// 쿨타임: 스킬은 Id = 스킬 슬롯, 아이템은 Id = 아이템 종류. Start는 RemainMs = 전체 길이
+enum class EJMCooldownEvent : uint8 { SkillStart, SkillRemain, ItemStart, ItemRemain };
+struct FJMCooldownEvent
+{
+	EJMCooldownEvent Kind = EJMCooldownEvent::SkillStart;
+	int32 Id = 0;
+	int32 RemainMs = 0;
+	int32 TotalMs = 0;
+};
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnJMMyStatsChanged, const FJMMyStats&);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnJMMyQuickSlotsChanged, const TArray<FQuickSlot>&, EWeaponType);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnJMMyCooldown, const FJMCooldownEvent&);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnJMDungeonStateChanged, int32 /*State*/, double /*ClearEndSec*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnJMInteractPromptChanged, const FText&);
 
 UCLASS()
 class JM_API UJMObjectManager : public UGameInstanceSubsystem
@@ -45,6 +81,14 @@ public:
 	// 지금 던전 상태(Protocol::DungeonState)와 클리어 뒤 내보내는 시각(FPlatformTime::Seconds, 클리어가 아니면 0). HUD가 만들어질 때 읽는다.
 	int32 GetDungeonState() const { return DungeonState; }
 	double GetDungeonClearEndSec() const { return DungeonClearEndSec; }
+
+	// 내 캐릭터 HUD 이벤트(위 FJMMyStats 설명). 시전(UMyCastComponent)·상호작용(UMyInteractionComponent)도 여기로 알린다.
+	FOnJMMyStatsChanged OnMyStatsChanged;
+	FOnJMMyQuickSlotsChanged OnMyQuickSlotsChanged;
+	FOnJMMyCooldown OnMyCooldown;
+	FOnJMDungeonStateChanged OnDungeonStateChanged;
+	FOnJMInteractPromptChanged OnInteractPromptChanged;
+	void BroadcastCooldown(EJMCooldownEvent Kind, int32 Id, int32 RemainMs, int32 TotalMs) { OnMyCooldown.Broadcast({ Kind, Id, RemainMs, TotalMs }); }
 
 	// 레벨이 바뀌는 Room 이동이 진행 중인가(SC_ROOM_CHANGE를 받은 뒤 새 레벨에서 내 캐릭터가 스폰되기 전까지)
 	bool IsRoomTravelActive() const { return TravelCarry.bActive; }
@@ -96,10 +140,6 @@ public:
 	void SpawnSkillFx(AJMCharacterBase* Attacker, const struct FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY,
 		TWeakObjectPtr<class UParticleSystemComponent>* OutComp = nullptr, FTimerHandle* OutTimer = nullptr,
 		TSharedPtr<TWeakObjectPtr<class AActor>> OutProjectile = nullptr);
-
-private:
-	// 전투 HUD(UIManager에 HUD 이름으로 등록된 위젯). 로그인 화면처럼 HUD가 없으면 nullptr
-	class UCombatHudWidget* GetCombatHud() const;
 
 
 public:
