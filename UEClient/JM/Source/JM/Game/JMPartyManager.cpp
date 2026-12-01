@@ -1,6 +1,5 @@
 ﻿#include "Game/JMPartyManager.h"
 #include "Game/JMObjectManager.h"
-#include "Player/JMMyPlayer.h"
 #include "Network/NetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
