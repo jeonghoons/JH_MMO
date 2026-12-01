@@ -5,7 +5,7 @@ si_material : 바닥 범위 표시 데칼 머티리얼 /Game/FX/Indicator/M_Skil
   모양(Shape 0 = 원·부채꼴, 1 = 직사각형), AngleDeg, Fill(0~1 — 시전 후 타격 순간까지 차오름), BorderU·BorderV(테두리 두께, UV 비율),
   EdgeColor/EdgeAlpha(조준 테두리 — 하늘색), FillColor/FillAlpha(시전 후 채움 — 주황), InnerAlpha(테두리 안쪽 옅은 바탕).
   데칼 UV를 -1~1로 펴서 계산한다: 원·부채꼴은 가운데가 시전자, 직사각형은 p.x = -1 쪽이 시전자(채움이 거기서 앞으로 나감).
-  C++(AJMMyPlayer::UpdateSkillIndicator)가 데칼 크기·회전과 파라미터를 넣는다 — 파라미터 이름을 바꾸면 C++도 함께 고친다.
+  C++(UMyCastComponent::ShowSkillIndicator)가 데칼 크기·회전과 파라미터를 넣는다 — 파라미터 이름을 바꾸면 C++도 함께 고친다.
 """
 import unreal
 

@@ -32,7 +32,7 @@
 - **근접 단일 타겟팅**: 크로스헤어 근처 사거리 안 몬스터를 대상으로 보낸다. 없으면 카메라 방향으로 **헛스윙**(대상 0 — 서버가 받아 동작·쿨타임·이동 잠금은 그대로, 피해 없음). 투사체 속도 0이라 `HitDelayMs` 뒤 바로 맞되, 그 순간 대상이 `CastRange × 1.5 + 몸 반경` 밖이면 빗나간다(`CombatProcessor`). 활 기본 공격은 대상이 없으면 보내지 않는다(지금처럼).
 - **시전 방식**: 근접 스킬(`AimMaxMs` 0)은 숫자키를 누르면 카메라 방향으로 바로 나간다. 활 스킬은 숫자키 = 당긴 자세로 조준(스킬1 = 떨어질 위치 원, 스킬2 = 날아갈 궤적 직사각형), 좌클릭 = 놓기, 우클릭 = 취소. 활 세 칸은 같은 당겨 쏘기 동작이다.
 - **`Pierce`(느린 관통 투사체, 3003)**: 판정 시각(`HitDelayMs`)에 시전자 위치에서 조준 방향으로 `ProjSpeed`로 `Range`까지 간다. 서버 틱(100ms)마다 그 틱에 지나간 구간 `[from, to]`에서 진행 방향 투영 거리가 구간 안이고 옆 거리 ≤ `Width`/2 + 몸 반경인 대상을 **한 번씩** 맞힌다(`Room::UpdateProjectiles`). 생성 때 내비메시 레이캐스트로 벽까지로 줄이고, 시전자가 Room을 떠나면(이동·접속 종료) 지운다(장판과 같은 규칙, `Room::Close`에서도 비움). 로더: NonTargeted이고 `Range`·`Width`·`ProjSpeed` > 0.
-- **연출**: 범위 표시는 바닥 데칼(`M_SkillIndicator` — 머티리얼이 월드 위치와 중심·Yaw·반쪽 크기로 원·부채꼴·직사각형을 계산), 조준 중 하늘색 테두리 → 시전 후 타격 순간까지 주황 채움, 내 시전에만 보인다(`AJMMyPlayer::ShowSkillIndicator`). 빛의 화살은 `AProjectileFx`에 `SkillTable.ProjMesh`를 싣고 `ProjStartScale`(일반 화살 크기)에서 `ProjGrowMs`에 `ProjMeshScale`(3m·80cm)로 키운다.
+- **연출**: 범위 표시는 바닥 데칼(`M_SkillIndicator` — 머티리얼이 월드 위치와 중심·Yaw·반쪽 크기로 원·부채꼴·직사각형을 계산), 조준 중 하늘색 테두리 → 시전 후 타격 순간까지 주황 채움, 내 시전에만 보인다(`UMyCastComponent::ShowSkillIndicator` — CC9 D-327 전에는 `AJMMyPlayer`). 빛의 화살은 `AProjectileFx`에 `SkillTable.ProjMesh`를 싣고 `ProjStartScale`(일반 화살 크기)에서 `ProjGrowMs`에 `ProjMeshScale`(3m·80cm)로 키운다.
 
 ### 피해 공식 (2026-11-04)
 - **피해 = 스킬 `BaseDamage` + 공격력(`AttackDamage` = 기본 0 + 무기 보너스)**. 시전 순간에 확정해 즉시 판정·투사체·장판에 모두 같은 값을 씁니다(시전 후 무기를 바꿔도 이미 나간 공격은 그대로).
@@ -56,7 +56,7 @@
   - 서버: 켜기 검증(생존·조준 가능한 스킬 `AimMaxMs > 0`·쿨타임·빈도 `ServerAimMinIntervalMs`), 이동 예산 속도 × SkillTable `AimMoveSpeedMul`, 해제 = 클라 취소·`CS_ATTACK`(검증 전, 실패해도)·사망·무기 교체·`AimMaxMs` 초과. 거부·시간 초과는 본인에게 `false` + seq.
   - 클라: 내 조준 상태는 로컬이 권위(진입 전 쿨타임·사망·빈도 검사, `MaxWalkSpeed` = 스탯 × 배율, 로컬 `AimMaxMs` 초과 시 취소 전송, 서버 `false`는 seq가 같을 때만 반영). 원격은 `SC_SKILL_AIM`과 `SC_ATTACK`·`SC_DEAD`·무기 `SC_CHANGE_EQUIP`으로 반영하고, 애니메이션은 `UJMAnimInstance::bIsSkillAiming`.
 - 확정 시 방향/대상/지점을 서버로 1회 전송하고, 서버는 이 값을 신뢰하지 않고 사거리·대상 유효성을 다시 검증합니다(변경 없음).
-- **선반영(2026-11-19 CP1, D-211~D-213)**: 내 스킬·공격은 서버 답을 기다리지 않고 입력 즉시 시작합니다 — 몽타주·무기 꺼내기·쿨타임 표시·스킬 이펙트·이동 잠금·방향 고정(`AJMMyPlayer::CastSkillSlot`). 피해·HP·사망·피격 연출은 서버 패킷이 와야 보입니다.
+- **선반영(2026-11-19 CP1, D-211~D-213)**: 내 스킬·공격은 서버 답을 기다리지 않고 입력 즉시 시작합니다 — 몽타주·무기 꺼내기·쿨타임 표시·스킬 이펙트·이동 잠금·방향 고정(`UMyCastComponent::CastSkillSlot` — CC9 D-327 전에는 `AJMMyPlayer`). 피해·HP·사망·피격 연출은 서버 패킷이 와야 보입니다.
   - 요청 순번: `CS_ATTACK.seq`(1부터 증가)를 서버가 `SC_ATTACK.seq`(확정)나 `SC_ATTACK_RESULT.seq`(거부)로 돌려줍니다. 클라이언트는 응답을 기다리는 시전을 하나만 두고(`FPendingCast`), 응답 전에는 다음 시전을 보내지 않습니다(2초 안에 응답이 없으면 대기만 풂).
   - 확정(`ConfirmCast`): 순번이 있는 내 `SC_ATTACK`은 다시 재생하지 않습니다. 서버가 장판 지점을 다르게 보정했으면 이펙트만 옮기고, 서버가 다른 스킬로 확정했으면(무기가 서로 달랐던 순간) 먼저 시작한 것을 되돌리고 서버 값으로 재생합니다.
   - 거부(`RollbackCast`): `SC_ATTACK_RESULT{result, seq, skill_slot, remain_ms}`는 거부일 때만 본인에게 옵니다. 순번이 기다리는 시전과 같으면 먼저 재생한 몽타주를 멈추고(그 몽타주만), 이펙트·쿨타임 표시·이동 잠금·방향 고정·범위 표시를 시전 전으로 되돌립니다. `ACTING`·`COOLDOWN`은 `remain_ms`로 로컬 시각을 서버에 맞춥니다.
