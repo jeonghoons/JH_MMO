@@ -8,6 +8,7 @@
 #include "NetworkManager.generated.h"
 
 class NetworkSession;
+class FSocket;
 class AJMPlayer;
 class AJMMyPlayer;
 
@@ -23,6 +24,8 @@ public:
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UNetworkManager, STATGROUP_Tickables); }
 
 public:
+	// 백그라운드 스레드에서 서버에 접속한다(CC2, D-326). 게임 스레드는 기다리지 않고 바로 돌아오며,
+	// 결과는 게임 스레드에서 세션 생성(성공) 또는 시스템 메시지(실패)로 반영된다. 연결됐거나 접속 중이면 아무것도 하지 않는다.
 	UFUNCTION(BlueprintCallable)
 	void ConnectToServer();
 
@@ -33,6 +36,8 @@ public:
 
 	// 세션이 있고 끊김이 감지되지 않았으면 true
 	bool IsConnected() const;
+	// 접속 시도가 진행 중이면 true(ConnectToServer 이후 결과가 게임 스레드에 반영되기 전까지)
+	bool IsConnecting() const { return PendingConnect.IsValid(); }
 
 	// 월드 컨텍스트 오브젝트(액터, 위젯 등)로 NetworkManager를 얻는다. GameInstance가 없으면 nullptr.
 	static UNetworkManager* Get(const UObject* WorldContext);
@@ -115,7 +120,23 @@ public:
 	UPROPERTY(Config)
 	float HeartbeatIntervalSec = 5.f;
 
+	// 접속할 서버(CC2, D-326). Config/DefaultGame.ini [/Script/JM.NetworkManager], 명령줄 -ServerHost= -ServerPort=가 있으면 그 값이 우선한다.
+	// ServerHost는 IP 또는 호스트 이름. ConnectTimeoutSec 안에 접속하지 못하면 실패로 본다.
+	UPROPERTY(Config)
+	FString ServerHost = TEXT("127.0.0.1");
+
+	UPROPERTY(Config)
+	int32 ServerPort = 8888;
+
+	UPROPERTY(Config)
+	float ConnectTimeoutSec = 5.f;
+
 private:
+	// 접속 시도의 결과를 게임 스레드에서 반영한다. Socket은 성공일 때만 유효하다.
+	void FinishConnect(FSocket* Socket, int32 Result);
+
+	// 진행 중인 접속 시도(없으면 null). 작업 스레드와 공유하며, 취소하면 작업 스레드가 소켓을 정리한다.
+	TSharedPtr<struct FJMConnectAttempt, ESPMode::ThreadSafe> PendingConnect;
 
 	TSharedPtr<NetworkSession> Packet_Session;
 

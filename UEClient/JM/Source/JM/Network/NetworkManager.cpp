@@ -15,6 +15,97 @@
 #include "Game/JMQuestManager.h"
 #include "UI/JMUIManager.h"
 #include "SendBuffer.h"
+#include "Async/Async.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include <atomic>
+
+// 진행 중인 접속 시도 하나(CC2). 게임 스레드와 접속 작업 스레드가 함께 가진다.
+struct FJMConnectAttempt
+{
+	std::atomic<bool> bCancelled{ false };
+};
+
+namespace
+{
+	// 접속 결과(FinishConnect의 Result)
+	enum EJMConnectResult : int32
+	{
+		ConnectOk = 0,
+		ConnectRefused,		// 거부·오류(서버가 꺼져 있는 등)
+		ConnectTimeout,		// ConnectTimeoutSec 안에 응답 없음
+		ConnectBadAddress,	// 주소를 풀지 못함
+		ConnectCancelled,	// 끊기·종료로 취소
+	};
+
+	const TCHAR* ConnectResultName(int32 Result)
+	{
+		switch (Result)
+		{
+		case ConnectOk:			return TEXT("ok");
+		case ConnectRefused:	return TEXT("refused");
+		case ConnectTimeout:	return TEXT("timeout");
+		case ConnectBadAddress:	return TEXT("bad address");
+		default:				return TEXT("cancelled");
+		}
+	}
+
+	void CloseAndDestroySocket(FSocket* Socket)
+	{
+		if (Socket == nullptr) return;
+		Socket->Close();
+		if (ISocketSubsystem* SocketSubsystem = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM))
+		{
+			SocketSubsystem->DestroySocket(Socket);
+		}
+	}
+
+	// 접속 작업 스레드 본체: 주소 풀기 → 논블로킹 Connect → 100ms씩 기다리며 취소·마감 확인. 성공하면 블로킹 소켓으로 되돌려 OutSocket에 넘긴다.
+	int32 RunConnect(const FJMConnectAttempt& Attempt, const FString& Host, int32 Port, float TimeoutSec, FSocket*& OutSocket)
+	{
+		OutSocket = nullptr;
+		ISocketSubsystem* SocketSubsystem = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
+		if (SocketSubsystem == nullptr) return ConnectRefused;
+
+		FAddressInfoResult Info = SocketSubsystem->GetAddressInfo(*Host, nullptr, EAddressInfoFlags::Default,
+			FNetworkProtocolTypes::IPv4, ESocketType::SOCKTYPE_Streaming);
+		if (Info.ReturnCode != SE_NO_ERROR || Info.Results.Num() == 0) return ConnectBadAddress;
+		TSharedRef<FInternetAddr> Addr = Info.Results[0].Address;
+		Addr->SetPort(Port);
+
+		FSocket* Socket = SocketSubsystem->CreateSocket(NAME_Stream, TEXT("Client Socket"), Addr->GetProtocolType());
+		if (Socket == nullptr) return ConnectRefused;
+
+		Socket->SetNonBlocking(true);
+		Socket->Connect(*Addr);		// 논블로킹이라 곧바로 돌아온다(진행 중). 결과는 아래에서 기다린다.
+
+		const double Deadline = FPlatformTime::Seconds() + FMath::Max(0.5f, TimeoutSec);
+		int32 Result = ConnectTimeout;
+		for (;;)
+		{
+			if (Attempt.bCancelled) { Result = ConnectCancelled; break; }
+
+			if (Socket->Wait(ESocketWaitConditions::WaitForWrite, FTimespan::FromMilliseconds(100)))
+			{
+				Result = Socket->GetConnectionState() == SCS_Connected ? ConnectOk : ConnectRefused;
+				break;
+			}
+			if (Socket->GetConnectionState() == SCS_ConnectionError) { Result = ConnectRefused; break; }
+			if (FPlatformTime::Seconds() >= Deadline) { Result = ConnectTimeout; break; }
+		}
+
+		if (Result != ConnectOk)
+		{
+			CloseAndDestroySocket(Socket);
+			return Result;
+		}
+
+		// 수신·송신 워커는 블로킹 소켓을 전제로 한다(Wait + Recv/Send).
+		Socket->SetNonBlocking(false);
+		OutSocket = Socket;
+		return ConnectOk;
+	}
+}
 
 void UNetworkManager::Deinitialize()
 {
@@ -68,36 +159,65 @@ void UNetworkManager::ConnectToServer()
 		}
 		DisconnectFromServer();
 	}
+	if (PendingConnect.IsValid())
+	{
+		UE_LOG(LogTemp, Log, TEXT("ConnectToServer: already connecting"));
+		return;
+	}
 
-	FSocket* socket = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->CreateSocket(TEXT("Stream"), TEXT("Client Socket"));
+	// 명령줄 -ServerHost= -ServerPort=가 ini 값보다 우선한다.
+	FString Host = ServerHost;
+	int32 Port = ServerPort;
+	FParse::Value(FCommandLine::Get(), TEXT("ServerHost="), Host);
+	FParse::Value(FCommandLine::Get(), TEXT("ServerPort="), Port);
+	const float TimeoutSec = ConnectTimeoutSec;
 
-	FIPv4Address Ip;
-	FIPv4Address::Parse(TEXT("127.0.0.1"), Ip);
+	TSharedPtr<FJMConnectAttempt, ESPMode::ThreadSafe> Attempt = MakeShared<FJMConnectAttempt, ESPMode::ThreadSafe>();
+	PendingConnect = Attempt;
+	UE_LOG(LogTemp, Log, TEXT("Connecting to %s:%d (timeout %.1fs)"), *Host, Port, TimeoutSec);
 
-	TSharedRef<FInternetAddr> internetAddr = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->CreateInternetAddr();
-	internetAddr->SetIp(Ip.Value);
-	internetAddr->SetPort(8888);
+	TWeakObjectPtr<UNetworkManager> WeakThis(this);
+	const double StartTime = FPlatformTime::Seconds();
+	Async(EAsyncExecution::Thread, [WeakThis, Attempt, Host, Port, TimeoutSec, StartTime]()
+	{
+		FSocket* Socket = nullptr;
+		const int32 Result = RunConnect(*Attempt, Host, Port, TimeoutSec, Socket);
+		UE_LOG(LogTemp, Log, TEXT("Connect %s:%d -> %s (%.2fs)"), *Host, Port, ConnectResultName(Result), FPlatformTime::Seconds() - StartTime);
+		if (Result == ConnectCancelled) return;		// 취소한 쪽(게임 스레드)은 이미 이 시도를 버렸다
 
-	bool Connected = socket->Connect(*internetAddr);
-	if (Connected)
+		// 결과는 게임 스레드에서 반영한다. 그사이 취소·종료됐으면 소켓만 정리한다.
+		AsyncTask(ENamedThreads::GameThread, [WeakThis, Attempt, Socket, Result]()
+		{
+			UNetworkManager* Self = WeakThis.Get();
+			if (Self == nullptr || Attempt->bCancelled || Self->PendingConnect != Attempt)
+			{
+				CloseAndDestroySocket(Socket);
+				return;
+			}
+			Self->PendingConnect.Reset();
+			Self->FinishConnect(Socket, Result);
+		});
+	});
+}
+
+void UNetworkManager::FinishConnect(FSocket* Socket, int32 Result)
+{
+	if (Result == ConnectOk && Socket != nullptr)
 	{
 		UE_LOG(LogTemp, Log, TEXT("Connection Success"));
 
-		Packet_Session = MakeShared<NetworkSession>(socket, this);
+		Packet_Session = MakeShared<NetworkSession>(Socket, this);
 		Packet_Session->HeartbeatIntervalSec = HeartbeatIntervalSec;
 		FPacketHandler::Init();
 		Packet_Session->Run();
+		return;
 	}
-	else
-	{
-		// 연결에 실패한 소켓은 세션이 소유하지 않으므로 여기서 해제한다.
-		socket->Close();
-		ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->DestroySocket(socket);
 
-		if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
-		{
-			UIManager->ShowSystemMessage(FText::FromString(TEXT("서버에 연결할 수 없습니다. 서버를 켠 뒤 다시 시도해 주세요.")));
-		}
+	CloseAndDestroySocket(Socket);
+	UE_LOG(LogTemp, Warning, TEXT("Connection failed: %s"), ConnectResultName(Result));
+	if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
+	{
+		UIManager->ShowSystemMessage(FText::FromString(TEXT("서버에 연결할 수 없습니다. 서버를 켠 뒤 다시 시도해 주세요.")));
 	}
 }
 
@@ -108,6 +228,13 @@ bool UNetworkManager::IsConnected() const
 
 void UNetworkManager::DisconnectFromServer()
 {
+	// 진행 중인 접속 시도는 취소한다. 작업 스레드가 100ms 안에 알아채고 소켓을 정리한다(기다리지 않음).
+	if (PendingConnect.IsValid())
+	{
+		PendingConnect->bCancelled = true;
+		PendingConnect.Reset();
+	}
+
 	if (Packet_Session == nullptr)
 		return;
 

@@ -102,7 +102,7 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<class UTextBlock> TxtServerStatus;
 
-	// 끊겼을 때만 보인다
+	// 끊겼을 때만 보인다(접속 중·연결됨이면 숨김)
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<class UButton> BtnReconnect;
 
@@ -129,8 +129,8 @@ private:
 	// 고른 체형의 Protocol::PlayerType 값.
 	int32 GetSelectedHeroType() const;
 
-	// 서버에 연결돼 있지 않으면 다시 연결을 시도한다. 연결되면 true(실패 메시지는 ConnectToServer가 띄운다).
-	bool EnsureConnected(class UNetworkManager* NetManager) const;
+	// 서버에 연결돼 있으면 NetworkManager, 아니면 null. 연결되지 않은 동안에는 로그인 화면에서 아무 요청도 보내지 않는다(CC2, D-326).
+	class UNetworkManager* GetConnectedNetManager() const;
 
 	void SetMode(int32 Mode);
 	void SelectBody(int32 Index);
@@ -139,12 +139,12 @@ private:
 
 	// 시험용 자동 로그인(배포 빌드 제외): Saved/TestLogin.txt가 있을 때만 그 계정으로 로그인한다.
 	// 줄마다 "계정 비밀번호"(예: Test1 1234), PIE 창 번호 순서대로 한 줄씩 쓴다(창이 하나면 첫 줄). 게임 실행당 한 번만 시도한다.
+	// 서버에 연결된 순간(RefreshServerStatus가 연결됨으로 바뀔 때) 부른다.
 	void TryTestAutoLogin();
-	FTimerHandle TestAutoLoginTimer;
 	FTimerHandle ServerStatusTimer;
 
 	int32 SelectedBody = 0;
-	int32 LastServerState = -1;		// -1 = 아직 그리지 않음, 0 = 끊김, 1 = 연결됨
+	int32 LastServerState = -1;		// -1 = 아직 그리지 않음, 0 = 끊김, 1 = 연결됨, 2 = 접속 중
 	float BackgroundTime = 0.0f;
 	FString PendingSignUpId;		// 가입 요청을 보낸 아이디(성공하면 로그인 칸에 채움)
 };

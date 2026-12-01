@@ -67,18 +67,15 @@ void ULoginWidget::NativeConstruct()
 	SetMode(0);
 	SelectBody(0);
 	LastServerState = -1;
-	RefreshServerStatus();
 
 	if (UWorld* World = GetWorld())
 	{
+		// 접속 상태를 주기적으로 다시 그린다. 연결됨으로 바뀌는 순간 시험용 자동 로그인을 시도한다.
 		World->GetTimerManager().SetTimer(ServerStatusTimer, this, &ULoginWidget::RefreshServerStatus, FMath::Max(0.1f, ServerStatusIntervalSec), true);
 		// 화면이 그려진 뒤에 포커스를 줘야 입력칸이 받는다.
 		World->GetTimerManager().SetTimerForNextTick(this, &ULoginWidget::FocusFirstField);
-#if !UE_BUILD_SHIPPING
-		// 화면이 뜨고 서버 연결이 끝날 시간을 준 뒤 한 번 시도한다.
-		World->GetTimerManager().SetTimer(TestAutoLoginTimer, this, &ULoginWidget::TryTestAutoLogin, 1.0f, false);
-#endif
 	}
+	RefreshServerStatus();
 }
 
 void ULoginWidget::NativeDestruct()
@@ -86,7 +83,6 @@ void ULoginWidget::NativeDestruct()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(ServerStatusTimer);
-		World->GetTimerManager().ClearTimer(TestAutoLoginTimer);
 	}
 	Super::NativeDestruct();
 }
@@ -108,7 +104,7 @@ void ULoginWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 void ULoginWidget::TryTestAutoLogin()
 {
 #if !UE_BUILD_SHIPPING
-	UNetworkManager* NetManager = UNetworkManager::Get(this);
+	UNetworkManager* NetManager = GetConnectedNetManager();
 	if (NetManager == nullptr || NetManager->bTestAutoLoginTried) return;
 
 	FString Text;
@@ -125,27 +121,25 @@ void ULoginWidget::TryTestAutoLogin()
 
 	NetManager->bTestAutoLoginTried = true;
 	UE_LOG(LogTemp, Log, TEXT("[Login] test auto login: %s (Saved/TestLogin.txt line %d)"), *AccountId, PieIndex + 1);
-	if (EnsureConnected(NetManager))
-	{
-		NetManager->SendLogin(AccountId, AccountPw);
-	}
+	NetManager->SendLogin(AccountId, AccountPw);
 #endif
 }
 
 void ULoginWidget::OnLoginButtonClicked()
 {
+	UNetworkManager* NetManager = GetConnectedNetManager();
+	if (NetManager == nullptr) return;		// 연결 전에는 버튼이 꺼져 있고, Enter로 들어와도 아무것도 하지 않는다
+
 	const FString AccountId = GetText(EditAccountId);
 	const FString AccountPw = EditAccountPassword ? EditAccountPassword->GetText().ToString() : FString();
-
-	UNetworkManager* NetManager = UNetworkManager::Get(this);
-	if (EnsureConnected(NetManager))
-	{
-		NetManager->SendLogin(AccountId, AccountPw);
-	}
+	NetManager->SendLogin(AccountId, AccountPw);
 }
 
 void ULoginWidget::OnSignUpButtonClicked()
 {
+	UNetworkManager* NetManager = GetConnectedNetManager();
+	if (NetManager == nullptr) return;		// 연결 전에는 아무것도 하지 않는다
+
 	// 가입 창이 있으면 가입 창의 칸, 없으면(옛 배치) 로그인 칸의 값으로 가입한다.
 	const bool bSignUpPanel = EditSignUpId != nullptr;
 	const FString AccountId = bSignUpPanel ? GetText(EditSignUpId) : GetText(EditAccountId);
@@ -164,12 +158,8 @@ void ULoginWidget::OnSignUpButtonClicked()
 		return;
 	}
 
-	UNetworkManager* NetManager = UNetworkManager::Get(this);
-	if (EnsureConnected(NetManager))
-	{
-		PendingSignUpId = AccountId;
-		NetManager->SendSignUp(AccountId, AccountPw, GetSelectedHeroType());
-	}
+	PendingSignUpId = AccountId;
+	NetManager->SendSignUp(AccountId, AccountPw, GetSelectedHeroType());
 }
 
 void ULoginWidget::OnSignUpResult(bool bSuccess)
@@ -209,7 +199,10 @@ void ULoginWidget::OnBodyFemaleClicked()	{ SelectBody(1); }
 
 void ULoginWidget::OnReconnectClicked()
 {
-	EnsureConnected(UNetworkManager::Get(this));
+	if (UNetworkManager* NetManager = UNetworkManager::Get(this))
+	{
+		NetManager->ConnectToServer();		// 백그라운드 접속. 결과는 RefreshServerStatus가 다음 주기에 그린다
+	}
 	RefreshServerStatus();
 }
 
@@ -238,23 +231,32 @@ void ULoginWidget::SelectBody(int32 Index)
 void ULoginWidget::RefreshServerStatus()
 {
 	const UNetworkManager* NetManager = UNetworkManager::Get(this);
-	const int32 State = (NetManager && NetManager->IsConnected()) ? 1 : 0;
+	const int32 State = NetManager == nullptr ? 0 : NetManager->IsConnected() ? 1 : NetManager->IsConnecting() ? 2 : 0;
 	if (State == LastServerState) return;
 	LastServerState = State;
 
 	if (ImgServerDot)
 	{
-		ImgServerDot->SetColorAndOpacity(State
-			? JMUIStyle::Color(this, TEXT("ServerOnline"), FLinearColor(0.1f, 0.8f, 0.2f))
+		ImgServerDot->SetColorAndOpacity(
+			State == 1 ? JMUIStyle::Color(this, TEXT("ServerOnline"), FLinearColor(0.1f, 0.8f, 0.2f))
+			: State == 2 ? JMUIStyle::Color(this, TEXT("ServerConnecting"), FLinearColor(0.95f, 0.6f, 0.1f))
 			: JMUIStyle::Color(this, TEXT("ServerOffline"), FLinearColor(0.85f, 0.15f, 0.1f)));
 	}
 	if (TxtServerStatus)
 	{
-		TxtServerStatus->SetText(FText::FromString(State ? TEXT("서버 연결됨") : TEXT("서버 연결 안 됨")));
+		TxtServerStatus->SetText(FText::FromString(State == 1 ? TEXT("서버 연결됨") : State == 2 ? TEXT("서버 접속 중") : TEXT("서버 연결 안 됨")));
 	}
 	if (BtnReconnect)
 	{
-		BtnReconnect->SetVisibility(State ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+		BtnReconnect->SetVisibility(State == 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	// 연결되지 않은 동안에는 로그인·가입을 보낼 수 없다(CC2, D-326)
+	if (BtnLogin)	BtnLogin->SetIsEnabled(State == 1);
+	if (BtnSignUp)	BtnSignUp->SetIsEnabled(State == 1);
+
+	if (State == 1)
+	{
+		TryTestAutoLogin();
 	}
 }
 
@@ -263,15 +265,10 @@ void ULoginWidget::FocusFirstField()
 	if (EditAccountId) EditAccountId->SetKeyboardFocus();
 }
 
-bool ULoginWidget::EnsureConnected(UNetworkManager* NetManager) const
+UNetworkManager* ULoginWidget::GetConnectedNetManager() const
 {
-	if (NetManager == nullptr) return false;
-
-	if (!NetManager->IsConnected())
-	{
-		NetManager->ConnectToServer();
-	}
-	return NetManager->IsConnected();
+	UNetworkManager* NetManager = UNetworkManager::Get(this);
+	return (NetManager && NetManager->IsConnected()) ? NetManager : nullptr;
 }
 
 int32 ULoginWidget::GetSelectedHeroType() const
