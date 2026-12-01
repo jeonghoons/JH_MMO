@@ -5,7 +5,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Fonts/SlateFontInfo.h"
-#include "Game/JMQuestManager.h"
+#include "Managers/JMQuestManager.h"
 
 namespace
 {

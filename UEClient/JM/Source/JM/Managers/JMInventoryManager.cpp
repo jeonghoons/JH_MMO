@@ -1,4 +1,4 @@
-﻿#include "Game/JMInventoryManager.h"
+﻿#include "Managers/JMInventoryManager.h"
 
 namespace
 {

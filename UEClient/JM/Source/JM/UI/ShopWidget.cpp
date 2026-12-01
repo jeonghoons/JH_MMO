@@ -5,9 +5,9 @@
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Data/ItemTableRow.h"
-#include "Game/DataManager.h"
-#include "Game/JMInventoryManager.h"
-#include "Game/JMShopManager.h"
+#include "Managers/DataManager.h"
+#include "Managers/JMInventoryManager.h"
+#include "Managers/JMShopManager.h"
 
 UJMShopManager* UShopWidget::GetShopManager() const
 {

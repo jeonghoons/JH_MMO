@@ -2,7 +2,7 @@
 #include "Game/JMGameInstance.h"
 #include "Character/EquipmentComponent.h"
 #include "Character/EquipmentAppearance.h"
-#include "Game/DataManager.h"
+#include "Managers/DataManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"

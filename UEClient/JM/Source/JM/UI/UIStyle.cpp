@@ -13,7 +13,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
-#include "Game/DataManager.h"
+#include "Managers/DataManager.h"
 
 namespace JMUIStyle
 {

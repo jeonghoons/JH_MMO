@@ -4,7 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Game/DataManager.h"
+#include "Managers/DataManager.h"
 #include "Engine/SkeletalMesh.h"
 
 ANpcCharacter::ANpcCharacter()

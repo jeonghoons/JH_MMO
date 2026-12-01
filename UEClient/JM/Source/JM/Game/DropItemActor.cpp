@@ -10,7 +10,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Data/ItemTableRow.h"
-#include "Game/DataManager.h"
+#include "Managers/DataManager.h"
 #include "UI/UIStyle.h"
 
 namespace

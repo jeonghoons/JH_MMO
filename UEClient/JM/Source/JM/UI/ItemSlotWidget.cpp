@@ -6,7 +6,7 @@
 #include "Blueprint/DragDropOperation.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Data/ItemTableRow.h"
-#include "Game/JMInventoryManager.h"
+#include "Managers/JMInventoryManager.h"
 
 void UItemSlotWidget::InitBagSlot(int32 InSlotIndex)
 {

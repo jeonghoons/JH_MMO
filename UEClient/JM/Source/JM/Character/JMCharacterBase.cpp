@@ -7,7 +7,7 @@
 #include "Animation/AnimMontage.h"
 #include "Data/SkillTableRow.h"
 #include "Data/MovementTableRow.h"
-#include "Game/DataManager.h"
+#include "Managers/DataManager.h"
 #include "Network/NetMoveStats.h"
 #include "Engine/Engine.h"
 

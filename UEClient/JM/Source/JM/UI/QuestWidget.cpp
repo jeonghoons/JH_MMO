@@ -8,8 +8,8 @@
 #include "Fonts/SlateFontInfo.h"
 #include "Data/ItemTableRow.h"
 #include "Data/QuestTableRow.h"
-#include "Game/DataManager.h"
-#include "Game/JMQuestManager.h"
+#include "Managers/DataManager.h"
+#include "Managers/JMQuestManager.h"
 #include "UI/AuctionWidget.h"
 
 namespace

@@ -1,6 +1,6 @@
 #include "Character/EquipmentComponent.h"
 #include "Character/EquipmentAppearance.h"
-#include "Game/DataManager.h"
+#include "Managers/DataManager.h"
 #include "Game/JMGameInstance.h"
 #include "Character/JMCharacterBase.h"
 #include "GameFramework/Character.h"

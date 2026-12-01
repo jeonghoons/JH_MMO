@@ -12,9 +12,9 @@
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Data/ItemTableRow.h"
-#include "Game/DataManager.h"
-#include "Game/JMAuctionManager.h"
-#include "Game/JMInventoryManager.h"
+#include "Managers/DataManager.h"
+#include "Managers/JMAuctionManager.h"
+#include "Managers/JMInventoryManager.h"
 #include "Protocol/JMProtocol.h"
 
 namespace

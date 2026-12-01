@@ -7,7 +7,7 @@
 #include "Network/NetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "Player/GameplayInputMode.h"
-#include "Game/JMPartyManager.h"
+#include "Managers/JMPartyManager.h"
 
 void UChatWidget::FocusChatInput(APlayerController* PC)
 {

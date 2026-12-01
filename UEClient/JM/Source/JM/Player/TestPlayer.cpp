@@ -9,7 +9,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Animation/AnimMontage.h"
 #include "Character/EquipmentComponent.h"
-#include "Game/DataManager.h"
+#include "Managers/DataManager.h"
 #include "Data/SkillTableRow.h"
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystem.h"

@@ -5,7 +5,7 @@
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
 #include "Fonts/SlateFontInfo.h"
-#include "Game/JMPartyManager.h"
+#include "Managers/JMPartyManager.h"
 
 namespace
 {
