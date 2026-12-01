@@ -1,6 +1,6 @@
 # 아트·장비 컨셉 (Phase MC)
 
-목표 기준만 기록합니다. 근거와 결정 이력은 [DECISIONS.md](DECISIONS.md) 2026-11-04 항목, 프로토타입 결과는 [HANDOFF_MODULAR_EQUIPMENT_VARCO.md](HANDOFF_MODULAR_EQUIPMENT_VARCO.md)에 있습니다. 이 문서의 값은 모두 확정값이며, 바꿀 때는 DECISIONS에 새 항목을 추가합니다.
+목표 기준만 기록합니다. 근거와 결정 이력은 [DECISIONS.md](DECISIONS.md) 2026-11-04 항목에 있습니다. 이 문서의 값은 모두 확정값이며, 바꿀 때는 DECISIONS에 새 항목을 추가합니다.
 
 ## 1. 스타일
 - **반실사 판타지 — 스타일라이즈드와 실사의 중간**(2026-11-04 MC2.1b에서 고사실을 수정), 서양 중세 판타지 세계관. 기준은 베이스 바디 키트(Fab CoreCharacters)의 얼굴·피부다. 특징:

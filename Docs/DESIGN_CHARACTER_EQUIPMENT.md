@@ -1,7 +1,7 @@
 # 캐릭터 & 장비 설계 (매니퀸 모듈형)
 
 목표 구조만 기록합니다. 구현 순서는 ROADMAP Phase MC를 따릅니다.
-(2026-11-04 개정: 2026-10-17 "Paragon 영웅 고정 + 무기 = 머티리얼 교체" 설계를 대체. 근거는 [DECISIONS.md](DECISIONS.md) 2026-11-04 항목과 [HANDOFF_MODULAR_EQUIPMENT_VARCO.md](HANDOFF_MODULAR_EQUIPMENT_VARCO.md). 아트 기준은 [DESIGN_ART_CONCEPT.md](DESIGN_ART_CONCEPT.md))
+(2026-11-04 개정: 2026-10-17 "Paragon 영웅 고정 + 무기 = 머티리얼 교체" 설계를 대체. 근거는 [DECISIONS.md](DECISIONS.md) 2026-11-04 항목. 아트 기준은 [DESIGN_ART_CONCEPT.md](DESIGN_ART_CONCEPT.md))
 
 ## 캐릭터 = 체형 + 장비
 - 플레이어는 **UE 매니퀸 공용 스켈레톤** 하나를 씁니다. 체형은 `PlayerType` MALE(1, Manny) / FEMALE(2, Quinn)이며 **가입 때 고정**합니다. 직업은 없습니다.
