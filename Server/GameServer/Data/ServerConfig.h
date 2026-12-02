@@ -28,6 +28,7 @@ struct ServerConfig
 	std::string attackEarlyToleranceMsFrom = "default";
 	// 중복 접속 차단(A2.7, D-158)
 	int loginWaitTimeoutSec = 10;   // 같은 캐릭터의 이전 접속 정리(퇴장·마지막 저장)를 기다리는 시간. 넘으면 LOGIN_RESULT_BUSY
+	int shutdownWaitSec = 30;       // 정상 종료(CC3): 전원의 마지막 저장·DB 작업을 기다리는 상한. 넘으면 ERROR 로그를 남기고 스레드를 멈춘다
 	int loginCloseForceSec = 30;    // 정리가 끝났다는 신호가 이 시간 안에 오지 않으면 오류 로그를 남기고 접속 목록에서 강제로 뺀다
 	// 연결 정리(A5.0)
 	int idleTimeoutSec = 60;        // 이 시간 동안 아무것도 받지 못한 연결을 끊는다(D-220). 0이면 끔. 클라이언트는 5초마다 CS_PING을 보낸다
@@ -93,7 +94,7 @@ struct ServerConfig
 	std::string bindIpFrom = "default", portFrom = "default", workerThreadsFrom = "default", sendFlushIntervalMsFrom = "default";
 	std::string dbConnectionStringFrom = "default", dbConnectionsFrom = "default", playerSaveIntervalSecFrom = "default", logLevelFrom = "default", logDirFrom = "default";
 	std::string dummySpawnZoneFrom = "default", viewAuditFrom = "default", dbSaveDelayMsFrom = "default";
-	std::string loginWaitTimeoutSecFrom = "default", loginCloseForceSecFrom = "default";
+	std::string loginWaitTimeoutSecFrom = "default", loginCloseForceSecFrom = "default", shutdownWaitSecFrom = "default";
 	std::string portalNoRangeFrom = "default";
 	std::string devCommandsFrom = "default", dbItemFailEveryFrom = "default";
 	std::string mapNameFrom = "default";

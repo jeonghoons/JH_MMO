@@ -98,3 +98,19 @@ int ServerService::CloseIdleSessions(long long timeoutMs)
 	}
 	return closed;
 }
+
+void ServerService::StopAccept()
+{
+	if (_listener != nullptr)
+		_listener->Close();
+}
+
+vector<shared_ptr<Session>> ServerService::SnapshotSessions()
+{
+	vector<shared_ptr<Session>> out;
+	RWLock::ReadGuard lock(_lock);
+	out.reserve(_sessions.size());
+	for (const auto& [id, session] : _sessions)
+		out.push_back(session);
+	return out;
+}

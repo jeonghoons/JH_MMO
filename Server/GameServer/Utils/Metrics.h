@@ -64,6 +64,7 @@ namespace Metrics
 	inline SampleStat LoginLobbyWaitUs;  // 로그인 성공 로비 잡(OnLoginSuccess)이 큐에 들어감 → SC_LOGIN을 보냄(대기 + 처리)
 	inline SampleStat LoginTotalUs;      // CS_LOGIN 받음 → SC_LOGIN 보냄(로비가 Send를 부른 시각, 송신 묶기 대기 제외)
 	inline std::atomic<int> DbQueueLen{ 0 };   // DB 큐에 쌓인 작업 수(현재)
+	inline std::atomic<int> DbJobsRunning{ 0 };   // 지금 실행 중인 DB 작업 수(CC3 종료 대기 — 큐 길이와 함께 0이면 DB가 빔)
 	inline std::atomic<int> DbQueueMax{ 0 };   // 구간 최대(리포터가 읽으며 0으로)
 
 	// 스킬 조준(MC4.2d-1, Room::PlayerSkillAim). 모두 누적
@@ -193,4 +194,6 @@ namespace Metrics
 
 	// 5초마다 한 줄을 콘솔과 metrics.csv에 기록하는 스레드를 시작한다.
 	void StartReporter();
+	// 보고 스레드를 멈추고 기다린다(CC3 정상 종료). 멈추기 전에 마지막 구간을 한 줄 더 쓴다.
+	void StopReporter();
 }

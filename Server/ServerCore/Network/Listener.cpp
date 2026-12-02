@@ -19,8 +19,12 @@ HANDLE Listener::GetHandle()
 
 void Listener::Dispatch(class IocpEvent* iocpEvent, int numBytes)
 {
+	// 일어나면 안 된다. 예전에는 exit(-1)이었으나 끝나지 않는 스레드의 join에서 프로세스가 멈췄다(감사 F6) — 로그만 남기고 버린다.
 	if (iocpEvent->_type != EventType::Accept)
-		exit(-1);
+	{
+		LOG_ERROR("Network", "Listener에 Accept가 아닌 완료가 왔습니다 (type {}) — 버림", static_cast<int>(iocpEvent->_type));
+		return;
+	}
 
 	AcceptEvent* accpetEvent = static_cast<AcceptEvent*>(iocpEvent);
 	ProcessAccept(accpetEvent);
@@ -52,8 +56,21 @@ bool Listener::StartAccept(shared_ptr<ServerService> service)
 	return true;
 }
 
+void Listener::Close()
+{
+	if (_closing.exchange(true))
+		return;
+	// 핸들 값은 그대로 둔다 — 워커가 RegisterAccept에서 읽는 중일 수 있다(닫힌 핸들로 부른 AcceptEx는 실패하고 _closing으로 빠져나감)
+	::closesocket(_listenSocket);
+}
+
 void Listener::RegisterAccept(AcceptEvent* acceptEvent)
 {
+	if (_closing.load())
+	{
+		acceptEvent->_session = nullptr;   // 받으려던 세션(소켓)을 놓는다
+		return;
+	}
 	shared_ptr<Session> session = _service->CreateSession();
 	_acceptOver->Init();
 	_acceptOver->_session = session;
@@ -74,6 +91,12 @@ void Listener::RegisterAccept(AcceptEvent* acceptEvent)
 void Listener::ProcessAccept(AcceptEvent* acceptEvent)
 {
 	shared_ptr<Session> session = acceptEvent->_session;
+	// 닫는 중(CC3): 리슨 소켓을 닫아 실패로 끝난 AcceptEx, 또는 닫기 직전에 받은 연결 — 세션으로 만들지 않고 버린다
+	if (_closing.load())
+	{
+		acceptEvent->_session = nullptr;
+		return;
+	}
 
 	::setsockopt(session->GetSocket(), SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT,
 		(char*)&_listenSocket, sizeof(_listenSocket));

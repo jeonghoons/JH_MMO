@@ -10,7 +10,7 @@ void Timer::Run()
 
     unique_lock<mutex> lock(queueMutex);
 
-    while (true)
+    while (!_stopping)
     {
         // 예약이 없으면 Push의 notify까지 잠든다.
         if (queue.empty())
@@ -46,4 +46,7 @@ void Timer::Run()
         }
         lock.lock();
     }
+    // 멈춤(Stop): 남은 예약은 실행하지 않는다 — 소유자(Room 등)를 붙잡은 작업이 함께 풀린다.
+    while (!queue.empty())
+        queue.pop();
 }

@@ -19,6 +19,8 @@ public:
 
 public:
 	bool StartAccept(shared_ptr<ServerService> service);
+	// 새 접속을 더 받지 않는다(CC3 정상 종료). 리슨 소켓을 닫으면 걸려 있던 AcceptEx가 실패로 끝나고, 다시 걸지 않는다.
+	void Close();
 
 
 private:
@@ -28,6 +30,7 @@ private:
 
 private:
 	SOCKET _listenSocket;
+	atomic<bool> _closing = false;
 	atomic<int> _clientId = 1;
 	
 	shared_ptr<ServerService> _service;

@@ -42,6 +42,17 @@ DatabaseWorker::DatabaseWorker(HANDLE iocpHandle, int num_connections, const wst
 
 DatabaseWorker::~DatabaseWorker()
 {
+	Stop();
+}
+
+void DatabaseWorker::Stop()
+{
+	// 큐에 이미 있는 작업은 모두 실행한 뒤 멈춘다(빈 작업이 큐 끝에 들어가므로). 정상 종료(CC3)는 그 전에 큐가 빌 때까지 기다린다.
+	if (_stopping.exchange(true) == false)
+	{
+		for (size_t i = 0; i < _threads.size(); ++i)
+			_dbJobQueue.Push(nullptr);
+	}
 	for (auto& t : _threads) {
 		if (t.joinable()) t.join();
 	}
@@ -83,10 +94,16 @@ void DatabaseWorker::Run()
 		_dbJobQueue.WaitPop(job);
 
 		if (job) {
+			// 실행 중 수를 먼저 올려, 큐 길이와 실행 중이 함께 0인 순간 = 남은 DB 작업 없음(CC3 종료 대기)
+			Metrics::DbJobsRunning.fetch_add(1);
 			// DB 큐 대기·길이 지표(A5.4b): 넣은 시각 → 이 스레드가 꺼낸 시각
 			Metrics::DbQueueLen.fetch_sub(1, memory_order_relaxed);
 			Metrics::DbJobWaitUs.Add(max<long long>(0, Metrics::NowUs() - job->_enqueueUs));
 			job->Execute();
+			Metrics::DbJobsRunning.fetch_sub(1);
+		}
+		else if (_stopping.load()) {
+			return;   // Stop()이 넣은 빈 작업
 		}
 	}
 }

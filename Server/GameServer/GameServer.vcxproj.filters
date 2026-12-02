@@ -168,6 +168,9 @@
     <ClInclude Include="Utils\ServerPaths.h">
       <Filter>Utils</Filter>
     </ClInclude>
+    <ClInclude Include="Utils\Shutdown.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
     <ClInclude Include="pch.h" />
     <ClInclude Include="Protocol\Generated\Enum.pb.h">
       <Filter>Protocol</Filter>
@@ -274,6 +277,9 @@
       <Filter>Utils</Filter>
     </ClCompile>
     <ClCompile Include="Utils\ServerPaths.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="Utils\Shutdown.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
     <ClCompile Include="gameserver.cpp" />

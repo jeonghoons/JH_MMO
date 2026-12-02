@@ -25,6 +25,9 @@ public:
 
 	// 마지막 수신 뒤 timeoutMs가 지난 세션을 끊는다(유휴 타임아웃, D-220). 끊은 수를 돌려준다. 어느 스레드에서 불러도 된다.
 	int			CloseIdleSessions(long long timeoutMs);
+	// 정상 종료(CC3): 새 접속을 받지 않는다 / 지금 연결된 세션 목록(복사본)
+	void		StopAccept();
+	vector<shared_ptr<Session>> SnapshotSessions();
 
 private:
 	RWLock					_lock;

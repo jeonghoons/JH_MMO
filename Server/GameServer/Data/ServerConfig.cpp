@@ -141,6 +141,11 @@ namespace
 				if (!ParseInt(e.value, 1, 600, cfg.loginWaitTimeoutSec)) { err = where + "LoginWaitTimeoutSec must be 1~600: '" + e.value + "'"; return false; }
 				cfg.loginWaitTimeoutSecFrom = from;
 			}
+			else if (name == "Network.ShutdownWaitSec")
+			{
+				if (!ParseInt(e.value, 1, 600, cfg.shutdownWaitSec)) { err = where + "ShutdownWaitSec must be 1~600: '" + e.value + "'"; return false; }
+				cfg.shutdownWaitSecFrom = from;
+			}
 			else if (name == "Network.LoginCloseForceSec")
 			{
 				if (!ParseInt(e.value, 1, 3600, cfg.loginCloseForceSec)) { err = where + "LoginCloseForceSec must be 1~3600: '" + e.value + "'"; return false; }
@@ -394,6 +399,7 @@ void ServerConfig::Print() const
 	LOG_INFO("Config", "Network.AttackEarlyToleranceMs = {}  ({})", attackEarlyToleranceMs, attackEarlyToleranceMsFrom);
 	LOG_INFO("Config", "Network.LoginWaitTimeoutSec = {}  ({})", loginWaitTimeoutSec, loginWaitTimeoutSecFrom);
 	LOG_INFO("Config", "Network.LoginCloseForceSec = {}  ({})", loginCloseForceSec, loginCloseForceSecFrom);
+	LOG_INFO("Config", "Network.ShutdownWaitSec   = {}  ({})", shutdownWaitSec, shutdownWaitSecFrom);
 	LOG_INFO("Config", "Network.IdleTimeoutSec    = {}  ({})", idleTimeoutSec, idleTimeoutSecFrom);
 	LOG_INFO("Config", "Network.SendQueueLimit    = {}  ({})", sendQueueLimit, sendQueueLimitFrom);
 	LOG_INFO("Config", "Network.TcpNoDelay        = {}  ({})", tcpNoDelay, tcpNoDelayFrom);

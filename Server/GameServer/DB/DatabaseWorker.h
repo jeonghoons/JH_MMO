@@ -17,6 +17,8 @@ class DatabaseWorker : public enable_shared_from_this<DatabaseWorker>
 public:
 	DatabaseWorker(HANDLE iocpHandle, int num_connections, const wstring& connectionString);
 	~DatabaseWorker();
+	// DB 스레드를 멈추고 기다린다(CC3). 큐에 남은 작업은 실행한 뒤 멈춘다. 두 번 불러도 된다.
+	void Stop();
 	
 public:
 	void Run();
@@ -81,6 +83,7 @@ private:
 
 private:
 	ConcurrentQ<shared_ptr<Job>> _dbJobQueue;
+	atomic<bool> _stopping = false;
 	vector<thread> _threads;
 	unique_ptr<DBConnectionPool> _dbConnectionPool;
 	vector<DB_AuctionListing> _initialAuctionListings;   // 생성자가 읽어 둔 판매 중인 경매 등록(A4.3)

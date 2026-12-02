@@ -9,6 +9,10 @@
 namespace
 {
 	constexpr int REPORT_INTERVAL_SEC = 5;
+	std::mutex g_reporterMutex;
+	std::condition_variable g_reporterCv;
+	bool g_reporterStop = false;
+	std::thread g_reporterThread;
 
 	// 정렬된 표본에서 p(0~1) 분위수 (nearest-rank)
 	double Rank(const std::vector<long long>& sorted, double p)
@@ -144,9 +148,13 @@ namespace
 		MsBucketStat flushGap(NetStats::FlushGapMs), jobWait(NetStats::JobWaitMs), jobDispatch(NetStats::JobDispatchMs);
 		RateCounter jobRunSum(NetStats::JobRunSumUs), flushRunSum(NetStats::FlushRunSumUs), flushRuns(NetStats::FlushRuns);
 
-		while (true)
+		for (bool stopNow = false; !stopNow;)
 		{
-			std::this_thread::sleep_for(std::chrono::seconds(REPORT_INTERVAL_SEC));
+			{
+				std::unique_lock<std::mutex> lock(g_reporterMutex);
+				stopNow = g_reporterCv.wait_for(lock, std::chrono::seconds(REPORT_INTERVAL_SEC), [] { return g_reporterStop; });
+			}
+			// 멈춤(StopReporter)이면 이번 구간(5초보다 짧음)을 한 줄 더 쓰고 끝낸다 — 초당 값은 5초로 나눈 값이라 작게 나온다
 
 			long long nowIn = NetStats::PacketsIn.load();
 			long long nowOut = NetStats::MessagesOut.load();
@@ -356,5 +364,16 @@ Metrics::Percentiles Metrics::SampleStat::TakeAndReset()
 
 void Metrics::StartReporter()
 {
-	std::thread(ReportLoop).detach();
+	g_reporterThread = std::thread(ReportLoop);
+}
+
+void Metrics::StopReporter()
+{
+	{
+		std::lock_guard<std::mutex> lock(g_reporterMutex);
+		g_reporterStop = true;
+	}
+	g_reporterCv.notify_all();
+	if (g_reporterThread.joinable())
+		g_reporterThread.join();
 }

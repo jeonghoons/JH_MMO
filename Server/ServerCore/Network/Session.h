@@ -53,6 +53,9 @@ public:
 	void			FlushSend(long long nowMs, bool sendNow = true);
 	// 송신 큐가 비어 있지 않고 진행 중인 송신이 없으면 지금 보낸다. 어느 스레드에서 불러도 된다.
 	void			TrySendNow();
+	// 보낼 것이 남았거나 송신이 진행 중이다. ForceClose는 진행 중인 송신을 취소하므로(CancelIoEx) 꼭 닿아야 하는 패킷은
+	// 이것이 false가 된 뒤 끊는다(CC3 정상 종료의 SC_KICK).
+	bool			HasPendingSend() { return _sendRegistered.load() || _sendQueue.isEmpty() == false; }
 	// 마지막으로 FlushSend한 시각(steady_clock ms, 한 번도 없으면 0) — 세션별 송신 빈도 제한에 쓴다.
 	long long	LastFlushMs() const { return _lastFlushMs.load(memory_order_relaxed); }
 

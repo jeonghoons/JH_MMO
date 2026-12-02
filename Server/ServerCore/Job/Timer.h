@@ -32,10 +32,19 @@ public:
 
     ~Timer()
     {
-        if (_thread->joinable())
+        Stop();
+    }
+
+    // 타이머 스레드를 멈추고 기다린다(CC3 정상 종료). 남은 예약은 실행하지 않고 버린다. 두 번 불러도 된다.
+    void Stop()
+    {
         {
-            _thread->join();
+            lock_guard<mutex> lock(_timerQueue.GetMutex());
+            _stopping = true;
         }
+        _timerQueue.GetCV().notify_all();
+        if (_thread && _thread->joinable())
+            _thread->join();
     }
 
     // 타이머 작업 예약 메소드
@@ -65,6 +74,7 @@ private:
     // concurrency::concurrent_queue<TimerItem> _timerQueue;
     ConcurrentPQ<TimerItem> _timerQueue;
     unique_ptr<std::thread> _thread;
+    bool _stopping = false;   // 큐 뮤텍스 안에서만 읽고 쓴다
 };
 
 

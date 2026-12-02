@@ -125,6 +125,7 @@
     <ClInclude Include="Utils\MathUtils.h" />
     <ClInclude Include="Utils\Metrics.h" />
     <ClInclude Include="Utils\ServerPaths.h" />
+    <ClInclude Include="Utils\Shutdown.h" />
     <ClInclude Include="pch.h" />
   </ItemGroup>
   <ItemGroup>
@@ -160,6 +161,7 @@
     <ClCompile Include="Session\GameSession.cpp" />
     <ClCompile Include="Utils\Metrics.cpp" />
     <ClCompile Include="Utils\ServerPaths.cpp" />
+    <ClCompile Include="Utils\Shutdown.cpp" />
     <ClCompile Include="gameserver.cpp" />
   </ItemGroup>
   <ItemGroup>
