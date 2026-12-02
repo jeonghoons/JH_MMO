@@ -104,6 +104,11 @@
     <ClInclude Include="Game\Object\Player.h" />
     <ClInclude Include="Game\Object\StatComponent.h" />
     <ClInclude Include="Game\Room\Room.h" />
+    <ClInclude Include="Game\Room\RoomCombat.h" />
+    <ClInclude Include="Game\Room\RoomDrops.h" />
+    <ClInclude Include="Game\Room\RoomGrowth.h" />
+    <ClInclude Include="Game\Room\RoomNpcs.h" />
+    <ClInclude Include="Game\Room\RoomSaves.h" />
     <ClInclude Include="Game\World\AoiIndex.h" />
     <ClInclude Include="Game\World\GameMap.h" />
     <ClInclude Include="Game\World\NavmeshManager.h" />
@@ -129,6 +134,11 @@
     <ClCompile Include="Game\Object\Monster.cpp" />
     <ClCompile Include="Game\Object\Player.cpp" />
     <ClCompile Include="Game\Room\Room.cpp" />
+    <ClCompile Include="Game\Room\RoomCombat.cpp" />
+    <ClCompile Include="Game\Room\RoomDrops.cpp" />
+    <ClCompile Include="Game\Room\RoomGrowth.cpp" />
+    <ClCompile Include="Game\Room\RoomNpcs.cpp" />
+    <ClCompile Include="Game\Room\RoomSaves.cpp" />
     <ClCompile Include="Game\World\AoiIndex.cpp" />
     <ClCompile Include="Game\World\GameMap.cpp" />
     <ClCompile Include="Game\World\NavmeshManager.cpp" />

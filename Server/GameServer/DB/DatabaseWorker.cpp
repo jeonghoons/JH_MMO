@@ -3,6 +3,7 @@
 #include "DB/DbQueries.h"
 #include "Game/Object/Player.h"
 #include "Game/Room/Room.h"
+#include "Game/Room/RoomSaves.h"
 #include "Utils/Metrics.h"
 
 // 연결 문자열은 ServerConfig([Database] ConnectionString 또는 환경변수 JH_DB_CONNECTION)에서 받는다.
@@ -657,7 +658,7 @@ void DatabaseWorker::SaveQuickSlots(shared_ptr<Room> room, shared_ptr<Player> pl
 	if (!success)
 		LOG_ERROR("DB", "액티브 칸 저장 실패 (PlayerId {}, 칸 {} {} {} {} {})", playerUID, slots[0], slots[1], slots[2], slots[3], slots[4]);
 
-	room->PushJob(&Room::OnQuickSlotsSaved, player, slots, success);
+	room->PushJob(&RoomSaves::OnQuickSlotsSaved, player, slots, success);
 }
 
 void DatabaseWorker::SaveQuestProgress(shared_ptr<Room> room, shared_ptr<Player> player, int64_t playerUID, QuestProgressList progress)
@@ -732,5 +733,5 @@ void DatabaseWorker::SavePlayerProgress(shared_ptr<Room> room, shared_ptr<Player
 		LOG_ERROR("DB", "진행 상황 저장 실패 (PlayerId {}, Level {}, Exp {}, Hp {})", playerUID, progress.level, progress.exp, progress.hp);
 	}
 
-	room->PushJob(&Room::OnProgressSaved, player, progress, success);
+	room->PushJob(&RoomSaves::OnProgressSaved, player, progress, success);
 }

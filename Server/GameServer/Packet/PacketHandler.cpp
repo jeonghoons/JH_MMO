@@ -5,6 +5,7 @@
 #include "DB/DatabaseWorker.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
+#include "Game/Room/RoomCombat.h"
 
 extern shared_ptr<DatabaseWorker> GDBWorker;
 
@@ -543,7 +544,7 @@ void PacketHandler::Handle_CS_SKILL_AIM(shared_ptr<GameSession> session, Protoco
     const int slot = pkt.slot();
     if (slot < 0 || slot > 5) return;
 
-    room->PushJob(&Room::PlayerSkillAim, player, slot, pkt.active(), pkt.seq());
+    room->PushJob(&RoomCombat::PlayerSkillAim, player, slot, pkt.active(), pkt.seq());
 }
 
 void PacketHandler::Handle_CS_REVIVE(shared_ptr<GameSession> session, Protocol::CS_REVIVE_PACKET& pkt)
@@ -584,7 +585,7 @@ void PacketHandler::Handle_CS_ATTACK(shared_ptr<GameSession> session, Protocol::
     if (slot < 0 || slot > 5) return;
     if (!std::isfinite(pkt.aim_yaw()) || !std::isfinite(pkt.aim_x()) || !std::isfinite(pkt.aim_y())) return;
 
-    room->PushJob(&Room::CastSkill, static_pointer_cast<Character>(player), slot, pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), static_cast<uint32_t>(pkt.seq()));
+    room->PushJob(&RoomCombat::CastSkill, static_pointer_cast<Character>(player), slot, pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), static_cast<uint32_t>(pkt.seq()));
 }
 
 // ---- 경매장 (A4.3). 검증은 Room 잡에서 한다 ----

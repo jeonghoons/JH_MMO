@@ -105,6 +105,21 @@
     <ClInclude Include="Game\Room\Room.h">
       <Filter>Game\Room</Filter>
     </ClInclude>
+    <ClInclude Include="Game\Room\RoomCombat.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Room\RoomDrops.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Room\RoomGrowth.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Room\RoomNpcs.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Room\RoomSaves.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
     <ClInclude Include="Game\World\AoiIndex.h">
       <Filter>Game\World</Filter>
     </ClInclude>
@@ -181,6 +196,21 @@
       <Filter>Game\Object</Filter>
     </ClCompile>
     <ClCompile Include="Game\Room\Room.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomCombat.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomDrops.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomGrowth.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomNpcs.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomSaves.cpp">
       <Filter>Game\Room</Filter>
     </ClCompile>
     <ClCompile Include="Game\World\AoiIndex.cpp">

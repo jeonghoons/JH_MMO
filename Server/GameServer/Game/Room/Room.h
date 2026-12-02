@@ -51,6 +51,12 @@ struct MoveGrant
 class Monster;
 class DropItem;
 class TownNpc;
+// Room의 부품(CC8, D-329). 헤더는 미리 컴파일 헤더(pch)에 넣지 않으려고 Room.h에서 include하지 않는다 — 쓰는 cpp가 include한다.
+class RoomCombat;
+class RoomDrops;
+class RoomGrowth;
+class RoomNpcs;
+class RoomSaves;
 
 // ---- 1:1 거래 상태 (A4.1, D-158, DESIGN_ITEMS_TRADE "1:1 거래") ----
 // 거래는 같은 방의 두 플레이어 사이에서만 하고, 상태는 Room이 갖는다(Player에는 tradeId만). 모든 전이는 Room 잡 안에서 일어난다.
@@ -129,24 +135,37 @@ public:
 	// 이 Room 레벨의 WorldTable 행. InitRoom에서 정하고 바뀌지 않는다(InitRoom이 성공했으면 nullptr이 아니다).
 	const WorldData* GetWorldData() const { return _world; }
 
-	template<typename... Arguments>
-	void PushJob(void(Room::* memFunc)(Arguments...), Arguments... args)
-	{
+	// ---- 부품(CC8, D-329): Room이 하나씩 가진 기능 단위. 모두 이 Room의 잡 스레드에서만 부른다 ----
+	RoomCombat& Combat() { return *_combatPart; }
+	RoomDrops& Drops() { return *_dropsPart; }
+	RoomGrowth& Growth() { return *_growthPart; }
+	RoomNpcs& Npcs() { return *_npcsPart; }
+	RoomSaves& Saves() { return *_savesPart; }
+	// 타입으로 부품을 고른다(PushJob·ReserveJob용). Part<Room>()은 자기 자신. 특수화는 클래스 아래.
+	template<typename T> T& Part();
 
-		_jobQueue->Push(shared_from_this(), memFunc, std::forward<Arguments>(args)...);
+	// T = Room 또는 Room의 부품(RoomCombat 등, CC8 D-329). 부품 작업도 이 Room의 잡 큐에서 돈다.
+	// 부품의 owner는 Room의 참조 카운트를 함께 쓰는 별칭 shared_ptr이라(Part 참고) 작업이 Room을 살려 두는 방식이 Room 함수와 같다.
+	template<typename T, typename... Arguments>
+	void PushJob(void(T::* memFunc)(Arguments...), Arguments... args)
+	{
+		shared_ptr<T> owner;
+		if constexpr (std::is_same_v<T, Room>) owner = shared_from_this();
+		else owner = shared_ptr<T>(shared_from_this(), &Part<T>());
+		_jobQueue->Push(std::move(owner), memFunc, std::forward<Arguments>(args)...);
 	}
 
 	// 예약 작업은 Room을 약한 참조로 잡는다(DG3c, 감사 F8) — 예약만으로는 Room이 살아남지 않는다.
 	// 닫힌 방(Close)은 새 예약을 받지 않고, 닫히기 전에 예약된 작업도 실행 때 닫힘을 보고 아무것도 하지 않는다.
-	// 그래서 스킬 판정·지연 피해·몬스터 스폰/제거·드랍 소멸·Update 재예약이 모두 여기서 멈춘다.
-	template<typename... Arguments>
-	void ReserveJob(DWORD ectime, void(Room::* memFunc)(Arguments...), Arguments... args)
+	// 그래서 스킬 판정·지연 피해·몬스터 스폰/제거·드랍 소멸·Update 재예약이 모두 여기서 멈춘다. T는 PushJob과 같다.
+	template<typename T, typename... Arguments>
+	void ReserveJob(DWORD ectime, void(T::* memFunc)(Arguments...), Arguments... args)
 	{
 		if (_closed.load()) return;
 		shared_ptr<Job> job = make_shared<Job>([weakRoom = weak_from_this(), memFunc, args...]() mutable {
 			shared_ptr<Room> room = weakRoom.lock();
 			if (room == nullptr || room->_closed.load()) return;
-			(room.get()->*memFunc)(args...);
+			(room->Part<T>().*memFunc)(args...);
 		});
 		_timer->Reserve(ectime, _jobQueue, std::move(job));
 	}
@@ -253,9 +272,6 @@ public:
 	void PlayerUseItem(shared_ptr<Player> player, int64_t itemDbId, int itemId);
 	// 액티브 칸 배치(A3.6). slot 1~5, itemId 0 = 비우기. 메모리에 먼저 반영해 SC_INVENTORY_UPDATE(quick_slots)로 알리고 저장을 요청한다.
 	void PlayerSetQuickSlot(shared_ptr<Player> player, int slot, int itemId);
-	// 액티브 칸 5칸을 DB에 저장한다. DB에 있는 값과 다를 때만 보내고, 진행 중이면 끝난 뒤 최신 값으로 한 번 더 저장한다(순서 보장).
-	void RequestQuickSlotSave(shared_ptr<Player> player);
-	void OnQuickSlotsSaved(shared_ptr<Player> player, QuickSlotArray saved, bool success);
 	// ---- 1:1 거래(A4.1·A4.2, D-158). 거부는 SC_TRADE_RESULT(본인), 진행은 SC_TRADE_STATE(두 사람), 끝은 SC_TRADE_END(두 사람) ----
 	void TradeRequest(shared_ptr<Player> player, int targetId);
 	void TradeRespond(shared_ptr<Player> player, bool accept);
@@ -272,19 +288,6 @@ public:
 	// 아이템 작업의 DB 결과(A3.3, D-153). 성공이고 플레이어가 아직 방에 있으면 메모리·패킷에 반영한다.
 	// 방을 나갔으면 반영을 건너뛴다(DB에는 이미 들어갔고 다음 로그인 때 읽는다). 끝에서 NotifyClosedIfDone을 부른다.
 	void OnItemOpDone(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpResult result);
-	// 진행 상황(레벨·경험치·HP)을 DB에 저장한다(A2.5). 골드는 아이템 트랜잭션에서 증감한다(A3.3). DB에 있는 값과 다를 때만 보낸다. 더미 봇은 저장하지 않는다
-	// (전원이 dummy 계정 한 행을 쓴다). 주기(UpdateSaves)와 퇴장 때 부르고, 방을 나간 플레이어도 받는다.
-	void RequestProgressSave(shared_ptr<Player> player);
-	void OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress saved, bool success);
-	// 1초에 한 번: 주기 저장 시각(ServerConfig Database.PlayerSaveIntervalSec)이 된 플레이어를 저장한다.
-	void UpdateSaves(long long nowMs);
-	// 중복 접속 차단(A2.7): 끊긴 플레이어가 방에 없고 DB에 가 있는 작업이 0건이면 로비에 알려 접속 목록에서 빼게 한다(플레이어당 한 번).
-	// 플레이어가 방을 떠나는 경로와 그 플레이어의 DB 작업 결과를 받는 곳 **모두**에서 불러야 한다 — 빠지면 그 캐릭터는
-	// 다음 로그인이 LoginCloseForceSec만큼 막힌다. 새 저장 종류·아이템 작업을 추가하면 여기 조건과 결과 처리 끝에 함께 넣는다.
-	void NotifyClosedIfDone(const shared_ptr<Player>& player);
-	// 스킬 조준 켜기/끄기(MC4.2d-1, DECISIONS 2026-11-09). 켜기 성공 = AOI 전체(본인 포함) 방송, 거부 = 본인에게만 false + seq,
-	// 끄기 = 조준 중일 때만 해제하고 본인 제외 방송(본인 클라이언트는 이미 껐다).
-	void PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq);
 	// 부활 요청(A2.4, D-149). 죽어 있고 WorldTable.ReviveDelaySec가 지났을 때만 받는다(그 밖은 조용히 버림).
 	// 입장 때 배치된 자리로 옮기고 HP를 채운 뒤 SC_REVIVE를 AOI 전체(본인 포함)에 보낸다.
 	void PlayerRevive(shared_ptr<Player> player);
@@ -313,19 +316,6 @@ public:
 	// 우두머리가 죽었다(Monster::OnDead가 같은 Room 잡 안에서 부른다). 남은 우두머리가 없으면 클리어: 전원에게 SC_DUNGEON_STATE, 서비스에 알림.
 	void OnBossDead();
 
-	// 슬롯(0 = 기본 공격)의 스킬을 시전한다. 사거리/대상/방향은 서버가 검증·보정하며, 실패하면 아무 일도 일어나지 않는다.
-	// seq: 플레이어가 보낸 CS_ATTACK.seq(몬스터는 0). SC_ATTACK·SC_ATTACK_RESULT에 그대로 싣는다 (CP1, D-211)
-	void CastSkill(shared_ptr<Character> caster, int slot, int targetId, float aimYaw, float aimX, float aimY, uint32_t seq);
-	// damage: 시전 순간에 확정한 피해(BaseDamage + 시전자 공격력)
-	void ExecuteSkillHit(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage);
-	void ApplyDelayedDamage(int targetId, int attackerId, int damage);
-
-	// 지면 장판 (HitShape::Zone)
-	void CreateZone(shared_ptr<Character> attacker, const SkillData& skill, float x, float y, int damage);
-	// 느린 관통 투사체 (HitShape::Pierce, SK2 D-278): 시전자 위치에서 yaw 방향으로 날아가며 Room::UpdateProjectiles가 판정한다
-	void CreatePierceProjectile(shared_ptr<Character> attacker, const SkillData& skill, float yawDeg, int damage);
-	// 관통 투사체가 벽·지형(내비메시)에 막혀 멈추는 거리(최대 skill.range). SC_ATTACK의 aim 지점(끝점)에도 쓴다(FP1)
-	float ComputePierceRange(const Protocol::PositionInfo& start, float yawDeg, const SkillData& skill);
 	// Npc
 	void NpcEnterRoom(shared_ptr<Monster> monster);
 	// 스폰 마커 반경 안의 임의 위치에 몬스터 한 마리를 만든다. templateId·respawnMs는 SpawnTable 행(구역 이름이 없는 마커는 마커 값·0). respawnMs 0 = MonsterTable 값
@@ -337,40 +327,11 @@ public:
 		static atomic<int> _midGenerator = 100000;
 		return ++_midGenerator;
 	}
-	// ---- 바닥 드랍(A3.4, D-157) ----
-	// 몬스터가 죽었을 때 DropTable을 굴려 걸린 행마다 사망 지점 DropScatterCm 안(내비메시 위)에 드랍을 하나씩 만든다.
-	// attacker(막타)가 개별 계정 플레이어면 DropOwnerSec 동안 소유권을 준다. nullptr(투사체가 날아가는 동안 퇴장)·더미 봇이면 소유권 없음.
-	void SpawnMonsterDrops(int monsterTemplateId, Protocol::PositionInfo pos, shared_ptr<Character> attacker);
 
-	// ---- 성장·MP(A2.3b, D-253·D-254) ----
-	// 몬스터 처치를 인정받는 사람(Monster::OnDead가 한 번 계산해 경험치·퀘스트 처치 인정이 함께 쓴다). 맨 앞 = 막타 플레이어(이 방에 있고 더미 봇이 아님 —
-	// 드랍 소유권과 같은 규칙), 그 뒤 = 같은 파티(≠0)·막타의 시야(_viewList) 안·살아 있는 이 방의 파티원(더미 봇 제외).
-	// 막타를 알 수 없거나(투사체가 날아가는 동안 퇴장) 더미 봇이면 빈 목록.
-	vector<shared_ptr<Player>> GetKillReceivers(const shared_ptr<Character>& killer);
-	// 몬스터 처치 경험치(드랍 롤 전에 같은 Room 잡 안에서 부른다). receivers = GetKillReceivers.
-	// n명이면 한 사람 몫 = floor(MonsterTable.Exp × (1 + 0.1 × (n − 1)) / n).
-	void GrantKillExp(const vector<shared_ptr<Player>>& receivers, int monsterTemplateId);
 	// 퀘스트 처치 인정(Q1, D-261). 인정 대상 = receivers(경험치를 받는 사람) + **던전 Room이면 막타와 같은 파티인 이 방의 전원(죽은 사람·시야 밖 포함)**.
 	// 진행 중인 처치형 퀘스트 가운데 대상이 이 몬스터인 것을 Count까지 +1 → SC_QUEST_UPDATE → 저장 요청. 목표에 닿아도 자동으로 완료하지 않는다.
 	// 경험치가 0인 몬스터도 인정한다(GrantKillExp와 따로 부르는 이유).
 	void CreditKill(const vector<shared_ptr<Player>>& receivers, int monsterTemplateId);
-	// 경험치를 더하고(Player::AddExp) 알린다: 레벨이 오르면 SC_LEVEL_UP(AOI, 본인 포함) + 명부 레벨 갱신(WorldService), 항상 본인에게 SC_GAIN_EXP.
-	void ApplyExpGain(const shared_ptr<Player>& player, int64_t amount);
-	// 1초에 한 번(Update): 살아 있는 플레이어의 MP(초당 최대치의 1%·전투 밖 5%)와 HP(전투 밖에서만 5초마다 20%) 자연 회복.
-	// 값이 바뀐 때만 MP는 본인에게 SC_CHANGE_MP, HP는 AOI(본인 포함)에 SC_CHANGE_HP.
-	void UpdateRegen(long long nowMs);
-	// 드랍 하나를 만들어 주변 플레이어에게 SC_ADD_OBJECT를 보낸다. itemId 0 = 골드. ownerUID 0 = 소유권 없음.
-	// MaxDropsPerRoom에 닿으면 가장 오래된 것부터 지운 뒤 만든다. DropLifeSec 뒤 소멸을 예약한다.
-	shared_ptr<DropItem> CreateDrop(int itemId, int64_t count, const Protocol::PositionInfo& pos, int64_t ownerUID, int ownerPartyId = 0);
-	// 드랍을 지우고 보고 있던 플레이어에게 SC_REMOVE_OBJECT를 보낸다(소멸·상한·줍기 공용). 없는 id면 false.
-	bool RemoveDrop(int dropId);
-	// 소멸 예약(ReserveJob)이 부른다. 이미 없거나(주움), 그 id의 새 드랍이거나, 줍는 중이면 아무것도 하지 않는다.
-	void ExpireDrop(int dropId);
-	shared_ptr<DropItem> GetDrop(int dropId) const
-	{
-		auto it = _drops.find(dropId);
-		return it != _drops.end() ? it->second : nullptr;
-	}
 
 	NavmeshManager* GetNavManager() { return _gameMap.GetNavManager(); }
 	const GameMap& GetGameMap() const { return _gameMap; }
@@ -381,45 +342,12 @@ public:
 	int NumPlayers() const { return _playerCount.load(); }
 
 private:
-	struct SkillZone
-	{
-		int attackerId = 0;
-		float x = 0.f, y = 0.f;
-		float radius = 0.f;
-		int damage = 0;
-		int tickMs = 1000;
-		chrono::steady_clock::time_point endTime;
-		unordered_map<int, chrono::steady_clock::time_point> nextHit;   // 대상별 다음 피해 가능 시각
-	};
-	vector<SkillZone> _zones;
-	void UpdateZones();
 
-	struct SkillProjectile
-	{
-		int attackerId = 0;
-		float ox = 0.f, oy = 0.f;       // 출발점
-		float dirX = 1.f, dirY = 0.f;   // 진행 방향(단위 벡터)
-		float speed = 0.f;              // cm/s
-		float maxDist = 0.f;            // 사거리(벽에 막히면 벽까지)
-		float traveled = 0.f;           // 지금까지 간 거리
-		float halfWidth = 0.f;          // 판정 폭의 절반
-		int damage = 0;
-		chrono::steady_clock::time_point lastTime;
-		unordered_set<int> hitIds;      // 이미 맞은 대상(한 번씩만)
-	};
-	vector<SkillProjectile> _projectiles;
-	// 투사체 판정 주기(방 틱 100ms와 따로, FP1 D-288). 투사체가 있을 때만 ProjectileTick이 자기를 다시 예약한다
-	static constexpr DWORD PROJECTILE_TICK_MS = 33;
-	bool _projectileTickPending = false;
-	void ProjectileTick();
 	// 이동 묶음(P2, D-307): 오브젝트 id → 대상. 대기 중인 것이 있을 때만 FlushMoveBatch를 예약한다
 	unordered_map<int, weak_ptr<class Character>> _pendingMoves;
 	bool _moveBatchPending = false;
 	void FlushMoveBatch();
 	void SendToViewers(const shared_ptr<class Character>& viewableObj, const shared_ptr<SendBuffer>& sendBuffer);
-	void UpdateProjectiles();
-	// AimMaxMs가 지난 조준을 해제한다(Update마다). 본인에게는 seq를 실어, 다른 사람에게는 seq 없이 보낸다.
-	void UpdateAims(long long nowMs);
 
 	// ---- 1:1 거래 내부(A4.1) ----
 	TradeSession* FindTrade(const shared_ptr<Player>& player);
@@ -456,9 +384,6 @@ private:
 	Protocol::PositionInfo PickStartPosition();
 	// 처음 들어오는 플레이어의 자리(시작 지점, 더미 봇은 [Debug] 규칙)를 정한다.
 	void PlaceNewPlayer(const shared_ptr<Player>& player);
-	// DB 결과가 왔는데 그 플레이어가 접속은 살아 있는 채 다른 Room에 있으면(이동 전에 기다리는 절차가 빠진 경로) ERROR를 남기고 접속을 끊는다
-	// — 다음 로그인 때 DB 값을 다시 읽는다. 정상이면 일어나지 않는다([metrics] roomMove의 orphan).
-	void CheckDbResultOwner(const shared_ptr<Player>& player, const char* what);
 	// OnItemOpDone의 본문(결과를 메모리·패킷에 반영)
 	void ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpResult result);
 
@@ -482,17 +407,7 @@ private:
 	// 경매 요청 공통 검증: 방 안 → 더미 봇(검색만 허용) → 생존 → 던전 아님 → 요청 간격(·진행 중인 작업) → 경매 NPC·거리. 통과하면 SUCCESS.
 	Protocol::AuctionResult CheckAuctionRequest(const shared_ptr<Player>& player, AuctionRequest kind, int npcId);
 
-	// 플레이어의 드랍 시야(Player::dropView)를 지금 위치 기준으로 맞춘다: 반경 R 안에 새로 들어온 드랍은 SC_ADD_OBJECT,
-	// R+H 밖으로 멀어진 드랍은 SC_REMOVE_OBJECT. 플레이어 위치가 바뀌는 곳(PlayerMove·PlayerRevive)과 입장 때 부른다.
-	void UpdateDropView(const shared_ptr<Player>& player);
 
-	// ---- 마을 NPC (L4) ----
-	// 맵의 Npc 마커 + NpcTable로 NPC를 놓는다(InitRoom). 마커의 종류가 NpcTable에 없으면 그 마커는 건너뛰고 ERROR를 남긴다.
-	void SpawnTownNpcs();
-	shared_ptr<TownNpc> GetNpc(int npcId) const;
-	// 플레이어의 NPC 시야(Player::npcView)를 지금 위치 기준으로 맞춘다(드랍과 같은 반경: 들어옴 <= R, 나감 > R+H).
-	// NPC는 움직이지 않고 수가 적어 색인 없이 거리로 본다. **UpdateDropView를 부르는 곳에서 함께 부른다.**
-	void UpdateNpcView(const shared_ptr<Player>& player);
 	// 상점 요청 공통 검증. 통과하면 SUCCESS와 함께 outNpc를 채운다. needItemOp = false(품목 요청)면 진행 중인 작업(BUSY)은 보지 않는다.
 	Protocol::ItemResult CheckShopRequest(const shared_ptr<Player>& player, int npcId, bool needItemOp, shared_ptr<TownNpc>& outNpc);
 	// 퀘스트 요청 공통 검증(Q1 — CheckShopRequest와 같은 순서): 방 안 → 더미 봇 아님 → 생존 → 요청 간격·진행 중인 작업·Room 이동 → 1:1 거래 중 아님
@@ -503,7 +418,6 @@ private:
 	// 완료: 처치 수(처치형) 또는 인벤토리 수량(수집형 — 수량이 적은 스택부터 회수 계획) → 보상 칸(회수를 적용한 사본으로 계획) → 골드 상한
 	// → 아이템 작업(QuestComplete, 한 트랜잭션). 성공하면 인벤토리·골드 → 완료 표시 → 보상 경험치(바로 진행 상황 저장 요청).
 	void BeginQuestComplete(const shared_ptr<Player>& player, const QuestData& questData, int questId);
-	int NextDropId();
 
 	RoomInfo _info;
 	atomic<bool> _closed = false;   // Close()가 켠다. Room 잡이 쓰고 예약하는 쪽(다른 스레드 포함)은 읽기만
@@ -525,14 +439,8 @@ private:
 	unordered_map<int, shared_ptr<GameObject>> _objects;
 	unordered_map<int, shared_ptr<Player>> _players;
 	unordered_map<int, shared_ptr<Monster>> _monsters;
-	// 바닥 드랍. _objects에는 넣지 않는다(DropItem.h). id = DROP_ID_BEGIN부터(플레이어 = 세션 번호, 몬스터 = 100001~ 과 겹치지 않음)
-	unordered_map<int, shared_ptr<DropItem>> _drops;
-	// 마을 NPC(L4). _objects에는 넣지 않는다(TownNpc.h). id = NPC_ID_BEGIN부터
-	unordered_map<int, shared_ptr<TownNpc>> _npcs;
 	// 입장한 플레이어에게 보내는 포털 목록(SC_PORTAL_LIST, L5). InitRoom에서 한 번 만들고 바꾸지 않는다. 쓸 포털이 없으면 nullptr
 	shared_ptr<SendBuffer> _portalListBuffer;
-	deque<int> _dropOrder;   // 만든 순서(상한을 넘으면 앞에서부터 지운다). 이미 사라진 id는 앞에서 걷어 낸다
-	int _nextDropId = 0;
 
 	// 진행 중인 1:1 거래(A4.1). 키 = 거래 id(방 안에서만 유일)
 	unordered_map<int, TradeSession> _trades;
@@ -564,7 +472,26 @@ private:
 	shared_ptr<JobQueue> _jobQueue;
 
 	shared_ptr<Timer>		_timer;
+
+	// 부품(CC8, D-329). 생성자에서 만들고 Room과 함께 사라진다. 부품은 Room의 목록을 직접 읽으므로 friend로 둔다(한 객체 안, 같은 잡 스레드)
+	unique_ptr<RoomCombat> _combatPart;
+	unique_ptr<RoomDrops> _dropsPart;
+	unique_ptr<RoomGrowth> _growthPart;
+	unique_ptr<RoomNpcs> _npcsPart;
+	unique_ptr<RoomSaves> _savesPart;
+	friend class RoomCombat;
+	friend class RoomDrops;
+	friend class RoomGrowth;
+	friend class RoomNpcs;
+	friend class RoomSaves;
 };
+
+template<> inline Room& Room::Part<Room>() { return *this; }
+template<> inline RoomCombat& Room::Part<RoomCombat>() { return Combat(); }
+template<> inline RoomDrops& Room::Part<RoomDrops>() { return Drops(); }
+template<> inline RoomGrowth& Room::Part<RoomGrowth>() { return Growth(); }
+template<> inline RoomNpcs& Room::Part<RoomNpcs>() { return Npcs(); }
+template<> inline RoomSaves& Room::Part<RoomSaves>() { return Saves(); }
 
 // roomId → Room 보관소. 배정·생성 판단은 WorldService가 한다(DG3a). 지표 리포터 스레드가 순회한다.
 // Remove는 Room::Close만 부른다 — 그 Room 잡 큐의 보낼 세션 목록을 먼저 내보낸 뒤여야 한다(Server/CLAUDE.md "송신 묶기", DG3c).

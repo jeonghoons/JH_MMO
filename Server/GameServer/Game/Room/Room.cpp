@@ -1,5 +1,10 @@
 ﻿#include "pch.h"
 #include "Game/Room/Room.h"
+#include "Game/Room/RoomCombat.h"
+#include "Game/Room/RoomDrops.h"
+#include "Game/Room/RoomGrowth.h"
+#include "Game/Room/RoomNpcs.h"
+#include "Game/Room/RoomSaves.h"
 #include "Network/Session.h"
 #include "Packet/PacketHandler.h"
 #include "Game/Object/Player.h"
@@ -12,7 +17,9 @@
 #include "DB/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 
-Room::Room(shared_ptr<Timer> timer, HANDLE iocpHandle, RoomInfo info) : _info(std::move(info)), _timer(timer), _jobQueue(make_shared<JobQueue>(iocpHandle))
+Room::Room(shared_ptr<Timer> timer, HANDLE iocpHandle, RoomInfo info) : _info(std::move(info)), _timer(timer), _jobQueue(make_shared<JobQueue>(iocpHandle)),
+	_combatPart(make_unique<RoomCombat>(*this)), _dropsPart(make_unique<RoomDrops>(*this)), _growthPart(make_unique<RoomGrowth>(*this)),
+	_npcsPart(make_unique<RoomNpcs>(*this)), _savesPart(make_unique<RoomSaves>(*this))
 {
 	s_alive.fetch_add(1);
 }
@@ -42,7 +49,7 @@ void Room::Close()
 	_closed.store(true);
 
 	// 몬스터·드랍·장판·NPC를 버린다. 보고 있는 사람이 없으므로 SC_REMOVE_OBJECT는 보내지 않는다. 전역 지표는 여기서 맞춘다.
-	const size_t monsterCount = _monsters.size(), dropCount = _drops.size();
+	const size_t monsterCount = _monsters.size(), dropCount = Drops().Count();
 	Metrics::Monsters.fetch_sub(static_cast<int>(monsterCount));
 	Metrics::Drops.fetch_sub(static_cast<int>(dropCount));
 	for (auto it = _objects.begin(); it != _objects.end();)
@@ -51,11 +58,9 @@ void Room::Close()
 		else ++it;
 	}
 	_monsters.clear();
-	_drops.clear();
-	_dropOrder.clear();
-	_zones.clear();
-	_projectiles.clear();
-	_npcs.clear();
+	Drops().Clear();
+	Combat().Clear();
+	Npcs().Clear();
 
 	// 잡 큐의 보낼 세션 목록을 모두 내보낸다(Server/CLAUDE.md "송신 묶기" 주의 ②) — 방금 이 방을 떠난 세션이 목록에 남아 있을 수 있다.
 	_jobQueue->CloseSendBatch();
@@ -143,7 +148,7 @@ bool Room::InitRoom(bool allowBroken)
 	}
 	
 	// 마을 NPC(L4): Npc 마커 + NpcTable
-	SpawnTownNpcs();
+	Npcs().SpawnTownNpcs();
 
 	// 포털 목록(L5): 도착지가 정해지는 포털만 모아 패킷을 한 번 만들어 둔다.
 	{
@@ -360,9 +365,9 @@ void Room::Update(long long elapsedTime)
 	for (const auto& object : _objects) {
 		object.second->Update(dt);
 	}
-	UpdateZones();
+	Combat().UpdateZones();
 	// 투사체는 ProjectileTick(33ms)이 따로 돈다(FP1 D-288)
-	UpdateAims(currentTick);
+	Combat().UpdateAims(currentTick);
 	{
 		const long long bodyUs = chrono::duration_cast<chrono::microseconds>(chrono::steady_clock::now() - bodyStart).count();
 		Metrics::TickBody.Add(bodyUs);
@@ -373,8 +378,8 @@ void Room::Update(long long elapsedTime)
 	if (++_tickCount % 10 == 0)
 	{
 		if (GServerConfig.viewAudit) AuditViews();
-		UpdateRegen(currentTick);
-		UpdateSaves(currentTick);
+		Growth().UpdateRegen(currentTick);
+		Saves().UpdateSaves(currentTick);
 		UpdateTrades(currentTick);
 		if (!_loading.empty()) UpdateLoading(currentTick);
 
@@ -432,7 +437,7 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 	shared_ptr<GameSession> enterSession = player->GetSession();
 	if (enterSession == nullptr || false == enterSession->IsConnected()) {
 		LOG_DEBUG("Room", "Player[{}] Enter 취소: 세션 끊김", player->GetId());
-		NotifyClosedIfDone(player);
+		Saves().NotifyClosedIfDone(player);
 		return;
 	}
 
@@ -482,7 +487,7 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 			enterSession->Send(PacketSerializer::MAKE_SC_MAIL_NOTICE(Protocol::MAIL_KIND_NONE, 0, 0, 0, 0));
 		}
 		// 로그인 때 비운 액티브 칸(쓸 수 없는 종류)이 있으면 DB에서도 지운다.
-		RequestQuickSlotSave(player);
+		Saves().RequestQuickSlotSave(player);
 
 		// 로그인 때 메모리에서 인벤토리로 내린 장착 행을 DB에도 반영한다. 끝날 때까지 이 플레이어의 다른 아이템 요청은 BUSY.
 		if (!player->pendingEquipFix.empty())
@@ -506,11 +511,11 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 
 	// 주변 바닥 드랍(A3.4)
 	player->dropView.clear();
-	UpdateDropView(player);
+	Drops().UpdateDropView(player);
 
 	// 주변 마을 NPC(L4)
 	player->npcView.clear();
-	UpdateNpcView(player);
+	Npcs().UpdateNpcView(player);
 }
 
 void Room::PlayerLeaveRoom(shared_ptr<Player> player)
@@ -536,14 +541,14 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 			LOG_DEBUG("Room", "Player[{}] Leave: 로딩 대기 중 끊김", playerId);
 			_loading.erase(loadingIt);
 			Metrics::RoomMoveCanceled.fetch_add(1);
-			RequestProgressSave(player);
-			RequestQuickSlotSave(player);
+			Saves().RequestProgressSave(player);
+			Saves().RequestQuickSlotSave(player);
 			RequestQuestSave(player);
-			NotifyClosedIfDone(player);
+			Saves().NotifyClosedIfDone(player);
 			return;
 		}
 		LOG_DEBUG("Room", "Player[{}] Leave: 방에 없음(입장 취소·중복 퇴장)", playerId);
-		NotifyClosedIfDone(player);
+		Saves().NotifyClosedIfDone(player);
 		return;
 	}
 
@@ -580,35 +585,14 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 		player->SetSkillAim(nullptr, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
 
 	// 나갈 때의 진행 상황을 저장한다(A2.5). 진행 중인 저장이 있으면 OnProgressSaved가 이어서 최신 값으로 저장한다.
-	RequestProgressSave(player);
+	Saves().RequestProgressSave(player);
 	// 액티브 칸도 저장에 실패해 남은 것이 있으면 다시 보낸다(A3.6).
-	RequestQuickSlotSave(player);
+	Saves().RequestQuickSlotSave(player);
 	// 퀘스트 처치 진행도 이동 중이라 미뤘거나 저장에 실패해 남은 것이 있으면 보낸다(Q1).
 	RequestQuestSave(player);
 
 	// 보낸 DB 작업이 없으면 바로, 있으면 결과가 올 때(OnItemOpDone·OnProgressSaved·OnQuickSlotsSaved·OnQuestSaved) 접속 목록에서 빼게 한다.
-	NotifyClosedIfDone(player);
-}
-
-void Room::NotifyClosedIfDone(const shared_ptr<Player>& player)
-{
-	if (player == nullptr) return;
-	if (player->closedNotified) return;
-
-	// 아직 방에 있다(같은 id를 다른 플레이어가 다시 쓸 수 있으므로 포인터로 비교).
-	const auto it = _players.find(player->GetId());
-	if (it != _players.end() && it->second == player) return;
-
-	// 접속이 살아 있다(입장에 실패해 방 밖에 있는 경우 등). 끊길 때 퇴장 잡이 다시 부른다.
-	const shared_ptr<GameSession> session = player->GetSession();
-	if (session != nullptr && session->IsConnected()) return;
-
-	// DB에 가 있는 작업이 남았다. 결과를 받는 쪽이 다시 부른다.
-	if (player->HasUnfinishedWork()) return;
-
-	// 접속자 명부·채널 인원은 WorldService가 정리하고(더미 봇 포함), 중복 접속 목록(_online)은 서비스가 로비에 이어서 알린다(DG3a).
-	if (player->closedNotified.exchange(true)) return;
-	GWorld->PushJob(&WorldService::OnPlayerClosed, player->GetId(), player->GetPlayerUID(), player->isDummy);
+	Saves().NotifyClosedIfDone(player);
 }
 
 void Room::SetPlayerParty(shared_ptr<Player> player, int partyId, uint32_t seq)
@@ -731,8 +715,8 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 		UpdateView(player, result);
 	}
 
-	UpdateDropView(player);
-	UpdateNpcView(player);
+	Drops().UpdateDropView(player);
+	Npcs().UpdateNpcView(player);
 
 	// 거래 중이면 상대와의 거리를 본다(A4.1): TradeRangeCm을 넘으면 취소. 거리 안 이동은 허용한다. 확정 중이면 DB 결과를 기다린다.
 	if (player->tradeId != 0)
@@ -747,55 +731,6 @@ void Room::PlayerPing(shared_ptr<Player> player, long long clientTime)
 {
 	if (shared_ptr<Session> session = player->GetSession())
 		session->Send(PacketSerializer::MAKE_SC_PONG(clientTime));
-}
-
-void Room::PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq)
-{
-	if (player == nullptr || Id2Player(player->GetId()) == nullptr) return;
-	if (player->roomMove.transfer) return;   // Room 이동 표시 중(DG3b)
-
-	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
-	player->aim.seq = seq;
-
-	// 끄기: 조준 중일 때만 해제하고 다른 사람에게 알린다. 빈도 제한 없이 항상 받는다(버리면 서버만 느린 상태로 남는다).
-	if (!active)
-	{
-		if (!player->IsSkillAiming()) return;
-		player->SetSkillAim(nullptr, nowMs);
-		Metrics::AimOff.fetch_add(1);
-		BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), 0, false, 0));
-		return;
-	}
-
-	// 켜기: 생존 → 조준할 수 있는 스킬(슬롯 1~5, AimMaxMs > 0) → 쿨타임 → 빈도. 피격 경직·시전 중은 허용한다(확정할 때 CastSkill이 다시 본다).
-	const SkillData* skill = player->FindSlotSkill(slot);
-	const MovementData* rule = DataManager::GetMovementData(PLAYER_MOVEMENT_ID);   // 서버 시작 때 존재를 확인했다
-	const char* reason = nullptr;
-	if (player->GetStat().IsDead()) reason = "dead";
-	else if (skill == nullptr || skill->slot == 0 || skill->aimMaxMs <= 0) reason = "not-aimable";
-	else if (!player->IsSkillReady(skill->skillId)) reason = "cooldown";
-	else if (!player->aim.onCooldown.IsReady()) reason = "too-frequent";
-
-	if (reason != nullptr)
-	{
-		LOG_DEBUG("Aim", "거부 player={} slot={} seq={} reason={}", player->GetId(), slot, seq, reason);
-		Metrics::AimReject.fetch_add(1);
-		// 거부는 본인에게만(seq 포함 — 본인 클라이언트는 seq가 최신일 때만 끈다). 이미 조준 중이었다면 클라이언트가 끄게 되므로
-		// 서버도 함께 해제하고 다른 사람에게 알린다.
-		if (player->IsSkillAiming())
-		{
-			player->SetSkillAim(nullptr, nowMs);
-			BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), 0, false, 0));
-		}
-		if (shared_ptr<Session> session = player->GetSession())
-			session->Send(PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), 0, false, seq));
-		return;
-	}
-
-	player->aim.onCooldown.Reset(rule->aimMinIntervalMs);
-	player->SetSkillAim(skill, nowMs);
-	Metrics::AimOn.fetch_add(1);
-	BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), skill->skillId, true, 0), true);
 }
 
 void Room::PlayerRevive(shared_ptr<Player> player)
@@ -858,8 +793,8 @@ void Room::PlayerRevive(shared_ptr<Player> player)
 	if (!result.entered.empty() || !result.leaved.empty())
 		UpdateView(player, result);
 
-	UpdateDropView(player);
-	UpdateNpcView(player);
+	Drops().UpdateDropView(player);
+	Npcs().UpdateNpcView(player);
 }
 
 PortalRoute Room::ResolvePortalTarget(const PortalTriggerPoint& portal, Protocol::PositionInfo& outPos, string& outArea) const
@@ -985,8 +920,8 @@ void Room::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	if (!result.entered.empty() || !result.leaved.empty())
 		UpdateView(player, result);
 
-	UpdateDropView(player);
-	UpdateNpcView(player);
+	Drops().UpdateDropView(player);
+	Npcs().UpdateNpcView(player);
 
 	// 거래 중이면 상대와의 거리를 본다(PlayerMove와 같음): TradeRangeCm을 넘으면 취소. 확정 중이면 DB 결과를 기다린다.
 	if (player->tradeId != 0)
@@ -1357,10 +1292,10 @@ void Room::PlayerArriveRoom(shared_ptr<Player> player)
 	{
 		LOG_DEBUG("RoomMove", "Player[{}] 들어오기 취소: 세션 끊김", player->GetId());
 		Metrics::RoomMoveCanceled.fetch_add(1);
-		RequestProgressSave(player);
-		RequestQuickSlotSave(player);
+		Saves().RequestProgressSave(player);
+		Saves().RequestQuickSlotSave(player);
 		RequestQuestSave(player);   // 대기 중 미룬 퀘스트 진행도 여기서 저장(CL1 리뷰 S1)
-		NotifyClosedIfDone(player);
+		Saves().NotifyClosedIfDone(player);
 		return;
 	}
 	if (_closed.load())
@@ -1437,10 +1372,10 @@ void Room::PlayerLoadDone(shared_ptr<Player> player)
 	if (session == nullptr || !session->IsConnected())
 	{
 		Metrics::RoomMoveCanceled.fetch_add(1);
-		RequestProgressSave(player);
-		RequestQuickSlotSave(player);
+		Saves().RequestProgressSave(player);
+		Saves().RequestQuickSlotSave(player);
 		RequestQuestSave(player);   // CL1 리뷰 S1
-		NotifyClosedIfDone(player);
+		Saves().NotifyClosedIfDone(player);
 		return;
 	}
 
@@ -1492,16 +1427,16 @@ void Room::FinishArrive(const shared_ptr<Player>& player, Player::MoveReason rea
 		UpdateView(player, result);
 
 	player->dropView.clear();
-	UpdateDropView(player);
+	Drops().UpdateDropView(player);
 	player->npcView.clear();
-	UpdateNpcView(player);
+	Npcs().UpdateNpcView(player);
 
 	Metrics::RoomMoveDone.fetch_add(1);
 	LOG_DEBUG("RoomMove", "Player[{}] 들어옴: Room {} pos=({:.0f},{:.0f},{:.0f}) seq={}", player->GetId(), _info.roomId,
 		player->GetPosition().x(), player->GetPosition().y(), player->GetPosition().z(), player->moveGuard.correctionSeq);
 
 	// 대기·이동 중에 미뤄 둔 액티브 칸·퀘스트 진행 저장(값이 DB와 다를 때만 보낸다). 진행 상황은 주기 저장이 이어받는다.
-	RequestQuickSlotSave(player);
+	Saves().RequestQuickSlotSave(player);
 	RequestQuestSave(player);
 
 	// ⑧ 명부의 "지금 있는 Room" 갱신. 던전이면 서비스가 이 사람이 아직 들어올 자격이 있는지도 본다(그 사이 파티 탈퇴 → 내보냄).
@@ -1528,33 +1463,6 @@ void Room::OnBossDead()
 	LOG_INFO("Room", "Room {} 던전 클리어 (안에 {}명)", _info.roomId, _players.size());
 	Broadcast(MakeDungeonStatePacket());
 	GWorld->PushJob(&WorldService::OnDungeonCleared, _info.roomId);
-}
-
-void Room::CheckDbResultOwner(const shared_ptr<Player>& player, const char* what)
-{
-	if (player == nullptr || IsInRoom(player)) return;
-	const shared_ptr<Room> owner = player->GetCurrentRoom();
-	if (owner == nullptr || owner.get() == this) return;   // 접속 해제로 이 방에서 나간 플레이어(정상 — 반영을 건너뛴다)
-
-	// 다른 Room으로 옮긴 플레이어의 DB 결과가 옛 Room으로 왔다: 메모리에 반영되지 않으므로 접속을 끊어 다음 로그인 때 DB 값을 읽게 한다.
-	LOG_ERROR("RoomMove", "DB 결과({})가 옛 Room {} 으로 왔습니다 (PlayerId {}, 지금 Room {}) — 접속을 끊습니다", what, _info.roomId, player->GetPlayerUID(), owner->GetRoomId());
-	Metrics::DbResultOrphan.fetch_add(1);
-	if (shared_ptr<GameSession> session = player->GetSession())
-		session->ForceClose(L"RoomMove: DB result arrived at the old room");
-}
-
-void Room::UpdateAims(long long nowMs)
-{
-	for (const auto& [id, player] : _players)
-	{
-		if (!player->IsSkillAiming() || nowMs < player->aim.deadlineMs) continue;
-
-		player->SetSkillAim(nullptr, nowMs);
-		Metrics::AimTimeout.fetch_add(1);
-		BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(id, 0, false, 0));
-		if (shared_ptr<Session> session = player->GetSession())
-			session->Send(PacketSerializer::MAKE_SC_SKILL_AIM(id, 0, false, player->aim.seq));
-	}
 }
 
 void Room::PlayerChangeEquip(shared_ptr<Player> player, Protocol::EquipPart part, int64_t itemDbId)
@@ -1665,7 +1573,7 @@ void Room::PlayerDevGive(shared_ptr<Player> player, int itemId, int64_t count, i
 		constexpr int64_t DEV_EXP_MAX = 1'000'000'000;
 		if (exp < 0 || exp > DEV_EXP_MAX) { reject(Protocol::ITEM_RESULT_NO_ITEM); return; }
 		player->itemOp.interval.Reset(economy.itemMinIntervalMs);
-		ApplyExpGain(player, exp);
+		Growth().ApplyExpGain(player, exp);
 		return;
 	}
 	DB_ItemOp op;
@@ -1744,7 +1652,7 @@ void Room::PlayerPickupItem(shared_ptr<Player> player, int dropId)
 	const Protocol::ItemResult check = CheckItemRequest(player);
 	if (check != Protocol::ITEM_RESULT_SUCCESS) { reject(check); return; }
 
-	const shared_ptr<DropItem> drop = GetDrop(dropId);
+	const shared_ptr<DropItem> drop = Drops().GetDrop(dropId);
 	if (drop == nullptr) { reject(Protocol::ITEM_RESULT_NO_ITEM); return; }   // 없는 id, 이미 주웠거나 사라짐
 	// 다른 사람의 줍기가 DB에 가 있다. 그쪽이 실패하면 다시 주울 수 있다.
 	if (drop->picking) { reject(Protocol::ITEM_RESULT_BUSY); return; }
@@ -1823,83 +1731,6 @@ void Room::PlayerDropItem(shared_ptr<Player> player, int64_t itemDbId)
 	StartItemOp(player, op);
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// 마을 NPC·상점 (L4, D-201·D-202 — DESIGN_ITEMS_TRADE "상점 NPC")
-// ---------------------------------------------------------------------------------------------------------------
-void Room::SpawnTownNpcs()
-{
-	int nextId = NPC_ID_BEGIN;
-	for (const NpcSpawnPoint& spawn : _gameMap.GetNpcSpawns())
-	{
-		if (!_gameMap.InArea(spawn.Area)) continue;   // 다른 구역 Room의 NPC(DG3b)
-		const NpcData* data = DataManager::GetNpcData(spawn.NpcTemplateId);
-		if (data == nullptr)
-		{
-			// 방은 실행 중에도 만들어지므로 서버를 멈추지 않고 ERROR만 남긴다(몬스터 스폰과 같은 규칙).
-			LOG_ERROR("Room", "Npc 마커 {} 의 npcTemplateId {} 가 NpcTable에 없어 놓지 않습니다", spawn.PointId, spawn.NpcTemplateId);
-			continue;
-		}
-		// 마커는 지면보다 높게 놓이므로 걷는 영역(지면 높이) 위로 맞춘다. 걷는 영역 밖이면 마커 위치를 그대로 쓰고 경고한다(플레이어가 다가갈 수 없을 수 있음).
-		MapPosition pos = spawn.Pos;
-		Protocol::PositionInfo adjusted;
-		adjusted.set_x(pos.X);
-		adjusted.set_y(pos.Y);
-		adjusted.set_z(pos.Z);
-		NavmeshManager* nav = GetNavManager();
-		if (nav != nullptr && nav->AdjustPositionToNavMesh(adjusted))
-		{
-			pos.X = adjusted.x();
-			pos.Y = adjusted.y();
-			pos.Z = adjusted.z();
-		}
-		else
-		{
-			LOG_WARN("Room", "Npc 마커 {} 가 걷는 영역 위가 아닙니다 ({:.0f}, {:.0f}, {:.0f})", spawn.PointId, pos.X, pos.Y, pos.Z);
-		}
-		const shared_ptr<TownNpc> npc = make_shared<TownNpc>(nextId++, *data, pos);
-		LOG_INFO("Room", "마을 NPC 배치: id {} 종류 {} 상점 {} 위치 ({:.0f}, {:.0f}, {:.0f})", npc->GetId(), data->templateId, data->shopId, pos.X, pos.Y, pos.Z);
-		npc->SetOwnerRoom(shared_from_this());
-		_npcs[npc->GetId()] = npc;
-	}
-	if (!_npcs.empty())
-		LOG_INFO("Room", "마을 NPC: 마커 {}곳, 배치 {}명", _gameMap.GetNpcSpawns().size(), _npcs.size());
-}
-
-shared_ptr<TownNpc> Room::GetNpc(int npcId) const
-{
-	auto it = _npcs.find(npcId);
-	return it != _npcs.end() ? it->second : nullptr;
-}
-
-void Room::UpdateNpcView(const shared_ptr<Player>& player)
-{
-	if (_npcs.empty()) return;
-
-	shared_ptr<Session> session = player->GetSession();
-	const Protocol::PositionInfo& pos = player->GetPosition();
-	const float rIn = _gameMap.GetViewRadius();
-	const float rOut = rIn + _gameMap.GetViewHysteresis();
-
-	for (const auto& [npcId, npc] : _npcs)
-	{
-		const Protocol::PositionInfo& npcPos = npc->GetPosition();
-		const float dx = npcPos.x() - pos.x(), dy = npcPos.y() - pos.y();
-		const float distSq = dx * dx + dy * dy;
-		if (player->npcView.count(npcId))
-		{
-			// 나감: R ~ R+H 사이는 그대로 둔다(경계 깜빡임 방지).
-			if (distSq <= rOut * rOut) continue;
-			player->npcView.erase(npcId);
-			if (session) session->Send(PacketSerializer::MAKE_SC_REMOVE_OBJECT(npcId));
-		}
-		else if (distSq <= rIn * rIn)
-		{
-			player->npcView.insert(npcId);
-			if (session) session->Send(PacketSerializer::MAKE_SC_ADD_OBJECT(npc));
-		}
-	}
-}
-
 Protocol::ItemResult Room::CheckShopRequest(const shared_ptr<Player>& player, int npcId, bool needItemOp, shared_ptr<TownNpc>& outNpc)
 {
 	// 검증 순서: 방 안 → 더미 봇 아님 → 생존 → 요청 간격(·진행 중인 작업) → 거래 중 아님 → NPC·상점 존재 → 거리
@@ -1918,7 +1749,7 @@ Protocol::ItemResult Room::CheckShopRequest(const shared_ptr<Player>& player, in
 	// 1:1 거래가 열려 있으면(요청 대기 포함) 상점 전체를 막는다 — 올린 아이템만 막는 줍기·버리기와 다르다(D-201).
 	if (player->tradeId != 0) return Protocol::ITEM_RESULT_IN_TRADE;
 
-	const shared_ptr<TownNpc> npc = GetNpc(npcId);
+	const shared_ptr<TownNpc> npc = Npcs().GetNpc(npcId);
 	if (npc == nullptr || npc->GetShopId() == 0) return Protocol::ITEM_RESULT_NO_ITEM;
 
 	const Protocol::PositionInfo& myPos = player->GetPosition();
@@ -2077,7 +1908,7 @@ Protocol::AuctionResult Room::CheckAuctionRequest(const shared_ptr<Player>& play
 	if (kind == AuctionRequest::NpcChange)
 	{
 		// 등록·취소·수령은 경매 NPC 근처에서만(D-234). 서버에 "창을 연 상태"는 없고 요청마다 본다(상점과 같음).
-		const shared_ptr<TownNpc> npc = GetNpc(npcId);
+		const shared_ptr<TownNpc> npc = Npcs().GetNpc(npcId);
 		if (npc == nullptr || !npc->IsAuction()) return Protocol::AUCTION_RESULT_TOO_FAR;
 
 		const Protocol::PositionInfo& myPos = player->GetPosition();
@@ -2303,7 +2134,7 @@ Protocol::QuestResult Room::CheckQuestRequest(const shared_ptr<Player>& player, 
 	// 1:1 거래가 열려 있으면(요청 대기 포함) 퀘스트 전체를 막는다 — 완료가 인벤토리에서 아이템을 회수하므로 상점과 같은 규칙(D-201).
 	if (player->tradeId != 0) return Protocol::QUEST_RESULT_IN_TRADE;
 
-	const shared_ptr<TownNpc> npc = GetNpc(npcId);
+	const shared_ptr<TownNpc> npc = Npcs().GetNpc(npcId);
 	if (npc == nullptr || !npc->IsQuest()) return Protocol::QUEST_RESULT_NO_QUEST;
 
 	const Protocol::PositionInfo& myPos = player->GetPosition();
@@ -2453,7 +2284,7 @@ void Room::RequestQuestSave(shared_ptr<Player> player)
 
 void Room::OnQuestSaved(shared_ptr<Player> player, QuestProgressList saved, bool success)
 {
-	CheckDbResultOwner(player, "questSave");
+	Saves().CheckDbResultOwner(player, "questSave");
 	Metrics::QuestSaveInFlight.fetch_sub(1);
 	Player::SaveState& state = player->questSave;
 	state.inFlight = false;
@@ -2490,7 +2321,7 @@ void Room::OnQuestSaved(shared_ptr<Player> player, QuestProgressList saved, bool
 
 	TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
 	// 방을 나간 플레이어의 마지막 저장이 끝났으면 접속 목록에서 빼게 한다(A2.7).
-	NotifyClosedIfDone(player);
+	Saves().NotifyClosedIfDone(player);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2901,7 +2732,7 @@ void Room::OnTradeDone(const DB_ItemOp& op, const DB_ItemOpResult& result)
 	// B가 이 거래의 결과를 기다리던 Room 이동이 있으면 이어 간다(A는 OnItemOpDone 끝에서 — DG3b).
 	TryAdvanceMove(b);
 	// B가 이미 방을 나갔으면 마지막 DB 작업이 끝났으니 접속 목록에서 빼게 한다(A는 OnItemOpDone 끝에서 한다).
-	NotifyClosedIfDone(b);
+	Saves().NotifyClosedIfDone(b);
 }
 
 void Room::UpdateTrades(long long nowMs)
@@ -3026,64 +2857,7 @@ void Room::PlayerSetQuickSlot(shared_ptr<Player> player, int slot, int itemId)
 	// 소유가 바뀌지 않는 설정값이라 메모리에 먼저 반영하고 알린 뒤 저장한다(itemOp를 쓰지 않는다).
 	if (shared_ptr<Session> session = player->GetSession())
 		session->Send(PacketSerializer::MAKE_SC_INVENTORY_UPDATE({}, {}, player->GetGold(), &slots));
-	RequestQuickSlotSave(player);
-}
-
-void Room::RequestQuickSlotSave(shared_ptr<Player> player)
-{
-	if (player == nullptr || player->GetPlayerUID() == 0 || player->isDummy) return;
-
-	// Room 이동 대기·이동 중에는 새 저장을 보내지 않는다(DG3b). 도착 Room이 들어오기 처리 끝에서 다시 부른다(값이 다르면 그때 저장).
-	if (player->roomMove.Active() && IsInRoom(player)) return;
-
-	Player::SaveState& state = player->quickSlotSave;
-	if (state.inFlight)
-	{
-		// DB 작업 스레드가 여러 개라 연달아 보내면 순서가 뒤바뀔 수 있다. 끝난 뒤 최신 값으로 한 번 더 보낸다.
-		state.dirty = true;
-		return;
-	}
-
-	state.dirty = false;
-	if (player->quickSlots == player->lastSavedQuickSlots) return;   // DB에 있는 값과 같다
-
-	state.inFlight = true;
-	GDBWorker->PushDBJob(&DatabaseWorker::SaveQuickSlots, shared_from_this(), player, player->GetPlayerUID(), player->quickSlots);
-}
-
-void Room::OnQuickSlotsSaved(shared_ptr<Player> player, QuickSlotArray saved, bool success)
-{
-	CheckDbResultOwner(player, "quickSlotSave");
-	Player::SaveState& state = player->quickSlotSave;
-	state.inFlight = false;
-	const bool inRoom = IsInRoom(player);
-
-	if (success)
-	{
-		player->lastSavedQuickSlots = saved;
-		// 저장하는 동안 또 바뀌었거나 그 사이 방을 나갔으면 최신 값으로 한 번 더(값이 같으면 보내지 않는다).
-		if (state.dirty || !inRoom)
-			RequestQuickSlotSave(player);
-	}
-	// 실패: 방에 있으면 다음 변경·퇴장 때 다시 저장한다(lastSavedQuickSlots가 그대로라 값이 다르면 다시 보낸다).
-	// 방을 나갔으면 다음 기회가 없으므로 몇 번 더 시도한다.
-	else if (!inRoom)
-	{
-		constexpr int MAX_LEAVE_SAVE_RETRIES = 3;
-		if (player->quickSlotSaveRetries < MAX_LEAVE_SAVE_RETRIES)
-		{
-			++player->quickSlotSaveRetries;
-			RequestQuickSlotSave(player);
-		}
-		else
-		{
-			LOG_ERROR("Room", "액티브 칸 퇴장 저장을 포기합니다 (PlayerId {}) — DB에는 이전 배치가 남습니다", player->GetPlayerUID());
-		}
-	}
-
-	TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
-	// 방을 나간 플레이어의 마지막 저장이 끝났으면 접속 목록에서 빼게 한다(A2.7).
-	NotifyClosedIfDone(player);
+	Saves().RequestQuickSlotSave(player);
 }
 
 bool Room::IsInRoom(const shared_ptr<Player>& player) const
@@ -3136,7 +2910,7 @@ void Room::StartItemOp(const shared_ptr<Player>& player, DB_ItemOp op)
 
 void Room::OnItemOpDone(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpResult result)
 {
-	CheckDbResultOwner(player, "itemOp");
+	Saves().CheckDbResultOwner(player, "itemOp");
 	ApplyItemOpResult(player, std::move(op), std::move(result));
 	// 이 결과를 기다리던 Room 이동이 있으면 이어 간다(DG3b). 거래의 상대 쪽은 OnTradeDone 끝에서.
 	TryAdvanceMove(player);
@@ -3223,7 +2997,7 @@ void Room::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpR
 	case ItemOpKind::Pickup:
 	{
 		// 줍는 중인 드랍은 소멸·상한 제거가 건너뛰므로 같은 id로 그대로 남아 있다.
-		const shared_ptr<DropItem> drop = GetDrop(op.dropId);
+		const shared_ptr<DropItem> drop = Drops().GetDrop(op.dropId);
 		if (!result.success)
 		{
 			if (drop != nullptr && drop->picking)
@@ -3233,12 +3007,12 @@ void Room::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpR
 				if (result.unknown)
 				{
 					// DB에 들어갔을 수도 있다 — 바닥에 되돌리면 복제가 될 수 있으므로 지운다(플레이어는 위에서 끊었다).
-					RemoveDrop(op.dropId);
+					Drops().RemoveDrop(op.dropId);
 				}
 				else if (nowMs >= drop->expireAtMs)
 				{
 					// 줍는 동안 수명이 다했다(ExpireDrop이 건너뛴 것).
-					RemoveDrop(op.dropId);
+					Drops().RemoveDrop(op.dropId);
 					Metrics::DropsExpired.fetch_add(1);
 				}
 			}
@@ -3246,7 +3020,7 @@ void Room::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpR
 			break;
 		}
 		// 월드 효과(드랍 제거)는 플레이어가 방을 나갔어도 적용한다 — DB에는 이미 들어갔다.
-		if (RemoveDrop(op.dropId))
+		if (Drops().RemoveDrop(op.dropId))
 			Metrics::DropsPicked.fetch_add(1);
 		LOG_DEBUG("Item", "줍기 player={} uid={} drop={} item={} gold={}", player->GetId(), op.playerUID, op.dropId, op.itemId, op.goldDelta);
 		if (!inRoom) break;
@@ -3317,7 +3091,7 @@ void Room::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpR
 		else { base.set_x(op.discardX); base.set_y(op.discardY); base.set_z(op.discardZ); }
 		const float scatter = static_cast<float>(DataManager::GetEconomy().dropScatterCm);
 		const Protocol::PositionInfo dropPos = scatter > 0.f ? _gameMap.GetRandomPosNear(base, scatter) : base;
-		CreateDrop(op.itemId, op.discardCount, dropPos, 0);
+		Drops().CreateDrop(op.itemId, op.discardCount, dropPos, 0);
 		Metrics::DropsDiscarded.fetch_add(1);
 		break;
 	}
@@ -3550,7 +3324,7 @@ void Room::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpR
 			if (rewardExp > 0 && (owner == nullptr || owner.get() == this))
 			{
 				player->AddExp(rewardExp);
-				RequestProgressSave(player);
+				Saves().RequestProgressSave(player);
 			}
 			break;
 		}
@@ -3617,8 +3391,8 @@ void Room::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpR
 		// 보상 경험치: 메모리에 더하고(레벨업 방송 포함) 바로 저장을 요청한다 — 완료 행은 DB에 남았는데 경험치가 주기 저장을 기다리다 사라지지 않게.
 		if (rewardExp > 0)
 		{
-			ApplyExpGain(player, rewardExp);
-			RequestProgressSave(player);
+			Growth().ApplyExpGain(player, rewardExp);
+			Saves().RequestProgressSave(player);
 		}
 		break;
 	}
@@ -3635,89 +3409,7 @@ void Room::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpR
 	}
 
 	// 방을 나간 플레이어의 마지막 DB 작업이 끝났으면 접속 목록에서 빼게 한다(A2.7).
-	NotifyClosedIfDone(player);
-}
-
-void Room::UpdateSaves(long long nowMs)
-{
-	const long long intervalMs = static_cast<long long>(GServerConfig.playerSaveIntervalSec) * 1000;
-	for (const auto& [id, player] : _players)
-	{
-		if (nowMs < player->nextProgressSaveMs) continue;
-		if (player->roomMove.Active()) continue;   // 이동이 끝난 뒤(도착 Room의 다음 틱) 저장한다
-		player->nextProgressSaveMs = nowMs + intervalMs;
-		RequestProgressSave(player);
-		// 퀘스트 진행은 바뀔 때마다 저장하지만, 실패했거나 Room 이동이 취소돼 미룬 채 남은 것은 여기서 다시 보낸다(커진 값이 없으면 보내지 않는다).
-		RequestQuestSave(player);
-	}
-	UpdateMoves(nowMs);
-}
-
-void Room::RequestProgressSave(shared_ptr<Player> player)
-{
-	if (player == nullptr || player->GetPlayerUID() == 0) return;   // DB 캐릭터가 아닌 경우(로그인 전 등)
-	if (player->isDummy) return;                                     // 더미 봇은 전원이 한 행을 쓴다
-	// Room 이동 대기·이동 중에는 새 저장을 보내지 않는다(DG3b). 값은 Player가 들고 가고 도착 Room의 주기 저장이 이어받는다.
-	if (player->roomMove.Active() && IsInRoom(player)) return;
-
-	Player::SaveState& state = player->progressSave;
-	if (state.inFlight)
-	{
-		state.dirty = true;
-		Metrics::ProgressSaveCoalesced.fetch_add(1);
-		return;
-	}
-
-	// DB에 있는 값과 같으면 보내지 않는다.
-	const DB_PlayerProgress snapshot = player->MakeProgressSnapshot();
-	state.dirty = false;
-	if (snapshot == player->lastSavedProgress) return;
-
-	state.inFlight = true;
-	Metrics::ProgressSaveSent.fetch_add(1);
-	Metrics::ProgressSaveInFlight.fetch_add(1);
-	GDBWorker->PushDBJob(&DatabaseWorker::SavePlayerProgress, shared_from_this(), player, player->GetPlayerUID(), snapshot, Metrics::NowUs());
-}
-
-void Room::OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress saved, bool success)
-{
-	CheckDbResultOwner(player, "progressSave");
-	Metrics::ProgressSaveInFlight.fetch_sub(1);
-	Player::SaveState& state = player->progressSave;
-	state.inFlight = false;
-
-	// 같은 id를 다른 플레이어가 다시 쓸 수 있으므로 포인터로 비교한다.
-	const auto it = _players.find(player->GetId());
-	const bool inRoom = it != _players.end() && it->second == player;
-
-	if (success)
-	{
-		player->lastSavedProgress = saved;
-		// 저장하는 동안 다시 요청됐거나 그 사이 방을 나갔으면 최신 값으로 한 번 더 저장한다(값이 같으면 보내지 않는다).
-		if (state.dirty || !inRoom)
-			RequestProgressSave(player);
-	}
-	// 실패: 방에 있으면 다음 주기에 다시 저장한다(lastSavedProgress가 그대로라 값이 다르면 다시 보낸다).
-	// 방을 나갔으면 다음 기회가 없으므로 몇 번 더 시도하고, 그래도 안 되면 값을 로그에 남긴다.
-	else if (!inRoom)
-	{
-		constexpr int MAX_LEAVE_SAVE_RETRIES = 3;
-		if (player->progressSaveRetries < MAX_LEAVE_SAVE_RETRIES)
-		{
-			++player->progressSaveRetries;
-			RequestProgressSave(player);
-		}
-		else
-		{
-			const DB_PlayerProgress lost = player->MakeProgressSnapshot();
-			LOG_ERROR("Room", "퇴장 저장을 포기합니다 (PlayerId {}, Level {}, Exp {}, Hp {}) — DB에는 이전 값이 남습니다",
-				player->GetPlayerUID(), lost.level, lost.exp, lost.hp);
-		}
-	}
-
-	TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
-	// 방을 나간 플레이어의 마지막 저장이 끝났으면(다시 보낸 저장이 없으면) 접속 목록에서 빼게 한다.
-	NotifyClosedIfDone(player);
+	Saves().NotifyClosedIfDone(player);
 }
 
 void Room::Broadcast(shared_ptr<SendBuffer> sendBuffer)
@@ -3836,381 +3528,6 @@ void Room::PlayerChat(shared_ptr<Player> player, wstring msg)
 
 	// 내용은 PacketHandler::SanitizeChat에서 검증됐다. 방 전체(보낸 사람 포함)에 방송한다.
 	Broadcast(PacketSerializer::MAKE_SC_CHAT(player->GetId(), player->GetName(), msg));
-}
-
-void Room::CastSkill(shared_ptr<Character> caster, int slot, int targetId, float aimYaw, float aimX, float aimY, uint32_t seq)
-{
-	if (caster == nullptr) return;
-	if (GetGameObject(caster->GetId()) == nullptr) return;   // 이 방에 없는 시전자
-
-	const bool casterIsPlayer = (caster->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER);
-
-	// 스킬 조준 중이었다면 공격 요청을 받는 순간(검증 전) 해제한다(MC4.2d-1, DECISIONS 2026-11-09).
-	// 본인 클라이언트는 공격을 보내면서 이미 껐다. 시전이 확정되면 SC_ATTACK이 다른 사람에게 해제를 뜻하고,
-	// 아래 검증에서 실패해 돌아가면 소멸자가 다른 사람에게 false를 보낸다(조준 자세가 남지 않게).
-	struct AimClearNotice
-	{
-		Room* room = nullptr;
-		shared_ptr<Character> caster;
-		bool pending = false;
-		~AimClearNotice()
-		{
-			if (pending)
-				room->BroadcastAOI(caster, PacketSerializer::MAKE_SC_SKILL_AIM(caster->GetId(), 0, false, 0));
-		}
-	} aimNotice{ this, caster, false };
-	if (casterIsPlayer)
-	{
-		shared_ptr<Player> player = static_pointer_cast<Player>(caster);
-		if (player->IsSkillAiming())
-		{
-			player->SetSkillAim(nullptr, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
-			Metrics::AimCastClear.fetch_add(1);
-			aimNotice.pending = true;
-		}
-	}
-
-	// 거부(CP1, D-211): 플레이어 본인에게만 사유와 요청 순번을 돌려준다. 클라이언트는 입력 때 먼저 시작한 시전을 되돌린다.
-	auto reject = [&](Protocol::AttackResult result, long long remainMs = 0) {
-		if (!casterIsPlayer) return;
-		Metrics::AttackRejected.fetch_add(1);
-		LOG_DEBUG("Attack", "거부 player={} slot={} seq={} result={} remain={}ms", caster->GetId(), slot, seq, Protocol::AttackResult_Name(result), remainMs);
-		if (shared_ptr<Session> session = static_pointer_cast<Player>(caster)->GetSession())
-			session->Send(PacketSerializer::MAKE_SC_ATTACK_RESULT(result, seq, slot, static_cast<int>(remainMs)));
-	};
-
-	// Room 이동 표시 중에는 시전을 받지 않는다(DG3b) — 클라이언트는 곧 오는 SC_ROOM_CHANGE에서 먼저 시작한 시전을 버린다.
-	if (casterIsPlayer && static_pointer_cast<Player>(caster)->roomMove.transfer) return reject(Protocol::ATTACK_RESULT_ACTING);
-
-	// 무기 교체가 DB에 가 있는 동안에는 시전을 받지 않는다(A3.3). 결과가 오면 스왑 잠금이 걸리고 스킬 구성도 바뀐다.
-	if (casterIsPlayer && static_pointer_cast<Player>(caster)->itemOp.weaponSwapPending) return reject(Protocol::ATTACK_RESULT_SWAP_PENDING);
-
-	// 허용 오차(D-213)는 플레이어만: 지연이 흔들려 앞 동작·쿨타임이 끝나기 조금 전에 도착한 요청을 받아 준다(기본 0 = 끔).
-	Character::CastCheck check;
-	const SkillData* skill = caster->FindCastableSkill(slot, &check, casterIsPlayer ? GServerConfig.attackEarlyToleranceMs : 0);
-	if (skill == nullptr) return reject(check.reason, check.remainMs);
-
-	const Protocol::PositionInfo& pos = caster->GetPosition();
-	constexpr float RAD_TO_DEG = 180.0f / MathUtils::PI;
-
-	float yaw = aimYaw;
-	float ax = aimX;
-	float ay = aimY;
-
-	// 근접 단일 타겟팅(투사체 속도 0)인데 대상이 없으면 헛스윙으로 받는다(D-278): 동작·쿨타임·이동 잠금은 그대로, 판정 때 대상이 없어 피해는 없음.
-	const bool whiff = skill->targeting == SkillTargeting::Targeted && casterIsPlayer && targetId == 0 && skill->projSpeed <= 0.f;
-	if (whiff)
-	{
-		if (!std::isfinite(yaw)) return reject(Protocol::ATTACK_RESULT_BAD_REQUEST);
-	}
-	else if (skill->targeting == SkillTargeting::Targeted)
-	{
-		// 클라이언트가 보낸 대상 id는 신뢰하지 않고, 존재/생존/적대 관계/사거리를 서버에서 다시 확인한다.
-		shared_ptr<GameObject> targetObj = GetGameObject(targetId);
-		if (targetObj == nullptr) return reject(Protocol::ATTACK_RESULT_NO_TARGET);
-
-		const Protocol::ObjectType wantedType = casterIsPlayer ? Protocol::ObjectType::OBJECT_TYPE_MONSTER : Protocol::ObjectType::OBJECT_TYPE_PLAYER;
-		if (targetObj->GetType() != wantedType) return reject(Protocol::ATTACK_RESULT_NO_TARGET);
-		if (static_pointer_cast<Character>(targetObj)->GetStat().IsDead()) return reject(Protocol::ATTACK_RESULT_TARGET_DEAD);
-
-		const float dx = targetObj->GetPosition().x() - pos.x();
-		const float dy = targetObj->GetPosition().y() - pos.y();
-		const float dist = std::sqrt(dx * dx + dy * dy);
-		// 이동 지연을 감안한 10% 여유 + 대상의 몸 반경(MN1, D-198)
-		if (dist > skill->castRange * 1.1f + static_pointer_cast<Character>(targetObj)->GetBodyRadius()) return reject(Protocol::ATTACK_RESULT_TOO_FAR);
-
-		yaw = std::atan2(dy, dx) * RAD_TO_DEG;
-	}
-	else
-	{
-		if (!std::isfinite(yaw)) return reject(Protocol::ATTACK_RESULT_BAD_REQUEST);
-
-		if (skill->hitShape == HitShape::Zone)
-		{
-			if (!std::isfinite(ax) || !std::isfinite(ay)) return reject(Protocol::ATTACK_RESULT_BAD_REQUEST);
-
-			// 사거리를 넘는 지점은 사거리 끝으로 보정한다.
-			float dx = ax - pos.x();
-			float dy = ay - pos.y();
-			const float dist = std::sqrt(dx * dx + dy * dy);
-			if (dist > skill->castRange && dist > 0.f)
-			{
-				const float scale = skill->castRange / dist;
-				dx *= scale;
-				dy *= scale;
-				ax = pos.x() + dx;
-				ay = pos.y() + dy;
-			}
-			if (dist > 0.f) yaw = std::atan2(dy, dx) * RAD_TO_DEG;
-		}
-	}
-
-	// MP(A2.3b, D-253·D-254): 대상·사거리 검사를 통과한 뒤 마지막으로 본다. 몬스터는 MP가 없어 MpCost를 무시한다.
-	if (casterIsPlayer && skill->mpCost > 0)
-	{
-		StatComponent& stat = caster->GetStat();
-		if (stat.GetMp() < skill->mpCost) return reject(Protocol::ATTACK_RESULT_NOT_ENOUGH_MP);
-		stat.SetMp(stat.GetMp() - skill->mpCost);
-		if (shared_ptr<Session> session = static_pointer_cast<Player>(caster)->GetSession())
-			session->Send(PacketSerializer::MAKE_SC_CHANGE_MP(stat.GetMp()));
-	}
-
-	// 여기부터 시전이 확정된다. 조준 해제는 SC_ATTACK이 알린다.
-	aimNotice.pending = false;
-	caster->GetMutablePosition()->set_yaw(yaw);
-	const Character::CastTiming timing = caster->BeginCast(*skill, check.actionCarryMs, check.cooldownCarryMs);
-	if (casterIsPlayer)
-	{
-		Metrics::AttackAccepted.fetch_add(1);
-		if (check.actionCarryMs > 0 || check.cooldownCarryMs > 0) Metrics::AttackEarlyAccepted.fetch_add(1);
-		// 이동 잠금(D-199): 휘두르기가 끝날 때까지 이동을 받지 않는다. 판정 원점(판정 시점의 시전자 위치)이 시전한 자리에 머문다.
-		if (const MovementData* rule = DataManager::GetMovementData(PLAYER_MOVEMENT_ID))
-			static_pointer_cast<Player>(caster)->BeginMoveLock(chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count(), timing.moveLockMs, *rule);
-	}
-
-	// 느린 관통 투사체는 지면 목표가 없으므로 aim 지점 자리에 벽·지형에 막혀 멈추는 끝점을 싣는다(FP1 — 클라이언트 화살이 같은 곳에서 멈춤).
-	// 이동 잠금으로 판정 시점의 출발점도 이 자리라 CreatePierceProjectile이 다시 계산해도 같은 값이 나온다.
-	if (skill->hitShape == HitShape::Pierce)
-	{
-		const Protocol::PositionInfo& from = caster->GetPosition();
-		const float range = ComputePierceRange(from, yaw, *skill);
-		const float yawRad = yaw * MathUtils::PI / 180.0f;
-		ax = from.x() + std::cos(yawRad) * range;
-		ay = from.y() + std::sin(yawRad) * range;
-	}
-
-	BroadcastAOI(caster, PacketSerializer::MAKE_SC_ATTACK(caster->GetId(), skill->skillId, targetId, yaw, ax, ay, static_cast<int>(timing.cooldownMs), seq), true);
-
-	// 피해 = 스킬 BaseDamage + 시전자 공격력 × AttackScale ÷ 100 (D-112·D-253). 시전 순간에 확정해 즉시 판정·투사체·장판(틱마다 같은 값)에 쓴다
-	// (판정 전에 무기를 바꿔도 이미 나간 공격은 그대로 — DESIGN_COMBAT_SKILL.md). 방어력 감소는 나중(Character::OnDamaged).
-	const int damage = ComputeSkillDamage(*skill, caster->GetStat().GetAttackDamage());
-
-	ReserveJob(static_cast<DWORD>(timing.hitDelayMs), &Room::ExecuteSkillHit, caster->GetId(), skill->skillId, targetId, yaw, ax, ay, damage);
-}
-
-void Room::ExecuteSkillHit(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage)
-{
-	auto attackerObj = GetGameObject(attackerId);
-	if (attackerObj == nullptr) return;
-
-	auto attackerChar = std::static_pointer_cast<Character>(attackerObj);
-
-	CombatProcessor::ProcessSkillHit(shared_from_this(), attackerChar, skillId, targetId, aimYaw, aimX, aimY, damage);
-}
-
-void Room::CreateZone(shared_ptr<Character> attacker, const SkillData& skill, float x, float y, int damage)
-{
-	if (_closed.load()) return;
-	SkillZone zone;
-	zone.attackerId = attacker->GetId();
-	zone.x = x;
-	zone.y = y;
-	zone.radius = skill.radius;
-	zone.damage = damage;
-	zone.tickMs = max(1, skill.tickMs);
-	zone.endTime = chrono::steady_clock::now() + chrono::milliseconds(skill.durationMs);
-	_zones.push_back(std::move(zone));
-	Metrics::ZonesCreated.fetch_add(1);
-}
-
-void Room::UpdateZones()
-{
-	if (_zones.empty()) return;
-
-	const auto now = chrono::steady_clock::now();
-
-	for (size_t i = 0; i < _zones.size();)
-	{
-		SkillZone& zone = _zones[i];
-
-		shared_ptr<GameObject> attackerObj = GetGameObject(zone.attackerId);
-		if (now >= zone.endTime || attackerObj == nullptr)
-		{
-			_zones[i] = std::move(_zones.back());
-			_zones.pop_back();
-			continue;
-		}
-
-		shared_ptr<Character> attacker = static_pointer_cast<Character>(attackerObj);
-		const float radiusSq = zone.radius * zone.radius;
-
-		// 시전자가 플레이어면 몬스터를, 몬스터면 플레이어를 맞힌다. 장판 안에 들어온 순간 바로 피해를 주고 이후 tickMs마다 반복한다.
-		auto hitTargets = [&](auto& container)
-		{
-			for (auto& [id, target] : container)
-			{
-				if (target->GetStat().IsDead()) continue;
-
-				const float dx = target->GetPosition().x() - zone.x;
-				const float dy = target->GetPosition().y() - zone.y;
-				// 대상의 몸 반경만큼 장판을 넓게 본다(MN1, D-198). 플레이어는 0이라 radiusSq 그대로.
-				const float body = target->GetBodyRadius();
-				const float reachSq = body > 0.f ? (zone.radius + body) * (zone.radius + body) : radiusSq;
-				if (dx * dx + dy * dy > reachSq) continue;
-
-				auto& nextHit = zone.nextHit[id];
-				if (now < nextHit) continue;
-
-				nextHit = now + chrono::milliseconds(zone.tickMs);
-				Metrics::ZoneHits.fetch_add(1);
-				target->OnDamaged(zone.damage, zone.attackerId, attacker);
-			}
-		};
-
-		if (attacker->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER) hitTargets(_monsters);
-		else hitTargets(_players);
-
-		++i;
-	}
-}
-float Room::ComputePierceRange(const Protocol::PositionInfo& start, float yawDeg, const SkillData& skill)
-{
-	// 벽·지형에 막히면 거기서 멈춘다(D-278): 끝점이 막혀 있으면 막히지 않는 가장 먼 거리를 이분 탐색으로 찾는다(RayCast는 막히지 않으면 true).
-	const float yawRad = yawDeg * MathUtils::PI / 180.0f;
-	const float dirX = std::cos(yawRad), dirY = std::sin(yawRad);
-	auto pointAt = [&](float dist)
-	{
-		Protocol::PositionInfo p = start;
-		p.set_x(start.x() + dirX * dist);
-		p.set_y(start.y() + dirY * dist);
-		return p;
-	};
-	float maxDist = skill.range;
-	NavmeshManager* nav = GetNavManager();
-	if (nav != nullptr && !nav->RayCast(start, pointAt(maxDist)))
-	{
-		float lo = 0.f, hi = maxDist;
-		for (int i = 0; i < 8; ++i)   // 2500cm 기준 약 10cm 정밀도
-		{
-			const float mid = (lo + hi) * 0.5f;
-			if (nav->RayCast(start, pointAt(mid))) lo = mid;
-			else hi = mid;
-		}
-		maxDist = lo;
-	}
-	return maxDist;
-}
-
-void Room::CreatePierceProjectile(shared_ptr<Character> attacker, const SkillData& skill, float yawDeg, int damage)
-{
-	if (_closed.load() || attacker == nullptr) return;
-
-	SkillProjectile proj;
-	proj.attackerId = attacker->GetId();
-	const Protocol::PositionInfo& start = attacker->GetPosition();
-	const float yawRad = yawDeg * MathUtils::PI / 180.0f;
-	proj.dirX = std::cos(yawRad);
-	proj.dirY = std::sin(yawRad);
-	// 출발점 = 시전자 중심 + 앞 ProjStartFwdCm(클라이언트 화살과 같은 자리, FP1 D-288). 끝점(벽)은 중심에서 잰 거리라 그만큼 뺀다
-	proj.ox = start.x() + proj.dirX * skill.projStartFwdCm;
-	proj.oy = start.y() + proj.dirY * skill.projStartFwdCm;
-	proj.speed = skill.projSpeed;
-	proj.halfWidth = skill.width * 0.5f;
-	proj.damage = damage;
-	proj.lastTime = chrono::steady_clock::now();
-
-	const float maxDist = ComputePierceRange(start, yawDeg, skill) - skill.projStartFwdCm;
-	proj.maxDist = maxDist;
-	LOG_DEBUG("Combat", "Pierce 생성: 시전자 {} 출발 ({:.0f}, {:.0f}) yaw {:.1f} 사거리 {:.0f}/{:.0f}", proj.attackerId, proj.ox, proj.oy, yawDeg, maxDist, skill.range);
-	if (proj.maxDist <= 0.f) return;
-
-	_projectiles.push_back(std::move(proj));
-	// 방 틱(100ms)보다 촘촘히 판정한다 — 화살이 몸을 지나간 뒤 최대 100ms(100cm) 늦게 피해가 뜨던 것(FP1 D-288)
-	if (!_projectileTickPending)
-	{
-		_projectileTickPending = true;
-		ReserveJob(PROJECTILE_TICK_MS, &Room::ProjectileTick);
-	}
-}
-
-void Room::ProjectileTick()
-{
-	_projectileTickPending = false;
-	UpdateProjectiles();
-	if (!_projectiles.empty())
-	{
-		_projectileTickPending = true;
-		ReserveJob(PROJECTILE_TICK_MS, &Room::ProjectileTick);
-	}
-}
-
-void Room::UpdateProjectiles()
-{
-	if (_projectiles.empty()) return;
-
-	const auto now = chrono::steady_clock::now();
-
-	for (size_t i = 0; i < _projectiles.size();)
-	{
-		SkillProjectile& proj = _projectiles[i];
-
-		// 시전자가 방을 떠나면(다른 Room 이동·접속 종료) 투사체도 사라진다(D-278 — 장판과 같은 규칙).
-		shared_ptr<GameObject> attackerObj = GetGameObject(proj.attackerId);
-		if (attackerObj == nullptr)
-		{
-			_projectiles[i] = std::move(_projectiles.back());
-			_projectiles.pop_back();
-			continue;
-		}
-		shared_ptr<Character> attacker = static_pointer_cast<Character>(attackerObj);
-
-		float dt = chrono::duration<float>(now - proj.lastTime).count();
-		if (dt < 0.f) dt = 0.f;
-		if (dt > 0.5f) dt = 0.5f;
-		proj.lastTime = now;
-		const float from = proj.traveled;
-		const float to = min(proj.maxDist, from + proj.speed * dt);
-
-		// 이번 틱에 지나간 구간 [from, to] 안에서 폭 안에 있는 대상을 한 번씩 맞힌다. 몸 반경만큼 넓게 본다(MN1, D-198).
-		auto hitTargets = [&](auto& container)
-		{
-			for (auto& [id, target] : container)
-			{
-				if (target->GetStat().IsDead() || proj.hitIds.count(id)) continue;
-
-				const float rx = target->GetPosition().x() - proj.ox;
-				const float ry = target->GetPosition().y() - proj.oy;
-				const float along = rx * proj.dirX + ry * proj.dirY;
-				const float side = std::fabs(rx * proj.dirY - ry * proj.dirX);
-				const float body = target->GetBodyRadius();
-				if (along < from - body || along > to + body) continue;
-				if (side > proj.halfWidth + body) continue;
-
-				proj.hitIds.insert(id);
-				LOG_DEBUG("Combat", "Pierce 명중: 시전자 {} 대상 {} 진행 {:.0f} 옆 {:.0f} (구간 {:.0f}~{:.0f})", proj.attackerId, id, along, side, from, to);
-				target->OnDamaged(proj.damage, proj.attackerId, attacker);
-			}
-		};
-
-		if (attacker->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER) hitTargets(_monsters);
-		else hitTargets(_players);
-
-		proj.traveled = to;
-		if (proj.traveled >= proj.maxDist)
-		{
-			_projectiles[i] = std::move(_projectiles.back());
-			_projectiles.pop_back();
-			continue;
-		}
-		++i;
-	}
-}
-
-void Room::ApplyDelayedDamage(int targetId, int attackerId, int damage)
-{
-	auto targetObj = GetGameObject(targetId);
-	// 이미 발사된 투사체는 공격자가 날아가는 동안 사라졌어도(접속 종료 등) 피해를 준다. 이때 attackerObj는 nullptr다.
-	auto attackerObj = GetGameObject(attackerId);
-
-	if (targetObj == nullptr) return;
-
-	auto targetChar = std::static_pointer_cast<Character>(targetObj);
-
-	if (!targetChar->GetStat().IsDead())
-	{
-		LOG_DEBUG("Room", "Target[{}] Dmg: {}", targetId, damage);
-		targetChar->OnDamaged(damage, attackerId, static_pointer_cast<Character>(attackerObj));
-	}
 }
 
 void Room::NpcEnterRoom(shared_ptr<Monster> monster)
@@ -4433,87 +3750,6 @@ void Room::UpdateView(shared_ptr<Character> subjectChar, const ViewUpdate& resul
 	}
 }
 
-// ---- 바닥 드랍(A3.4, D-157) ----
-
-int Room::NextDropId()
-{
-	// DROP_ID_BEGIN부터 올라가다 int32 끝에 닿으면 처음으로 돌아간다. 쓰는 중인 id는 건너뛴다.
-	for (;;)
-	{
-		if (_nextDropId < DROP_ID_BEGIN || _nextDropId == INT_MAX) _nextDropId = DROP_ID_BEGIN;
-		else ++_nextDropId;
-		if (_drops.find(_nextDropId) == _drops.end()) return _nextDropId;
-	}
-}
-
-void Room::SpawnMonsterDrops(int monsterTemplateId, Protocol::PositionInfo pos, shared_ptr<Character> attacker)
-{
-	Metrics::MonsterKills.fetch_add(1);
-
-	vector<DropResult> rolled;
-	DataManager::RollDrops(monsterTemplateId, rolled);
-	if (rolled.empty()) return;
-
-	// 소유권 = 막타 플레이어. 공격자를 알 수 없거나(투사체가 날아가는 동안 퇴장) 더미 봇(전원이 DB 한 행)이면 소유권 없이 만든다.
-	// 막타가 파티 중이면 파티 번호도 적는다(DG2 — 줍는 순간 같은 파티면 주울 수 있다). 그 사이 다른 Room으로 옮긴 공격자의 필드는 읽지 않는다.
-	int64_t ownerUID = 0;
-	int ownerPartyId = 0;
-	if (attacker != nullptr && attacker->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER)
-	{
-		const shared_ptr<Player> killer = static_pointer_cast<Player>(attacker);
-		if (!killer->isDummy)
-		{
-			ownerUID = killer->GetPlayerUID();
-			if (IsInRoom(killer)) ownerPartyId = killer->partyId;
-		}
-	}
-
-	const float scatter = static_cast<float>(DataManager::GetEconomy().dropScatterCm);
-	for (const DropResult& r : rolled)
-	{
-		// 사망 지점 둘레의 갈 수 있는 자리(내비메시 위). 못 찾으면 사망 지점 그대로.
-		const Protocol::PositionInfo dropPos = scatter > 0.f ? _gameMap.GetRandomPosNear(pos, scatter) : pos;
-		CreateDrop(r.itemId, r.count, dropPos, ownerUID, ownerPartyId);
-	}
-}
-
-vector<shared_ptr<Player>> Room::GetKillReceivers(const shared_ptr<Character>& killer)
-{
-	vector<shared_ptr<Player>> receivers;
-
-	// 막타: 이 방에 있는 개별 계정 플레이어만(드랍 소유권과 같은 규칙 — 더미 봇은 전원이 DB 한 행). 다른 Room으로 옮긴 공격자의 필드는 읽지 않는다.
-	if (killer == nullptr || killer->GetType() != Protocol::ObjectType::OBJECT_TYPE_PLAYER) return receivers;
-	const shared_ptr<Player> lastHitter = static_pointer_cast<Player>(killer);
-	if (lastHitter->isDummy || !IsInRoom(lastHitter)) return receivers;
-
-	// 받는 사람 = 막타 + 같은 파티(≠0)·막타의 시야 안·살아 있는 이 방의 파티원(D-254). 시야 목록에는 이 방의 오브젝트만 있다.
-	receivers.push_back(lastHitter);
-	if (lastHitter->partyId != 0)
-	{
-		for (const int viewId : lastHitter->_viewList)
-		{
-			const shared_ptr<Player> member = Id2Player(viewId);
-			if (member == nullptr || member == lastHitter || member->isDummy) continue;
-			if (member->partyId != lastHitter->partyId || member->GetStat().IsDead()) continue;
-			receivers.push_back(member);
-		}
-	}
-	return receivers;
-}
-
-void Room::GrantKillExp(const vector<shared_ptr<Player>>& receivers, int monsterTemplateId)
-{
-	const MonsterData* data = DataManager::GetMonsterData(monsterTemplateId);
-	if (data == nullptr || data->exp <= 0 || receivers.empty()) return;
-
-	// 한 사람 몫 = floor(경험치 × (1 + 0.1 × (n − 1)) / n) = floor(경험치 × (9 + n) / (10 × n)) — 정수로 계산한다
-	const int64_t n = static_cast<int64_t>(receivers.size());
-	const int64_t share = static_cast<int64_t>(data->exp) * (9 + n) / (10 * n);
-	LOG_DEBUG("Exp", "처치 경험치 monster={} exp={} receivers={} share={}", monsterTemplateId, data->exp, n, share);
-	for (const shared_ptr<Player>& receiver : receivers)
-		ApplyExpGain(receiver, share);
-}
-
 void Room::CreditKill(const vector<shared_ptr<Player>>& receivers, int monsterTemplateId)
 {
 	if (receivers.empty()) return;   // 막타를 알 수 없거나 더미 봇
@@ -4552,186 +3788,6 @@ void Room::CreditKill(const vector<shared_ptr<Player>>& receivers, int monsterTe
 		// 바뀔 때마다 저장한다(D-261). 저장이 진행 중이면 끝난 뒤 최신 값으로 한 번 더 간다.
 		if (changed)
 			RequestQuestSave(target);
-	}
-}
-
-void Room::ApplyExpGain(const shared_ptr<Player>& player, int64_t amount)
-{
-	if (player == nullptr) return;
-	const Player::ExpGain gain = player->AddExp(amount);
-
-	if (gain.LeveledUp())
-	{
-		LOG_DEBUG("Exp", "레벨업 player={} {} → {}", player->GetId(), gain.oldLevel, gain.newLevel);
-		player->hpRegenSec = 0;
-		BroadcastAOI(player, PacketSerializer::MAKE_SC_LEVEL_UP(player->GetId(), gain.newLevel, player->GetInfo().stat()), true);
-		// 파티 창 레벨(DG2): 명부는 서비스 잡의 것이다 — 서비스가 갱신하고 파티원에게 SC_PARTY_STATE를 다시 보낸다.
-		GWorld->PushJob(&WorldService::OnPlayerLevelChanged, player->GetId(), gain.newLevel);
-	}
-
-	if (shared_ptr<Session> session = player->GetSession())
-		session->Send(PacketSerializer::MAKE_SC_GAIN_EXP(player->GetExp(), gain.gained));
-}
-
-void Room::UpdateRegen(long long nowMs)
-{
-	const EconomyData& economy = DataManager::GetEconomy();
-	for (const auto& [id, player] : _players)
-	{
-		StatComponent& stat = player->GetStat();
-		if (stat.IsDead()) { player->hpRegenSec = 0; continue; }
-		const bool inCombat = player->IsInCombat(nowMs);
-
-		// MP: 초당 최대치의 1%(전투 중)·5%(전투 밖), 가득 차면 멈춤. 바뀐 때만 본인에게
-		const int mp = stat.GetMp(), maxMp = stat.GetMaxMp();
-		if (mp < maxMp)
-		{
-			stat.SetMp(mp + RegenAmount(maxMp, inCombat ? economy.mpRegenPercentCombat : economy.mpRegenPercentIdle));
-			if (shared_ptr<Session> session = player->GetSession())
-				session->Send(PacketSerializer::MAKE_SC_CHANGE_MP(stat.GetMp()));
-		}
-
-		// HP: 전투 밖에서만, 덜 찬 채로 5초가 지날 때마다 최대치의 20%. 전투에 들어가면 센 시간을 버린다
-		const int hp = stat.GetHp(), maxHp = stat.GetMaxHp();
-		if (inCombat || hp >= maxHp) { player->hpRegenSec = 0; continue; }
-		if (++player->hpRegenSec < economy.hpRegenIntervalSec) continue;
-		player->hpRegenSec = 0;
-		stat.OnHealed(RegenAmount(maxHp, economy.hpRegenPercent));
-		BroadcastAOI(player, PacketSerializer::MAKE_SC_CHANGE_HP(player->GetId(), stat.GetHp()), true);
-	}
-}
-
-shared_ptr<DropItem> Room::CreateDrop(int itemId, int64_t count, const Protocol::PositionInfo& pos, int64_t ownerUID, int ownerPartyId)
-{
-	// 닫힌 방에는 만들지 않는다(접속이 끊긴 사람의 버리기 DB 결과가 닫힌 뒤에 올 수 있다 — DB에서는 이미 지워졌다).
-	if (_closed.load()) return nullptr;
-	const EconomyData& economy = DataManager::GetEconomy();
-	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
-
-	// 방의 드랍 상한: 가장 오래된 것부터 지운다. 줍는 중인 것은 건너뛴다(DB 결과가 그 드랍을 다시 찾는다).
-	while (!_dropOrder.empty() && _drops.find(_dropOrder.front()) == _drops.end())
-		_dropOrder.pop_front();
-	for (auto it = _dropOrder.begin(); it != _dropOrder.end() && static_cast<int>(_drops.size()) >= economy.maxDropsPerRoom;)
-	{
-		const shared_ptr<DropItem> old = GetDrop(*it);
-		if (old != nullptr && old->picking) { ++it; continue; }
-		if (old != nullptr)
-		{
-			RemoveDrop(*it);
-			Metrics::DropsEvicted.fetch_add(1);
-		}
-		it = _dropOrder.erase(it);
-	}
-
-	const shared_ptr<DropItem> drop = make_shared<DropItem>(NextDropId(), itemId, count, pos);
-	drop->SetOwnerRoom(shared_from_this());
-	drop->ownerUID = ownerUID;
-	drop->ownerPartyId = ownerUID != 0 ? ownerPartyId : 0;
-	drop->ownerUntilMs = ownerUID != 0 ? nowMs + static_cast<long long>(economy.dropOwnerSec) * 1000 : 0;
-	drop->expireAtMs = nowMs + static_cast<long long>(economy.dropLifeSec) * 1000;
-
-	const int dropId = drop->GetId();
-	_drops.emplace(dropId, drop);
-	_dropOrder.push_back(dropId);
-	_gameMap.GetDropAoi().Insert(dropId, pos.x(), pos.y());
-	Metrics::Drops.fetch_add(1);
-	Metrics::DropsCreated.fetch_add(1);
-	LOG_DEBUG("Drop", "생성 id={} item={} count={} owner={} pos=({:.0f},{:.0f},{:.0f})", dropId, itemId, count, ownerUID, pos.x(), pos.y(), pos.z());
-
-	// 반경 R 안의 플레이어에게 보인다(캐릭터 색인에는 몬스터도 있으므로 플레이어만 거른다).
-	vector<int> nearby;
-	_gameMap.GetAoi().QueryCircle(pos.x(), pos.y(), _gameMap.GetViewRadius(), nearby);
-	shared_ptr<SendBuffer> addBuffer;
-	for (int id : nearby)
-	{
-		const shared_ptr<Player> viewer = Id2Player(id);
-		if (viewer == nullptr || !viewer->dropView.insert(dropId).second) continue;
-		if (addBuffer == nullptr) addBuffer = PacketSerializer::MAKE_SC_ADD_OBJECT(drop);
-		if (shared_ptr<Session> session = viewer->GetSession())
-			session->Send(addBuffer);
-	}
-
-	// 소멸 예약. 예약은 취소할 수 없으므로 실행 때 id로 다시 찾아 확인한다(ExpireDrop).
-	ReserveJob(static_cast<DWORD>(economy.dropLifeSec) * 1000, &Room::ExpireDrop, dropId);
-	return drop;
-}
-
-bool Room::RemoveDrop(int dropId)
-{
-	const auto it = _drops.find(dropId);
-	if (it == _drops.end()) return false;
-
-	const Protocol::PositionInfo pos = it->second->GetPosition();
-	_drops.erase(it);
-	_gameMap.GetDropAoi().Remove(dropId);
-	Metrics::Drops.fetch_sub(1);
-
-	// 보고 있던 플레이어 = R+H 안에서 드랍 시야에 이 id가 있는 사람. 시야는 플레이어가 움직일 때만 갱신되므로
-	// 그 뒤로 위치가 바뀌지 않은 사람은 모두 이 범위 안에 있다(경계 오차를 덮으려고 1m 넓게 찾는다).
-	vector<int> nearby;
-	_gameMap.GetAoi().QueryCircle(pos.x(), pos.y(), _gameMap.GetViewRadius() + _gameMap.GetViewHysteresis() + 100.f, nearby);
-	shared_ptr<SendBuffer> removeBuffer;
-	for (int id : nearby)
-	{
-		const shared_ptr<Player> viewer = Id2Player(id);
-		if (viewer == nullptr || viewer->dropView.erase(dropId) == 0) continue;
-		if (removeBuffer == nullptr) removeBuffer = PacketSerializer::MAKE_SC_REMOVE_OBJECT(dropId);
-		if (shared_ptr<Session> session = viewer->GetSession())
-			session->Send(removeBuffer);
-	}
-	return true;
-}
-
-void Room::ExpireDrop(int dropId)
-{
-	const shared_ptr<DropItem> drop = GetDrop(dropId);
-	if (drop == nullptr) return;   // 이미 주웠거나 상한으로 지워졌다
-
-	// 같은 id로 나중에 만든 드랍이면 그 드랍의 예약이 따로 있다(타이머 오차 0.5초는 허용).
-	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
-	if (nowMs + 500 < drop->expireAtMs) return;
-	// 줍는 중이면 DB 결과 처리가 수명을 다시 본다(A3.5).
-	if (drop->picking) return;
-
-	RemoveDrop(dropId);
-	Metrics::DropsExpired.fetch_add(1);
-}
-
-void Room::UpdateDropView(const shared_ptr<Player>& player)
-{
-	// 방에 드랍이 없고 보고 있는 것도 없으면 할 일이 없다(대부분의 이동 패킷).
-	if (_drops.empty() && player->dropView.empty()) return;
-
-	shared_ptr<Session> session = player->GetSession();
-	const Protocol::PositionInfo& pos = player->GetPosition();
-	const AoiIndex& dropAoi = _gameMap.GetDropAoi();
-
-	// 나감: 보고 있는데 R+H 밖으로 멀어진 것(R ~ R+H 사이는 그대로 둔다 — 경계 깜빡임 방지). 사라진 드랍은 RemoveDrop이 이미 뺐다.
-	const float rOut = _gameMap.GetViewRadius() + _gameMap.GetViewHysteresis();
-	for (auto it = player->dropView.begin(); it != player->dropView.end();)
-	{
-		float x = 0.f, y = 0.f;
-		bool gone = !dropAoi.TryGetPos(*it, x, y);
-		if (!gone)
-		{
-			const float dx = x - pos.x(), dy = y - pos.y();
-			gone = dx * dx + dy * dy > rOut * rOut;
-		}
-		if (!gone) { ++it; continue; }
-		if (session) session->Send(PacketSerializer::MAKE_SC_REMOVE_OBJECT(*it));
-		it = player->dropView.erase(it);
-	}
-
-	// 들어옴: 반경 R 안인데 아직 보고 있지 않은 것
-	if (_drops.empty()) return;
-	vector<int> nearby;
-	dropAoi.QueryCircle(pos.x(), pos.y(), _gameMap.GetViewRadius(), nearby);
-	for (int dropId : nearby)
-	{
-		if (!player->dropView.insert(dropId).second) continue;
-		const shared_ptr<DropItem> drop = GetDrop(dropId);
-		if (drop == nullptr) { player->dropView.erase(dropId); continue; }
-		if (session) session->Send(PacketSerializer::MAKE_SC_ADD_OBJECT(drop));
 	}
 }
 

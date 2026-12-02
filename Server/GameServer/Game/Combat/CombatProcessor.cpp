@@ -1,6 +1,7 @@
 ﻿#include "pch.h"
 #include "Game/Combat/CombatProcessor.h"
 #include "Game/Room/Room.h"
+#include "Game/Room/RoomCombat.h"
 #include "Game/Object/Character.h"
 #include "Data/ServerData.h"
 #include "Game/World/NavmeshManager.h"
@@ -19,14 +20,14 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 	// 지면 장판: 지점에 영역을 만들고 이후 Room::UpdateZones가 주기적으로 피해를 준다.
 	if (skillData->hitShape == HitShape::Zone)
 	{
-		room->CreateZone(attacker, *skillData, aimX, aimY, damage);
+		room->Combat().CreateZone(attacker, *skillData, aimX, aimY, damage);
 		return;
 	}
 
 	// 느린 관통 투사체(SK2, D-278): 지금 위치에서 확정 방향으로 날려 보내고 이후 Room::UpdateProjectiles가 지나가는 대상마다 피해를 준다.
 	if (skillData->hitShape == HitShape::Pierce)
 	{
-		room->CreatePierceProjectile(attacker, *skillData, aimYaw, damage);
+		room->Combat().CreatePierceProjectile(attacker, *skillData, aimYaw, damage);
 		return;
 	}
 
@@ -57,7 +58,7 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 			targetChar->OnDamaged(damage, attacker->GetId(), attacker);
 		}
 		else {
-			room->ReserveJob(flightTimeMs, &Room::ApplyDelayedDamage, targetChar->GetId(), attacker->GetId(), damage);
+			room->ReserveJob(flightTimeMs, &RoomCombat::ApplyDelayedDamage, targetChar->GetId(), attacker->GetId(), damage);
 		}
 		return;
 	}
@@ -125,7 +126,7 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 			closestProjTarget->OnDamaged(damage, attacker->GetId(), attacker);
 		}
 		else {
-			room->ReserveJob(flightTimeMs, &Room::ApplyDelayedDamage, closestProjTarget->GetId(), attacker->GetId(), damage);
+			room->ReserveJob(flightTimeMs, &RoomCombat::ApplyDelayedDamage, closestProjTarget->GetId(), attacker->GetId(), damage);
 		}
 	}
 }
