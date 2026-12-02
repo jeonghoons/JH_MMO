@@ -21,6 +21,7 @@
 #include "Game/Room/RoomQuest.h"
 #include "Game/Room/RoomShop.h"
 #include "Game/Room/RoomTrade.h"
+#include "Game/Room/RoomTransfer.h"
 
 void RoomItems::PlayerChangeEquip(shared_ptr<Player> player, Protocol::EquipPart part, int64_t itemDbId)
 {
@@ -439,7 +440,7 @@ void RoomItems::OnItemOpDone(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpR
 	_room.Saves().CheckDbResultOwner(player, "itemOp");
 	ApplyItemOpResult(player, std::move(op), std::move(result));
 	// 이 결과를 기다리던 Room 이동이 있으면 이어 간다(DG3b). 거래의 상대 쪽은 OnTradeDone 끝에서.
-	_room.TryAdvanceMove(player);
+	_room.Transfer().TryAdvanceMove(player);
 }
 
 // ---- 아이템 작업 결과 공통(옛 ApplyItemOpResult의 람다, CC8) ----

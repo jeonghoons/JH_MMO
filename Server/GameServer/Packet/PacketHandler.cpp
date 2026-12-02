@@ -11,6 +11,7 @@
 #include "Game/Room/RoomQuest.h"
 #include "Game/Room/RoomShop.h"
 #include "Game/Room/RoomTrade.h"
+#include "Game/Room/RoomTransfer.h"
 
 extern shared_ptr<DatabaseWorker> GDBWorker;
 
@@ -276,7 +277,7 @@ void PacketHandler::Handle_CS_ENTER_ROOM(shared_ptr<GameSession> session, Protoc
     if (player == nullptr) return;
     if (shared_ptr<Room> room = player->GetCurrentRoom())
     {
-        room->PushJob(&Room::PlayerLoadDone, player);
+        room->PushJob(&RoomTransfer::PlayerLoadDone, player);
         return;
     }
 
@@ -561,7 +562,7 @@ void PacketHandler::Handle_CS_REVIVE(shared_ptr<GameSession> session, Protocol::
     if (room == nullptr) return;
 
     // 사망 여부·대기 시간 검증과 부활 처리는 Room 잡에서 한다(플레이어 상태는 Room 스레드에서만 바꾼다).
-    room->PushJob(&Room::PlayerRevive, player);
+    room->PushJob(&RoomTransfer::PlayerRevive, player);
 }
 
 void PacketHandler::Handle_CS_PORTAL(shared_ptr<GameSession> session, Protocol::CS_PORTAL_PACKET& pkt)
@@ -573,7 +574,7 @@ void PacketHandler::Handle_CS_PORTAL(shared_ptr<GameSession> session, Protocol::
     if (room == nullptr) return;
 
     // 포털 존재·거리·상태 검증과 이동은 Room 잡에서 한다(L5, D-203).
-    room->PushJob(&Room::PlayerUsePortal, player, pkt.portal_id());
+    room->PushJob(&RoomTransfer::PlayerUsePortal, player, pkt.portal_id());
 }
 
 void PacketHandler::Handle_CS_ATTACK(shared_ptr<GameSession> session, Protocol::CS_ATTACK_PACKET& pkt)

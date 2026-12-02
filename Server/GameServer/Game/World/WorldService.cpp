@@ -6,6 +6,7 @@
 #include "Utils/Metrics.h"
 #include "Packet/PacketSerializer.h"
 #include "Session/GameSession.h"
+#include "Game/Room/RoomTransfer.h"
 
 WorldService::WorldService(HANDLE iocpHandle) : _jobQueue(make_shared<JobQueue>(iocpHandle)), _iocpHandle(iocpHandle)
 {
@@ -303,9 +304,9 @@ void WorldService::RequestMove(shared_ptr<Player> player, shared_ptr<Room> sourc
 
 	// 결과(갈 수 없으면 dest 없이 사유)를 출발 Room에 알린다. 떠나기·취소 판단은 그 Room이 한다.
 	if (GServerConfig.moveHandoffDelayMs > 0)
-		source->ReserveJobAlways(static_cast<DWORD>(GServerConfig.moveHandoffDelayMs), &Room::OnMoveResolved, player, grant);
+		source->ReserveJobAlways(static_cast<DWORD>(GServerConfig.moveHandoffDelayMs), &RoomTransfer::OnMoveResolved, player, grant);
 	else
-		source->PushJob(&Room::OnMoveResolved, player, grant);
+		source->PushJob(&RoomTransfer::OnMoveResolved, player, grant);
 }
 
 void WorldService::ResolveDungeonEnter(int sessionId, const shared_ptr<Room>& source, const string& levelName, MoveGrant& grant)
@@ -455,7 +456,7 @@ void WorldService::EjectFromInstance(const RosterEntry& entry, const Instance& i
 	if (session == nullptr) return;
 	const shared_ptr<Player> player = session->GetPlayer();
 	if (player == nullptr) return;
-	instance.room->PushJob(&Room::EjectPlayer, player);
+	instance.room->PushJob(&RoomTransfer::EjectPlayer, player);
 }
 
 void WorldService::OnMoveAborted(int sessionId, int instanceId)
@@ -481,7 +482,7 @@ void WorldService::OnInstanceClearTimeout(int instanceId)
 	const auto it = _instances.find(instanceId);
 	if (it == _instances.end()) return;   // 그 사이 모두 나가 닫혔다(인스턴스 id는 다시 쓰이지 않는다)
 	it->second.ejecting = true;
-	it->second.room->PushJob(&Room::EjectAll);
+	it->second.room->PushJob(&RoomTransfer::EjectAll);
 }
 
 void WorldService::OnPlayerMoved(int sessionId, shared_ptr<Room> room)
@@ -512,7 +513,7 @@ void WorldService::OnPlayerMoved(int sessionId, shared_ptr<Room> room)
 			LOG_DEBUG("World", "세션 {} 은 던전 Room {} 에 있을 자격이 없어 마을로 내보냅니다", sessionId, roomId);
 			if (const shared_ptr<GameSession> session = entry.session.lock())
 				if (const shared_ptr<Player> player = session->GetPlayer())
-					room->PushJob(&Room::EjectPlayer, player);
+					room->PushJob(&RoomTransfer::EjectPlayer, player);
 		}
 	}
 

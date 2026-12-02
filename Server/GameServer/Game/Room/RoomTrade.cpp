@@ -18,6 +18,7 @@
 #include "DB/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 #include "Game/Room/RoomItems.h"
+#include "Game/Room/RoomTransfer.h"
 
 // ---------------------------------------------------------------------------------------------------------------
 // 1:1 거래 (A4.1·A4.2, D-158 — DESIGN_ITEMS_TRADE "1:1 거래")
@@ -425,7 +426,7 @@ void RoomTrade::OnTradeDone(const DB_ItemOp& op, const DB_ItemOpResult& result)
 
 	EndTrade(op.tradeId, result.success ? Protocol::TRADE_RESULT_SUCCESS : Protocol::TRADE_RESULT_DB_ERROR);
 	// B가 이 거래의 결과를 기다리던 Room 이동이 있으면 이어 간다(A는 OnItemOpDone 끝에서 — DG3b).
-	_room.TryAdvanceMove(b);
+	_room.Transfer().TryAdvanceMove(b);
 	// B가 이미 방을 나갔으면 마지막 DB 작업이 끝났으니 접속 목록에서 빼게 한다(A는 OnItemOpDone 끝에서 한다).
 	_room.Saves().NotifyClosedIfDone(b);
 }

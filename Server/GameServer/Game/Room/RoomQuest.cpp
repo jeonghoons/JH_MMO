@@ -18,6 +18,7 @@
 #include "Utils/Metrics.h"
 #include "DB/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
+#include "Game/Room/RoomTransfer.h"
 
 // ---------------------------------------------------------------------------------------------------------------
 // 퀘스트 (Q1, D-259·D-261 — Docs/DESIGN_BALANCE.md §9)
@@ -243,7 +244,7 @@ void RoomQuest::OnQuestSaved(shared_ptr<Player> player, QuestProgressList saved,
 		}
 	}
 
-	_room.TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
+	_room.Transfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
 	// 방을 나간 플레이어의 마지막 저장이 끝났으면 접속 목록에서 빼게 한다(A2.7).
 	_room.Saves().NotifyClosedIfDone(player);
 }
