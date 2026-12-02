@@ -1,29 +1,65 @@
 #include "CorePch.h"
 #include "DB/DBConnection.h"
 
+DBConnection::~DBConnection()
+{
+	Close();
+}
+
+// 해제 순서: STMT → 연결 끊기 → DBC (ENV는 풀이 마지막에 푼다).
+void DBConnection::Close()
+{
+	if (_statement != SQL_NULL_HANDLE)
+	{
+		::SQLFreeHandle(SQL_HANDLE_STMT, _statement);
+		_statement = SQL_NULL_HANDLE;
+	}
+
+	if (_connection != SQL_NULL_HANDLE)
+	{
+		if (_connected)
+			::SQLDisconnect(_connection);
+		::SQLFreeHandle(SQL_HANDLE_DBC, _connection);
+		_connection = SQL_NULL_HANDLE;
+	}
+	_connected = false;
+}
+
 bool DBConnection::Connect(SQLHENV henv, const WCHAR* connectionPath)
 {
 	if (::SQLAllocHandle(SQL_HANDLE_DBC, henv, &_connection) != SQL_SUCCESS)
+	{
+		LogDiag(SQL_HANDLE_ENV, henv, true);
+		_connection = SQL_NULL_HANDLE;
 		return false;
+	}
 
-	WCHAR connectionString[MAX_PATH]{};
-	::wcscpy_s(connectionString, connectionPath);
-
-	WCHAR resultString[MAX_PATH]{};
-	SQLSMALLINT len{};
+	// 입력 버퍼는 const가 아니므로 사본을 넘긴다(길이 제한 없음 — 예전 MAX_PATH 버퍼는 긴 문자열에서 강제 종료됨).
+	wstring connectionString(connectionPath);
 
 	SQLRETURN ret = ::SQLDriverConnectW(_connection, NULL,
-		connectionString, _countof(connectionString),
-		resultString, _countof(resultString),
-		&len,
+		connectionString.data(), SQL_NTS,
+		nullptr, 0, nullptr,
 		SQL_DRIVER_NOPROMPT
 	);
 
-	if (::SQLAllocHandle(SQL_HANDLE_STMT, _connection, &_statement) != SQL_SUCCESS)
+	if (ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO)
+	{
+		LogDiag(SQL_HANDLE_DBC, _connection, true);
+		Close();
 		return false;
+	}
+	_connected = true;
 
-	return (ret == SQL_SUCCESS || SQL_SUCCESS_WITH_INFO);
-	
+	if (::SQLAllocHandle(SQL_HANDLE_STMT, _connection, &_statement) != SQL_SUCCESS)
+	{
+		LogDiag(SQL_HANDLE_DBC, _connection, true);
+		_statement = SQL_NULL_HANDLE;
+		Close();
+		return false;
+	}
+
+	return true;
 }
 
 bool DBConnection::Execute(const WCHAR* query)
@@ -176,34 +212,31 @@ bool DBConnection::BindCol(SQLUSMALLINT columnIndex, SQLSMALLINT cType, SQLULEN 
 
 void DBConnection::HandleError(SQLRETURN ret)
 {
-	SQLSMALLINT index = 1;
-	SQLWCHAR sqlState[MAX_PATH]{};
+	LogDiag(SQL_HANDLE_STMT, _statement, false);
+}
+
+// 핸들의 진단 레코드를 모두 로그로 남긴다(연결 단계 오류는 DBC·ENV 핸들에 있음).
+void DBConnection::LogDiag(SQLSMALLINT handleType, SQLHANDLE handle, bool isError)
+{
+	if (handle == SQL_NULL_HANDLE)
+		return;
+
+	SQLWCHAR sqlState[6]{};
 	SQLINTEGER nativeErr = 0;
-	SQLWCHAR errMsg[MAX_PATH]{};
+	SQLWCHAR errMsg[SQL_MAX_MESSAGE_LENGTH]{};
 	SQLSMALLINT msgLen = 0;
-	SQLRETURN errorRet = 0;
 
-	while (true)
+	for (SQLSMALLINT index = 1; ; ++index)
 	{
-		errorRet = ::SQLGetDiagRecW(
-			SQL_HANDLE_STMT,
-			_statement,
-			index,
-			sqlState,
-			&nativeErr,
-			errMsg,
-			_countof(errMsg),
-			&msgLen
-		);
-
-		if (errorRet == SQL_NO_DATA)
-			break;
+		SQLRETURN errorRet = ::SQLGetDiagRecW(handleType, handle, index,
+			sqlState, &nativeErr, errMsg, _countof(errMsg), &msgLen);
 
 		if (errorRet != SQL_SUCCESS && errorRet != SQL_SUCCESS_WITH_INFO)
 			break;
 
-		LOG_WARN("DB", "ODBC {}", Utils::WStringToUTF8(errMsg));
-
-		index++;
+		if (isError)
+			LOG_ERROR("DB", "ODBC [{}] {}", Utils::WStringToUTF8(reinterpret_cast<WCHAR*>(sqlState)), Utils::WStringToUTF8(reinterpret_cast<WCHAR*>(errMsg)));
+		else
+			LOG_WARN("DB", "ODBC {}", Utils::WStringToUTF8(reinterpret_cast<WCHAR*>(errMsg)));
 	}
 }
