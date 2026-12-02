@@ -96,6 +96,13 @@ Server/
 - 부품을 추가할 때 고칠 곳은 `Room.h`의 접근자 위 주석(전방 선언·접근자·멤버·friend·`Part<T>` 특수화·생성자·`Close`)에 있습니다. 부품 생성자는 `Room&` 저장만 합니다(Room이 만들어지는 중이라 `shared_from_this` 불가).
 - 기존 `CombatProcessor`(판정 도형)는 그대로이고 `RoomCombat`이 부릅니다.
 
+## 정상 종료 (CC3, D-330)
+
+신호는 콘솔 Ctrl+C·Ctrl+Break 또는 표준 입력의 `quit` 한 줄(`Utils/Shutdown`, 시험 스크립트는 `Tests/env.sh` `stop_server_quit`)이고, 종료는 main 스레드가 `gameserver.cpp`에서 차례로 합니다: ① 리슨 소켓 닫기(`ServerService::StopAccept`) ② 남은 세션에 사유 없는 `SC_KICK`을 보내고 송신이 끝나기를(최대 1초) 기다린 뒤 끊기 ③ 기존 "접속 해제 = 마지막 저장" 경로가 끝나기를 원자 지표(세션·`WorldRoster`·`ItemOpInFlight`·진행/퀘스트 저장·`DbQueueLen`+`DbJobsRunning`·`AuctionDbInFlight`)가 두 번 연속 0이 될 때까지 대기(상한 `[Network] ShutdownWaitSec`, 넘으면 ERROR) ④ 지표 보고 → `Timer::Stop`(남은 예약 버림) → `DatabaseWorker::Stop`(큐에 남은 작업 실행 뒤) → IOCP 워커(빈 완료 패킷) join → 로그 닫기 → `return 0`.
+- 종료 전용 저장 코드는 없습니다. 새 DB 작업 경로를 만들면 그 진행 수를 ③의 대기 조건(원자 지표)에 넣거나, 명부(`NotifyClosedIfDone`)가 그 작업이 끝날 때까지 남게 하세요 — 그렇지 않으면 종료가 그 작업을 기다리지 않습니다.
+- 창 닫기는 Windows가 처리기를 약 5초만 기다려 보장이 없습니다. 종료 중 두 번째 Ctrl+C는 기다리지 않고 바로 끝냅니다(멈췄을 때의 탈출구, 마지막 주기 저장 이후 진행은 잃음).
+- `Session::ForceClose`는 진행 중인 송신을 `CancelIoEx`로 취소하므로 직전에 보낸 패킷이 닿지 않을 수 있습니다. 꼭 닿아야 하면 `HasPendingSend()`가 false가 된 뒤 끊습니다.
+
 ## 알려진 함정 (Gotcha)
 
 세션 중 발견한, 놓치기 쉬운 규칙을 여기에 누적합니다.
@@ -107,7 +114,7 @@ Server/
 
 운영 값(포트, 바인드 IP, 띄울 레벨 `[World] MapName`(맵 리소스 파일 이름 = `WorldTable.MapName` — 로그인 응답 `map_name`으로 클라이언트에 알림, D-185), 워커 수, 송신·타임아웃·DB·로그 설정 — 전체 키는 `ServerConfig.ini`)은 `Data/ServerConfig`(`GServerConfig`)가 시작할 때 읽습니다. 게임 수치는 여기 두지 않고 DataTable에 둡니다. 우선순위(뒤가 앞을 덮어씀): 코드 기본값 → `Server/Data/Config/ServerConfig.ini`(커밋, **작업 폴더가 아니라 exe 위치의 두 단계 위 = Server 루트 기준** — `Utils/ServerPaths`, CC4d·D-320) → 같은 폴더의 `ServerConfig.local.ini`(있으면, 커밋하지 않음) → 환경변수 `JH_DB_CONNECTION` → 명령줄 `--config <경로>`·`--port <n>`. 설정 파일이 없거나 모르는 키·잘못된 값이 있으면 줄 번호와 이유를 출력하고 시작을 중단합니다. 다른 PC에서 봇을 붙이려면 `BindIp=0.0.0.0`. 부하·시험용 `[Debug]` 키(`DummySpawnZone`·`DummyRoom`·`ViewAudit`·`DbSaveDelayMs`·`MoveHandoffDelayMs`·`DbItemFailEvery`)와 `--roll-drops`는 `load-test` 스킬에 있습니다. 새 키는 `ServerConfig.cpp`의 `ApplyFile`과 `Print`에 추가하고 `ServerConfig.ini`에도 적습니다. INI 파서는 ServerCore `Utils/ConfigFile`(값 뒤 주석은 지원하지 않음).
 
-시작 순서 주의: 시작 실패 시 `exit()`가 전역 소멸자에서 끝나지 않는 스레드(`GTimer`, DB 작업 스레드)를 join하며 멈추므로, 실패할 수 있는 단계(설정 → DataTable → 포트 → DB 연결)를 스레드를 만드는 단계보다 먼저 둡니다.
+시작 순서 주의: 실패할 수 있는 단계(설정 → DataTable → 포트 → DB 연결)는 스레드를 만드는 단계보다 먼저 둡니다. 예전에는 `exit()`가 전역 소멸자에서 끝나지 않는 스레드를 join하며 멈췄으나 CC3부터 `Timer`·DB 소멸자가 스레드를 멈춘 뒤 join합니다. 그래도 서버가 뜬 뒤의 치명 오류는 `exit()` 대신 `Shutdown::Request`로 끝냅니다 — `exit()`는 접속자의 마지막 저장을 건너뜁니다.
 
 ## 로그 (Logger)
 

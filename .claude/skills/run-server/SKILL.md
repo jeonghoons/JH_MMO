@@ -24,5 +24,7 @@ msbuild Server/GameServer/GameServer.vcxproj /p:Configuration=Debug /p:Platform=
 
 ## 종료
 
-서버는 저절로 꺼지지 않는다(DummyClient 봇은 기본 모드에서 `--duration` 뒤 종료). 해당 ROADMAP 항목이 끝나면(커밋 직후) 직접 종료한다:
-`taskkill /IM GameServer.exe /T /F`
+서버는 저절로 꺼지지 않는다(DummyClient 봇은 기본 모드에서 `--duration` 뒤 종료). 해당 ROADMAP 항목이 끝나면(커밋 직후) 직접 종료한다.
+
+- **정상 종료(CC3, D-330)**: 접속자의 마지막 저장까지 하고 끝내려면 표준 입력에 `quit` 한 줄(사람은 콘솔에서 Ctrl+C). 백그라운드로 띄울 때 표준 입력을 제어 파일에 이어 둔다: `: > ctl.txt; tail -f ctl.txt | GameServer.exe ... &` → `echo quit >> ctl.txt`(시험 스크립트는 `Tests/env.sh`의 `stop_server_quit <PID> <ctl>`). 로그에 `[Shutdown] 종료 완료`가 남고 코드 0.
+- 저장이 필요 없거나 멈췄을 때: `taskkill /IM GameServer.exe /T /F`(마지막 주기 저장 이후 진행은 사라짐).
