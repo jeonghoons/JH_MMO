@@ -58,11 +58,8 @@ public:
 	// ---- 1:1 거래 내부(A4.1) ----
 	TradeSession* FindTrade(const shared_ptr<Player>& player);
 	const TradeSession* FindTrade(const shared_ptr<Player>& player) const;
-	void SendTradeState(const TradeSession& trade);
 	// 거래를 끝낸다: 두 사람에게 SC_TRADE_END(result), tradeId 해제, 상태 삭제.
 	void EndTrade(int tradeId, Protocol::TradeResult result);
-	// 양쪽 확정 뒤의 재검증. 통과하면 CONFIRMING으로 바꾸고 DB 트랜잭션을 보낸다. 실패하면 양쪽 잠금·확정을 풀고 사유를 두 사람에게 알린다.
-	void TryExecuteTrade(TradeSession& trade);
 	// 거래 DB 결과(OnItemOpDone의 Trade 분기)
 	void OnTradeDone(const DB_ItemOp& op, const DB_ItemOpResult& result);
 	// 요청 응답 시간·전체 시간 초과를 본다(1초마다).
@@ -71,6 +68,9 @@ public:
 
 private:
 	Room& _room;
+	// 양쪽 확정 뒤의 재검증. 통과하면 CONFIRMING으로 바꾸고 DB 트랜잭션을 보낸다. 실패하면 양쪽 잠금·확정을 풀고 사유를 두 사람에게 알린다.
+	void TryExecuteTrade(TradeSession& trade);
+	void SendTradeState(const TradeSession& trade);
 	// 진행 중인 1:1 거래(A4.1). 키 = 거래 id(방 안에서만 유일)
 	unordered_map<int, TradeSession> _trades;
 	int _nextTradeId = 0;

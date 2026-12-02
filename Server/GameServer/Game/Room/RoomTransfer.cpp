@@ -858,3 +858,19 @@ void RoomTransfer::OnBossDead()
 	_room.Broadcast(MakeDungeonStatePacket());
 	GWorld->PushJob(&WorldService::OnDungeonCleared, _room._info.roomId);
 }
+
+// ---- Room이 쓰는 로딩 대기 목록 처리(CC8 리뷰 ② — 옛 Room::Close·PlayerLeaveRoom 안의 코드를 그대로 옮김) ----
+void RoomTransfer::ForceCloseLoading()
+{
+	for (const auto& [id, entry] : _loading)
+		if (shared_ptr<Session> session = entry.player->GetSession())
+			session->ForceClose(L"Room: closed with players inside");
+}
+
+bool RoomTransfer::RemoveLoading(const shared_ptr<Player>& player)
+{
+	const auto loadingIt = _loading.find(player->GetId());
+	if (loadingIt == _loading.end() || loadingIt->second.player != player) return false;
+	_loading.erase(loadingIt);
+	return true;
+}

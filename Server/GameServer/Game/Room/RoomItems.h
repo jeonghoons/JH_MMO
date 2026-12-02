@@ -8,6 +8,7 @@ class Player;
 
 // 아이템 작업 결과 하나를 반영하는 동안의 공통 값(CC8 — 옛 Room::ApplyItemOpResult의 지역 변수와 람다 둘).
 // RoomItems::ApplyItemOpResult가 만들어 종류별 반영 함수(각 부품의 Apply*Result)에 넘긴다. 그 호출 안에서만 산다.
+// op·result는 ApplyItemOpResult의 인자를 가리키는 참조다 — ctx를 저장하거나 람다에 담아 예약하지 않는다(그 호출이 끝나면 댕글링).
 struct ItemOpContext
 {
 	shared_ptr<Player> player;

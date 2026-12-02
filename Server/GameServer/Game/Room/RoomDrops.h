@@ -20,8 +20,6 @@ public:
 	shared_ptr<DropItem> CreateDrop(int itemId, int64_t count, const Protocol::PositionInfo& pos, int64_t ownerUID, int ownerPartyId = 0);
 	// 드랍을 지우고 보고 있던 플레이어에게 SC_REMOVE_OBJECT를 보낸다(소멸·상한·줍기 공용). 없는 id면 false.
 	bool RemoveDrop(int dropId);
-	// 소멸 예약(ReserveJob)이 부른다. 이미 없거나(주움), 그 id의 새 드랍이거나, 줍는 중이면 아무것도 하지 않는다.
-	void ExpireDrop(int dropId);
 	shared_ptr<DropItem> GetDrop(int dropId) const
 	{
 		auto it = _drops.find(dropId);
@@ -36,6 +34,8 @@ public:
 
 private:
 	Room& _room;
+	// 소멸 예약(ReserveJob)이 부른다. 이미 없거나(주움), 그 id의 새 드랍이거나, 줍는 중이면 아무것도 하지 않는다.
+	void ExpireDrop(int dropId);
 	int NextDropId();
 	// 바닥 드랍. _objects에는 넣지 않는다(DropItem.h). id = DROP_ID_BEGIN부터(플레이어 = 세션 번호, 몬스터 = 100001~ 과 겹치지 않음)
 	unordered_map<int, shared_ptr<DropItem>> _drops;

@@ -25,8 +25,6 @@ public:
 	void CreateZone(shared_ptr<Character> attacker, const SkillData& skill, float x, float y, int damage);
 	// 느린 관통 투사체 (HitShape::Pierce, SK2 D-278): 시전자 위치에서 yaw 방향으로 날아가며 Room::UpdateProjectiles가 판정한다
 	void CreatePierceProjectile(shared_ptr<Character> attacker, const SkillData& skill, float yawDeg, int damage);
-	// 관통 투사체가 벽·지형(내비메시)에 막혀 멈추는 거리(최대 skill.range). SC_ATTACK의 aim 지점(끝점)에도 쓴다(FP1)
-	float ComputePierceRange(const Protocol::PositionInfo& start, float yawDeg, const SkillData& skill);
 	void UpdateZones();
 	// AimMaxMs가 지난 조준을 해제한다(Update마다). 본인에게는 seq를 실어, 다른 사람에게는 seq 없이 보낸다.
 	void UpdateAims(long long nowMs);
@@ -36,6 +34,8 @@ public:
 
 private:
 	Room& _room;
+	// 관통 투사체가 벽·지형(내비메시)에 막혀 멈추는 거리(최대 skill.range). SC_ATTACK의 aim 지점(끝점)에도 쓴다(FP1)
+	float ComputePierceRange(const Protocol::PositionInfo& start, float yawDeg, const SkillData& skill);
 	// 투사체 판정 예약 작업(ReserveJob)과 그 본문 — 부품 안에서만 부른다
 	void ProjectileTick();
 	void UpdateProjectiles();

@@ -42,19 +42,32 @@ public:
 	void TryAdvanceMove(const shared_ptr<Player>& player);
 	// 1초마다: 대기 시한(MoveWaitTimeoutMs)이 지난 이동을 취소한다(TIMEOUT).
 	void UpdateMoves(long long nowMs);
+	// 1초마다: 로딩 대기 시한([World] LoadTimeoutSec)을 넘긴 접속을 끊는다.
+	void UpdateLoading(long long nowMs);
+	// 처음 들어오는 플레이어의 자리(시작 지점, 더미 봇은 [Debug] 규칙)를 정한다.
+	void PlaceNewPlayer(const shared_ptr<Player>& player);
+
+	// ---- Room이 입장·퇴장·닫기·틱·몬스터 생성에서 쓰는 상태(CC8 리뷰 ② — friend 대신) ----
+	// 로딩 대기 인원. "방에 사람이 없다"를 보는 코드는 _players와 함께 이것도 본다(Room::Close).
+	size_t LoadingCount() const { return _loading.size(); }
+	// 로딩 대기 중인 접속을 모두 끊는다(Room::Close — 남은 채 닫을 때).
+	void ForceCloseLoading();
+	// 이 플레이어 객체가 로딩 대기 중이면 목록에서 빼고 true(퇴장 잡 — 같은 id를 다른 객체가 쓸 수 있어 포인터로 비교).
+	bool RemoveLoading(const shared_ptr<Player>& player);
+	// InitRoom: 이 Room 구역의 PlayerStart 색인을 넣는다.
+	void AddStartIndex(int index) { _startIndices.push_back(index); }
+	size_t StartCount() const { return _startIndices.size(); }
+	// 우두머리 스폰(Room::SpawnMonster)과 InitRoom의 확인
+	void OnBossSpawned() { ++_bossAlive; }
+	int BossAlive() const { return _bossAlive; }
 
 private:
-	// Room이 입장·퇴장·닫기·틱·몬스터 생성에서 로딩 대기 목록·시작 지점·우두머리 수를 직접 읽고 쓴다(CC8 — 옮기기만 하고 본문은 그대로)
-	friend class Room;
-
 	Room& _room;
 	// ---- Room 간 이동 내부(DG3b) ----
 	// ② 이동 요청을 받았다: 확정 전 거래를 취소하고(MOVED) 끝나지 않은 일이 끝나기를 기다린다. destPos가 nullptr이면 도착 Room이 시작 지점을 고른다.
 	void BeginMove(const shared_ptr<Player>& player, Player_MoveReason reason, const MoveRequest& request, const Protocol::PositionInfo* destPos);
 	// ⑦ 들어오기를 마친다: _objects·_players 등록 → 본인 SC_ADD_OBJECT → SC_PORTAL_LIST → (부활이면 SC_REVIVE) → (던전이면 SC_DUNGEON_STATE) → 시야 → 서비스에 알림(⑧).
 	void FinishArrive(const shared_ptr<Player>& player, Player_MoveReason reason);
-	// 1초마다: 로딩 대기 시한([World] LoadTimeoutSec)을 넘긴 접속을 끊는다.
-	void UpdateLoading(long long nowMs);
 	// 포털 마커 바로 밖(반경 + 0.5~2.5m)의 걷는 자리. 던전 출구로 나온 사람이 입구 포털 앞에 서게 한다. 못 찾으면 마커 자리.
 	Protocol::PositionInfo PickPositionNearPortal(const struct PortalTriggerPoint& portal);
 	shared_ptr<SendBuffer> MakeDungeonStatePacket() const;
@@ -63,8 +76,6 @@ private:
 	// 이 Room 구역의 시작 지점을 차례대로 하나 골라 그 반경 3m 안의 걷는 자리를 준다(로그인·부활 — 한 자리에 겹쳐 서지 않게, D-216).
 	// 구역이 없는 Room(옛 맵)은 첫 PlayerStart 그대로.
 	Protocol::PositionInfo PickStartPosition();
-	// 처음 들어오는 플레이어의 자리(시작 지점, 더미 봇은 [Debug] 규칙)를 정한다.
-	void PlaceNewPlayer(const shared_ptr<Player>& player);
 	bool PickDummyZonePosition(Protocol::PositionInfo& out);   // DummySpawnZone 안의 내비메시 위치
 	// (cx, cy) 반경 r 원 안의 내비메시 위 점(바닥 z). avoidSafe면 안전 구역(이 구역·다른 구역 모두)은 피한다. 30번 시도해 못 찾으면 false
 	bool PickNavPointInCircle(float cx, float cy, float r, float zGuess, bool avoidSafe, Protocol::PositionInfo& out);

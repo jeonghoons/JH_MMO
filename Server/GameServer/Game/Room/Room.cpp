@@ -42,15 +42,13 @@ void Room::Close()
 
 	// 닫기 전에 비어 있어야 한다(WorldService가 안에 있는 사람·들어오는 사람이 0일 때만 닫는다). 남아 있으면 그 접속을 끊는다
 	// — 퇴장 잡은 닫힌 방에서도 평소대로 돌아 저장·정리 신호까지 간다.
-	if (!_players.empty() || !Transfer()._loading.empty())
+	if (!_players.empty() || Transfer().LoadingCount() > 0)
 	{
-		LOG_ERROR("Room", "Room {}: 플레이어 {}명(로딩 대기 {}명)이 남은 채 닫습니다 — 접속을 끊습니다", _info.roomId, _players.size(), Transfer()._loading.size());
+		LOG_ERROR("Room", "Room {}: 플레이어 {}명(로딩 대기 {}명)이 남은 채 닫습니다 — 접속을 끊습니다", _info.roomId, _players.size(), Transfer().LoadingCount());
 		for (const auto& [id, player] : _players)
 			if (shared_ptr<Session> session = player->GetSession())
 				session->ForceClose(L"Room: closed with players inside");
-		for (const auto& [id, entry] : Transfer()._loading)
-			if (shared_ptr<Session> session = entry.player->GetSession())
-				session->ForceClose(L"Room: closed with players inside");
+		Transfer().ForceCloseLoading();
 	}
 
 	_closed.store(true);
@@ -102,7 +100,7 @@ bool Room::InitRoom(bool allowBroken)
 
 	// 이 Room 구역의 시작 지점(DG3b). 구역에 시작 지점이 없으면(사냥터) 비어 있다.
 	for (int i = 0; i < static_cast<int>(_gameMap.GetPlayerStarts().size()); ++i)
-		if (_gameMap.InArea(_gameMap.GetPlayerStarts()[i].Area)) Transfer()._startIndices.push_back(i);
+		if (_gameMap.InArea(_gameMap.GetPlayerStarts()[i].Area)) Transfer().AddStartIndex(i);
 
 	// 마커는 레벨 전체가 들어 있다 — 이 Room의 구역 것만 쓴다(GameMap::InArea).
 	const auto& monsterSpawns = _gameMap.GetMonsterSpawns();
@@ -184,9 +182,9 @@ bool Room::InitRoom(bool allowBroken)
 		}
 		if (!usable.empty())
 			_portalListBuffer = PacketSerializer::MAKE_SC_PORTAL_LIST(usable, kinds);
-		if (_info.kind == RoomKind::Dungeon && Transfer()._bossAlive == 0)
+		if (_info.kind == RoomKind::Dungeon && Transfer().BossAlive() == 0)
 			LOG_ERROR("Room", "Room {}: 던전 레벨 '{}' 에 우두머리 스폰(구역 '{}')이 없어 클리어할 수 없습니다", _info.roomId, _info.levelName, ZONE_BOSS);
-		LOG_INFO("Room", "Room {} 포털: 마커 {}개 중 쓸 수 있는 것 {}개, 시작 지점 {}곳", _info.roomId, _gameMap.GetPortalTriggers().size(), usable.size(), Transfer()._startIndices.size());
+		LOG_INFO("Room", "Room {} 포털: 마커 {}개 중 쓸 수 있는 것 {}개, 시작 지점 {}곳", _info.roomId, _gameMap.GetPortalTriggers().size(), usable.size(), Transfer().StartCount());
 	}
 
 	long long currentTick = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
@@ -284,7 +282,7 @@ void Room::Update(long long elapsedTime)
 		Growth().UpdateRegen(currentTick);
 		Saves().UpdateSaves(currentTick);
 		Trade().UpdateTrades(currentTick);
-		if (!Transfer()._loading.empty()) Transfer().UpdateLoading(currentTick);
+		if (Transfer().LoadingCount() > 0) Transfer().UpdateLoading(currentTick);
 
 		const int nodes = _gameMap.GetAoi().NodeCount(), depth = _gameMap.GetAoi().MaxDepth();
 		int prev = Metrics::AoiNodes.load();
@@ -439,10 +437,9 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 			return;
 		}
 		// 로딩 대기 중에 끊겼다(DG3c): 목록에서 빼고, 떠난 Room이 하지 않은 마지막 저장을 여기서 요청한다.
-		if (const auto loadingIt = Transfer()._loading.find(playerId); loadingIt != Transfer()._loading.end() && loadingIt->second.player == player)
+		if (Transfer().RemoveLoading(player))
 		{
 			LOG_DEBUG("Room", "Player[{}] Leave: 로딩 대기 중 끊김", playerId);
-			Transfer()._loading.erase(loadingIt);
 			Metrics::RoomMoveCanceled.fetch_add(1);
 			Saves().RequestProgressSave(player);
 			Saves().RequestQuickSlotSave(player);
@@ -799,7 +796,7 @@ void Room::SpawnMonster(int spawnIndex, int templateId, int respawnMs)
 	if (_info.kind == RoomKind::Dungeon && spawn.ZoneName == ZONE_BOSS)
 	{
 		monster->SetBoss(true);
-		++Transfer()._bossAlive;
+		Transfer().OnBossSpawned();
 	}
 
 	Protocol::PositionInfo spawnPos;

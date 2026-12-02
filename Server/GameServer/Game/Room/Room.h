@@ -113,6 +113,7 @@ public:
 	const WorldData* GetWorldData() const { return _world; }
 
 	// ---- 부품(CC8, D-329): Room이 하나씩 가진 기능 단위. 모두 이 Room의 잡 스레드에서만 부른다 ----
+	// 부품을 추가할 때 고칠 곳: 전방 선언 · 이 접근자 · unique_ptr 멤버 · friend · Part<T> 특수화(클래스 아래 — 빠지면 링크 오류) · Room 생성자 · (목록을 가지면) Close
 	RoomCombat& Combat() { return *_combatPart; }
 	RoomDrops& Drops() { return *_dropsPart; }
 	RoomGrowth& Growth() { return *_growthPart; }
