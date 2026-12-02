@@ -36,3 +36,19 @@ wait_port() {   # wait_port <포트> — 열릴 때까지 최대 60초
   done
   return 1
 }
+
+# 정상 종료(CC3, D-330): 서버 표준 입력을 제어 파일에 이어 두고 "quit" 한 줄로 끈다(taskkill /F 대신 — 종료 경로도 매번 시험된다).
+#   띄울 때: : > "$CTL"; tail -f "$CTL" | "$EXE" ... > 콘솔.txt 2>&1 &
+#   stop_server_quit <Windows PID> <CTL> [상한 초=40] — quit을 쓰고 프로세스가 끝나기를 기다린다. 상한을 넘기면 강제로 끄고 1(실패)을 돌려준다.
+#   끝난 뒤 제어 파일에 한 줄을 더 써서 tail이 닫힌 파이프에 쓰다 끝나게 한다(그래야 wait가 돌아온다).
+stop_server_quit() {
+  local wpid="$1" ctl="$2" limit="${3:-40}" i rc=1
+  echo quit >> "$ctl"
+  for i in $(seq 1 $((limit * 4))); do
+    if ! tasklist //FI "PID eq $wpid" //NH 2>/dev/null | grep -q GameServer.exe; then rc=0; break; fi
+    sleep 0.25
+  done
+  [ "$rc" = "0" ] || taskkill //F //PID "$wpid" > /dev/null 2>&1
+  sleep 1.2; echo >> "$ctl"
+  return $rc
+}

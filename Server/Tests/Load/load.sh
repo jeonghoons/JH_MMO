@@ -18,7 +18,8 @@ sed -e "s/^Port=.*/Port=$PORT/" \
 
 cd "$SERVER_CWD"
 if [ -n "${DATA:-}" ]; then export JH_DATA_DIR="$(cygpath -w "$DATA")"; else unset JH_DATA_DIR; fi
-"${SERVER_EXE:-$SERVER_EXE_RELEASE}" --config "$(cygpath -w "$RUN/ServerConfig.ini")" > "$RUN/server_console.txt" 2>&1 &
+CTL="$RUN/server_ctl.txt"; : > "$CTL"
+tail -f "$CTL" | "${SERVER_EXE:-$SERVER_EXE_RELEASE}" --config "$(cygpath -w "$RUN/ServerConfig.ini")" > "$RUN/server_console.txt" 2>&1 &
 SPID=$!
 sleep 1
 WPID="$(server_pid_for "$(basename "$OUT")*$NAME*")"
@@ -34,7 +35,11 @@ echo "exe ${SERVER_EXE:-after} data ${DATA:-repo} pid $WPID bot $BOT_EXE" >> "$R
 echo "loadtest exit $?" >> "$RUN/args.txt"
 
 sleep 2
-[ -n "$WPID" ] && taskkill //F //PID "$WPID" > /dev/null 2>&1
+# 정상 종료(CC3, D-330): quit → 걸린 시간을 남긴다(상한을 넘겨 강제로 끄면 shutdown forced)
+T_QUIT=$(date +%s%N)
+if [ -n "$WPID" ]; then
+  if stop_server_quit "$WPID" "$CTL" 40; then echo "shutdown ok $(( ($(date +%s%N) - T_QUIT) / 1000000 ))ms" >> "$RUN/args.txt"; else echo "shutdown forced" >> "$RUN/args.txt"; fi
+fi
 wait
 
 # 이 실행의 metrics.csv 행만 server_metrics.csv로 뽑아 둔다(run_id = 로그 파일 이름의 시작 시각)

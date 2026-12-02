@@ -1,16 +1,18 @@
 #!/bin/bash
-# 서버 공통 회귀(원시 소켓) — 62개 = growth_main 39 + growth_err 9 + auction_plain 4 + auction_race 2 + raw 8.
+# 서버 공통 회귀(원시 소켓) — 62개 = growth_main 39 + growth_err 9 + auction_plain 4 + auction_race 2 + raw 8, + 정상 종료 shutdown(CC3) 묶음 4개.
 # 옛 실행기 두 개(PerfData 2026-11-22_Q1/run_regress.sh, 2026-11-21_A4.3/run_regress.sh raw)를 하나로 옮긴 것(CC4-0, D-319·D-323). 판정은 그대로.
-# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [raw]   (생략하면 전부)
+# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [raw] [shutdown]   (생략하면 전부)
 #   결과: Server/PerfResults/<날짜_시각>_regress/<이름>/  (OUT=<폴더>로 바꿀 수 있음)
 #   growth_* : 포트 8897. 시험 전에 계정을 되돌린 뒤 sql/growth_pre.sql로 전제(Test1~4 = 1레벨, Test1 HP 300)를 맞춘다.
 #   auction_*: 포트 8888(auction_test.py는 기본 포트로 붙는다 — 주 줄 서버가 꺼져 있어야 한다). 시험 전에 계정을 되돌리고 sql/reset_db.sql.
 #   raw      : 포트 8888. DG3b 이동(starts trade) + DG4 던전(solo isolate cut_load dup_load party revive) — 시작 전에 모든 GameServer.exe를 끈다.
+#   shutdown : 포트 8890. shutdown_test.py가 묶음(progress inflight timeout idle)마다 서버를 직접 띄우고 quit으로 끈 뒤 DB를 대조한다(CC3, D-330).
+#   서버는 모두 "quit"(표준 입력)으로 끈다 — 40초 안에 끝나지 않으면 강제로 끄고 그 묶음을 실패로 센다(CC3).
 # 시험 계정 Test1~4는 끝나면 고정 상태(sql/restore_accounts.sql)로 남는다 — 돌리기 전에 조회해 두고 끝나면 되살릴지 정한다.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"
-WHAT="${*:-growth_main growth_err auction_plain auction_race raw}"
+WHAT="${*:-growth_main growth_err auction_plain auction_race raw shutdown}"
 OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_regress}"
 mkdir -p "$OUT"
 SC="$HERE/scenarios"
@@ -26,6 +28,22 @@ for W in $WHAT; do
     auction_plain) PORT=8888; NORANGE=true; WANT=4 ;;
     auction_race)  PORT=8888; NORANGE=true; WANT=2 ;;
     raw)           PORT=8888; NORANGE=true; WANT=8 ;;
+    shutdown)
+      # 서버를 시나리오가 띄우고 끈다 — 계정만 되돌리고 판정은 시나리오의 BUNDLE 줄
+      sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
+      sql_file "$HERE/sql/growth_pre.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (전제 맞추기 실패)"; TOTAL_FAIL=1; continue; }
+      unset JH_DATA_DIR
+      (cd "$SC" && JH_SERVER_EXE="$(cygpath -w "$SERVER_EXE_DEBUG")" JH_CONFIG_SRC="$(cygpath -w "$CONFIG_SRC")" JH_SERVER_CWD="$(cygpath -w "$SERVER_CWD")" \
+        JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 shutdown_test.py 8890 progress inflight timeout idle) 2>&1 | tee "$RUN/test_out.txt"
+      bundles="$(grep -c "^BUNDLE PASS" "$RUN/test_out.txt")"
+      fails="$(grep -c "^FAIL" "$RUN/test_out.txt")"
+      passes="$(grep -c "^PASS" "$RUN/test_out.txt")"
+      if [ "$bundles" = "4" ] && [ "$fails" = "0" ]; then
+        echo "REGRESS PASS $W (묶음 4/4, PASS $passes)" | tee -a "$RUN/test_out.txt"
+      else
+        echo "REGRESS FAIL $W (묶음 $bundles/4, PASS $passes, FAIL $fails)" | tee -a "$RUN/test_out.txt"; TOTAL_FAIL=1
+      fi
+      continue ;;
     *) echo "모르는 이름: $W"; TOTAL_FAIL=1; continue ;;
   esac
   sed -e "s/^Port=.*/Port=$PORT/" -e "s/^DevCommands=.*/DevCommands=$DEV/" -e "s/^PortalNoRange=.*/PortalNoRange=$NORANGE/" -e "s/^Level=.*/Level=Debug/" \
@@ -56,7 +74,8 @@ EOF
   fi
 
   cd "$SERVER_CWD"
-  "$SERVER_EXE_DEBUG" --config "$(cygpath -w "$RUN/ServerConfig.ini")" > "$RUN/server_console.txt" 2>&1 &
+  CTL="$RUN/server_ctl.txt"; : > "$CTL"
+  tail -f "$CTL" | "$SERVER_EXE_DEBUG" --config "$(cygpath -w "$RUN/ServerConfig.ini")" > "$RUN/server_console.txt" 2>&1 &
   SPID=$!
   sleep 1
   WPID="$(server_pid_for "$(basename "$OUT")*$W*")"
@@ -74,8 +93,10 @@ EOF
       # DG4: 혼자 입장·격리·로딩 대기 중 끊김·중복 로그인·파티 동반 입장·던전 안 부활
       (cd "$SC" && python -I -X utf8 dg4_test.py solo isolate cut_load dup_load party revive) 2>&1 | tee -a "$RUN/test_out.txt" ;;
   esac
-  sleep 12
-  if [ -n "$WPID" ]; then taskkill //F //PID "$WPID" > /dev/null 2>&1; else taskkill //IM GameServer.exe //F > /dev/null 2>&1; fi
+  # 시나리오가 닫은 접속의 정리(마지막 저장)를 기다린 뒤 quit(CC3) — 마지막 [metrics] 줄은 종료 대기 뒤에 쓰인다
+  sleep 3
+  quit_ok=1
+  if [ -n "$WPID" ]; then stop_server_quit "$WPID" "$CTL" 40 || quit_ok=0; else taskkill //IM GameServer.exe //F > /dev/null 2>&1; quit_ok=0; fi
   wait $SPID 2>/dev/null
   unset JH_DATA_DIR
   cd "$HERE"
@@ -96,6 +117,7 @@ EOF
     echo "$last" | grep -qE "auction\([^)]*\)=[0-9]+/0 " || { bad=1; why="$why auctionDbInFlight"; }
     echo "$last" | grep -qE "quest\([^)]*\)=\S+ [0-9]+/0 0 " || { bad=1; why="$why questSave"; }
   fi
+  [ "$quit_ok" = "1" ] && grep -qh "종료 완료" "$RUN"/logs/*.log || { bad=1; why="$why shutdown"; }
   errs="$(cat "$RUN"/logs/*.log | grep -cE " ERROR ")"
   [ "$errs" = "0" ] || { bad=1; why="$why ERROR"; grep -hE " ERROR " "$RUN"/logs/*.log | cut -c1-240 | head -5; }
   fails="$(grep -c "^FAIL" "$RUN/test_out.txt")"
