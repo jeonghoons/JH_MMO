@@ -327,7 +327,7 @@
 - **쿼리**: 구매(`ItemOpKind::ShopBuy`)는 줍기와 같은 계획·쿼리(`ItemPickup`, 스택 둘 이상·새 행 둘 이상이면 `BuildItemGive`)에 `goldDelta` = -총액을 넣습니다 — `Gold + @Gold BETWEEN 0 AND @GoldMax` 조건이 잔액 부족을 막습니다. 판매(`ItemOpKind::ShopSell`)는 새 고정 쿼리 `ItemShopSell`(전량이면 DELETE, 일부면 수량 감소 + 골드 증액, 잔액 반환).
 - **클라이언트**: NPC는 새 액터 클래스 없이 플레이어 액터 클래스(`BP_Player`)로 만들어 서버가 준 체형·장비 외형을 입히고 `UJMObjectManager::Npcs`에 따로 둡니다(`Objects`의 거래·전투 대상 탐색에서 빠짐). 서버 높이는 지면이라 캡슐 반높이만큼 올려 놓습니다. `UJMShopManager`(상태·열고 닫기) + `UShopWidget`/`WBP_Shop`(`BP_GameMode.ShopWidgetClass`, ZOrder 126, 거래 창과 같은 자리). 품목 칸은 `UItemSlotWidget`을 쓰고 칸의 숫자 자리에 1개 값을 보입니다. 안내는 이용 거리보다 30cm 안쪽에서 띄우고, 창은 이용 거리를 벗어나거나 죽거나 거래가 시작되면 닫습니다(`UMyInteractionComponent::UpdateInteractPrompt`(CC9 D-327 전에는 `AJMMyPlayer`) → `UJMShopManager::UpdateFromPlayer`, 0.1초마다). 열린 상태에서 F를 다시 누르면 닫습니다. 상점 창이 닫히면(닫기 버튼·F·멀어짐·사망·거래 시작) 함께 연 인벤토리 창도 닫습니다(사용자 PIE 의견, 2026-11-19). 같은 기준으로 1:1 거래도 제시 단계까지 갔다가 끝나면(성사·취소·거리 이탈·시간 초과) 인벤토리 창을 함께 닫습니다(`UJMTradeManager::HandleEnd`).
 - **거부 문구**: 상점 요청의 `IN_TRADE`는 "거래 중에는 상점을 이용할 수 없습니다.", `NO_ITEM`은 "상점에서 처리할 수 없는 요청입니다."로 따로 띄웁니다(같은 코드가 다른 요청에서는 다른 뜻).
-- **개발용 콘솔 명령**(`AJMPlayerController`): `ShopOpen`(시야 안 가장 가까운 NPC), `ShopBuy <itemId> <count>`, `ShopSell <itemId> <count>`, `ShopClose` — 창이 보내는 것과 같은 요청.
+- **개발용 콘솔 명령**(`UJMCheatManager`, CC7 전에는 `AJMPlayerController`): `ShopOpen`(시야 안 가장 가까운 NPC), `ShopBuy <itemId> <count>`, `ShopSell <itemId> <count>`, `ShopClose` — 창이 보내는 것과 같은 요청.
 - **봇**: `--shop-interval`(구매·판매 번갈아). 봇은 자기 위치를 받은 뒤의 `SC_ADD_OBJECT`를 건너뛰는데, 이 옵션이 켜지면 NPC id를 알아야 해서 계속 읽습니다.
 - **시험(TESTING 2026-11-19 L4)**: 사망 중 거부(`DEAD`)는 원시 소켓으로 확인하지 못했습니다.
 
@@ -353,7 +353,7 @@
   - 결과 안내: **성공은 확인 창을 띄우지 않고** 창 아래 한 줄(`TxtStatus`) + 바뀐 목록 다시 요청, **거부·실패는 시스템 메시지 창**(`AuctionResultText`, `BUSY`·`TOO_FREQUENT`는 띄우지 않음). `IN_DUNGEON`·`DEAD`면 창을 닫고, 구매가 `SOLD`·`NO_LISTING`이면 목록을 다시 받습니다.
   - 조회가 서버의 요청 간격(100ms)에 걸려 `TOO_FREQUENT`로 버려지면 0.25초 뒤 다시 보냅니다(`RetryQueries` — 버려진 채 두면 목록이 낡은 채 남음. 예: 탭을 바꾼 직후 등록이 성공해 내 목록을 연달아 요청).
   - 닫히는 때(`UJMAuctionManager::UpdateFromPlayer`, 0.1초마다): 사망, 1:1 거래의 제시 단계 시작, 상점 열림, (NPC 모드) NPC에서 멀어짐·Room 이동. NPC 모드로 닫히면 함께 연 인벤토리 창도 닫습니다. 경매 창을 열면 열려 있던 상점은 닫습니다.
-  - 개발용 콘솔 명령(`AJMPlayerController`): `AuctionOpen [0|1]`·`AuctionSearch [slot] [page]`·`AuctionMy`·`AuctionRegister <itemId> <count> <price>`·`AuctionBuy [listingId]`·`AuctionCancel [listingId]`·`MailClaim [mailId]`(0 = 목록의 첫 것)·`AuctionTab <0~3>`·`AuctionShow`(목록을 로그로)·`AuctionClose` — `pie_exec`로 보낼 수 있습니다.
+  - 개발용 콘솔 명령(`UJMCheatManager`, CC7 전에는 `AJMPlayerController`): `AuctionOpen [0|1]`·`AuctionSearch [slot] [page]`·`AuctionMy`·`AuctionRegister <itemId> <count> <price>`·`AuctionBuy [listingId]`·`AuctionCancel [listingId]`·`MailClaim [mailId]`(0 = 목록의 첫 것)·`AuctionTab <0~3>`·`AuctionShow`(목록을 로그로)·`AuctionClose` — `pie_exec`로 보낼 수 있습니다.
   - **구현하면서 정한 것(바꾸려면 알려 주세요)**: ① 목록은 줄을 고르고 아래 버튼으로 확정(줄마다 버튼을 두지 않음 — 잘못 누르는 것을 막음). ② 다른 사람이 산 뒤에도 내 검색 목록은 [새로 고침]이나 탭 전환 전까지 그대로입니다(서버가 밀어 주지 않음 — 사려고 하면 `SOLD`가 오고 그때 목록을 다시 받음). ③ 수령함에 받을 것이 있다는 표시는 창을 열어야 보입니다(판매 알림과 함께 콘텐츠 다듬기에서).
 - 거부·실패·성사 안내는 모두 시스템 메시지 창(D-050)입니다(경매의 성공 안내만 창 안 한 줄 — A6.3b).
 

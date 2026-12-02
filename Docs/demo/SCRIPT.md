@@ -12,7 +12,7 @@
 | 시험 계정 | `prepare_accounts.sh` / `prepare_accounts.sh restore` | Q1 고정 상태 → 촬영 상태(Test2 Lv5 경험치 2300·강철 무기 3종·MP 물약, Test1 Lv30 근위 장비). 촬영 뒤 restore |
 | 퀘스트 건너뛰기 | `quest_skip.sql` | Test2 퀘스트 1 진행을 15로(StopPIE → SQL → StartPIE) |
 | 자동 조작 | `world_step` `pie_play`(`UEClient/JM/Content/Python/jm_kit/world.py`) | 타임라인 `[대기 ms, 단계, args]` — 단계는 `pie_exec`·`pie_walk`(`follow_cam` = 카메라가 등 뒤를 따라감)·`ui_pie`·`pp_aim`과 `approach`(살아 있는 가장 가까운 몬스터 앞으로)·`hunt`(접근 → 공격 → HUD 경험치로 처치 확인 → 줍기, 목표 수만큼)·`wait_walk`·`goto` |
-| 개발 콘솔 명령 | `AJMPlayerController` | `Interact`(F)·`QuickSlotSet`·`QuickSlot`(숫자 키)·`TradeOffer` — 키·칸 입력과 같은 요청 |
+| 개발 콘솔 명령 | `UJMCheatManager` | `Interact`(F)·`QuickSlotSet`·`QuickSlot`(숫자 키)·`TradeOffer` — 키·칸 입력과 같은 요청 |
 | 녹화 | `Tools/Demo/rec.ps1 -Name C03 -Seconds 24` | 화면 복제 캡처(ddagrab) + NVENC, mp4. `place_win.ps1`(PIE 창을 제목 줄 없이 화면에 맞춤)·`taskbar.ps1 -Hide/-Restore`(작업 표시줄 자동 숨김) |
 | 카드·그래프 | `Tools/Demo/make_cards.py`, `Tools/Benchmark/make_figures.py --demo` | `Docs/demo/cards/` 5장(제목·서버 구조·그래프 2·감사합니다), 그래프는 내부 항목 ID·날짜 없이 `Docs/demo/fig/` |
 | 자막 | `Docs/demo/subs.srt` → `Tools/Demo/srt2ass.py` → `Tools/Demo/burn.ps1 -Mode burn -Srt Docs/demo/subs.ass [-Overlay "<png>\|<시작>\|<끝>"]` | 줄 앞 `{\an8}` = 화면 위(게임 장면 — 아래에 HUD), `{L}` = 왼쪽 1280px 위(부하 장면 — 오른쪽은 DummyClient), 없음 = 아래(카드). 장면 경계는 `burn.ps1 -Mode sheet` 프레임 시트로 찾음 |

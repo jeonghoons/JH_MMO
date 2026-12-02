@@ -40,6 +40,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-324** (2026-11-30) UE 생성 코드는 JM 모듈(한 DLL) 안에서 컴파일: 파일은 `UEClient/JM/ThirdParty/JMProtocol/`, `Source/JM/Protocol/JMProtocol_*.cpp`가 `THIRD_PARTY_INCLUDES` + `check`·`verify` 치우기로 감싸 컴파일, 게임 코드는 `Protocol/JMProtocol.h`만. 외부 헤더 손수정 없음(전용 모듈은 별도 DLL이라 protobuf 전역 두 벌 위험)
 - **D-326** (2026-12-01) CC2 클라이언트 접속: 서버 주소는 `DefaultGame.ini` `[/Script/JM.NetworkManager]` `ServerHost`·`ServerPort`·`ConnectTimeoutSec`(5초), 명령줄 `-ServerHost=`·`-ServerPort=`가 우선. 접속은 백그라운드 스레드(논블로킹 Connect + 마감), 결과만 게임 스레드로. 연결되지 않은 동안 로그인 화면은 아무 요청도 보내지 않음(로그인·가입 버튼 꺼짐, 요청 보관 없음), 시험용 자동 로그인은 연결된 순간 실행
 - **D-327** (2026-12-01) CC9: `AJMMyPlayer` → `Player/Components/` `UMyMoveSyncComponent`·`UMyCastComponent`·`UMyInteractionComponent`. BP 값이 든 입력 UPROPERTY·카메라·데칼은 액터에, 외부 API는 액터 래퍼, 컴포넌트 Tick 없이 액터 Tick이 순서대로 부름. 매니저 8개 `Game/` → `Managers/`(별도 커밋). 위젯 Cast → HUD 델리게이트 4~5개(`OnMyStatsChanged` 묶음) + 채팅 `OnChatLine`, 가입 결과·부활 창·플레이어 메뉴는 유지. `ATestPlayer`는 손대지 않음
+- **D-328** (2026-12-02) CC7: 클라이언트 로그는 `JMLog.h` 카테고리(`LogJMNet`·`LogJMData`·`LogJMGame`·`LogJMPlayer`·`LogJMUI`·`LogJMCheat`, 에디터 `LogJMEditor`) — `LogTemp` 금지. 개발용 콘솔 명령은 `UJMCheatManager`(컨트롤러 `CheatClass`, 출시 빌드에서는 엔진이 만들지 않음), 이름·`pie_exec`는 그대로. 예외: `ATestPlayer`의 `TestEquip`·`TestFx`
 - **D-290** (2026-11-24) CL1 범위: DG3b·DG2·DG3c-1·DG3c-2·DG4 코드 점검(수정은 사용자 결정) + `ParagonSample` 맵·`World/Dep` 리디렉터·로컬 `KiteDemo`·`StarterContent` 정리(기본값 → `Continent01`, `ParagonProps`·`ParagonRampage`·`_ThirdParty`는 남김) + `ProtobufCore/Include` 헤더만. M3 Paragon Move 폐기 — Rampage는 팩 경로(git 제외) 참조 유지(D-227)
 - **D-284** (2026-11-24) 관통 투사체(3003): 서버가 끝점(내비메시에 막히는 곳)을 `SC_ATTACK` `aim_x`·`aim_y`에 싣고, 클라이언트 화살은 그 끝점에서 멈추며 서버 판정선에서 출발해 지면 높이를 따라감, 범위 데칼 깊이 확대(FP1). 판정 높이 무시·피격 이펙트 = 마지막 스킬은 그대로
 - **D-288** (2026-11-24) 3003 2차: 판정 폭 150, 화살 앞끝 = 판정점·굵기 = 판정 폭, 출발 = 중심 + `SkillTable.ProjStartFwdCm`(서버·클라 공용), 서버 투사체 판정 33ms 주기, 이동 중 시전 시 멈춘 위치를 공격보다 먼저 보냄
@@ -239,7 +240,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-264** (2026-11-22) 퀘스트 요청은 `CS_QUEST_REQUEST`(1038) 하나 — 서버 상태로 수락(받지 않음)·완료 시도(진행 중)·`ALREADY_DONE`(완료함)을 정함, 1039·`ALREADY_ACTIVE`·`NOT_ACTIVE`는 사용 안 함. 완료 결과 전 접속이 끊겨도 보상 경험치는 마지막 저장에 실음, 퀘스트 NPC가 아니면 `NO_QUEST`.
 - **D-265** (2026-11-22) Q1 클라이언트 표시: 퀘스트 창 하나(경비대장 앞 F = 대화 모드 [수락]/[완료], L 키 = 받은 퀘스트 목록만) + HUD 오른쪽 진행 줄, 마을 NPC 머리 위 이름표 + 경비대장 `!`(받을 것)·`?`(완료 가능) 표식, 경매 판매·만료 알림 = 시스템 메시지 + 채팅 한 줄 + 수령함이 빌 때까지 HUD 표시. 거부는 시스템 메시지.
 - **D-266** (2026-11-22) 퀘스트 창은 `WBP_Quest`(부모 `UQuestWidget`, 다른 창과 같은 C++ 부모 + WBP 방식), HUD 퀘스트 진행·수령함 줄도 `WBP_CombatHud`에 둠 — C++ 배치는 NPC 이름표(`UNameplateWidget`)만. 수락·목표 달성·완료 안내 = 화면 위쪽 가운데 사라지는 알림 줄(`TxtNotice`, `UJMUIManager::ShowNotice`, 3초·최대 3줄 — WBP에서 조정) + 채팅 한 줄.
-- **D-160** (2026-11-16) 개발용 콘솔 명령(`Equip`·`Give` 등)은 지우지 않음(MC4.4 뒤에도 유지). A3.3부터 `Equip <part> <itemId>`는 클라가 인벤토리에서 그 종류의 `item_db_id`를 찾아 보냄
+- **D-160** (2026-11-16) 개발용 콘솔 명령(`Equip`·`Give` 등)은 지우지 않음(MC4.4 뒤에도 유지). A3.3부터 `Equip <part> <itemId>`는 클라가 인벤토리에서 그 종류의 `item_db_id`를 찾아 보냄 (명령 위치는 `UJMCheatManager` — D-328)
 - **D-161** (2026-11-16) 더미 봇은 장착 요청도 거부(`EQUIP_RESULT_NOT_ALLOWED`). 부하 램프의 장착·지급 시나리오는 개별 계정 봇
 - **D-162** (2026-11-16) DB 실패 시험 = `ServerConfig` `[Debug]` 키로 아이템 트랜잭션을 N번에 한 번 강제 롤백(기본 꺼짐)
 - **D-163** (2026-11-16) 장착 지연 기준 = 200명 램프에서 요청 → 적용 p99 50ms. 넘기 전까지는 기록만, 넘으면 DB 실행·큐 대기를 나눠 원인 기록
