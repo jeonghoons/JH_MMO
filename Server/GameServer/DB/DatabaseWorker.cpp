@@ -5,6 +5,8 @@
 #include "Game/Room/Room.h"
 #include "Game/Room/RoomSaves.h"
 #include "Utils/Metrics.h"
+#include "Game/Room/RoomItems.h"
+#include "Game/Room/RoomQuest.h"
 
 // 연결 문자열은 ServerConfig([Database] ConnectionString 또는 환경변수 JH_DB_CONNECTION)에서 받는다.
 DatabaseWorker::DatabaseWorker(HANDLE iocpHandle, int num_connections, const wstring& connectionString) : _iocpHandle(iocpHandle)
@@ -277,7 +279,7 @@ void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, s
 void DatabaseWorker::ExecItemOp(shared_ptr<Room> room, shared_ptr<Player> player, DB_ItemOp op)
 {
 	DB_ItemOpResult result = RunItemOp(op);
-	room->PushJob(&Room::OnItemOpDone, player, op, result);
+	room->PushJob(&RoomItems::OnItemOpDone, player, op, result);
 }
 
 void DatabaseWorker::ExecAuctionOp(shared_ptr<Room> room, shared_ptr<Player> player, DB_ItemOp op)
@@ -704,7 +706,7 @@ void DatabaseWorker::SaveQuestProgress(shared_ptr<Room> room, shared_ptr<Player>
 	if (!success)
 		Metrics::QuestSaveFailed.fetch_add(1);
 
-	room->PushJob(&Room::OnQuestSaved, player, progress, success);
+	room->PushJob(&RoomQuest::OnQuestSaved, player, progress, success);
 }
 
 void DatabaseWorker::SavePlayerProgress(shared_ptr<Room> room, shared_ptr<Player> player, int64_t playerUID, DB_PlayerProgress progress, long long requestUs)

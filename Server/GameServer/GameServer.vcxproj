@@ -109,6 +109,11 @@
     <ClInclude Include="Game\Room\RoomGrowth.h" />
     <ClInclude Include="Game\Room\RoomNpcs.h" />
     <ClInclude Include="Game\Room\RoomSaves.h" />
+    <ClInclude Include="Game\Room\RoomAuction.h" />
+    <ClInclude Include="Game\Room\RoomItems.h" />
+    <ClInclude Include="Game\Room\RoomQuest.h" />
+    <ClInclude Include="Game\Room\RoomShop.h" />
+    <ClInclude Include="Game\Room\RoomTrade.h" />
     <ClInclude Include="Game\World\AoiIndex.h" />
     <ClInclude Include="Game\World\GameMap.h" />
     <ClInclude Include="Game\World\NavmeshManager.h" />
@@ -139,6 +144,11 @@
     <ClCompile Include="Game\Room\RoomGrowth.cpp" />
     <ClCompile Include="Game\Room\RoomNpcs.cpp" />
     <ClCompile Include="Game\Room\RoomSaves.cpp" />
+    <ClCompile Include="Game\Room\RoomAuction.cpp" />
+    <ClCompile Include="Game\Room\RoomItems.cpp" />
+    <ClCompile Include="Game\Room\RoomQuest.cpp" />
+    <ClCompile Include="Game\Room\RoomShop.cpp" />
+    <ClCompile Include="Game\Room\RoomTrade.cpp" />
     <ClCompile Include="Game\World\AoiIndex.cpp" />
     <ClCompile Include="Game\World\GameMap.cpp" />
     <ClCompile Include="Game\World\NavmeshManager.cpp" />

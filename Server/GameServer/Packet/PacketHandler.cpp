@@ -6,6 +6,11 @@
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
 #include "Game/Room/RoomCombat.h"
+#include "Game/Room/RoomAuction.h"
+#include "Game/Room/RoomItems.h"
+#include "Game/Room/RoomQuest.h"
+#include "Game/Room/RoomShop.h"
+#include "Game/Room/RoomTrade.h"
 
 extern shared_ptr<DatabaseWorker> GDBWorker;
 
@@ -310,7 +315,7 @@ void PacketHandler::Handle_CS_CHANGE_EQUIP(shared_ptr<GameSession> session, Prot
     if (room == nullptr) return;
 
     // 슬롯·보유·상태·빈도 검증과 결과 응답은 Room 잡에서 한다(플레이어 상태는 Room 스레드에서만 바꾼다).
-    room->PushJob(&Room::PlayerChangeEquip, player, pkt.part(), static_cast<int64_t>(pkt.item_db_id()));
+    room->PushJob(&RoomItems::PlayerChangeEquip, player, pkt.part(), static_cast<int64_t>(pkt.item_db_id()));
 }
 
 void PacketHandler::Handle_CS_DEV_GIVE(shared_ptr<GameSession> session, Protocol::CS_DEV_GIVE_PACKET& pkt)
@@ -322,7 +327,7 @@ void PacketHandler::Handle_CS_DEV_GIVE(shared_ptr<GameSession> session, Protocol
     if (room == nullptr) return;
 
     // [Debug] DevCommands 여부·수량·빈 칸 검증과 DB 트랜잭션은 Room 잡에서 한다.
-    room->PushJob(&Room::PlayerDevGive, player, static_cast<int>(pkt.item_id()), static_cast<int64_t>(pkt.count()), static_cast<int64_t>(pkt.exp()));
+    room->PushJob(&RoomItems::PlayerDevGive, player, static_cast<int>(pkt.item_id()), static_cast<int64_t>(pkt.count()), static_cast<int64_t>(pkt.exp()));
 }
 
 void PacketHandler::Handle_CS_MOVE_ITEM(shared_ptr<GameSession> session, Protocol::CS_MOVE_ITEM_PACKET& pkt)
@@ -334,7 +339,7 @@ void PacketHandler::Handle_CS_MOVE_ITEM(shared_ptr<GameSession> session, Protoco
     if (room == nullptr) return;
 
     // 보유·칸 범위 검증과 DB 트랜잭션은 Room 잡에서 한다.
-    room->PushJob(&Room::PlayerMoveItem, player, static_cast<int64_t>(pkt.item_db_id()), static_cast<int>(pkt.to_slot()));
+    room->PushJob(&RoomItems::PlayerMoveItem, player, static_cast<int64_t>(pkt.item_db_id()), static_cast<int>(pkt.to_slot()));
 }
 
 void PacketHandler::Handle_CS_PICKUP_ITEM(shared_ptr<GameSession> session, Protocol::CS_PICKUP_ITEM_PACKET& pkt)
@@ -346,7 +351,7 @@ void PacketHandler::Handle_CS_PICKUP_ITEM(shared_ptr<GameSession> session, Proto
     if (room == nullptr) return;
 
     // 드랍 존재·거리·소유권·빈 칸 검증과 DB 트랜잭션은 Room 잡에서 한다.
-    room->PushJob(&Room::PlayerPickupItem, player, static_cast<int>(pkt.object_id()));
+    room->PushJob(&RoomItems::PlayerPickupItem, player, static_cast<int>(pkt.object_id()));
 }
 
 void PacketHandler::Handle_CS_DROP_ITEM(shared_ptr<GameSession> session, Protocol::CS_DROP_ITEM_PACKET& pkt)
@@ -358,7 +363,7 @@ void PacketHandler::Handle_CS_DROP_ITEM(shared_ptr<GameSession> session, Protoco
     if (room == nullptr) return;
 
     // 보유 검증과 DB 트랜잭션은 Room 잡에서 한다.
-    room->PushJob(&Room::PlayerDropItem, player, static_cast<int64_t>(pkt.item_db_id()));
+    room->PushJob(&RoomItems::PlayerDropItem, player, static_cast<int64_t>(pkt.item_db_id()));
 }
 
 // 상점 NPC(L4, D-201·D-202). NPC 존재·거리·거래 중·골드·빈 칸 검증과 DB 트랜잭션은 Room 잡에서 한다.
@@ -370,7 +375,7 @@ void PacketHandler::Handle_CS_SHOP_OPEN(shared_ptr<GameSession> session, Protoco
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerShopOpen, player, static_cast<int>(pkt.npc_id()));
+    room->PushJob(&RoomShop::PlayerShopOpen, player, static_cast<int>(pkt.npc_id()));
 }
 
 void PacketHandler::Handle_CS_SHOP_BUY(shared_ptr<GameSession> session, Protocol::CS_SHOP_BUY_PACKET& pkt)
@@ -381,7 +386,7 @@ void PacketHandler::Handle_CS_SHOP_BUY(shared_ptr<GameSession> session, Protocol
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerShopBuy, player, static_cast<int>(pkt.npc_id()), static_cast<int>(pkt.item_id()), static_cast<int>(pkt.count()));
+    room->PushJob(&RoomShop::PlayerShopBuy, player, static_cast<int>(pkt.npc_id()), static_cast<int>(pkt.item_id()), static_cast<int>(pkt.count()));
 }
 
 void PacketHandler::Handle_CS_SHOP_SELL(shared_ptr<GameSession> session, Protocol::CS_SHOP_SELL_PACKET& pkt)
@@ -392,7 +397,7 @@ void PacketHandler::Handle_CS_SHOP_SELL(shared_ptr<GameSession> session, Protoco
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerShopSell, player, static_cast<int>(pkt.npc_id()), static_cast<int64_t>(pkt.item_db_id()), static_cast<int>(pkt.count()));
+    room->PushJob(&RoomShop::PlayerShopSell, player, static_cast<int>(pkt.npc_id()), static_cast<int64_t>(pkt.item_db_id()), static_cast<int>(pkt.count()));
 }
 
 // 퀘스트(Q1, D-259·D-261·D-264). 요청 하나 — 수락·완료 중 무엇을 할지, NPC 존재·거리·거래 중·퀘스트 상태·보상 칸 검증과 DB 트랜잭션은 Room 잡에서 정한다.
@@ -404,7 +409,7 @@ void PacketHandler::Handle_CS_QUEST_REQUEST(shared_ptr<GameSession> session, Pro
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerQuestRequest, player, static_cast<int>(pkt.npc_id()), static_cast<int>(pkt.quest_id()));
+    room->PushJob(&RoomQuest::PlayerQuestRequest, player, static_cast<int>(pkt.npc_id()), static_cast<int>(pkt.quest_id()));
 }
 
 void PacketHandler::Handle_CS_USE_ITEM(shared_ptr<GameSession> session, Protocol::CS_USE_ITEM_PACKET& pkt)
@@ -416,7 +421,7 @@ void PacketHandler::Handle_CS_USE_ITEM(shared_ptr<GameSession> session, Protocol
     if (room == nullptr) return;
 
     // 보유·사용 효과·HP·재사용 시간 검증과 DB 트랜잭션은 Room 잡에서 한다.
-    room->PushJob(&Room::PlayerUseItem, player, static_cast<int64_t>(pkt.item_db_id()), static_cast<int>(pkt.item_id()));
+    room->PushJob(&RoomItems::PlayerUseItem, player, static_cast<int64_t>(pkt.item_db_id()), static_cast<int>(pkt.item_id()));
 }
 
 void PacketHandler::Handle_CS_SET_QUICKSLOT(shared_ptr<GameSession> session, Protocol::CS_SET_QUICKSLOT_PACKET& pkt)
@@ -427,7 +432,7 @@ void PacketHandler::Handle_CS_SET_QUICKSLOT(shared_ptr<GameSession> session, Pro
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerSetQuickSlot, player, static_cast<int>(pkt.slot()), static_cast<int>(pkt.item_id()));
+    room->PushJob(&RoomItems::PlayerSetQuickSlot, player, static_cast<int>(pkt.slot()), static_cast<int>(pkt.item_id()));
 }
 
 // ---- 파티(DG2, D-217). 파티는 Room 상태가 아니라 WorldService가 맡는다 — 방에 들어간 플레이어의 요청만 서비스 잡으로 넘긴다 ----
@@ -468,7 +473,7 @@ void PacketHandler::Handle_CS_TRADE_REQUEST(shared_ptr<GameSession> session, Pro
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::TradeRequest, player, static_cast<int>(pkt.target_id()));
+    room->PushJob(&RoomTrade::TradeRequest, player, static_cast<int>(pkt.target_id()));
 }
 
 void PacketHandler::Handle_CS_TRADE_RESPOND(shared_ptr<GameSession> session, Protocol::CS_TRADE_RESPOND_PACKET& pkt)
@@ -479,7 +484,7 @@ void PacketHandler::Handle_CS_TRADE_RESPOND(shared_ptr<GameSession> session, Pro
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::TradeRespond, player, pkt.accept());
+    room->PushJob(&RoomTrade::TradeRespond, player, pkt.accept());
 }
 
 void PacketHandler::Handle_CS_TRADE_SET_OFFER(shared_ptr<GameSession> session, Protocol::CS_TRADE_SET_OFFER_PACKET& pkt)
@@ -496,7 +501,7 @@ void PacketHandler::Handle_CS_TRADE_SET_OFFER(shared_ptr<GameSession> session, P
     for (int i = 0; i < pkt.items_size() && i < MAX_PACKET_ITEMS; ++i)
         items.push_back(TradeItem{ static_cast<int64_t>(pkt.items(i).item_db_id()), 0, static_cast<int64_t>(pkt.items(i).count()) });
     const bool tooMany = pkt.items_size() > MAX_PACKET_ITEMS;
-    room->PushJob(&Room::TradeSetOffer, player, items, static_cast<int64_t>(pkt.gold()), tooMany);
+    room->PushJob(&RoomTrade::TradeSetOffer, player, items, static_cast<int64_t>(pkt.gold()), tooMany);
 }
 
 void PacketHandler::Handle_CS_TRADE_LOCK(shared_ptr<GameSession> session, Protocol::CS_TRADE_LOCK_PACKET& pkt)
@@ -507,7 +512,7 @@ void PacketHandler::Handle_CS_TRADE_LOCK(shared_ptr<GameSession> session, Protoc
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::TradeLock, player, pkt.locked());
+    room->PushJob(&RoomTrade::TradeLock, player, pkt.locked());
 }
 
 void PacketHandler::Handle_CS_TRADE_CONFIRM(shared_ptr<GameSession> session, Protocol::CS_TRADE_CONFIRM_PACKET& pkt)
@@ -518,7 +523,7 @@ void PacketHandler::Handle_CS_TRADE_CONFIRM(shared_ptr<GameSession> session, Pro
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::TradeConfirm, player);
+    room->PushJob(&RoomTrade::TradeConfirm, player);
 }
 
 void PacketHandler::Handle_CS_TRADE_CANCEL(shared_ptr<GameSession> session, Protocol::CS_TRADE_CANCEL_PACKET& pkt)
@@ -529,7 +534,7 @@ void PacketHandler::Handle_CS_TRADE_CANCEL(shared_ptr<GameSession> session, Prot
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::TradeCancel, player);
+    room->PushJob(&RoomTrade::TradeCancel, player);
 }
 
 void PacketHandler::Handle_CS_SKILL_AIM(shared_ptr<GameSession> session, Protocol::CS_SKILL_AIM_PACKET& pkt)
@@ -609,7 +614,7 @@ void PacketHandler::Handle_CS_AUCTION_SEARCH(shared_ptr<GameSession> session, Pr
             keyword.resize(cut);
         }
     }
-    room->PushJob(&Room::PlayerAuctionSearch, player, static_cast<int>(pkt.slot()), pkt.query(), keyword, pkt.sort(), static_cast<bool>(pkt.desc()),
+    room->PushJob(&RoomAuction::PlayerAuctionSearch, player, static_cast<int>(pkt.slot()), pkt.query(), keyword, pkt.sort(), static_cast<bool>(pkt.desc()),
         static_cast<int64_t>(pkt.cursor_key()), static_cast<int64_t>(pkt.cursor_id()));
 }
 
@@ -621,7 +626,7 @@ void PacketHandler::Handle_CS_AUCTION_REGISTER(shared_ptr<GameSession> session, 
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerAuctionRegister, player, static_cast<int>(pkt.npc_id()), static_cast<int64_t>(pkt.item_db_id()),
+    room->PushJob(&RoomAuction::PlayerAuctionRegister, player, static_cast<int>(pkt.npc_id()), static_cast<int64_t>(pkt.item_db_id()),
         static_cast<int>(pkt.count()), static_cast<int64_t>(pkt.unit_price()));
 }
 
@@ -635,7 +640,7 @@ void PacketHandler::Handle_CS_AUCTION_BUY(shared_ptr<GameSession> session, Proto
 
     // 수량(D-281): int 범위 밖은 0(거부)으로
     const int64_t count = pkt.count();
-    room->PushJob(&Room::PlayerAuctionBuy, player, static_cast<int64_t>(pkt.listing_id()), (count < 1 || count > INT32_MAX) ? 0 : static_cast<int>(count));
+    room->PushJob(&RoomAuction::PlayerAuctionBuy, player, static_cast<int64_t>(pkt.listing_id()), (count < 1 || count > INT32_MAX) ? 0 : static_cast<int>(count));
 }
 
 void PacketHandler::Handle_CS_AUCTION_CANCEL(shared_ptr<GameSession> session, Protocol::CS_AUCTION_CANCEL_PACKET& pkt)
@@ -646,7 +651,7 @@ void PacketHandler::Handle_CS_AUCTION_CANCEL(shared_ptr<GameSession> session, Pr
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerAuctionCancel, player, static_cast<int>(pkt.npc_id()), static_cast<int64_t>(pkt.listing_id()));
+    room->PushJob(&RoomAuction::PlayerAuctionCancel, player, static_cast<int>(pkt.npc_id()), static_cast<int64_t>(pkt.listing_id()));
 }
 
 void PacketHandler::Handle_CS_AUCTION_MY(shared_ptr<GameSession> session, Protocol::CS_AUCTION_MY_PACKET& pkt)
@@ -657,7 +662,7 @@ void PacketHandler::Handle_CS_AUCTION_MY(shared_ptr<GameSession> session, Protoc
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerAuctionMy, player);
+    room->PushJob(&RoomAuction::PlayerAuctionMy, player);
 }
 
 void PacketHandler::Handle_CS_MAIL_CLAIM(shared_ptr<GameSession> session, Protocol::CS_MAIL_CLAIM_PACKET& pkt)
@@ -668,5 +673,5 @@ void PacketHandler::Handle_CS_MAIL_CLAIM(shared_ptr<GameSession> session, Protoc
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    room->PushJob(&Room::PlayerMailClaim, player, static_cast<int>(pkt.npc_id()), static_cast<int64_t>(pkt.mail_id()));
+    room->PushJob(&RoomAuction::PlayerMailClaim, player, static_cast<int>(pkt.npc_id()), static_cast<int64_t>(pkt.mail_id()));
 }

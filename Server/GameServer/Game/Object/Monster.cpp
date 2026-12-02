@@ -7,6 +7,7 @@
 #include "Game/Room/RoomGrowth.h"
 #include "Game/World/NavmeshManager.h"
 #include "Data/ServerData.h"
+#include "Game/Room/RoomQuest.h"
 
 Monster::Monster(int templateId) : Character(Protocol::ObjectType::OBJECT_TYPE_MONSTER)
 {
@@ -150,7 +151,7 @@ void Monster::OnDead(std::shared_ptr<Character> attacker)
 		// 처치 경험치(A2.3b, D-254): 드랍 롤보다 먼저. 막타 + 시야 안 파티원이 나눈다.
 		room->Growth().GrantKillExp(receivers, _objectInfo.template_id());
 		// 퀘스트 처치 인정(Q1): 경험치가 0인 몬스터도 센다. 던전에서는 같은 방의 파티원 전원.
-		room->CreditKill(receivers, _objectInfo.template_id());
+		room->Quest().CreditKill(receivers, _objectInfo.template_id());
 
 		// 드랍 롤(A3.4, D-157): DropTable의 이 몬스터 행을 각각 굴려 사망 지점 둘레에 떨어뜨린다. 소유권은 막타(attacker).
 		room->Drops().SpawnMonsterDrops(_objectInfo.template_id(), GetPosition(), attacker);

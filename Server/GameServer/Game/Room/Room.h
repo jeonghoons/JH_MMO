@@ -57,36 +57,12 @@ class RoomDrops;
 class RoomGrowth;
 class RoomNpcs;
 class RoomSaves;
+class RoomAuction;
+class RoomItems;
+class RoomQuest;
+class RoomShop;
+class RoomTrade;
 
-// ---- 1:1 거래 상태 (A4.1, D-158, DESIGN_ITEMS_TRADE "1:1 거래") ----
-// 거래는 같은 방의 두 플레이어 사이에서만 하고, 상태는 Room이 갖는다(Player에는 tradeId만). 모든 전이는 Room 잡 안에서 일어난다.
-// 취소는 이 메모리 상태만 버리면 된다 — 확정 전에는 DB를 건드리지 않는다.
-struct TradeItem
-{
-	int64_t itemDbId = 0;
-	int32_t itemId = 0;
-	int64_t count = 0;    // 올린 수량(1 ~ 그 행의 수량)
-};
-
-struct TradeSide
-{
-	shared_ptr<class Player> player;   // 거래가 끝날 때까지 잡고 있는다(접속이 끊겨도 DB 결과를 반영할 대상을 안다)
-	int64_t playerUID = 0;
-	int objectId = 0;
-	vector<TradeItem> items;
-	int64_t gold = 0;
-	bool locked = false;
-	bool confirmed = false;
-};
-
-struct TradeSession
-{
-	int id = 0;
-	Protocol::TradePhase phase = Protocol::TRADE_PHASE_REQUESTING;
-	TradeSide sides[2];        // [0] = 요청한 쪽, [1] = 받은 쪽
-	long long requestedAtMs = 0;   // 요청 시각(응답 시간 초과 판정)
-	long long acceptedAtMs = 0;    // 수락 시각(전체 시간 초과 판정)
-};
 struct SkillData;
 
 // Room의 종류(DESIGN_PARTY_DUNGEON §2-1). 마을·사냥터는 채널마다 하나씩, 던전은 인스턴스마다 하나.
@@ -141,6 +117,11 @@ public:
 	RoomGrowth& Growth() { return *_growthPart; }
 	RoomNpcs& Npcs() { return *_npcsPart; }
 	RoomSaves& Saves() { return *_savesPart; }
+	RoomAuction& Auction() { return *_auctionPart; }
+	RoomItems& Items() { return *_itemsPart; }
+	RoomQuest& Quest() { return *_questPart; }
+	RoomShop& Shop() { return *_shopPart; }
+	RoomTrade& Trade() { return *_tradePart; }
 	// 타입으로 부품을 고른다(PushJob·ReserveJob용). Part<Room>()은 자기 자신. 특수화는 클래스 아래.
 	template<typename T> T& Part();
 
@@ -217,77 +198,8 @@ public:
 	// 파티 번호가 바뀌었다(DG2 — WorldService가 알림). 이 방이 그 플레이어의 소유 Room이 아니면(Room 이동 중) 소유 Room으로 넘긴다.
 	void SetPlayerParty(shared_ptr<Player> player, int partyId, uint32_t seq);
 	void PlayerPing(shared_ptr<Player> player, long long clientTime);
-	// 장착 요청(MC3.2·A3.3)을 검증한다. itemDbId = 내 인벤토리의 행(0 = 해제). 통과하면 DB 트랜잭션을 보내고(StartItemOp),
-	// 성공 결과가 돌아온 뒤(OnItemOpDone) 메모리에 반영해 SC_CHANGE_EQUIP을 AOI 전체(본인 포함)에 보낸다.
-	// 거부·DB 실패는 SC_CHANGE_EQUIP_RESULT를 본인에게만.
-	void PlayerChangeEquip(shared_ptr<Player> player, Protocol::EquipPart part, int64_t itemDbId);
-	// 개발 지급 명령(A3.3, [Debug] DevCommands). itemId 0 = 골드. 다른 아이템 작업과 같은 경로를 탄다.
-	// exp > 0이면 아이템 대신 경험치만 준다(A2.3b — DB 작업 없이 ApplyExpGain, 진행 상황 저장이 DB에 남긴다).
-	void PlayerDevGive(shared_ptr<Player> player, int itemId, int64_t count, int64_t exp);
-	// 인벤토리 칸 옮기기(A6.1): 대상 칸이 비어 있으면 옮기고, 다른 아이템이 있으면 맞바꾼다. 칸 위치도 DB가 권위라 itemOp 경로를 탄다.
-	void PlayerMoveItem(shared_ptr<Player> player, int64_t itemDbId, int toSlot);
-	// 줍기(A3.5): 드랍 존재 → 줍는 중 아님 → 거리 → 소유권 → 빈 칸·골드 상한을 검증하고, 드랍에 줍는 중 표시를 한 뒤 DB로 보낸다.
-	// 성공하면 드랍 제거(SC_REMOVE_OBJECT) + SC_INVENTORY_UPDATE. 줍는 중인 드랍에 온 다른 요청은 BUSY라 경쟁해도 한 명만 얻는다.
-	void PlayerPickupItem(shared_ptr<Player> player, int dropId);
-	// 버리기(A3.5, D-155): 인벤토리 위치의 행을 DB에서 지운 뒤, 그 자리 근처에 소유권 없는 드랍을 만든다(스택 통째).
-	void PlayerDropItem(shared_ptr<Player> player, int64_t itemDbId);
-	// ---- 상점 NPC (L4, D-201·D-202 — DESIGN_ITEMS_TRADE "상점 NPC") ----
-	// 서버에 "상점을 연 상태"는 없다. 세 요청 모두 매번 방 안 → 더미 봇 아님 → 생존 → 요청 간격·진행 중인 작업 → 거래 중 아님 → NPC·상점 존재 → 거리를 본다.
-	// 품목 요청: SC_SHOP_OPEN(품목·구매가). DB를 쓰지 않는다.
-	void PlayerShopOpen(shared_ptr<Player> player, int npcId);
-	// 구매: 품목 → 수량 → 골드 → 빈 칸(덜 찬 스택 먼저)을 검증하고 줍기와 같은 쿼리로 아이템 추가 + 골드 차감을 한 트랜잭션에 한다.
-	void PlayerShopBuy(shared_ptr<Player> player, int npcId, int itemId, int count);
-	// 판매: 인벤토리 위치의 내 행 → 수량(스택 일부 가능) → SellPrice > 0 → 골드 상한을 검증하고 행 삭제(또는 수량 감소) + 골드 증액을 한 트랜잭션에 한다.
-	void PlayerShopSell(shared_ptr<Player> player, int npcId, int64_t itemDbId, int count);
-	// ---- 경매장 (A4.3, D-159·D-234·D-235 — DESIGN_ITEMS_TRADE "경매장") ----
-	// 쓰는 곳(D-234): 검색·구매·내 목록은 던전 밖 어디서나, 등록·취소·수령은 경매 NPC(TownNpc::IsAuction) 근처에서만.
-	// 결과는 본인에게 SC_AUCTION_RESULT(성공·거부 모두), 아이템·골드 변화는 SC_INVENTORY_UPDATE.
-	// 검색·내 목록: 여기서는 검증만 하고 경매 서비스가 세션에 직접 답한다(itemOp를 쓰지 않는다). 더미 봇도 검색은 할 수 있다.
-	// 검색(D-281): query SEARCH = keyword(PacketHandler가 정리)로 새로 찾고 기억 — 간격 AuctionSearchIntervalMs,
-	//   SORT·MORE = 기억한 검색어로 — 간격 AuctionActionIntervalMs. slot(필터)은 지금 0만.
-	void PlayerAuctionSearch(shared_ptr<Player> player, int slot, Protocol::AuctionQuery query, wstring keyword, Protocol::AuctionSort sort, bool desc, int64_t cursorKey, int64_t cursorId);
-	void PlayerAuctionMy(shared_ptr<Player> player);
-	// 등록·구매·취소: 검증하고 itemOp를 켠 뒤 경매 서비스로 보낸다(StartItemOp) → 서비스가 목록으로 검증 → DB → 서비스 → OnItemOpDone.
-	// 등록 값은 1개당 가격(D-281 — 총액 = 단가 × 수량 ≤ GoldMax), 구매는 수량을 골라 일부만 살 수 있다.
-	void PlayerAuctionRegister(shared_ptr<Player> player, int npcId, int64_t itemDbId, int count, int64_t unitPrice);
-	void PlayerAuctionBuy(shared_ptr<Player> player, int64_t listingId, int count);
-	void PlayerAuctionCancel(shared_ptr<Player> player, int npcId, int64_t listingId);
-	// 수령: 서비스를 거치지 않고 Room → DB → Room. 우편 내용(아이템인지 골드인지)은 DB가 읽어 판단한다 — 여기서는 들어갈 빈 칸만 골라 보낸다.
-	void PlayerMailClaim(shared_ptr<Player> player, int npcId, int64_t mailId);
 
-	// ---- 퀘스트 (Q1, D-259·D-261 — Docs/DESIGN_BALANCE.md §9) ----
-	// 서버에 "퀘스트 창을 연 상태"는 없다. 요청마다 CheckQuestRequest(상점과 같은 순서)를 거친다.
-	// 거부는 본인에게 SC_QUEST_RESULT, 성공은 SC_QUEST_UPDATE(완료는 그 앞에 SC_INVENTORY_UPDATE, 뒤에 SC_GAIN_EXP).
-	// 요청 하나(CS_QUEST_REQUEST, D-264): 퀘스트 존재·그 NPC의 퀘스트를 본 뒤 서버의 상태로 할 일을 정한다 —
-	// 받지 않음 = 수락(BeginQuestAccept), 진행 중 = 완료 시도(BeginQuestComplete), 완료함 = ALREADY_DONE.
-	void PlayerQuestRequest(shared_ptr<Player> player, int npcId, int questId);
-	// 퀘스트 처치 진행을 DB에 저장한다(D-261 — 바뀔 때마다). 진행 상황 저장과 같은 방식: 더미 봇·DB 캐릭터가 아니면 건너뛰고, Room 이동 중에는 미루고,
-	// DB 값보다 커진 것이 있을 때만 보내고, 진행 중이면 끝난 뒤 최신 값으로 한 번 더 저장한다. 방을 나간 플레이어도 받는다.
-	void RequestQuestSave(shared_ptr<Player> player);
-	void OnQuestSaved(shared_ptr<Player> player, QuestProgressList saved, bool success);
 
-	// 소비 아이템 사용(A3.6, D-154). itemDbId가 0이면 itemId 종류 중 수량이 적은 스택부터 고른다(액티브 칸).
-	// 검증(보유 → 사용 효과 → 레벨 → 생존 → HP 최대 → 재사용 시간 → 요청 간격·진행 중인 작업) 뒤 DB에서 1개를 줄이고,
-	// 성공하면 효과를 적용해 SC_USE_ITEM(AOI, 본인 포함) + SC_INVENTORY_UPDATE를 보낸다.
-	void PlayerUseItem(shared_ptr<Player> player, int64_t itemDbId, int itemId);
-	// 액티브 칸 배치(A3.6). slot 1~5, itemId 0 = 비우기. 메모리에 먼저 반영해 SC_INVENTORY_UPDATE(quick_slots)로 알리고 저장을 요청한다.
-	void PlayerSetQuickSlot(shared_ptr<Player> player, int slot, int itemId);
-	// ---- 1:1 거래(A4.1·A4.2, D-158). 거부는 SC_TRADE_RESULT(본인), 진행은 SC_TRADE_STATE(두 사람), 끝은 SC_TRADE_END(두 사람) ----
-	void TradeRequest(shared_ptr<Player> player, int targetId);
-	void TradeRespond(shared_ptr<Player> player, bool accept);
-	// 내 제시 전체를 교체한다. 누가 제시를 바꾸면 양쪽의 잠금·확정이 풀린다. tooMany = 패킷의 목록이 너무 길어 잘렸다(거부).
-	void TradeSetOffer(shared_ptr<Player> player, vector<TradeItem> items, int64_t gold, bool tooMany);
-	void TradeLock(shared_ptr<Player> player, bool locked);
-	// 양쪽이 잠근 뒤에만 받는다. 양쪽이 확정하면 다시 검증하고 한 트랜잭션으로 교환한다(TryExecuteTrade).
-	void TradeConfirm(shared_ptr<Player> player);
-	void TradeCancel(shared_ptr<Player> player);
-	// 이 플레이어가 하던 거래를 사유와 함께 끝낸다(퇴장·사망·거리 이탈). 확정 중(DB 결과 대기)이면 건드리지 않는다.
-	void CancelTradeOf(const shared_ptr<Player>& player, Protocol::TradeResult reason);
-	// 그 행을 진행 중인 거래에 올려 두었는가(일부만 올렸어도). 올린 행은 장착·버리기·사용을 거부한다(IN_TRADE).
-	bool IsItemInTrade(const shared_ptr<Player>& player, int64_t itemDbId) const;
-	// 아이템 작업의 DB 결과(A3.3, D-153). 성공이고 플레이어가 아직 방에 있으면 메모리·패킷에 반영한다.
-	// 방을 나갔으면 반영을 건너뛴다(DB에는 이미 들어갔고 다음 로그인 때 읽는다). 끝에서 NotifyClosedIfDone을 부른다.
-	void OnItemOpDone(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpResult result);
 	// 부활 요청(A2.4, D-149). 죽어 있고 WorldTable.ReviveDelaySec가 지났을 때만 받는다(그 밖은 조용히 버림).
 	// 입장 때 배치된 자리로 옮기고 HP를 채운 뒤 SC_REVIVE를 AOI 전체(본인 포함)에 보낸다.
 	void PlayerRevive(shared_ptr<Player> player);
@@ -328,10 +240,6 @@ public:
 		return ++_midGenerator;
 	}
 
-	// 퀘스트 처치 인정(Q1, D-261). 인정 대상 = receivers(경험치를 받는 사람) + **던전 Room이면 막타와 같은 파티인 이 방의 전원(죽은 사람·시야 밖 포함)**.
-	// 진행 중인 처치형 퀘스트 가운데 대상이 이 몬스터인 것을 Count까지 +1 → SC_QUEST_UPDATE → 저장 요청. 목표에 닿아도 자동으로 완료하지 않는다.
-	// 경험치가 0인 몬스터도 인정한다(GrantKillExp와 따로 부르는 이유).
-	void CreditKill(const vector<shared_ptr<Player>>& receivers, int monsterTemplateId);
 
 	NavmeshManager* GetNavManager() { return _gameMap.GetNavManager(); }
 	const GameMap& GetGameMap() const { return _gameMap; }
@@ -349,19 +257,6 @@ private:
 	void FlushMoveBatch();
 	void SendToViewers(const shared_ptr<class Character>& viewableObj, const shared_ptr<SendBuffer>& sendBuffer);
 
-	// ---- 1:1 거래 내부(A4.1) ----
-	TradeSession* FindTrade(const shared_ptr<Player>& player);
-	const TradeSession* FindTrade(const shared_ptr<Player>& player) const;
-	void SendTradeState(const TradeSession& trade);
-	// 거래를 끝낸다: 두 사람에게 SC_TRADE_END(result), tradeId 해제, 상태 삭제.
-	void EndTrade(int tradeId, Protocol::TradeResult result);
-	// 양쪽 확정 뒤의 재검증. 통과하면 CONFIRMING으로 바꾸고 DB 트랜잭션을 보낸다. 실패하면 양쪽 잠금·확정을 풀고 사유를 두 사람에게 알린다.
-	void TryExecuteTrade(TradeSession& trade);
-	// 거래 DB 결과(OnItemOpDone의 Trade 분기)
-	void OnTradeDone(const DB_ItemOp& op, const DB_ItemOpResult& result);
-	// 요청 응답 시간·전체 시간 초과를 본다(1초마다).
-	void UpdateTrades(long long nowMs);
-	bool IsTradeRangeOk(const TradeSession& trade) const;
 
 	// ---- Room 간 이동 내부(DG3b) ----
 	// ② 이동 요청을 받았다: 확정 전 거래를 취소하고(MOVED) 끝나지 않은 일이 끝나기를 기다린다. destPos가 nullptr이면 도착 Room이 시작 지점을 고른다.
@@ -384,40 +279,13 @@ private:
 	Protocol::PositionInfo PickStartPosition();
 	// 처음 들어오는 플레이어의 자리(시작 지점, 더미 봇은 [Debug] 규칙)를 정한다.
 	void PlaceNewPlayer(const shared_ptr<Player>& player);
-	// OnItemOpDone의 본문(결과를 메모리·패킷에 반영)
-	void ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpResult result);
 
 	// ---- 아이템 작업 공통(A3.3) ----
 	// 이 플레이어 객체가 지금 이 방에 있는가(같은 id를 다른 플레이어가 다시 쓸 수 있으므로 포인터로 비교).
 	bool IsInRoom(const shared_ptr<Player>& player) const;
-	// 아이템 요청의 공통 검사: 방 안 → 더미 봇 아님 → 요청 간격 → 진행 중인 작업 없음. 통과하면 ITEM_RESULT_SUCCESS.
-	Protocol::ItemResult CheckItemRequest(const shared_ptr<Player>& player);
-	// itemOp를 켜고 DB 작업을 보낸다. 결과는 OnItemOpDone으로 돌아온다.
-	// 경매 등록·구매·취소는 DB로 바로 가지 않고 경매 서비스(AuctionService::BeginOp)를 거친다 — 서비스가 거부해도 OnItemOpDone으로 돌아온다.
-	void StartItemOp(const shared_ptr<Player>& player, DB_ItemOp op);
-
-	// ---- 경매장(A4.3) ----
-	enum class AuctionRequest
-	{
-		Search,      // 검색: 요청 간격은 부르는 쪽이 query 종류로 본다(D-281). 더미 봇 허용
-		My,          // 내 등록 + 수령함 조회: 경매 요청 간격(auctionAction)
-		Change,      // 구매: 경매 요청 간격 + 아이템 요청 공통 검사(요청 간격·진행 중인 작업·Room 이동)
-		NpcChange,   // 등록·취소·수령: Change + 경매 NPC 존재·이용 거리(EconomyTable.ShopRangeCm)
-	};
-	// 경매 요청 공통 검증: 방 안 → 더미 봇(검색만 허용) → 생존 → 던전 아님 → 요청 간격(·진행 중인 작업) → 경매 NPC·거리. 통과하면 SUCCESS.
-	Protocol::AuctionResult CheckAuctionRequest(const shared_ptr<Player>& player, AuctionRequest kind, int npcId);
 
 
-	// 상점 요청 공통 검증. 통과하면 SUCCESS와 함께 outNpc를 채운다. needItemOp = false(품목 요청)면 진행 중인 작업(BUSY)은 보지 않는다.
-	Protocol::ItemResult CheckShopRequest(const shared_ptr<Player>& player, int npcId, bool needItemOp, shared_ptr<TownNpc>& outNpc);
-	// 퀘스트 요청 공통 검증(Q1 — CheckShopRequest와 같은 순서): 방 안 → 더미 봇 아님 → 생존 → 요청 간격·진행 중인 작업·Room 이동 → 1:1 거래 중 아님
-	// → 퀘스트 NPC 존재 → 이용 거리(EconomyTable.ShopRangeCm). 통과하면 SUCCESS와 함께 outNpc를 채운다.
-	Protocol::QuestResult CheckQuestRequest(const shared_ptr<Player>& player, int npcId, shared_ptr<TownNpc>& outNpc);
-	// 수락: 아이템 작업(QuestAccept). 권장 레벨은 보지 않는다. 성공한 뒤에만 메모리에 올린다.
-	void BeginQuestAccept(const shared_ptr<Player>& player, int questId);
-	// 완료: 처치 수(처치형) 또는 인벤토리 수량(수집형 — 수량이 적은 스택부터 회수 계획) → 보상 칸(회수를 적용한 사본으로 계획) → 골드 상한
-	// → 아이템 작업(QuestComplete, 한 트랜잭션). 성공하면 인벤토리·골드 → 완료 표시 → 보상 경험치(바로 진행 상황 저장 요청).
-	void BeginQuestComplete(const shared_ptr<Player>& player, const QuestData& questData, int questId);
+
 
 	RoomInfo _info;
 	atomic<bool> _closed = false;   // Close()가 켠다. Room 잡이 쓰고 예약하는 쪽(다른 스레드 포함)은 읽기만
@@ -442,9 +310,6 @@ private:
 	// 입장한 플레이어에게 보내는 포털 목록(SC_PORTAL_LIST, L5). InitRoom에서 한 번 만들고 바꾸지 않는다. 쓸 포털이 없으면 nullptr
 	shared_ptr<SendBuffer> _portalListBuffer;
 
-	// 진행 중인 1:1 거래(A4.1). 키 = 거래 id(방 안에서만 유일)
-	unordered_map<int, TradeSession> _trades;
-	int _nextTradeId = 0;
 
 	// 로딩 대기(DG3c): 다른 레벨에서 넘어와 클라이언트가 레벨을 여는 중인 플레이어. _players·_objects·시야에는 아직 없다.
 	// 소유 Room은 이미 이 Room이라 끊기면 퇴장 잡이 여기로 온다(PlayerLeaveRoom이 이 목록에서 뺀다).
@@ -479,11 +344,21 @@ private:
 	unique_ptr<RoomGrowth> _growthPart;
 	unique_ptr<RoomNpcs> _npcsPart;
 	unique_ptr<RoomSaves> _savesPart;
+	unique_ptr<RoomAuction> _auctionPart;
+	unique_ptr<RoomItems> _itemsPart;
+	unique_ptr<RoomQuest> _questPart;
+	unique_ptr<RoomShop> _shopPart;
+	unique_ptr<RoomTrade> _tradePart;
 	friend class RoomCombat;
 	friend class RoomDrops;
 	friend class RoomGrowth;
 	friend class RoomNpcs;
 	friend class RoomSaves;
+	friend class RoomAuction;
+	friend class RoomItems;
+	friend class RoomQuest;
+	friend class RoomShop;
+	friend class RoomTrade;
 };
 
 template<> inline Room& Room::Part<Room>() { return *this; }
@@ -492,6 +367,11 @@ template<> inline RoomDrops& Room::Part<RoomDrops>() { return Drops(); }
 template<> inline RoomGrowth& Room::Part<RoomGrowth>() { return Growth(); }
 template<> inline RoomNpcs& Room::Part<RoomNpcs>() { return Npcs(); }
 template<> inline RoomSaves& Room::Part<RoomSaves>() { return Saves(); }
+template<> inline RoomAuction& Room::Part<RoomAuction>() { return Auction(); }
+template<> inline RoomItems& Room::Part<RoomItems>() { return Items(); }
+template<> inline RoomQuest& Room::Part<RoomQuest>() { return Quest(); }
+template<> inline RoomShop& Room::Part<RoomShop>() { return Shop(); }
+template<> inline RoomTrade& Room::Part<RoomTrade>() { return Trade(); }
 
 // roomId → Room 보관소. 배정·생성 판단은 WorldService가 한다(DG3a). 지표 리포터 스레드가 순회한다.
 // Remove는 Room::Close만 부른다 — 그 Room 잡 큐의 보낼 세션 목록을 먼저 내보낸 뒤여야 한다(Server/CLAUDE.md "송신 묶기", DG3c).

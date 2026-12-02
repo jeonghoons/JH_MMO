@@ -3,6 +3,7 @@
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
 #include "Game/Room/Room.h"
+#include "Game/Room/RoomTrade.h"
 
 Player::Player(shared_ptr<GameSession> ownerSession, Protocol::PlayerType type) 
 	: Character(Protocol::ObjectType::OBJECT_TYPE_PLAYER), _ownerSession(ownerSession)
@@ -137,7 +138,7 @@ void Player::OnDead(std::shared_ptr<Character> attacker)
 	if (tradeId != 0)
 	{
 		if (shared_ptr<Room> room = GetCurrentRoom())
-			room->CancelTradeOf(static_pointer_cast<Player>(shared_from_this()), Protocol::TRADE_RESULT_DEAD);
+			room->Trade().CancelTradeOf(static_pointer_cast<Player>(shared_from_this()), Protocol::TRADE_RESULT_DEAD);
 	}
 	Character::OnDead(attacker);
 }

@@ -5,6 +5,7 @@
 #include "Game/Object/Player.h"
 #include "DB/DatabaseWorker.h"
 #include "Utils/Metrics.h"
+#include "Game/Room/RoomItems.h"
 
 namespace
 {
@@ -336,7 +337,7 @@ void AuctionService::BeginOp(shared_ptr<Room> room, shared_ptr<Player> player, D
 		DB_ItemOpResult result;
 		result.auctionResult = reason;
 		result.auctionRemain = remain;
-		room->PushJob(&Room::OnItemOpDone, player, op, result);
+		room->PushJob(&RoomItems::OnItemOpDone, player, op, result);
 	};
 
 	const long long nowMs = NowMs();
@@ -470,7 +471,7 @@ void AuctionService::OnOpDone(shared_ptr<Room> room, shared_ptr<Player> player, 
 		break;
 	}
 
-	room->PushJob(&Room::OnItemOpDone, player, op, result);
+	room->PushJob(&RoomItems::OnItemOpDone, player, op, result);
 }
 
 void AuctionService::VerifyListing(int64_t listingId)

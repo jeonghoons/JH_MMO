@@ -30,13 +30,13 @@ public:
 	// 플레이어의 드랍 시야(Player::dropView)를 지금 위치 기준으로 맞춘다: 반경 R 안에 새로 들어온 드랍은 SC_ADD_OBJECT,
 	// R+H 밖으로 멀어진 드랍은 SC_REMOVE_OBJECT. 플레이어 위치가 바뀌는 곳(PlayerMove·PlayerRevive)과 입장 때 부른다.
 	void UpdateDropView(const shared_ptr<Player>& player);
-	int NextDropId();
 	// Room::Close: 남은 드랍 수(지표 감소용)와 비우기. 보고 있는 사람이 없을 때만 부른다
 	size_t Count() const { return _drops.size(); }
 	void Clear() { _drops.clear(); _dropOrder.clear(); }
 
 private:
 	Room& _room;
+	int NextDropId();
 	// 바닥 드랍. _objects에는 넣지 않는다(DropItem.h). id = DROP_ID_BEGIN부터(플레이어 = 세션 번호, 몬스터 = 100001~ 과 겹치지 않음)
 	unordered_map<int, shared_ptr<DropItem>> _drops;
 	deque<int> _dropOrder;   // 만든 순서(상한을 넘으면 앞에서부터 지운다). 이미 사라진 id는 앞에서 걷어 낸다

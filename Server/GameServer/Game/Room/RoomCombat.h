@@ -28,8 +28,6 @@ public:
 	// 관통 투사체가 벽·지형(내비메시)에 막혀 멈추는 거리(최대 skill.range). SC_ATTACK의 aim 지점(끝점)에도 쓴다(FP1)
 	float ComputePierceRange(const Protocol::PositionInfo& start, float yawDeg, const SkillData& skill);
 	void UpdateZones();
-	void ProjectileTick();
-	void UpdateProjectiles();
 	// AimMaxMs가 지난 조준을 해제한다(Update마다). 본인에게는 seq를 실어, 다른 사람에게는 seq 없이 보낸다.
 	void UpdateAims(long long nowMs);
 
@@ -38,6 +36,9 @@ public:
 
 private:
 	Room& _room;
+	// 투사체 판정 예약 작업(ReserveJob)과 그 본문 — 부품 안에서만 부른다
+	void ProjectileTick();
+	void UpdateProjectiles();
 	struct SkillZone
 	{
 		int attackerId = 0;

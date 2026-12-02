@@ -120,6 +120,21 @@
     <ClInclude Include="Game\Room\RoomSaves.h">
       <Filter>Game\Room</Filter>
     </ClInclude>
+    <ClInclude Include="Game\Room\RoomAuction.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Room\RoomItems.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Room\RoomQuest.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Room\RoomShop.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Room\RoomTrade.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
     <ClInclude Include="Game\World\AoiIndex.h">
       <Filter>Game\World</Filter>
     </ClInclude>
@@ -211,6 +226,21 @@
       <Filter>Game\Room</Filter>
     </ClCompile>
     <ClCompile Include="Game\Room\RoomSaves.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomAuction.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomItems.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomQuest.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomShop.cpp">
+      <Filter>Game\Room</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Room\RoomTrade.cpp">
       <Filter>Game\Room</Filter>
     </ClCompile>
     <ClCompile Include="Game\World\AoiIndex.cpp">

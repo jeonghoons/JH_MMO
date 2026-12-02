@@ -4,6 +4,7 @@
 #include "Data/ServerData.h"
 #include "Game/Object/Player.h"
 #include "Game/Room/Room.h"
+#include "Game/Room/RoomTrade.h"
 
 shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_ADD_OBJECT(shared_ptr<GameObject> object)
 {

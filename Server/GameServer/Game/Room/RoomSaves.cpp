@@ -12,6 +12,7 @@
 #include "Utils/Metrics.h"
 #include "DB/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
+#include "Game/Room/RoomQuest.h"
 
 void RoomSaves::NotifyClosedIfDone(const shared_ptr<Player>& player)
 {
@@ -114,7 +115,7 @@ void RoomSaves::UpdateSaves(long long nowMs)
 		player->nextProgressSaveMs = nowMs + intervalMs;
 		RequestProgressSave(player);
 		// 퀘스트 진행은 바뀔 때마다 저장하지만, 실패했거나 Room 이동이 취소돼 미룬 채 남은 것은 여기서 다시 보낸다(커진 값이 없으면 보내지 않는다).
-		_room.RequestQuestSave(player);
+		_room.Quest().RequestQuestSave(player);
 	}
 	_room.UpdateMoves(nowMs);
 }
