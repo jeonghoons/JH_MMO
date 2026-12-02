@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "JMLog.h"
 
 // 서버와 같은 패킷 최대 크기(헤더 포함). 이 값을 넘는 패킷은 보내지도 받지도 않는다.
 constexpr int32 MaxPacketSize = 8192;
@@ -44,7 +45,7 @@ public:
 		// uint16으로 잘리거나 서버 한도를 넘는 패킷은 만들지 않는다. 호출하는 쪽은 nullptr을 확인해야 한다.
 		if (packetSize > static_cast<size_t>(MaxPacketSize))
 		{
-			UE_LOG(LogTemp, Error, TEXT("Packet too large : %d (PacketId : %d)"), static_cast<int32>(packetSize), pktId);
+			UE_LOG(LogJMNet, Error, TEXT("Packet too large : %d (PacketId : %d)"), static_cast<int32>(packetSize), pktId);
 			return nullptr;
 		}
 
@@ -56,7 +57,7 @@ public:
 
 		if (pkt.SerializeToArray(sendBuffer->Buffer() + sizeof(FPacketHeader), static_cast<int>(dataSize)) == false)
 		{
-			UE_LOG(LogTemp, Error, TEXT("Packet serialize failed (PacketId : %d)"), pktId);
+			UE_LOG(LogJMNet, Error, TEXT("Packet serialize failed (PacketId : %d)"), pktId);
 			return nullptr;
 		}
 		sendBuffer->Commit(static_cast<uint32>(packetSize));

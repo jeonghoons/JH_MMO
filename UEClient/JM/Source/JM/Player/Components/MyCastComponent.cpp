@@ -1,4 +1,5 @@
 ﻿#include "Player/Components/MyCastComponent.h"
+#include "JMLog.h"
 #include "Player/Components/MyMoveSyncComponent.h"
 #include "Player/JMMyPlayer.h"
 #include "Data/MovementTableRow.h"
@@ -297,7 +298,7 @@ bool UMyCastComponent::CanCastLocally(int32 SkillId)
 	if (PendingCast.bActive)
 	{
 		if (Now - PendingCast.StartTime < PendingCastTimeoutSec) return false;
-		UE_LOG(LogTemp, Warning, TEXT("[Cast] 응답 없음 seq=%u skill=%d — 대기 해제"), PendingCast.Seq, PendingCast.SkillId);
+		UE_LOG(LogJMPlayer, Warning, TEXT("[Cast] 응답 없음 seq=%u skill=%d — 대기 해제"), PendingCast.Seq, PendingCast.SkillId);
 		PendingCast.bActive = false;
 		++StatCastTimeout;
 	}
@@ -398,7 +399,7 @@ void UMyCastComponent::CastSkillSlot(int32 Slot)
 		NoteSkillCooldown(SkillId, Skill->CooldownMs);
 	}
 
-	UE_LOG(LogTemp, Verbose, TEXT("[Cast] 시작 seq=%u slot=%d skill=%d"), PendingCast.Seq, Slot, SkillId);
+	UE_LOG(LogJMPlayer, Verbose, TEXT("[Cast] 시작 seq=%u slot=%d skill=%d"), PendingCast.Seq, Slot, SkillId);
 }
 
 bool UMyCastComponent::ConfirmCast(uint32 Seq, int32 SkillId, float AimX, float AimY)
@@ -411,7 +412,7 @@ bool UMyCastComponent::ConfirmCast(uint32 Seq, int32 SkillId, float AimX, float 
 	if (PendingCast.SkillId != SkillId)
 	{
 		// 서버가 다른 스킬로 확정했다(무기가 서로 달랐던 순간). 먼저 시작한 것을 되돌리고 서버 값으로 재생하게 한다.
-		UE_LOG(LogTemp, Warning, TEXT("[Cast] 확정 스킬 불일치 seq=%u local=%d server=%d"), Seq, PendingCast.SkillId, SkillId);
+		UE_LOG(LogJMPlayer, Warning, TEXT("[Cast] 확정 스킬 불일치 seq=%u local=%d server=%d"), Seq, PendingCast.SkillId, SkillId);
 		UndoPendingCast();
 		return false;
 	}
@@ -432,7 +433,7 @@ bool UMyCastComponent::ConfirmCast(uint32 Seq, int32 SkillId, float AimX, float 
 			FxComp->SetWorldLocation(FVector(AimX, AimY, Loc.Z));
 	}
 
-	UE_LOG(LogTemp, Verbose, TEXT("[Cast] 확정 seq=%u skill=%d (%.0fms)"), Seq, SkillId, GetWorld() ? (GetWorld()->GetTimeSeconds() - PendingCast.StartTime) * 1000.0 : 0.0);
+	UE_LOG(LogJMPlayer, Verbose, TEXT("[Cast] 확정 seq=%u skill=%d (%.0fms)"), Seq, SkillId, GetWorld() ? (GetWorld()->GetTimeSeconds() - PendingCast.StartTime) * 1000.0 : 0.0);
 	PendingCast.bActive = false;
 	++StatCastConfirmed;
 	return true;
@@ -488,21 +489,21 @@ void UMyCastComponent::RollbackCast(uint32 Seq, int32 Result, int32 RemainMs)
 
 	if (!PendingCast.bActive || PendingCast.Seq != Seq)
 	{
-		UE_LOG(LogTemp, Log, TEXT("[Cast] 거부(이미 정리됨) seq=%u result=%d"), Seq, Result);
+		UE_LOG(LogJMPlayer, Log, TEXT("[Cast] 거부(이미 정리됨) seq=%u result=%d"), Seq, Result);
 		return;
 	}
 
 	const AJMMyPlayer* Me = GetMyPlayer();
 	const int32 SkillId = PendingCast.SkillId;
 	const int32 Slot = PendingCast.Slot;
-	UE_LOG(LogTemp, Log, TEXT("[Cast] 거부 → 되돌림 seq=%u skill=%d result=%d remain=%dms (%.0fms 뒤)"), Seq, SkillId, Result, RemainMs,
+	UE_LOG(LogJMPlayer, Log, TEXT("[Cast] 거부 → 되돌림 seq=%u skill=%d result=%d remain=%dms (%.0fms 뒤)"), Seq, SkillId, Result, RemainMs,
 		GetWorld() ? (GetWorld()->GetTimeSeconds() - PendingCast.StartTime) * 1000.0 : 0.0);
 	UndoPendingCast();
 
 	// MP 부족(A2.3b, D-254): 되돌리기만 한다(남은 시간 없음). 안내 문구·HUD 표시는 MP HUD 항목에서
 	if (Result == Protocol::ATTACK_RESULT_NOT_ENOUGH_MP)
 	{
-		UE_LOG(LogTemp, Log, TEXT("[Cast] MP 부족 skill=%d mp=%d/%d"), SkillId, Me->GetObjectInfo().stat().mp(), Me->GetObjectInfo().stat().max_mp());
+		UE_LOG(LogJMPlayer, Log, TEXT("[Cast] MP 부족 skill=%d mp=%d/%d"), SkillId, Me->GetObjectInfo().stat().mp(), Me->GetObjectInfo().stat().max_mp());
 		return;
 	}
 
@@ -594,7 +595,7 @@ void UMyCastComponent::OnServerAimOff(uint32 Seq)
 {
 	if (bAiming && Seq == AimSeq)
 	{
-		UE_LOG(LogTemp, Log, TEXT("[SkillAim] 서버 해제(거부·시간 초과) seq=%u"), Seq);
+		UE_LOG(LogJMPlayer, Log, TEXT("[SkillAim] 서버 해제(거부·시간 초과) seq=%u"), Seq);
 		EndLocalAim(false);
 	}
 }

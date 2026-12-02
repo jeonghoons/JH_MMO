@@ -1,4 +1,5 @@
 ﻿#include "Managers/JMPartyManager.h"
+#include "JMLog.h"
 #include "Managers/JMObjectManager.h"
 #include "Network/NetworkManager.h"
 #include "UI/JMUIManager.h"
@@ -41,7 +42,7 @@ void UJMPartyManager::HandleInvite(const Protocol::SC_PARTY_INVITE_PACKET& Pkt)
 	bHasInvite = true;
 	InviteFromId = Pkt.from_id();
 	InviteFromName = FString(UTF8_TO_TCHAR(Pkt.from_name().c_str()));
-	UE_LOG(LogTemp, Log, TEXT("Party invite from %d (%s), timeout %d sec"), InviteFromId, *InviteFromName, Pkt.timeout_sec());
+	UE_LOG(LogJMGame, Log, TEXT("Party invite from %d (%s), timeout %d sec"), InviteFromId, *InviteFromName, Pkt.timeout_sec());
 
 	// 수락·거절을 누를 수 있게 파티 창을 띄운다.
 	SetWindowVisible(true);
@@ -64,7 +65,7 @@ void UJMPartyManager::HandleState(const Protocol::SC_PARTY_STATE_PACKET& Pkt)
 		Member.Kind = In.kind();
 		Members.Add(MoveTemp(Member));
 	}
-	UE_LOG(LogTemp, Log, TEXT("Party state: party=%d leader=%d members=%d"), PartyId, LeaderId, Members.Num());
+	UE_LOG(LogJMGame, Log, TEXT("Party state: party=%d leader=%d members=%d"), PartyId, LeaderId, Members.Num());
 
 	const bool bNowInParty = IsInParty();
 	if (bNowInParty)
@@ -86,7 +87,7 @@ void UJMPartyManager::HandleState(const Protocol::SC_PARTY_STATE_PACKET& Pkt)
 
 void UJMPartyManager::HandleResult(Protocol::PacketId Request, Protocol::PartyResult Result)
 {
-	UE_LOG(LogTemp, Log, TEXT("Party result: request=%d result=%d"), static_cast<int32>(Request), static_cast<int32>(Result));
+	UE_LOG(LogJMGame, Log, TEXT("Party result: request=%d result=%d"), static_cast<int32>(Request), static_cast<int32>(Result));
 
 	// 초대받은 쪽에게 온 결과(시간 초과·초대한 사람이 떠남·답할 초대 없음): 초대 화면을 닫는다.
 	if (Request == Protocol::CS_PARTY_RESPOND && bHasInvite)

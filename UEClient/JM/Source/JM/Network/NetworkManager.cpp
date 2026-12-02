@@ -1,4 +1,5 @@
 #include "NetworkManager.h"
+#include "JMLog.h"
 #include "NetworkSession.h"
 #include "Sockets.h"
 #include "Common/TcpSocketBuilder.h"
@@ -128,7 +129,7 @@ void UNetworkManager::Tick(float DeltaTime)
 	// 워커가 연결 끊김을 알렸으면 받아 둔 패킷을 처리한 뒤 세션을 정리한다.
 	if (Session->IsConnectionLost() && Packet_Session == Session)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Connection to server lost"));
+		UE_LOG(LogJMNet, Warning, TEXT("Connection to server lost"));
 		// 로그인한 뒤(게임 중)에 끊겼으면 로그인 화면으로 돌아간다. 서버가 SC_KICK을 보냈어도 도착하지 않을 수 있어 여기서도 처리한다(A2.7).
 		if (NetworkId != -1)
 			ReturnToLogin(FText::FromString(TEXT("서버와의 연결이 끊겼습니다.")));
@@ -154,14 +155,14 @@ void UNetworkManager::ConnectToServer()
 	{
 		if (Packet_Session->IsConnectionLost() == false)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("ConnectToServer: already connected"));
+			UE_LOG(LogJMNet, Warning, TEXT("ConnectToServer: already connected"));
 			return;
 		}
 		DisconnectFromServer();
 	}
 	if (PendingConnect.IsValid())
 	{
-		UE_LOG(LogTemp, Log, TEXT("ConnectToServer: already connecting"));
+		UE_LOG(LogJMNet, Log, TEXT("ConnectToServer: already connecting"));
 		return;
 	}
 
@@ -174,7 +175,7 @@ void UNetworkManager::ConnectToServer()
 
 	TSharedPtr<FJMConnectAttempt, ESPMode::ThreadSafe> Attempt = MakeShared<FJMConnectAttempt, ESPMode::ThreadSafe>();
 	PendingConnect = Attempt;
-	UE_LOG(LogTemp, Log, TEXT("Connecting to %s:%d (timeout %.1fs)"), *Host, Port, TimeoutSec);
+	UE_LOG(LogJMNet, Log, TEXT("Connecting to %s:%d (timeout %.1fs)"), *Host, Port, TimeoutSec);
 
 	TWeakObjectPtr<UNetworkManager> WeakThis(this);
 	const double StartTime = FPlatformTime::Seconds();
@@ -182,7 +183,7 @@ void UNetworkManager::ConnectToServer()
 	{
 		FSocket* Socket = nullptr;
 		const int32 Result = RunConnect(*Attempt, Host, Port, TimeoutSec, Socket);
-		UE_LOG(LogTemp, Log, TEXT("Connect %s:%d -> %s (%.2fs)"), *Host, Port, ConnectResultName(Result), FPlatformTime::Seconds() - StartTime);
+		UE_LOG(LogJMNet, Log, TEXT("Connect %s:%d -> %s (%.2fs)"), *Host, Port, ConnectResultName(Result), FPlatformTime::Seconds() - StartTime);
 		if (Result == ConnectCancelled) return;		// 취소한 쪽(게임 스레드)은 이미 이 시도를 버렸다
 
 		// 결과는 게임 스레드에서 반영한다. 그사이 취소·종료됐으면 소켓만 정리한다.
@@ -204,7 +205,7 @@ void UNetworkManager::FinishConnect(FSocket* Socket, int32 Result)
 {
 	if (Result == ConnectOk && Socket != nullptr)
 	{
-		UE_LOG(LogTemp, Log, TEXT("Connection Success"));
+		UE_LOG(LogJMNet, Log, TEXT("Connection Success"));
 
 		Packet_Session = MakeShared<NetworkSession>(Socket, this);
 		Packet_Session->HeartbeatIntervalSec = HeartbeatIntervalSec;
@@ -214,7 +215,7 @@ void UNetworkManager::FinishConnect(FSocket* Socket, int32 Result)
 	}
 
 	CloseAndDestroySocket(Socket);
-	UE_LOG(LogTemp, Warning, TEXT("Connection failed: %s"), ConnectResultName(Result));
+	UE_LOG(LogJMNet, Warning, TEXT("Connection failed: %s"), ConnectResultName(Result));
 	if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
 	{
 		UIManager->ShowSystemMessage(FText::FromString(TEXT("서버에 연결할 수 없습니다. 서버를 켠 뒤 다시 시도해 주세요.")));
@@ -601,7 +602,7 @@ void UNetworkManager::EnterGame(const FString& MapName)
 	const FString PackageName = FString(TEXT("/Game/Maps/")) + MapName;
 	if (MapName.IsEmpty() || !FPackageName::DoesPackageExist(PackageName))
 	{
-		UE_LOG(LogTemp, Error, TEXT("[Network] EnterGame: level not found '%s'"), *PackageName);
+		UE_LOG(LogJMNet, Error, TEXT("[Network] EnterGame: level not found '%s'"), *PackageName);
 		if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
 			UIManager->ShowSystemMessage(FText::FromString(FString::Printf(TEXT("서버가 알려 준 레벨 %s이 클라이언트에 없습니다."), *MapName)));
 		return;
@@ -615,7 +616,7 @@ void UNetworkManager::TravelToRoomLevel(const FString& MapName)
 	const FString PackageName = FString(TEXT("/Game/Maps/")) + MapName;
 	if (MapName.IsEmpty() || !FPackageName::DoesPackageExist(PackageName))
 	{
-		UE_LOG(LogTemp, Error, TEXT("[Network] TravelToRoomLevel: level not found '%s'"), *PackageName);
+		UE_LOG(LogJMNet, Error, TEXT("[Network] TravelToRoomLevel: level not found '%s'"), *PackageName);
 		ReturnToLogin(FText::FromString(FString::Printf(TEXT("서버가 알려 준 레벨 %s이 클라이언트에 없습니다."), *MapName)));
 		return;
 	}

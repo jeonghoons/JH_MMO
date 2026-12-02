@@ -1,4 +1,5 @@
 ﻿#include "Managers/JMTradeManager.h"
+#include "JMLog.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMObjectManager.h"
 #include "Character/JMCharacterBase.h"
@@ -58,7 +59,7 @@ void UJMTradeManager::HandleRequest(const Protocol::SC_TRADE_REQUEST_PACKET& Pkt
 {
 	// 화면은 뒤따라 오는 SC_TRADE_STATE(REQUESTING)에서 연다. 여기서는 요청한 사람의 이름만 받아 둔다.
 	PartnerName = FString(UTF8_TO_TCHAR(Pkt.from_name().c_str()));
-	UE_LOG(LogTemp, Log, TEXT("Trade request from %d (%s), timeout %d sec"), Pkt.from_id(), *PartnerName, Pkt.timeout_sec());
+	UE_LOG(LogJMGame, Log, TEXT("Trade request from %d (%s), timeout %d sec"), Pkt.from_id(), *PartnerName, Pkt.timeout_sec());
 }
 
 void UJMTradeManager::HandleState(const Protocol::SC_TRADE_STATE_PACKET& Pkt)
@@ -104,7 +105,7 @@ void UJMTradeManager::HandleState(const Protocol::SC_TRADE_STATE_PACKET& Pkt)
 
 void UJMTradeManager::HandleEnd(Protocol::TradeResult Result)
 {
-	UE_LOG(LogTemp, Log, TEXT("Trade end: result=%d"), static_cast<int32>(Result));
+	UE_LOG(LogJMGame, Log, TEXT("Trade end: result=%d"), static_cast<int32>(Result));
 	const bool bSilent = bSelfEnded && (Result == Protocol::TRADE_RESULT_CANCELLED || Result == Protocol::TRADE_RESULT_DECLINED);
 	const bool bHadOffering = State == EJMTradeState::Offering || State == EJMTradeState::Confirming;
 
@@ -122,7 +123,7 @@ void UJMTradeManager::HandleEnd(Protocol::TradeResult Result)
 
 void UJMTradeManager::HandleResult(Protocol::PacketId Request, Protocol::TradeResult Result)
 {
-	UE_LOG(LogTemp, Log, TEXT("Trade request rejected: request=%d result=%d"), static_cast<int32>(Request), static_cast<int32>(Result));
+	UE_LOG(LogJMGame, Log, TEXT("Trade request rejected: request=%d result=%d"), static_cast<int32>(Request), static_cast<int32>(Result));
 	// 거부된 요청은 반영되지 않았다. 화면을 서버가 알려 준 값으로 되돌린다.
 	bHasPending = false;
 	bSelfEnded = false;

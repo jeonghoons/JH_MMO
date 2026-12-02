@@ -1,4 +1,5 @@
 #include "FPacketHandler.h"
+#include "JMLog.h"
 #include "NetworkManager.h"
 #include "SendBuffer.h"
 #include "Network/NetworkSession.h"
@@ -84,7 +85,7 @@ void FPacketHandler::ProcessPacket(const TSharedPtr<NetworkSession>& session, BY
 	// 헤더에 적힌 크기가 실제로 받은 길이와 다르거나 헤더보다 작으면 버린다.
 	if (header->PacketSize < sizeof(FPacketHeader) || header->PacketSize != len)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("ProcessPacket: size mismatch (PacketId : %d, header : %d, recv : %d)"), header->PacketId, header->PacketSize, len);
+		UE_LOG(LogJMNet, Warning, TEXT("ProcessPacket: size mismatch (PacketId : %d, header : %d, recv : %d)"), header->PacketId, header->PacketSize, len);
 		return;
 	}
 
@@ -94,13 +95,13 @@ void FPacketHandler::ProcessPacket(const TSharedPtr<NetworkSession>& session, BY
     auto& func = GPacketHandler[header->PacketId];
     if (!func)
     {
-        UE_LOG(LogTemp, Warning, TEXT("ProcessPacket: no handler for PacketId %d"), header->PacketId);
+        UE_LOG(LogJMNet, Warning, TEXT("ProcessPacket: no handler for PacketId %d"), header->PacketId);
         return;
     }
 
     if (func(session, payloadBuffer, payloadLen) == false)
     {
-        UE_LOG(LogTemp, Warning, TEXT("ProcessPacket: handler failed to parse PacketId %d"), header->PacketId);
+        UE_LOG(LogJMNet, Warning, TEXT("ProcessPacket: handler failed to parse PacketId %d"), header->PacketId);
     }
 }
 
@@ -204,7 +205,7 @@ void FPacketHandler::Handle_SC_LOGIN(TSharedPtr<NetworkSession>& session, Protoc
 
 void FPacketHandler::Handle_SC_SIGNUP(TSharedPtr<NetworkSession>& session, Protocol::SC_SIGNUP_PACKET& pkt)
 {
-	UE_LOG(LogTemp, Log, TEXT("SignUp Result: %d"), pkt.result());
+	UE_LOG(LogJMNet, Log, TEXT("SignUp Result: %d"), pkt.result());
 	ShowSystemMessage(session, pkt.result()
 		? FText::FromString(TEXT("가입되었습니다. 로그인해 주세요."))
 		: FText::FromString(TEXT("가입하지 못했습니다. 이미 있는 ID인지 확인해 주세요.")));
@@ -357,7 +358,7 @@ void FPacketHandler::Handle_SC_SKILL_AIM(TSharedPtr<NetworkSession>& session, Pr
 void FPacketHandler::Handle_SC_CHANGE_EQUIP_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_CHANGE_EQUIP_RESULT_PACKET& pkt)
 {
 	// 성공은 SC_CHANGE_EQUIP 방송으로 오므로 이 패킷은 거부일 때만 온다.
-	UE_LOG(LogTemp, Log, TEXT("ChangeEquip rejected: result=%d part=%d item=%d dbId=%lld"), static_cast<int32>(pkt.result()), static_cast<int32>(pkt.part()), pkt.item_id(), static_cast<int64>(pkt.item_db_id()));
+	UE_LOG(LogJMNet, Log, TEXT("ChangeEquip rejected: result=%d part=%d item=%d dbId=%lld"), static_cast<int32>(pkt.result()), static_cast<int32>(pkt.part()), pkt.item_id(), static_cast<int64>(pkt.item_db_id()));
 	// 진행 중인 다른 아이템 작업 때문에 거부된 것(BUSY)은 다시 시도하면 되므로 문구를 띄우지 않는다.
 	if (pkt.result() == Protocol::EQUIP_RESULT_BUSY) return;
 	ShowSystemMessage(session, EquipResultText(pkt.result()));
@@ -409,7 +410,7 @@ void FPacketHandler::Handle_SC_CHANGE_MP(TSharedPtr<NetworkSession>& session, Pr
 void FPacketHandler::Handle_SC_ITEM_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_ITEM_RESULT_PACKET& pkt)
 {
 	// 성공은 SC_INVENTORY_UPDATE로 오므로 이 패킷은 거부일 때만 온다.
-	UE_LOG(LogTemp, Log, TEXT("Item request rejected: request=%d result=%d"), static_cast<int32>(pkt.request()), static_cast<int32>(pkt.result()));
+	UE_LOG(LogJMNet, Log, TEXT("Item request rejected: request=%d result=%d"), static_cast<int32>(pkt.request()), static_cast<int32>(pkt.result()));
 	if (pkt.result() == Protocol::ITEM_RESULT_BUSY || pkt.result() == Protocol::ITEM_RESULT_TOO_FREQUENT) return;
 	// 상점 요청(L4)은 같은 결과 코드라도 뜻이 다른 것이 있다: IN_TRADE = 1:1 거래 중에는 상점 전체를 쓸 수 없음(D-201), NO_ITEM = 상점·품목·수량 오류.
 	const bool bShopRequest = pkt.request() == Protocol::CS_SHOP_OPEN || pkt.request() == Protocol::CS_SHOP_BUY || pkt.request() == Protocol::CS_SHOP_SELL;

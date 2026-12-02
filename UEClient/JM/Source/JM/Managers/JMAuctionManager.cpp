@@ -1,4 +1,5 @@
 ﻿#include "Managers/JMAuctionManager.h"
+#include "JMLog.h"
 #include "Managers/DataManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMObjectManager.h"
@@ -67,7 +68,7 @@ void UJMAuctionManager::HandleList(const Protocol::SC_AUCTION_LIST_PACKET& Pkt)
 	// 다음 묶음은 지금 캐시에 이어 붙는 것만 받는다(그 사이 검색·정렬을 새로 했으면 낡은 응답이다).
 	if (bMore && (!bWaitingMore || PktSort != SortKind || Pkt.desc() != bSortDesc))
 	{
-		UE_LOG(LogTemp, Log, TEXT("Auction: 낡은 다음 묶음 응답을 버립니다."));
+		UE_LOG(LogJMGame, Log, TEXT("Auction: 낡은 다음 묶음 응답을 버립니다."));
 		return;
 	}
 
@@ -103,7 +104,7 @@ void UJMAuctionManager::HandleList(const Protocol::SC_AUCTION_LIST_PACKET& Pkt)
 	}
 	bWaitingMore = false;
 	PendingPage = 0;
-	UE_LOG(LogTemp, Log, TEXT("Auction list: query=%d keyword='%s' sort=%d desc=%d rows=%d cache=%d total=%d more=%d page=%d/%d"), Query, *Keyword, SortKind, bSortDesc ? 1 : 0,
+	UE_LOG(LogJMGame, Log, TEXT("Auction list: query=%d keyword='%s' sort=%d desc=%d rows=%d cache=%d total=%d more=%d page=%d/%d"), Query, *Keyword, SortKind, bSortDesc ? 1 : 0,
 		Pkt.listings_size(), Listings.Num(), SearchTotal, bHasMore ? 1 : 0, CurrentPage, GetPageCount());
 	OnAuctionChanged.Broadcast();
 }
@@ -141,7 +142,7 @@ void UJMAuctionManager::HandleResult(const Protocol::SC_AUCTION_RESULT_PACKET& P
 	const Protocol::PacketId Request = Pkt.request();
 	const Protocol::AuctionResult Result = Pkt.result();
 	const int64 Remain = Pkt.remain();
-	UE_LOG(LogTemp, Log, TEXT("Auction result: request=%d result=%d id=%lld remain=%lld"), static_cast<int32>(Request), static_cast<int32>(Result), static_cast<int64>(Pkt.id()), Remain);
+	UE_LOG(LogJMGame, Log, TEXT("Auction result: request=%d result=%d id=%lld remain=%lld"), static_cast<int32>(Request), static_cast<int32>(Result), static_cast<int64>(Pkt.id()), Remain);
 
 	// 구매 응답이 가리키는 줄(보고 있는 목록은 다시 받지 않고 이 줄만 고친다 — D-281)
 	FJMAuctionListing* Bought = Request == Protocol::CS_AUCTION_BUY ? FindListingMutable(Pkt.id() != 0 ? Pkt.id() : LastBuyListingId) : nullptr;
@@ -331,7 +332,7 @@ void UJMAuctionManager::SetPage(int32 Page)
 
 void UJMAuctionManager::HandleMailNotice(const Protocol::SC_MAIL_NOTICE_PACKET& Pkt)
 {
-	UE_LOG(LogTemp, Log, TEXT("Mail notice: kind=%d item=%d count=%lld gold=%lld listing=%lld"), static_cast<int32>(Pkt.kind()), Pkt.item_id(),
+	UE_LOG(LogJMGame, Log, TEXT("Mail notice: kind=%d item=%d count=%lld gold=%lld listing=%lld"), static_cast<int32>(Pkt.kind()), Pkt.item_id(),
 		static_cast<int64>(Pkt.count()), static_cast<int64>(Pkt.gold()), static_cast<int64>(Pkt.listing_id()));
 	bHasMailNotice = true;
 

@@ -1,4 +1,5 @@
 ﻿#include "UI/NameplateWidget.h"
+#include "JMLog.h"
 #include "UI/UIStyle.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/TextBlock.h"
@@ -74,7 +75,7 @@ void UNameplateWidget::RefreshMarker()
 	const FString Marker = (Quest && NpcTemplateId != 0) ? Quest->GetNpcMarker(NpcTemplateId) : FString();
 	if (Marker != ShownMarker)
 	{
-		UE_LOG(LogTemp, Log, TEXT("Nameplate: npc template=%d marker='%s'"), NpcTemplateId, *Marker);
+		UE_LOG(LogJMUI, Log, TEXT("Nameplate: npc template=%d marker='%s'"), NpcTemplateId, *Marker);
 		ShownMarker = Marker;
 	}
 	TxtMarker->SetText(FText::FromString(Marker));

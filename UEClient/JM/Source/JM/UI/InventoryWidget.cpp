@@ -1,4 +1,5 @@
 ﻿#include "UI/InventoryWidget.h"
+#include "JMLog.h"
 #include "UI/ItemSlotWidget.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
@@ -174,7 +175,7 @@ bool UInventoryWidget::EnsurePreview()
 		ImgCharacter->SetBrushResourceObject(Target);
 		ImgCharacter->SetDesiredSizeOverride(FVector2D(PreviewSize));
 	}
-	UE_LOG(LogTemp, Log, TEXT("[InvPreview] spawned %s at %s rt=%dx%d"), *Actor->GetName(), *PreviewLocation.ToString(), PreviewSize.X, PreviewSize.Y);
+	UE_LOG(LogJMUI, Log, TEXT("[InvPreview] spawned %s at %s rt=%dx%d"), *Actor->GetName(), *PreviewLocation.ToString(), PreviewSize.X, PreviewSize.Y);
 	return true;
 }
 
@@ -200,7 +201,7 @@ void UInventoryWidget::UpdatePreview()
 		PreviewActor->SetPlayerData(Copy);
 		PreviewPlayerType = static_cast<int32>(Info.player_type());
 		PreviewItems = Items;
-		UE_LOG(LogTemp, Log, TEXT("[InvPreview] loadout type=%d items=%d"), PreviewPlayerType, Items.Num());
+		UE_LOG(LogJMUI, Log, TEXT("[InvPreview] loadout type=%d items=%d"), PreviewPlayerType, Items.Num());
 	}
 	PreviewCapture->CaptureSceneDeferred();
 }

@@ -1,4 +1,5 @@
 ﻿#include "Character/NpcCharacter.h"
+#include "JMLog.h"
 #include "Components/WidgetComponent.h"
 #include "UI/HpBarWidget.h"
 #include "Blueprint/UserWidget.h"
@@ -99,7 +100,7 @@ void ANpcCharacter::ApplyMonsterAppearance(int32 TemplateId)
 	if (Row == nullptr)
 	{
 		// 행이 없으면 BP_Npc의 기본 메시·크기 그대로 보인다(서버 MonsterTable과 DT_MonsterTable이 어긋난 경우).
-		UE_LOG(LogTemp, Warning, TEXT("NpcCharacter: MonsterTable has no row %d - default appearance"), TemplateId);
+		UE_LOG(LogJMGame, Warning, TEXT("NpcCharacter: MonsterTable has no row %d - default appearance"), TemplateId);
 		return;
 	}
 

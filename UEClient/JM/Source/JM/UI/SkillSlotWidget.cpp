@@ -1,4 +1,5 @@
 ﻿#include "UI/SkillSlotWidget.h"
+#include "JMLog.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
@@ -68,7 +69,7 @@ void USkillSlotWidget::ShowIcon(const TSoftObjectPtr<UTexture2D>& IconRef)
 
 	if (!IconRef.IsNull())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("SkillSlot: Icon load failed (%s)"), *IconRef.ToString());
+		UE_LOG(LogJMUI, Warning, TEXT("SkillSlot: Icon load failed (%s)"), *IconRef.ToString());
 	}
 	ImgIcon->SetVisibility(ESlateVisibility::Hidden);
 }

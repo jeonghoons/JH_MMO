@@ -1,5 +1,6 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 #include "JMUIManager.h"
+#include "JMLog.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/GameplayInputMode.h"
 #include "UI/SystemMessageWidget.h"
@@ -175,7 +176,7 @@ void UJMUIManager::ShowNotice(const FText& Message)
 
 void UJMUIManager::ShowSystemMessage(const FText& Message, ESystemMessageType Type)
 {
-    UE_LOG(LogTemp, Log, TEXT("System message: %s"), *Message.ToString());
+    UE_LOG(LogJMUI, Log, TEXT("System message: %s"), *Message.ToString());
 
     // 대기 메시지는 지금 떠 있는 메시지 바로 다음 차례로, 확인 메시지는 맨 뒤로.
     const int32 InsertIndex = (Type == ESystemMessageType::Waiting) ? (bSystemMessageShown ? 1 : 0) : PendingSystemMessages.Num();
@@ -246,7 +247,7 @@ void UJMUIManager::ShowNextSystemMessage()
         APlayerController* PC = GameInstance ? GameInstance->GetFirstLocalPlayerController() : nullptr;
         if (GameInstance == nullptr || GameInstance->SystemMessageWidgetClass == nullptr)
         {
-            UE_LOG(LogTemp, Warning, TEXT("ShowSystemMessage: SystemMessageWidgetClass is not set in the GameInstance"));
+            UE_LOG(LogJMUI, Warning, TEXT("ShowSystemMessage: SystemMessageWidgetClass is not set in the GameInstance"));
             return;
         }
         if (PC == nullptr) return;   // 레벨이 아직 준비되지 않았다. SetGameplayInput에서 다시 시도한다.

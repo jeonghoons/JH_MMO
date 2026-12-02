@@ -1,4 +1,5 @@
 ﻿#include "Managers/JMQuestManager.h"
+#include "JMLog.h"
 #include "Managers/DataManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMObjectManager.h"
@@ -76,7 +77,7 @@ void UJMQuestManager::HandleList(const Protocol::SC_QUEST_LIST_PACKET& Pkt)
 		Quest.State = Info.state();
 		Quest.Progress = Info.progress();
 	}
-	UE_LOG(LogTemp, Log, TEXT("Quest list: %d quests"), Quests.Num());
+	UE_LOG(LogJMGame, Log, TEXT("Quest list: %d quests"), Quests.Num());
 	OnQuestChanged.Broadcast();
 }
 
@@ -90,7 +91,7 @@ void UJMQuestManager::HandleUpdate(const Protocol::QuestInfo& Info)
 	Quest.QuestId = QuestId;
 	Quest.State = Info.state();
 	Quest.Progress = Info.progress();
-	UE_LOG(LogTemp, Log, TEXT("Quest update: quest=%d state=%d progress=%d"), QuestId, static_cast<int32>(Quest.State), Quest.Progress);
+	UE_LOG(LogJMGame, Log, TEXT("Quest update: quest=%d state=%d progress=%d"), QuestId, static_cast<int32>(Quest.State), Quest.Progress);
 
 	const FString Name = QuestName(QuestId);
 	if (Quest.State == Protocol::QUEST_STATE_ACTIVE && OldState == Protocol::QUEST_STATE_NONE)
@@ -117,7 +118,7 @@ void UJMQuestManager::HandleUpdate(const Protocol::QuestInfo& Info)
 
 void UJMQuestManager::HandleResult(int32 QuestId, Protocol::QuestResult Result)
 {
-	UE_LOG(LogTemp, Log, TEXT("Quest request rejected: quest=%d result=%d"), QuestId, static_cast<int32>(Result));
+	UE_LOG(LogJMGame, Log, TEXT("Quest request rejected: quest=%d result=%d"), QuestId, static_cast<int32>(Result));
 	if (Result == Protocol::QUEST_RESULT_BUSY || Result == Protocol::QUEST_RESULT_TOO_FREQUENT) return;
 	ShowMessage(QuestResultText(Result));
 }

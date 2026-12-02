@@ -1,4 +1,5 @@
 ﻿#include "Player/JMMyPlayer.h"
+#include "JMLog.h"
 #include "Network/NetMoveStats.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -95,7 +96,7 @@ void AJMMyPlayer::PossessedBy(AController* NewController)
 	const FMovementTableRow* Row = DataManager ? DataManager->FindMovementRow(1001) : nullptr;
 	if (Row == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("MyPlayer: MovementTable row 1001 not found; using built-in camera defaults."));
+		UE_LOG(LogJMPlayer, Warning, TEXT("MyPlayer: MovementTable row 1001 not found; using built-in camera defaults."));
 		return;
 	}
 
@@ -146,7 +147,7 @@ void AJMMyPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputComponen
 			if (DefaultMappingContext)
 			{
 				Subsystem->AddMappingContext(DefaultMappingContext, 0);
-				UE_LOG(LogTemp, Log, TEXT("PossessedBy: Success InputMapping!"));
+				UE_LOG(LogJMPlayer, Log, TEXT("PossessedBy: Success InputMapping!"));
 			}
 		}
 
@@ -256,7 +257,7 @@ void AJMMyPlayer::Look(const FInputActionValue& Value)
 void AJMMyPlayer::ApplyServerCorrection(const Protocol::PositionInfo& ServerPos, uint32 Seq)
 {
 	const FVector Target(ServerPos.x(), ServerPos.y(), ServerPos.z());
-	UE_LOG(LogTemp, Log, TEXT("Move corrected by server: seq=%u, %.0f cm back to (%.0f, %.0f, %.0f)"),
+	UE_LOG(LogJMPlayer, Log, TEXT("Move corrected by server: seq=%u, %.0f cm back to (%.0f, %.0f, %.0f)"),
 		Seq, FVector::Dist(GetActorLocation(), Target), Target.X, Target.Y, Target.Z);
 
 	SetActorLocation(Target, false, nullptr, ETeleportType::TeleportPhysics);

@@ -1,4 +1,5 @@
 ﻿#include "Managers/JMInventoryManager.h"
+#include "JMLog.h"
 
 namespace
 {
@@ -30,7 +31,7 @@ void UJMInventoryManager::HandleInventory(const Protocol::SC_INVENTORY_PACKET& P
 	for (const int32 ItemId : Pkt.quick_slots()) QuickSlotItems.Add(ItemId);
 	bReceived = true;
 
-	UE_LOG(LogTemp, Log, TEXT("Inventory: items=%d gold=%lld slots=%d"), Items.Num(), Gold, MaxSlots);
+	UE_LOG(LogJMGame, Log, TEXT("Inventory: items=%d gold=%lld slots=%d"), Items.Num(), Gold, MaxSlots);
 	OnInventoryChanged.Broadcast();
 }
 
@@ -52,7 +53,7 @@ void UJMInventoryManager::HandleInventoryUpdate(const Protocol::SC_INVENTORY_UPD
 		for (const int32 ItemId : Pkt.quick_slots()) QuickSlotItems.Add(ItemId);
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("InventoryUpdate: changed=%d removed=%d gold=%lld (items=%d)"), Pkt.changed_size(), Pkt.removed_size(), Gold, Items.Num());
+	UE_LOG(LogJMGame, Log, TEXT("InventoryUpdate: changed=%d removed=%d gold=%lld (items=%d)"), Pkt.changed_size(), Pkt.removed_size(), Gold, Items.Num());
 	OnInventoryChanged.Broadcast();
 }
 

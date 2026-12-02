@@ -1,4 +1,5 @@
 ﻿#include "UI/ItemSlotWidget.h"
+#include "JMLog.h"
 #include "Components/Border.h"
 #include "Components/Image.h"
 #include "UI/UIStyle.h"
@@ -38,7 +39,7 @@ void UItemSlotWidget::SetItem(const FJMInventoryItem* Item, const FItemTableRow*
 		IconTexture = Row->Icon.LoadSynchronous();
 		if (IconTexture == nullptr)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("ItemSlot: Icon load failed (%s)"), *Row->Icon.ToString());
+			UE_LOG(LogJMUI, Warning, TEXT("ItemSlot: Icon load failed (%s)"), *Row->Icon.ToString());
 		}
 	}
 

@@ -1,4 +1,5 @@
 ﻿#include "Managers/DataManager.h"
+#include "JMLog.h"
 #include "Data/JMDataSettings.h"
 #include "Engine/DataTable.h"
 #include "Engine/StreamableManager.h"
@@ -12,7 +13,7 @@ const FUIStyleTableRow* UDataManager::FindUIStyle(FName Key) const
 		if (Settings == nullptr || Settings->UIStyleTable.IsNull())
 		{
 			// 위젯마다 불리므로 경고는 한 번만
-			if (!bUIStyleTableWarned) UE_LOG(LogTemp, Warning, TEXT("DataManager: UIStyleTable is not set (Project Settings > Game > JM Data)"));
+			if (!bUIStyleTableWarned) UE_LOG(LogJMData, Warning, TEXT("DataManager: UIStyleTable is not set (Project Settings > Game > JM Data)"));
 			bUIStyleTableWarned = true;
 			return nullptr;
 		}
@@ -29,7 +30,7 @@ const FMovementTableRow* UDataManager::FindMovementRow(int32 Id) const
 		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
 		if (Settings == nullptr || Settings->MovementTable.IsNull())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DataManager: MovementTable is not set (Project Settings > Game > JM Data)"));
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: MovementTable is not set (Project Settings > Game > JM Data)"));
 			return nullptr;
 		}
 		CachedMovementTable = Settings->MovementTable.LoadSynchronous();
@@ -47,7 +48,7 @@ UDataTable* UDataManager::GetSkillTable() const
 		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
 		if (Settings == nullptr || Settings->SkillTable.IsNull())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DataManager: SkillTable is not set (Project Settings > Game > JM Data)"));
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: SkillTable is not set (Project Settings > Game > JM Data)"));
 			return nullptr;
 		}
 		CachedSkillTable = Settings->SkillTable.LoadSynchronous();
@@ -97,7 +98,7 @@ UDataTable* UDataManager::GetItemTable() const
 		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
 		if (Settings == nullptr || Settings->ItemTable.IsNull())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DataManager: ItemTable is not set (Project Settings > Game > JM Data)"));
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: ItemTable is not set (Project Settings > Game > JM Data)"));
 			return nullptr;
 		}
 		CachedItemTable = Settings->ItemTable.LoadSynchronous();
@@ -120,7 +121,7 @@ const FBodyTableRow* UDataManager::FindBody(int32 PlayerType) const
 		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
 		if (Settings == nullptr || Settings->BodyTable.IsNull())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DataManager: BodyTable is not set (Project Settings > Game > JM Data)"));
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: BodyTable is not set (Project Settings > Game > JM Data)"));
 			return nullptr;
 		}
 		CachedBodyTable = Settings->BodyTable.LoadSynchronous();
@@ -139,7 +140,7 @@ const FWeaponTypeTableRow* UDataManager::FindWeaponType(EWeaponType WeaponType) 
 		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
 		if (Settings == nullptr || Settings->WeaponTypeTable.IsNull())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DataManager: WeaponTypeTable is not set (Project Settings > Game > JM Data)"));
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: WeaponTypeTable is not set (Project Settings > Game > JM Data)"));
 			return nullptr;
 		}
 		CachedWeaponTypeTable = Settings->WeaponTypeTable.LoadSynchronous();
@@ -150,13 +151,13 @@ const FWeaponTypeTableRow* UDataManager::FindWeaponType(EWeaponType WeaponType) 
 	const FWeaponTypeTableRow* Row = CachedWeaponTypeTable->FindRow<FWeaponTypeTableRow>(FName(*FString::FromInt(Id)), TEXT("FindWeaponType"), false);
 	if (Row == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("DataManager: WeaponTypeTable has no row %d"), Id);
+		UE_LOG(LogJMData, Warning, TEXT("DataManager: WeaponTypeTable has no row %d"), Id);
 		return nullptr;
 	}
 	if (Row->WeaponType != WeaponType)
 	{
 		// RowName(숫자)과 WeaponType 열이 어긋난 CSV — 조용히 다른 무기 레이어를 쓰지 않도록 막는다.
-		UE_LOG(LogTemp, Warning, TEXT("DataManager: WeaponTypeTable row %d has WeaponType %d (expected %d)"), Id, static_cast<int32>(Row->WeaponType), Id);
+		UE_LOG(LogJMData, Warning, TEXT("DataManager: WeaponTypeTable row %d has WeaponType %d (expected %d)"), Id, static_cast<int32>(Row->WeaponType), Id);
 		return nullptr;
 	}
 	return Row;
@@ -169,7 +170,7 @@ UDataTable* UDataManager::GetMonsterTable() const
 		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
 		if (Settings == nullptr || Settings->MonsterTable.IsNull())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DataManager: MonsterTable is not set (Project Settings > Game > JM Data)"));
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: MonsterTable is not set (Project Settings > Game > JM Data)"));
 			return nullptr;
 		}
 		CachedMonsterTable = Settings->MonsterTable.LoadSynchronous();
@@ -191,7 +192,7 @@ UDataTable* UDataManager::GetQuestTable() const
 		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
 		if (Settings == nullptr || Settings->QuestTable.IsNull())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DataManager: QuestTable is not set (Project Settings > Game > JM Data)"));
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: QuestTable is not set (Project Settings > Game > JM Data)"));
 			return nullptr;
 		}
 		CachedQuestTable = Settings->QuestTable.LoadSynchronous();
@@ -228,7 +229,7 @@ int64 UDataManager::GetExpToNext(int32 Level) const
 		UDataTable* Table = (Settings && !Settings->PlayerStatTable.IsNull()) ? Settings->PlayerStatTable.LoadSynchronous() : nullptr;
 		if (Table == nullptr)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("DataManager: PlayerStatTable is not set (Project Settings > Game > JM Data)"));
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: PlayerStatTable is not set (Project Settings > Game > JM Data)"));
 		}
 		else
 		{

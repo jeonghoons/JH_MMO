@@ -1,4 +1,5 @@
 #include "Character/EquipmentComponent.h"
+#include "JMLog.h"
 #include "Character/EquipmentAppearance.h"
 #include "Managers/DataManager.h"
 #include "Game/JMGameInstance.h"
@@ -67,7 +68,7 @@ void UEquipmentComponent::Refresh()
 	const FBodyTableRow* Body = Data->FindBody(PlayerType);
 	if (Body == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Equipment: BodyTable has no row for PlayerType %d"), PlayerType);
+		UE_LOG(LogJMGame, Warning, TEXT("Equipment: BodyTable has no row for PlayerType %d"), PlayerType);
 		return;
 	}
 	const bool bFemale = PlayerType == PLAYER_TYPE_FEMALE_ID;
@@ -93,7 +94,7 @@ void UEquipmentComponent::Refresh()
 		const FItemTableRow* Item = Data->FindItemById(ItemId);
 		if (Item == nullptr)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Equipment: ItemTable has no row %d"), ItemId);
+			UE_LOG(LogJMGame, Warning, TEXT("Equipment: ItemTable has no row %d"), ItemId);
 			continue;
 		}
 		Add((bFemale ? Item->MeshF : Item->MeshM).ToSoftObjectPath());

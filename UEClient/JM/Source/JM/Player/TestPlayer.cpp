@@ -1,4 +1,5 @@
 ﻿#include "Player/TestPlayer.h"
+#include "JMLog.h"
 #include "Character/EquipmentAppearance.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -93,7 +94,7 @@ void ATestPlayer::RunAutoCommand(const FString& Command)
 	const FString& Verb = Args[0];
 	auto Num = [&Args](int32 Index, float Default) { return Args.IsValidIndex(Index) ? FCString::Atof(*Args[Index]) : Default; };
 
-	UE_LOG(LogTemp, Log, TEXT("TestPlayer auto: %s"), *Command);
+	UE_LOG(LogJMPlayer, Log, TEXT("TestPlayer auto: %s"), *Command);
 	if (Verb == TEXT("attack")) OnAttackInput();
 	else if (Verb == TEXT("skill1")) OnSkillSlotInput(1);
 	else if (Verb == TEXT("skill2")) OnSkillSlotInput(2);
@@ -121,7 +122,7 @@ void ATestPlayer::PossessedBy(AController* NewController)
 	const FMovementTableRow* Row = DataManager ? DataManager->FindMovementRow(1001) : nullptr;
 	if (Row == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TestPlayer: MovementTable row 1001 not found; using built-in camera defaults."));
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestPlayer: MovementTable row 1001 not found; using built-in camera defaults."));
 		return;
 	}
 
@@ -254,7 +255,7 @@ void ATestPlayer::PlaySkillSlot(int32 Slot)
 
 	if (Skill == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TestPlayer: no skill for weapon type %d slot %d"), static_cast<int32>(GetWeaponType()), Slot);
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestPlayer: no skill for weapon type %d slot %d"), static_cast<int32>(GetWeaponType()), Slot);
 		return;
 	}
 	OnAttack(Skill);
@@ -299,7 +300,7 @@ void ATestPlayer::TestFx(const FString& Name)
 	}
 	if (Template == nullptr)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("TestFx: '%s' not found under /Game/FX/<Category>/"), *Name);
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestFx: '%s' not found under /Game/FX/<Category>/"), *Name);
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 4.f, FColor::Red, FString::Printf(TEXT("TestFx: %s not found"), *Name));
 		return;
 	}
@@ -308,5 +309,5 @@ void ATestPlayer::TestFx(const FString& Name)
 	UParticleSystemComponent* Comp = UGameplayStatics::SpawnEmitterAttached(Template, GetMesh(), NAME_None,
 		FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
 	if (Comp) TestFxComponents.Add(Comp);
-	UE_LOG(LogTemp, Log, TEXT("TestFx: %s %s"), *Name, Comp ? TEXT("spawned") : TEXT("spawn failed"));
+	UE_LOG(LogJMPlayer, Log, TEXT("TestFx: %s %s"), *Name, Comp ? TEXT("spawned") : TEXT("spawn failed"));
 }

@@ -1,4 +1,5 @@
 #include "NetworkWorker.h"
+#include "JMLog.h"
 #include "NetworkSession.h"
 #include "Sockets.h"
 #include "SendBuffer.h"
@@ -105,13 +106,13 @@ bool RecvWorker::ReceivePacket(TArray<uint8>& OutPacket)
 	{
 		FMemoryReader Reader(OutPacket);
 		Reader << Header;
-		UE_LOG(LogTemp, Verbose, TEXT("Recv PacketID : %d, PacketSize : %d"), Header.PacketId, Header.PacketSize);
+		UE_LOG(LogJMNet, Verbose, TEXT("Recv PacketID : %d, PacketSize : %d"), Header.PacketId, Header.PacketSize);
 	}
 
 	// 서버와 같은 기준(헤더 이상, 최대 MaxPacketSize)을 벗어나면 스트림이 깨진 것으로 보고 연결을 끊는다.
 	if (Header.PacketSize < HeaderSize || Header.PacketSize > MaxPacketSize)
 	{
-		UE_LOG(LogTemp, Error, TEXT("Invalid PacketSize : %d (PacketId : %d)"), Header.PacketSize, Header.PacketId);
+		UE_LOG(LogJMNet, Error, TEXT("Invalid PacketSize : %d (PacketId : %d)"), Header.PacketSize, Header.PacketId);
 		return false;
 	}
 
@@ -257,7 +258,7 @@ bool SendWorker::SendDesiredBytes(uint8* buffer, int32 size)
 			return false;
 		}
 
-		UE_LOG(LogTemp, Verbose, TEXT("Send %d Bytes"), bytesSent);
+		UE_LOG(LogJMNet, Verbose, TEXT("Send %d Bytes"), bytesSent);
 
 		size -= bytesSent;
 		buffer += bytesSent;

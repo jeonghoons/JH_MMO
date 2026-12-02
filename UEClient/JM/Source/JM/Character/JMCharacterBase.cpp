@@ -1,4 +1,5 @@
 ﻿#include "Character/JMCharacterBase.h"
+#include "JMLog.h"
 #include "Game/JMGameInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -184,7 +185,7 @@ void AJMCharacterBase::SetSkillAiming(int32 SkillId)
 
 	if (bChanged)
 	{
-		UE_LOG(LogTemp, Log, TEXT("[SkillAim] %s id=%d %s skill=%d mul=%.2f"), IsMyPlayer ? TEXT("Me") : TEXT("Remote"), ObjectInfo.id(),
+		UE_LOG(LogJMGame, Log, TEXT("[SkillAim] %s id=%d %s skill=%d mul=%.2f"), IsMyPlayer ? TEXT("Me") : TEXT("Remote"), ObjectInfo.id(),
 			SkillId != 0 ? TEXT("ON") : TEXT("OFF"), SkillId, Mul);
 		// 화면 임시 표시는 활 조준 애니메이션 확인(MC4.2d-2, FP1 D-289)이 끝나 지웠다 — 로그만 남김
 	}
@@ -334,7 +335,7 @@ void AJMCharacterBase::OnAttack(const FSkillTableRow* Skill)
 	{
 		if (Skill && !Skill->Montage.IsNull())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("OnAttack: skill montage load failed (%s)"), *Skill->Montage.ToString());
+			UE_LOG(LogJMGame, Warning, TEXT("OnAttack: skill montage load failed (%s)"), *Skill->Montage.ToString());
 		}
 		PlayAttackAnim(PlayRate);
 		return;

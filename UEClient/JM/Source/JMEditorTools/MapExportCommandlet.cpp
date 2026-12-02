@@ -1,4 +1,5 @@
 #include "MapExportCommandlet.h"
+#include "JMEditorTools.h"
 #include "LevelMarker.h"
 
 #include "EngineUtils.h"
@@ -57,7 +58,7 @@ int32 UMapExportCommandlet::Main(const FString& Params)
 	FString MapName;
 	if (!FParse::Value(*Params, TEXT("Map="), MapName))
 	{
-		UE_LOG(LogTemp, Error, TEXT("[MapExport] -Map=<MapName> 인자가 필요합니다."));
+		UE_LOG(LogJMEditor, Error, TEXT("[MapExport] -Map=<MapName> 인자가 필요합니다."));
 		return 1;
 	}
 
@@ -69,14 +70,14 @@ int32 UMapExportCommandlet::Main(const FString& Params)
 
 	if (!FEditorFileUtils::LoadMap(MapPath, /*bLoadAsTemplate*/ false, /*bShowProgress*/ true))
 	{
-		UE_LOG(LogTemp, Error, TEXT("[MapExport] 맵 로드 실패: %s"), *MapPath);
+		UE_LOG(LogJMEditor, Error, TEXT("[MapExport] 맵 로드 실패: %s"), *MapPath);
 		return 1;
 	}
 
 	UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
 	if (!World)
 	{
-		UE_LOG(LogTemp, Error, TEXT("[MapExport] 에디터 월드를 가져오지 못했습니다."));
+		UE_LOG(LogJMEditor, Error, TEXT("[MapExport] 에디터 월드를 가져오지 못했습니다."));
 		return 1;
 	}
 
@@ -91,11 +92,11 @@ int32 UMapExportCommandlet::Main(const FString& Params)
 
 	if (bGeoOk && bLogicOk)
 	{
-		UE_LOG(LogTemp, Display, TEXT("[MapExport] %s 익스포트 완료"), *MapName);
+		UE_LOG(LogJMEditor, Display, TEXT("[MapExport] %s 익스포트 완료"), *MapName);
 		return 0;
 	}
 
-	UE_LOG(LogTemp, Error, TEXT("[MapExport] %s 익스포트 실패 (Geometry:%d Logic:%d)"), *MapName, bGeoOk, bLogicOk);
+	UE_LOG(LogJMEditor, Error, TEXT("[MapExport] %s 익스포트 실패 (Geometry:%d Logic:%d)"), *MapName, bGeoOk, bLogicOk);
 	return 1;
 }
 
@@ -231,19 +232,19 @@ bool UMapExportCommandlet::ExportGeometry(UWorld* World, const FString& OutBinPa
 		}
 	}
 
-	UE_LOG(LogTemp, Display, TEXT("[MapExport] 지오메트리: 내보낸 스태틱메시 컴포넌트 %d개, 지형 컴포넌트 %d개, 제외(충돌 없음·Pawn 비차단) %d개, 정점 %d, 삼각형 %d"),
+	UE_LOG(LogJMEditor, Display, TEXT("[MapExport] 지오메트리: 내보낸 스태틱메시 컴포넌트 %d개, 지형 컴포넌트 %d개, 제외(충돌 없음·Pawn 비차단) %d개, 정점 %d, 삼각형 %d"),
 		ExportedComps, LandscapeComps, SkippedComps, Vertices.Num(), Indices.Num() / 3);
 
 	if (Vertices.Num() == 0)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[MapExport] Pawn을 막는 충돌을 가진 스태틱메시·지형을 찾지 못했습니다."));
+		UE_LOG(LogJMEditor, Warning, TEXT("[MapExport] Pawn을 막는 충돌을 가진 스태틱메시·지형을 찾지 못했습니다."));
 	}
 
 	IFileManager::Get().MakeDirectory(*FPaths::GetPath(OutBinPath), true);
 	TUniquePtr<FArchive> Writer(IFileManager::Get().CreateFileWriter(*OutBinPath));
 	if (!Writer)
 	{
-		UE_LOG(LogTemp, Error, TEXT("[MapExport] Geometry 파일을 열 수 없습니다: %s"), *OutBinPath);
+		UE_LOG(LogJMEditor, Error, TEXT("[MapExport] Geometry 파일을 열 수 없습니다: %s"), *OutBinPath);
 		return false;
 	}
 
@@ -321,7 +322,7 @@ bool UMapExportCommandlet::ExportLogic(UWorld* World, const FString& MapName, co
 	// 맵에 마커 액터가 없으면 손으로 관리하는 기존 Logic JSON을 빈 내용으로 덮어쓰지 않는다. (2026-10-30: ParagonSample에는 ALevelMarker가 없음)
 	if (MarkerArray.Num() == 0)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[MapExport] 맵에 ALevelMarker가 없어 Logic JSON을 그대로 둡니다: %s"), *OutJsonPath);
+		UE_LOG(LogJMEditor, Warning, TEXT("[MapExport] 맵에 ALevelMarker가 없어 Logic JSON을 그대로 둡니다: %s"), *OutJsonPath);
 		return true;
 	}
 
@@ -334,14 +335,14 @@ bool UMapExportCommandlet::ExportLogic(UWorld* World, const FString& MapName, co
 	TSharedRef<TJsonWriter<>> JsonWriter = TJsonWriterFactory<>::Create(&OutputString);
 	if (!FJsonSerializer::Serialize(Root, JsonWriter))
 	{
-		UE_LOG(LogTemp, Error, TEXT("[MapExport] Logic JSON 직렬화 실패"));
+		UE_LOG(LogJMEditor, Error, TEXT("[MapExport] Logic JSON 직렬화 실패"));
 		return false;
 	}
 
 	IFileManager::Get().MakeDirectory(*FPaths::GetPath(OutJsonPath), true);
 	if (!FFileHelper::SaveStringToFile(OutputString, *OutJsonPath))
 	{
-		UE_LOG(LogTemp, Error, TEXT("[MapExport] Logic 파일 저장 실패: %s"), *OutJsonPath);
+		UE_LOG(LogJMEditor, Error, TEXT("[MapExport] Logic 파일 저장 실패: %s"), *OutJsonPath);
 		return false;
 	}
 

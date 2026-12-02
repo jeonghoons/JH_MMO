@@ -1,4 +1,5 @@
 #include "Managers/JMObjectManager.h"
+#include "JMLog.h"
 #include "Game/JMGameInstance.h"
 #include "Network/NetworkManager.h"
 #include "Player/JMMyPlayer.h"
@@ -64,7 +65,7 @@ void UJMObjectManager::HandleDungeonState(const Protocol::SC_DUNGEON_STATE_PACKE
 	DungeonState = Pkt.state();
 	// 남은 시간은 클리어일 때만 뜻이 있다(그 밖은 0). 받은 순간부터 클라이언트가 줄여 가며 보여 준다.
 	DungeonClearEndSec = (Pkt.state() == Protocol::DUNGEON_STATE_CLEARED) ? FPlatformTime::Seconds() + FMath::Max(Pkt.remain_sec(), 0) : 0.0;
-	UE_LOG(LogTemp, Log, TEXT("[Dungeon] state=%d remain=%d sec"), DungeonState, Pkt.remain_sec());
+	UE_LOG(LogJMGame, Log, TEXT("[Dungeon] state=%d remain=%d sec"), DungeonState, Pkt.remain_sec());
 	OnDungeonStateChanged.Broadcast(DungeonState, DungeonClearEndSec);
 }
 
@@ -221,7 +222,7 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 				// 로딩 시간(완료 기준의 측정값): 서버는 SC_ROOM_CHANGE부터 CS_ENTER_ROOM까지 LoadTimeoutSec(60초)을 기다린다.
 				const double Now = FPlatformTime::Seconds();
 				const double EnterSent = TravelCarry.EnterSentSec > 0.0 ? TravelCarry.EnterSentSec : Now;
-				UE_LOG(LogTemp, Log, TEXT("[Travel] %s: recv->enter %.0f ms, enter->spawn %.0f ms, total %.0f ms (seq=%u, dead=%d)"),
+				UE_LOG(LogJMGame, Log, TEXT("[Travel] %s: recv->enter %.0f ms, enter->spawn %.0f ms, total %.0f ms (seq=%u, dead=%d)"),
 					*TravelCarry.MapName, (EnterSent - TravelCarry.RecvSec) * 1000.0, (Now - EnterSent) * 1000.0, (Now - TravelCarry.RecvSec) * 1000.0,
 					TravelCarry.CorrectionSeq, bSpawnedDead ? 1 : 0);
 				TravelCarry = FRoomTravelCarry();
@@ -490,7 +491,7 @@ void UJMObjectManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTabl
 	UParticleSystem* Fx = Skill.Fx.IsNull() ? nullptr : Skill.Fx.LoadSynchronous();
 	if (Fx == nullptr && !Skill.Fx.IsNull())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("SpawnSkillFx: Fx load failed (%s)"), *Skill.Fx.ToString());
+		UE_LOG(LogJMGame, Warning, TEXT("SpawnSkillFx: Fx load failed (%s)"), *Skill.Fx.ToString());
 	}
 	// 이펙트 크기는 스킬 범위(Radius) 기준이다. 서버 판정·조준 인디케이터와 같은 값을 쓴다.
 	const float FxScale = Skill.FxBaseRadius > 0.f ? Skill.Radius / Skill.FxBaseRadius : 1.f;
@@ -642,7 +643,7 @@ void UJMObjectManager::HandleGainExp(int64 Exp, int64 Gained)
 {
 	if (MyPlayer == nullptr) return;
 	MyPlayer->SetServerExp(Exp);
-	UE_LOG(LogTemp, Log, TEXT("[Growth] exp=%lld (+%lld) level=%d"), Exp, Gained, MyPlayer->GetObjectInfo().level());
+	UE_LOG(LogJMGame, Log, TEXT("[Growth] exp=%lld (+%lld) level=%d"), Exp, Gained, MyPlayer->GetObjectInfo().level());
 	OnMyStatsChanged.Broadcast(FJMMyStats().WithExp(Exp, MyPlayer->GetObjectInfo().level()));
 }
 
@@ -650,7 +651,7 @@ void UJMObjectManager::HandleChangeMp(int32 Mp)
 {
 	if (MyPlayer == nullptr) return;
 	MyPlayer->SetServerMp(Mp);
-	UE_LOG(LogTemp, Verbose, TEXT("[Growth] mp=%d/%d"), Mp, MyPlayer->GetObjectInfo().stat().max_mp());
+	UE_LOG(LogJMGame, Verbose, TEXT("[Growth] mp=%d/%d"), Mp, MyPlayer->GetObjectInfo().stat().max_mp());
 	OnMyStatsChanged.Broadcast(FJMMyStats().WithMp(Mp, MyPlayer->GetObjectInfo().stat().max_mp()));
 }
 
@@ -660,7 +661,7 @@ void UJMObjectManager::HandleLevelUp(int32 ObjectId, int32 Level, const Protocol
 	if (FoundActor == nullptr || *FoundActor == nullptr) return;
 
 	(*FoundActor)->ApplyServerLevel(Level, Stat);
-	UE_LOG(LogTemp, Log, TEXT("[Growth] level up object=%d level=%d hp=%d/%d mp=%d/%d atk=%d"), ObjectId, Level,
+	UE_LOG(LogJMGame, Log, TEXT("[Growth] level up object=%d level=%d hp=%d/%d mp=%d/%d atk=%d"), ObjectId, Level,
 		Stat.hp(), Stat.max_hp(), Stat.mp(), Stat.max_mp(), Stat.attack_damage());
 	if (*FoundActor == MyPlayer)
 	{
@@ -811,7 +812,7 @@ void UJMObjectManager::HandleRoomChange(const Protocol::SC_ROOM_CHANGE_PACKET& P
 	if (!NewMap.Equals(CurrentMap, ESearchCase::IgnoreCase))
 	{
 		// 다른 레벨(DG3c-2): 서버는 CS_ENTER_ROOM("로딩 끝")이 올 때까지 나를 시야·전투에 넣지 않고 기다린다(LoadTimeoutSec).
-		UE_LOG(LogTemp, Log, TEXT("[Room] level change: %s -> %s (kind=%d, seq=%u)"), *CurrentMap, *NewMap, static_cast<int32>(Pkt.kind()), Pkt.correction_seq());
+		UE_LOG(LogJMGame, Log, TEXT("[Room] level change: %s -> %s (kind=%d, seq=%u)"), *CurrentMap, *NewMap, static_cast<int32>(Pkt.kind()), Pkt.correction_seq());
 
 		// 옛 액터는 레벨과 함께 사라진다. 응답 대기 중인 시전·조준을 정리하고, 새 액터에 넘길 순번·쿨타임을 꺼내 둔 뒤 입력을 막는다.
 		// (이미 전환 중이라 MyPlayer가 없으면 앞서 꺼내 둔 값을 그대로 쓴다.)

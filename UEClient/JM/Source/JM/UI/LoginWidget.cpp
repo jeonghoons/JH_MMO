@@ -1,4 +1,5 @@
 #include "UI/LoginWidget.h"
+#include "JMLog.h"
 #include "Components/EditableText.h"
 #include "Components/Button.h"
 #include "Components/ComboBoxString.h"
@@ -120,7 +121,7 @@ void ULoginWidget::TryTestAutoLogin()
 	AccountPw.TrimStartAndEndInline();
 
 	NetManager->bTestAutoLoginTried = true;
-	UE_LOG(LogTemp, Log, TEXT("[Login] test auto login: %s (Saved/TestLogin.txt line %d)"), *AccountId, PieIndex + 1);
+	UE_LOG(LogJMUI, Log, TEXT("[Login] test auto login: %s (Saved/TestLogin.txt line %d)"), *AccountId, PieIndex + 1);
 	NetManager->SendLogin(AccountId, AccountPw);
 #endif
 }
