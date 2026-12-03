@@ -10,7 +10,7 @@
 - 검증 게이트(D-147): 서버 기능 항목은 각 항목의 완료 기준에 **더해** 오류 테스트(비정상 입력, 중간 접속 해제, 중복·상태 불일치 요청) + **200명 짧은 부하 램프**를 통과하고 `TESTING.md`에 기록해야 `[완료]`입니다. 완료 기준에 "부하 테스트"라고만 적힌 것은 200명 램프를 뜻합니다. 설계 문서·UI·산출물 항목은 해당 없음.
 
 ## 현재 위치 (2026-12-03)
-- **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약은 구현·검증 끝, `CODING_STYLE.md` 사용자 확인 대기(D-331). 다음은 **CC10 CLAUDE.md 줄이기**.
+- **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약 끝(2026-12-03, D-331·D-332). 다음은 **CC10 CLAUDE.md 줄이기**.
 - 브랜치: 개발은 `Jeonghoon` 하나, `main`은 마일스톤 끝에 병합(+태그)하는 안정판, 시험은 짧은 `exp/…` 브랜치(`DECISIONS.md` 2026-11-12).
 - 참고: 동시성 감사 F1~F10은 [AUDIT_2026-11-06_CONCURRENCY.md](AUDIT_2026-11-06_CONCURRENCY.md), DB 작업 경로 점검은 [AUDIT_2026-11-24_DB_PATHS.md](AUDIT_2026-11-24_DB_PATHS.md) — 코드가 바뀌었을 수 있으니 함수명으로 찾아 다시 확인. 성능 기준·재측정 방법은 [BENCHMARK.md](BENCHMARK.md)(§7 다시 재기).
 - Claude가 못 보는 것: 에디터의 애니메이션·이펙트 모양 — SceneCapture PNG, 스크린샷, 블루프린트 노드 복사 텍스트(Ctrl+C)로 확인.
@@ -22,7 +22,6 @@
 
 ### 3-1. 폴더·코드 정리 + 필수 수정 (전부 필수)
 - [폐기] CC6 PerfData 정리 (CC4g로 흡수, D-319·D-322)
-- [확인 대기] CC11 명명 규약 (사용자가 `Docs/CODING_STYLE.md`를 읽고 확인, D-331): 규칙 문서 + 범위 확대(사용자 결정) — 규칙에서 벗어난 이름 즉시 수정(DB·protobuf 대응은 예외), 쓰지 않는 코드 삭제(서버·클라이언트, 외부 라이브러리 제외), 클라이언트 `JM` 접두는 역할 기준, 맵 접두 없음. 커밋 `24feb005` 서버·`99f5970b` 클라이언트. 남은 이름 정리(D-332 — `Db` 통일·public 상태 private·클라이언트 네트워크 클래스 `F`·bool `b` 등)는 다음 커밋. 검증: Debug·Release·UE 빌드, 회귀 62/62 + `shutdown` 4/4, 200명 램프, 2인 PIE(`TESTING.md`, 두 번 모두). 완료: 사용자 확인
 - [예정] CC10 CLAUDE.md 줄이기: `Server/CLAUDE.md`(53.8KB)·`UEClient/JM/CLAUDE.md`(28KB)는 규칙·함정만 남기고 기능별 상세는 설계 문서·스킬로, CC8·CC9의 바뀐 구조 반영. 완료: 깨진 링크 0 + 사용자 확인
 - 선택(하지 않음): 명명 일괄 통일, `SourceArt` 101MB 축소, `Equipment/_Archive/OldPlate` 97MB, git 이력 정리. `_ThirdParty`는 D-314대로 둠
 
@@ -62,6 +61,7 @@
 - 중복 접속 킥(`AuthLobby`)도 `ForceClose`가 진행 중인 송신을 취소해 `SC_KICK`이 닿지 않을 수 있음(CC3에서 발견, 시험은 "끊김 또는 KICK"으로 판정) — 정상 종료처럼 송신 완료를 기다린 뒤 끊을지
 - 몬스터 표시 높이를 클라이언트 지면에 맞춤(2026-12-02 CC7 플레이 확인, 사용자 "A로, 백로그"): 클라이언트는 몬스터를 서버 z(서버 내비메시 바닥) + 캡슐 반높이에 그려서(D-283, `AJMCharacterBase` `GetServerZOffset`) 초원 하급 몬스터(1001)가 지형보다 14~22cm 위에 측정됨(다른 사냥터 4~5cm, 풀에 가려 화면에는 안 보임). 원인은 내비메시가 지형 높이를 6m 간격으로만 찍음(`NavGenerator` `RecastNavMesh.cpp` `detailSampleDist = 600`). 서버 판정은 모두 x·y 거리라 로직 영향 없음 → 서버 내비메시 정밀도(B)는 손대지 않고, **표시만** 드랍 아이템처럼 서버 x·y에서 아래로 지면을 트레이스해 세움(`ADropItemActor::TraceGroundZ` 재사용 — 풀·소품·캐릭터 무시, 서버 z ±1m 안에서만, 못 찾으면 지금처럼 서버 z, 목표 높이는 서버 위치 갱신 때만 계산해 D-283 떨림 재발 방지). 전후로 발 높이(`pie_chars` `feet_minus_ground_cm`)와 서 있는 몬스터 떨림 측정. 서버 판정에 높이를 넣거나 SV8로 다른 플레이어 높이를 서버가 정하게 되면 같은 방식을 원격 플레이어 표시에도 적용 (→ GP1)
 - 회귀 `growth_main`이 드물게 중단(2026-11-30 CC4c, 1/3회 — Test2가 몬스터 처치 중 죽음, 그 앞 "전투 뒤 MP·HP 회복" 2개도 실패): 근처 다른 몬스터의 공격으로 전투가 이어진 것으로 추정. 처치 대상 주변이 비었는지 보고 고르거나 Test2 HP를 넉넉히 맞추는 전제(`growth_pre.sql`)로 고침
+- 회귀 `growth_main`의 `mp-regen-after-combat`가 시각 경계로 실패(2026-12-03 CC11 3번 중 2번, 11-30에도 1번): 전투 뒤 첫 MP 회복이 마지막 타격 5.0~5.2초 뒤에 오면 시험이 빼는 구간에 걸리고, MP가 최대라 그 뒤 회복이 없어 빈 목록이 됨 — 서버 동작은 맞음. 판정 구간을 서버 회복 주기 기준으로 고치기(`growth_test.py` 318~323행)
 - 회귀 `growth_main`의 `mp-regen-after-combat`가 약 20%로 실패(2026-12-02 CC8에서 2회, 11-30에 1회): 서버는 회복을 1초 틱마다 해서 전투 뒤 첫 5% 회복이 5.0~6.0초 사이에 오는데 시험은 마지막 타격 + 5.2초 뒤의 증가만 셈 — 기준을 5.0초로 낮추거나 첫 증가를 전투/비전투 값으로 가려 셈(`Tests/Integration/scenarios/growth_test.py:323`)
 - Room 부품 캡슐화(CC8 Fable 리뷰 ② 제안 3): 부품 11개가 Room의 `_players`·`_objects`·`_gameMap`·`_info`를 friend로 직접 읽고 씀 — 읽기 접근자로 좁힐지, `RoomTrade`의 `FindTrade`·`EndTrade`·`IsTradeRangeOk`를 `CheckRangeAfterMove` 하나로 묶을지(→ CC11 이후)
 - **회귀 `auction_race`의 `list=db` 검사가 가끔 실패 — 조사 필요**(2026-11-30 CC4b·CC4d, 전체 회귀 2/5회, 두 번 모두 "목록 3 ≠ DB 판매 중 4" + 이어진 `cancelrace` 8번째 등록 실패, 단독 재실행은 모두 통과): 같은 숫자가 반복돼 비교 시점(검색 전 0.3초 고정 대기)만의 문제가 아니라 동시 구매 경쟁에서 서비스 목록과 DB가 어긋나는 **서버 경쟁 조건일 수 있음**. 먼저 실패 시점의 서버 로그·DB 등록 상태를 남기도록 시험을 고치고(`Server/Tests/Integration/scenarios/auction_test.py` `list_matches_db`), 서버 `AuctionService` 수량 예약·만료 경로를 점검
@@ -109,6 +109,7 @@
 형식: `- [완료] ID 제목 (날짜, 근거 문서)`. 상세는 `TESTING.md`(T)·`DECISIONS.md`(D).
 
 ### 마일스톤 3
+- [완료] CC11 명명 규약 (2026-12-03, D-331·D-332, T·사용자 확인) — 규칙 문서 `Docs/CODING_STYLE.md`(서버·클라이언트·에셋·Python), 규칙에서 벗어난 이름 즉시 수정(DB·protobuf 대응은 예외 — `Db` 통일·public 내부 상태 private·UObject 아닌 클래스 `F`·bool `b`·`UJMDataManager`/`UJMNetworkManager`·Room 부품 `GetX()` 등), 쓰지 않는 코드 삭제, `JM` 접두는 역할 기준, 맵 접두 없음, BP 이름 유지. 커밋 4개(서버 2·클라이언트 2), 회귀 62/62·`shutdown` 4/4·200명 램프·2인 PIE 두 번
 - [완료] CC3 정상 종료 (2026-12-03, D-330, T) — Ctrl+C·Ctrl+Break·콘솔 `quit` → 리슨 소켓 닫기 → 전원 사유 없는 `SC_KICK` → 기존 퇴장 저장 경로 대기(`ShutdownWaitSec` 30, 넘으면 ERROR) → 지표·Timer·DB·IOCP 정지·join → 코드 0, 런타임 `exit(-1)` 제거(감사 F6). 시험 실행기는 `quit`으로 끄고 회귀 묶음 `shutdown`(플레이 중·DB 작업 중·상한 초과 종료 뒤 DB 대조) 추가, 200명 접속 중 종료 124ms. Fable 리뷰 1회(4건 반영)
 - [완료] CC8 Room 구성 분리 (2026-12-02~03, D-329, T) — Room 4,772 → 1,018줄: 부품 11개(전투·드랍·NPC·성장·저장·아이템·거래·상점·경매·퀘스트·Room 간 이동, 모두 Room 스레드), `PushJob(&RoomX::Fn)` 템플릿(별칭 `shared_ptr`), `ApplyItemOpResult` 496줄 → 공통부 + 부품별 `Apply*Result`. 커밋 C1~C3 + Fable 리뷰 2회(버그 0, 개선 반영 커밋 1). 회귀 62/62·200명 램프, 같은 PC 2,500명 A/B 틱 p99 3.0 → 3.0ms. `Player.h`의 Room 의존 끊기(`RoomTypes.h`)는 pch가 `Room.h`를 포함해 효과가 없어 생략. 지도는 `Server/CLAUDE.md` "Room 부품 지도"
 - [완료] CC1 DB 연결 버그 (2026-12-02, T) — `DBConnection::Connect` 실패 감지(반환식이 항상 참이었음)·ODBC 진단 ERROR 로그, 연결 소멸자·풀 해제 순서 연결 → ENV·실패 시 정리, 잘못된 연결 문자열 3종으로 시작하면 원인을 남기고 멈춤 확인, 회귀 62/62·200명 램프
