@@ -75,8 +75,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="CorePch.h" />
-    <ClInclude Include="DB\DBConnection.h" />
-    <ClInclude Include="DB\DBConnectionPool.h" />
+    <ClInclude Include="Db\DbConnection.h" />
+    <ClInclude Include="Db\DbConnectionPool.h" />
     <ClInclude Include="Job\Job.h" />
     <ClInclude Include="Job\JobQueue.h" />
     <ClInclude Include="Job\Timer.h" />
@@ -101,8 +101,8 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="DB\DBConnection.cpp" />
-    <ClCompile Include="DB\DBConnectionPool.cpp" />
+    <ClCompile Include="Db\DbConnection.cpp" />
+    <ClCompile Include="Db\DbConnectionPool.cpp" />
     <ClCompile Include="Job\JobQueue.cpp" />
     <ClCompile Include="Job\Timer.cpp" />
     <ClCompile Include="Network\IocpCore.cpp" />

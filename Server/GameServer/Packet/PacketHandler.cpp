@@ -2,7 +2,7 @@
 #include "Packet/PacketHandler.h"
 #include "Network/SendBuffer.h"
 #include "Game/Object/Player.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
 #include "Game/Room/RoomCombat.h"
@@ -13,7 +13,7 @@
 #include "Game/Room/RoomTrade.h"
 #include "Game/Room/RoomTransfer.h"
 
-extern shared_ptr<DatabaseWorker> GDBWorker;
+extern shared_ptr<DatabaseWorker> GDbWorker;
 
 PacketHandlerFunc GPacketHandler[UINT16_MAX + 1];
 
@@ -204,7 +204,7 @@ void PacketHandler::Handle_CS_LOGIN(shared_ptr<GameSession> session, Protocol::C
     }
 
     session->loginRecvUs.store(Metrics::NowUs(), memory_order_relaxed);   // 로그인 전체 시간 지표(A5.4b)
-    GDBWorker->PushDBJob(&DatabaseWorker::TryLogin, session, id, pw);
+    GDbWorker->PushDbJob(&DatabaseWorker::TryLogin, session, id, pw);
 }
 
 void PacketHandler::Handle_CS_SIGNUP(shared_ptr<GameSession> session, Protocol::CS_SIGNUP_PACKET& pkt)
@@ -227,7 +227,7 @@ void PacketHandler::Handle_CS_SIGNUP(shared_ptr<GameSession> session, Protocol::
         return;
     }
 
-    GDBWorker->PushDBJob(&DatabaseWorker::TrySignUP, session, id, pw, type);
+    GDbWorker->PushDbJob(&DatabaseWorker::TrySignUP, session, id, pw, type);
 }
 
 void PacketHandler::Handle_CS_CHAT(shared_ptr<GameSession> session, Protocol::CS_CHAT_PACKET& pkt)

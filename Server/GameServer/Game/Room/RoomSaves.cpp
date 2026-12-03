@@ -10,7 +10,7 @@
 #include "Game/Combat/CombatProcessor.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 #include "Game/Room/RoomQuest.h"
 #include "Game/Room/RoomTransfer.h"
@@ -68,7 +68,7 @@ void RoomSaves::RequestQuickSlotSave(shared_ptr<Player> player)
 	if (player->quickSlots == player->lastSavedQuickSlots) return;   // DB에 있는 값과 같다
 
 	state.inFlight = true;
-	GDBWorker->PushDBJob(&DatabaseWorker::SaveQuickSlots, _room.shared_from_this(), player, player->GetPlayerUID(), player->quickSlots);
+	GDbWorker->PushDbJob(&DatabaseWorker::SaveQuickSlots, _room.shared_from_this(), player, player->GetPlayerUID(), player->quickSlots);
 }
 
 void RoomSaves::OnQuickSlotsSaved(shared_ptr<Player> player, QuickSlotArray saved, bool success)
@@ -144,7 +144,7 @@ void RoomSaves::RequestProgressSave(shared_ptr<Player> player)
 	state.inFlight = true;
 	Metrics::ProgressSaveSent.fetch_add(1);
 	Metrics::ProgressSaveInFlight.fetch_add(1);
-	GDBWorker->PushDBJob(&DatabaseWorker::SavePlayerProgress, _room.shared_from_this(), player, player->GetPlayerUID(), snapshot, Metrics::NowUs());
+	GDbWorker->PushDbJob(&DatabaseWorker::SavePlayerProgress, _room.shared_from_this(), player, player->GetPlayerUID(), snapshot, Metrics::NowUs());
 }
 
 void RoomSaves::OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress saved, bool success)

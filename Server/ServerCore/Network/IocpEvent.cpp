@@ -1,12 +1,12 @@
 #include "CorePch.h"
 #include "Network/IocpEvent.h"
 
-IocpEvent::IocpEvent(EventType type) : _type(type)
+IocpEvent::IocpEvent(EventType type) : eventType(type)
 {
 	Init();
 }
 
-IocpEvent::IocpEvent(EventType type, shared_ptr<IocpObject> owner) : _type(type), _owner(owner)
+IocpEvent::IocpEvent(EventType type, shared_ptr<IocpObject> owner) : eventType(type), owner(owner)
 {
 	Init();
 }

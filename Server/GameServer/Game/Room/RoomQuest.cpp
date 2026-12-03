@@ -16,7 +16,7 @@
 #include "Game/Combat/CombatProcessor.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 #include "Game/Room/RoomTransfer.h"
 
@@ -204,7 +204,7 @@ void RoomQuest::RequestQuestSave(shared_ptr<Player> player)
 	state.inFlight = true;
 	Metrics::QuestSaveSent.fetch_add(1);
 	Metrics::QuestSaveInFlight.fetch_add(1);
-	GDBWorker->PushDBJob(&DatabaseWorker::SaveQuestProgress, _room.shared_from_this(), player, player->GetPlayerUID(), list);
+	GDbWorker->PushDbJob(&DatabaseWorker::SaveQuestProgress, _room.shared_from_this(), player, player->GetPlayerUID(), list);
 }
 
 void RoomQuest::OnQuestSaved(shared_ptr<Player> player, QuestProgressList saved, bool success)

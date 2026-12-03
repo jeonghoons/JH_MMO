@@ -71,7 +71,7 @@ private:
 		bool expected = false;
 		if (_isProcessing.compare_exchange_strong(expected, true)){
 			_jobEvent.Init();
-			_jobEvent._owner = shared_from_this();
+			_jobEvent.owner = shared_from_this();
 			_postedUs.store(NowUs(), memory_order_relaxed);
 			PostQueuedCompletionStatus(_iocpHandle, 0, 0, &_jobEvent);
 		}

@@ -66,7 +66,9 @@ public:
 	const StatComponent& GetStat() const { return _statInfo; }
 
 	void RemoveView(int objectId);
-	vector<int>	_viewList;
+	// 시야 목록(AOI): Room이 시야 갱신 때 채우고 비운다.
+	vector<int>& GetViewList() { return _viewList; }
+	const vector<int>& GetViewList() const { return _viewList; }
 
 	// 전투 판정(A2.3b, D-254): 마지막으로 때리거나 맞은 시각(steady_clock ms). 플레이어만 쓴다(자연 회복 — Room::UpdateRegen).
 	// 그 플레이어의 소유 Room 잡에서만 쓴다(Character::OnDamaged가 같은 Room인지 확인한다).
@@ -74,6 +76,7 @@ public:
 	// 전투 중 = 지금 - lastCombatMs < COMBAT_HOLD_MS(ServerData.h)
 	bool IsInCombat(long long nowMs) const;
 protected:
+	vector<int>	_viewList;
 	StatComponent _statInfo;
 	Cooldown _hitTimer;
 	Cooldown _actionTimer;                               // 공용 행동 잠금 (기본 공격·스킬 공통)

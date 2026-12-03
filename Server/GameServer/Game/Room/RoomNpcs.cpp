@@ -10,7 +10,7 @@
 #include "Game/Combat/CombatProcessor.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -39,7 +39,7 @@ HANDLE JobQueue::GetHandle()
 
 void JobQueue::Dispatch(IocpEvent* iocpEvent, int numBytes)
 {
-	if (iocpEvent->_type == EventType::SendBatch)
+	if (iocpEvent->eventType == EventType::SendBatch)
 	{
 		// 잡 큐가 넘긴 세션 묶음을 이 워커에서 보낸다. 잡 큐의 상태는 건드리지 않으므로 작업 실행(_isProcessing)과 겹쳐도 된다.
 		SendBatchEvent* batch = static_cast<SendBatchEvent*>(iocpEvent);
@@ -49,9 +49,9 @@ void JobQueue::Dispatch(IocpEvent* iocpEvent, int numBytes)
 		return;
 	}
 
-	iocpEvent->_owner = nullptr;
+	iocpEvent->owner = nullptr;
 
-	if (iocpEvent->_type == EventType::Job)
+	if (iocpEvent->eventType == EventType::Job)
 		ExecuteJobs();
 }
 
@@ -135,7 +135,7 @@ void JobQueue::PostSendBatches(vector<shared_ptr<Session>>& sessions)
 	{
 		const size_t end = min(sessions.size(), begin + SEND_BATCH_SIZE);
 		SendBatchEvent* batch = new SendBatchEvent();
-		batch->_owner = shared_from_this();
+		batch->owner = shared_from_this();
 		batch->sessions.assign(std::make_move_iterator(sessions.begin() + begin), std::make_move_iterator(sessions.begin() + end));
 		if (PostQueuedCompletionStatus(_iocpHandle, 0, 0, batch))
 			continue;
@@ -204,7 +204,7 @@ void JobQueue::ExecuteJobs()
 			if ((++executed >= MAX_JOBS_PER_SLICE || nowMs - startMs >= MAX_SLICE_MS) && !_jobQueue.empty())
 			{
 				_jobEvent.Init();
-				_jobEvent._owner = shared_from_this();
+				_jobEvent.owner = shared_from_this();
 				_postedUs.store(NowUs(), memory_order_relaxed);
 				if (PostQueuedCompletionStatus(_iocpHandle, 0, 0, &_jobEvent))
 				{
@@ -213,7 +213,7 @@ void JobQueue::ExecuteJobs()
 				}
 
 				// 포스트에 실패하면 플래그가 켜진 채 이 큐가 멈추므로, 워커를 놓지 않고 계속 처리한다.
-				_jobEvent._owner = nullptr;
+				_jobEvent.owner = nullptr;
 				LOG_ERROR("JobQueue", "재포스트 실패(err={}) — 이 워커에서 계속 처리합니다", ::GetLastError());
 			}
 		}

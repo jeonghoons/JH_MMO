@@ -10,7 +10,7 @@
 #include "Game/Combat/CombatProcessor.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 
 void RoomCombat::PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq)

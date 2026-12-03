@@ -1,13 +1,13 @@
 #pragma once
 
 
-class DBConnection
+class DbConnection
 {
 public:
-	DBConnection() = default;
-	~DBConnection();
-	DBConnection(const DBConnection&) = delete;
-	DBConnection& operator=(const DBConnection&) = delete;
+	DbConnection() = default;
+	~DbConnection();
+	DbConnection(const DbConnection&) = delete;
+	DbConnection& operator=(const DbConnection&) = delete;
 
 	// 실패하면 ODBC 진단 메시지를 ERROR로 남기고 잡았던 핸들을 모두 푼다.
 	bool			Connect(SQLHENV henv, const WCHAR* connectionPath);

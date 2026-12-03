@@ -20,7 +20,7 @@
 #include "Game/Combat/CombatProcessor.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 
 Room::Room(shared_ptr<Timer> timer, HANDLE iocpHandle, RoomInfo info) : _info(std::move(info)), _timer(timer), _jobQueue(make_shared<JobQueue>(iocpHandle)),
@@ -204,7 +204,7 @@ void Room::AuditViews()
 	for (const auto& [viewerId, viewer] : _players)
 	{
 		const Protocol::PositionInfo& vp = viewer->GetPosition();
-		const vector<int>& viewList = viewer->_viewList;
+		const vector<int>& viewList = viewer->GetViewList();
 		for (const auto& [targetId, target] : _objects)
 		{
 			if (targetId == viewerId) continue;
@@ -293,10 +293,10 @@ void Room::Update(long long elapsedTime)
 		for (const auto& [id, player] : _players)
 		{
 			long long viewPlayers = 0;
-			for (int viewId : player->_viewList)
+			for (int viewId : player->GetViewList())
 				if (_players.count(viewId)) ++viewPlayers;
 			Metrics::ViewPlayers.Add(viewPlayers);
-			Metrics::ViewObjects.Add(static_cast<long long>(player->_viewList.size()));
+			Metrics::ViewObjects.Add(static_cast<long long>(player->GetViewList().size()));
 		}
 	}
 }
@@ -460,7 +460,7 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 	}
 	player->ejectPending = false;
 
-	ViewUpdate result = _gameMap.LeaveMap(playerId, player->_viewList);
+	ViewUpdate result = _gameMap.LeaveMap(playerId, player->GetViewList());
 	if (!result.leaved.empty()) {
 		UpdateView(player, result);
 	}
@@ -609,7 +609,7 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 
 	QueueMove(static_pointer_cast<Character>(player));   // 다른 사람에게는 이동 묶음으로(P2, D-307)
 
-	ViewUpdate result = _gameMap.UpdateMap(player->GetId(), player->GetPosition(), player->_viewList);
+	ViewUpdate result = _gameMap.UpdateMap(player->GetId(), player->GetPosition(), player->GetViewList());
 
 	if (!result.entered.empty() || !result.leaved.empty()) {
 		UpdateView(player, result);
@@ -674,7 +674,7 @@ void Room::BroadcastAOI(shared_ptr<Character> viewableObj, shared_ptr<SendBuffer
 
 void Room::SendToViewers(const shared_ptr<Character>& viewableObj, const shared_ptr<SendBuffer>& sendBuffer)
 {
-	for (const int& id : viewableObj->_viewList) {
+	for (const int& id : viewableObj->GetViewList()) {
 		shared_ptr<Player> target_player = Id2Player(id);
 		if (target_player == nullptr) continue;
 		if (shared_ptr<Session> session = target_player->GetSession()) {
@@ -724,10 +724,10 @@ void Room::FlushMoveBatch()
 	{
 		shared_ptr<Character> obj = weakObj.lock();
 		if (obj == nullptr || GetGameObject(id) == nullptr) continue;   // 그 사이 방을 떠났거나 사라짐
-		if (obj->_viewList.empty()) continue;
+		if (obj->GetViewList().empty()) continue;
 		entry.clear();
 		PacketSerializer::AppendMoveEntry(obj, entry);
-		for (const int receiverId : obj->_viewList)
+		for (const int receiverId : obj->GetViewList())
 		{
 			if (Id2Player(receiverId) == nullptr) continue;   // 시야 목록에는 몬스터도 있다
 			string& body = perReceiver[receiverId];
@@ -847,7 +847,7 @@ void Room::RemoveMonster(int monsterId)
 	const int spawnRespawnMs = monster->GetRespawnMs();   // SpawnTable.RespawnSec (0 = MonsterTable 값)
 
 	// 시야에 있던 플레이어들에게 SC_REMOVE_OBJECT가 전달된다.
-	ViewUpdate result = _gameMap.LeaveMap(monsterId, monster->_viewList);
+	ViewUpdate result = _gameMap.LeaveMap(monsterId, monster->GetViewList());
 	if (!result.leaved.empty()) {
 		UpdateView(monster, result);
 	}
@@ -866,12 +866,12 @@ void Room::RemoveMonster(int monsterId)
 	ReserveJob(static_cast<DWORD>(delayMs), &Room::SpawnMonster, spawnIndex, templateId, spawnRespawnMs);
 }
 
-void Room::NPCMove(shared_ptr<Monster> monster)
+void Room::NpcMove(shared_ptr<Monster> monster)
 {
 	if (GetGameObject(monster->GetId()) == nullptr)
 		return;
 
-	ViewUpdate result = _gameMap.UpdateMap(monster->GetId(), monster->GetPosition(), monster->_viewList);
+	ViewUpdate result = _gameMap.UpdateMap(monster->GetId(), monster->GetPosition(), monster->GetViewList());
 	if (!result.entered.empty() || !result.leaved.empty()) {
 		UpdateView(monster, result);
 	}
@@ -945,7 +945,7 @@ void Room::UpdateView(shared_ptr<Character> subjectChar, const ViewUpdate& resul
 
 		if (isSubjectPlayer || (isSubjectMonster && isTargetPlayer))
 		{
-			subjectChar->_viewList.push_back(targetId);
+			subjectChar->GetViewList().push_back(targetId);
 
 			if (isSubjectMonster && isTargetPlayer) {
 				subjectMonster->WakeUpByPlayer(static_pointer_cast<Player>(targetObj));
@@ -963,7 +963,7 @@ void Room::UpdateView(shared_ptr<Character> subjectChar, const ViewUpdate& resul
 
 			if (isTargetPlayer || (isTargetMonster && isSubjectPlayer))
 			{
-				targetChar->_viewList.push_back(subjectId);
+				targetChar->GetViewList().push_back(subjectId);
 
 				if (isTargetMonster && isSubjectPlayer) {
 					static_pointer_cast<Monster>(targetChar)->WakeUpByPlayer(subjectPlayer); 

@@ -21,7 +21,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="mapLoad.cpp">
+    <ClCompile Include="MapLoad.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="NavQuery.cpp">

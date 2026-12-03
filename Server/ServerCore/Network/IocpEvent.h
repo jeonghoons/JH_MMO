@@ -20,8 +20,8 @@ public:
 	void Init();
 
 public:
-	EventType	_type;
-	shared_ptr<IocpObject> _owner;
+	EventType	eventType;
+	shared_ptr<IocpObject> owner;
 };
 
 class Session;
@@ -33,7 +33,7 @@ public:
 	AcceptEvent() : IocpEvent(EventType::Accept) {}
 
 public:
-	shared_ptr<Session> _session = nullptr;
+	shared_ptr<Session> session = nullptr;
 };
 
 class RecvEvent : public IocpEvent

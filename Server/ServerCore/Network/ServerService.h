@@ -38,7 +38,6 @@ private:
 	shared_ptr<IocpCore>		_iocpCore;
 	SessionFactory			_sessionFactory;
 	
-	// vector<shared_ptr<Session>> _sessions;
 	unordered_map<int, shared_ptr<Session>> _sessions;
 
 };

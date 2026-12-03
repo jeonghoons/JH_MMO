@@ -9,16 +9,16 @@ struct TimerItem
 {
     bool operator<(const TimerItem& other) const 
     {
-        return _executeTime > other._executeTime;
+        return executeTime > other.executeTime;
     }
     TimerItem() = default;
     TimerItem(TimePoint time, std::shared_ptr<Job> job, std::shared_ptr<JobQueue> jobQueue)
-        : _executeTime(time), _job(std::move(job)), _jobQueue(jobQueue) {
+        : executeTime(time), job(std::move(job)), jobQueue(jobQueue) {
     }
 
-    TimePoint _executeTime{};                  
-    shared_ptr<Job> _job{};               
-    weak_ptr<JobQueue> _jobQueue{};    
+    TimePoint executeTime{};                  
+    shared_ptr<Job> job{};               
+    weak_ptr<JobQueue> jobQueue{};    
 
 };
 

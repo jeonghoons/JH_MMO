@@ -22,6 +22,7 @@ public:
 	void		SetService(shared_ptr<ServerService> service) { _service = service; }
 	shared_ptr<ServerService> GetService() 	{return _service.lock();	}
 	SOCKET	GetSocket() { return _socket; }
+	RecvBuffer&	GetRecvBuffer() { return _recvBuffer; }
 	bool		IsConnected() { return _connected.load(); }
 	void		SetId(int num) { _cid = num; }
 	int		GetId() { return _cid; }
@@ -54,7 +55,7 @@ public:
 	void			TrySendNow();
 	// 보낼 것이 남았거나 송신이 진행 중이다. ForceClose는 진행 중인 송신을 취소하므로(CancelIoEx) 꼭 닿아야 하는 패킷은
 	// 이것이 false가 된 뒤 끊는다(CC3 정상 종료의 SC_KICK).
-	bool			HasPendingSend() { return _sendRegistered.load() || _sendQueue.isEmpty() == false; }
+	bool			HasPendingSend() { return _sendRegistered.load() || _sendQueue.IsEmpty() == false; }
 	// 마지막으로 FlushSend한 시각(steady_clock ms, 한 번도 없으면 0) — 세션별 송신 빈도 제한에 쓴다.
 	long long	LastFlushMs() const { return _lastFlushMs.load(memory_order_relaxed); }
 
@@ -74,11 +75,10 @@ private:
 	void			ProcessSend(int numOfBytes);
 
 
-public:
+private:
 	RecvBuffer	_recvBuffer;
 	
 
-	// queue<shared_ptr<SendBuffer>> _sendQueue;
 	SendBufferQueue		_sendQueue;
 	atomic<int>			_sendQueued = 0;	// _sendQueue에 쌓인 패킷 수(NetStats 송신 큐 지표용)
 	atomic<bool>			_sendRegistered = false;

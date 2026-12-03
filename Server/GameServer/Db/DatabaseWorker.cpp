@@ -1,6 +1,6 @@
 ﻿#include "pch.h"
-#include "DB/DatabaseWorker.h"
-#include "DB/DbQueries.h"
+#include "Db/DatabaseWorker.h"
+#include "Db/DbQueries.h"
 #include "Game/Object/Player.h"
 #include "Game/Room/Room.h"
 #include "Game/Room/RoomSaves.h"
@@ -11,7 +11,7 @@
 // 연결 문자열은 ServerConfig([Database] ConnectionString 또는 환경변수 JH_DB_CONNECTION)에서 받는다.
 DatabaseWorker::DatabaseWorker(HANDLE iocpHandle, int num_connections, const wstring& connectionString) : _iocpHandle(iocpHandle)
 {
-	_dbConnectionPool = make_unique<DBConnectionPool>();
+	_dbConnectionPool = make_unique<DbConnectionPool>();
 	if (false == _dbConnectionPool->Connect(num_connections, connectionString.c_str()))
 	{
 		LOG_ERROR("DB", "DB Connect 오류 !");
@@ -25,7 +25,7 @@ DatabaseWorker::DatabaseWorker(HANDLE iocpHandle, int num_connections, const wst
 
 	// 판매 중인 경매 등록(A4.3)도 스레드를 만들기 전에 읽는다 — 읽지 못한 채 뜨면 목록이 비어, 있는 등록이 검색되지도 만료되지도 않는다.
 	{
-		DBConnection* dbConn = _dbConnectionPool->Pop();
+		DbConnection* dbConn = _dbConnectionPool->Pop();
 		const bool read = ReadListings(dbConn, 0, _initialAuctionListings);
 		_dbConnectionPool->Push(dbConn);
 		if (!read)
@@ -60,7 +60,7 @@ void DatabaseWorker::Stop()
 
 bool DatabaseWorker::CheckSchemaVersion()
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	int32_t dbVersion = -1;
@@ -125,7 +125,7 @@ void DatabaseWorker::TryLogin(shared_ptr<GameSession> session, string recvId, st
 		~ExecTimer() { Metrics::LoginDbExecUs.Add(Metrics::NowUs() - startUs); }
 	} execTimer;
 
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	WCHAR loginId[50] = {};
@@ -217,7 +217,7 @@ void DatabaseWorker::TryLogin(shared_ptr<GameSession> session, string recvId, st
 	_dbConnectionPool->Push(dbConn);
 }
 
-bool DatabaseWorker::ReadPlayerQuests(DBConnection* dbConn, int64_t playerUID, vector<DB_QuestRow>& out)
+bool DatabaseWorker::ReadPlayerQuests(DbConnection* dbConn, int64_t playerUID, vector<DB_QuestRow>& out)
 {
 	// 앞 조회(SelectLogin)의 바인딩·커서를 정리하고 같은 연결을 다시 쓴다.
 	dbConn->Unbind();
@@ -243,7 +243,7 @@ bool DatabaseWorker::ReadPlayerQuests(DBConnection* dbConn, int64_t playerUID, v
 
 void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, string recvPw, int playerType)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	WCHAR loginId[50] = {};
@@ -307,7 +307,7 @@ void DatabaseWorker::ExecAuctionOp(shared_ptr<Room> room, shared_ptr<Player> pla
 
 DB_ItemOpResult DatabaseWorker::RunItemOp(DB_ItemOp& op)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	// 공통 파라미터: 1 PlayerId, 2 Fail(시험용 강제 롤백)
@@ -454,7 +454,7 @@ DB_ItemOpResult DatabaseWorker::RunItemOp(DB_ItemOp& op)
 	return result;
 }
 
-DB_ItemOpResult DatabaseWorker::RunItemQuery(DBConnection* dbConn, const wchar_t* query, const char* kindName, int64_t playerUID, bool forceFail)
+DB_ItemOpResult DatabaseWorker::RunItemQuery(DbConnection* dbConn, const wchar_t* query, const char* kindName, int64_t playerUID, bool forceFail)
 {
 
 	// 결과 행: Ok, Kind(0 상태 · 1 새 ItemDbId · 2·3 골드 잔액 · 4~9 경매), V  (DbQueries.h "아이템 트랜잭션")
@@ -536,7 +536,7 @@ DB_ItemOpResult DatabaseWorker::RunItemQuery(DBConnection* dbConn, const wchar_t
 
 void DatabaseWorker::ExecAuctionExpire(vector<int64_t> listingIds)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	// 공통 파라미터(1 PlayerId, 2 Fail)는 틀이 요구하므로 0으로 넣는다. 만료는 요청한 플레이어가 없다.
@@ -553,7 +553,7 @@ void DatabaseWorker::ExecAuctionExpire(vector<int64_t> listingIds)
 	GAuction->PushJob(&AuctionService::OnExpireDone, listingIds, result);
 }
 
-bool DatabaseWorker::ReadListings(DBConnection* dbConn, int64_t sellerUID, vector<DB_AuctionListing>& out)
+bool DatabaseWorker::ReadListings(DbConnection* dbConn, int64_t sellerUID, vector<DB_AuctionListing>& out)
 {
 	dbConn->Unbind();
 
@@ -582,7 +582,7 @@ bool DatabaseWorker::ReadListings(DBConnection* dbConn, int64_t sellerUID, vecto
 
 void DatabaseWorker::ReadSellerListings(int64_t sellerUID)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	vector<DB_AuctionListing> rows;
 	const bool read = ReadListings(dbConn, sellerUID, rows);
 	_dbConnectionPool->Push(dbConn);
@@ -592,7 +592,7 @@ void DatabaseWorker::ReadSellerListings(int64_t sellerUID)
 
 void DatabaseWorker::ReadListingState(int64_t listingId)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	SQLLEN paramLen = 0;
@@ -619,7 +619,7 @@ void DatabaseWorker::ReadListingState(int64_t listingId)
 
 void DatabaseWorker::ReadMail(shared_ptr<GameSession> session, int64_t playerUID, int limit)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	SQLLEN paramLen = 0;
@@ -660,7 +660,7 @@ void DatabaseWorker::ReadMail(shared_ptr<GameSession> session, int64_t playerUID
 
 void DatabaseWorker::SaveQuickSlots(shared_ptr<Room> room, shared_ptr<Player> player, int64_t playerUID, QuickSlotArray slots)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	// 파라미터: 1~5 칸별 ItemId, 6·7 PlayerId (DbQueries::SaveQuickSlots)
@@ -682,7 +682,7 @@ void DatabaseWorker::SaveQuickSlots(shared_ptr<Room> room, shared_ptr<Player> pl
 
 void DatabaseWorker::SaveQuestProgress(shared_ptr<Room> room, shared_ptr<Player> player, int64_t playerUID, QuestProgressList progress)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 
 	if (GServerConfig.dbSaveDelayMs > 0) ::Sleep(GServerConfig.dbSaveDelayMs);
 
@@ -728,7 +728,7 @@ void DatabaseWorker::SaveQuestProgress(shared_ptr<Room> room, shared_ptr<Player>
 
 void DatabaseWorker::SavePlayerProgress(shared_ptr<Room> room, shared_ptr<Player> player, int64_t playerUID, DB_PlayerProgress progress, long long requestUs)
 {
-	DBConnection* dbConn = _dbConnectionPool->Pop();
+	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
 	SQLLEN len[4] = { 0 };

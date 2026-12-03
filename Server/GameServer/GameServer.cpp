@@ -13,7 +13,7 @@
 #pragma comment(lib, "winmm.lib")
 
 shared_ptr<Timer> GTimer = nullptr;
-shared_ptr<DatabaseWorker> GDBWorker = nullptr;
+shared_ptr<DatabaseWorker> GDbWorker = nullptr;
 unique_ptr<RoomManager> GRoomManager = nullptr;
 shared_ptr<AuthLobby> GLobby = nullptr;
 shared_ptr<WorldService> GWorld = nullptr;
@@ -126,7 +126,7 @@ void StopThreads(const shared_ptr<ServerService>& service, vector<thread>& worke
 	const long long startUs = Metrics::NowUs();
 	Metrics::StopReporter();
 	GTimer->Stop();
-	GDBWorker->Stop();
+	GDbWorker->Stop();
 	GStopWorkers.store(true);
 	for (size_t i = 0; i < workers.size(); ++i)
 		::PostQueuedCompletionStatus(service->GetIocpInstance()->GetHandle(), 0, 0, nullptr);
@@ -186,7 +186,7 @@ int main(int argc, char* argv[])
 
 	// 시작 실패 시 exit()가 전역 소멸자에서 끝나지 않는 스레드(GTimer, DB 작업 스레드)를 join하며 멈추지 않도록,
 	// 실패할 수 있는 단계(포트 → DB 연결)를 스레드를 만드는 단계보다 먼저 한다.
-	GDBWorker = make_shared<DatabaseWorker>(service->GetIocpInstance()->GetHandle(), GServerConfig.dbConnections,
+	GDbWorker = make_shared<DatabaseWorker>(service->GetIocpInstance()->GetHandle(), GServerConfig.dbConnections,
 		Utils::UTF8ToWString(GServerConfig.dbConnectionString));
 
 	PacketHandler::Init();
@@ -206,7 +206,7 @@ int main(int argc, char* argv[])
 	GLobby = make_shared<AuthLobby>(service->GetIocpInstance()->GetHandle());
 	// 경매장 서비스(A4.3): DatabaseWorker가 시작 때 읽어 둔 판매 중인 등록으로 목록을 만들고 만료 검사를 시작한다.
 	GAuction = make_shared<AuctionService>(service->GetIocpInstance()->GetHandle());
-	GAuction->Init(GDBWorker->TakeInitialAuctionListings());
+	GAuction->Init(GDbWorker->TakeInitialAuctionListings());
 	// 연결 정리(A5.0): 받지 않는 클라이언트의 송신 큐 상한(D-221)과 유휴 세션 검사(D-220)
 	Session::SetSendQueueLimit(GServerConfig.sendQueueLimit);
 	GLobby->StartIdleCheck(service);

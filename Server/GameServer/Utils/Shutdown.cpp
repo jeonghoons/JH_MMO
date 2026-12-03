@@ -5,9 +5,9 @@
 
 namespace
 {
-	HANDLE g_requested = nullptr;   // 수동 리셋 이벤트: 종료 요청
-	HANDLE g_done = nullptr;        // 수동 리셋 이벤트: 종료 끝(창 닫기 처리기가 기다림)
-	std::atomic<bool> g_requestedFlag = false;
+	HANDLE GRequested = nullptr;   // 수동 리셋 이벤트: 종료 요청
+	HANDLE GDone = nullptr;        // 수동 리셋 이벤트: 종료 끝(창 닫기 처리기가 기다림)
+	std::atomic<bool> GRequestedFlag = false;
 
 	// 콘솔 신호. 처리기는 시스템이 만든 별도 스레드에서 돈다.
 	BOOL WINAPI OnConsoleCtrl(DWORD ctrlType)
@@ -29,7 +29,7 @@ namespace
 			// 창 닫기·로그오프·시스템 종료: 처리기에서 돌아오면 바로 끝나고, 돌아오지 않아도 약 5초 뒤 강제로 끝난다.
 			// 그 안에서 종료 절차가 끝나기를 기다린다(최선). 못 끝내면 큐에 남은 로그만 쓴다.
 			Shutdown::Request("console close");
-			if (::WaitForSingleObject(g_done, 4500) != WAIT_OBJECT_0)
+			if (::WaitForSingleObject(GDone, 4500) != WAIT_OBJECT_0)
 				Logger::Shutdown();
 			return FALSE;
 		}
@@ -38,32 +38,32 @@ namespace
 
 void Shutdown::Init()
 {
-	g_requested = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
-	g_done = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+	GRequested = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+	GDone = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
 	::SetConsoleCtrlHandler(OnConsoleCtrl, TRUE);
 }
 
 void Shutdown::Request(const char* reason)
 {
-	if (g_requestedFlag.exchange(true))
+	if (GRequestedFlag.exchange(true))
 		return;
 	LOG_INFO("Shutdown", "종료 요청: {}", reason);
-	::SetEvent(g_requested);
+	::SetEvent(GRequested);
 }
 
 bool Shutdown::IsRequested()
 {
-	return g_requestedFlag.load();
+	return GRequestedFlag.load();
 }
 
 void Shutdown::WaitRequested()
 {
-	::WaitForSingleObject(g_requested, INFINITE);
+	::WaitForSingleObject(GRequested, INFINITE);
 }
 
 void Shutdown::MarkDone()
 {
-	::SetEvent(g_done);
+	::SetEvent(GDone);
 }
 
 void Shutdown::StartConsoleInput()

@@ -4,18 +4,18 @@
 
 IocpCore::IocpCore()
 {
-	iocpHandle = ::CreateIoCompletionPort(INVALID_HANDLE_VALUE, 0, 0, 0);
+	_iocpHandle = ::CreateIoCompletionPort(INVALID_HANDLE_VALUE, 0, 0, 0);
 }
 
 IocpCore::~IocpCore()
 {
-	::CloseHandle(iocpHandle);
+	::CloseHandle(_iocpHandle);
 }
 
 bool IocpCore::Register(shared_ptr<IocpObject> iocpObject)
 {
 	// iocp핸들에 클라이언트 등록
-	return ::CreateIoCompletionPort(iocpObject->GetHandle(), iocpHandle, 0, 0);
+	return ::CreateIoCompletionPort(iocpObject->GetHandle(), _iocpHandle, 0, 0);
 }
 
 bool IocpCore::Dispatch(int timeouts)
@@ -24,12 +24,12 @@ bool IocpCore::Dispatch(int timeouts)
 	ULONG_PTR key{};
 	IocpEvent* over = nullptr;
 
-	if (::GetQueuedCompletionStatus(iocpHandle, &num_bytes, &key,
+	if (::GetQueuedCompletionStatus(_iocpHandle, &num_bytes, &key,
 		reinterpret_cast<LPOVERLAPPED*>(&over), timeouts))
 	{
 		if (over == nullptr)
 			return true;
-		shared_ptr<IocpObject> iocpObject = over->_owner;
+		shared_ptr<IocpObject> iocpObject = over->owner;
 		if (iocpObject != nullptr)
 			iocpObject->Dispatch(over, num_bytes);
 	}
@@ -48,7 +48,7 @@ bool IocpCore::Dispatch(int timeouts)
 				return false;
 			}
 			// 실패한 I/O의 완료(상대가 끊음, CancelIoEx로 취소됨 등)는 그대로 넘긴다 — 세션은 0바이트 완료로 보고 참조를 풀고 끊는다.
-			shared_ptr<IocpObject> iocpObject = over->_owner;
+			shared_ptr<IocpObject> iocpObject = over->owner;
 			if (iocpObject != nullptr)
 				iocpObject->Dispatch(over, num_bytes);
 			break;

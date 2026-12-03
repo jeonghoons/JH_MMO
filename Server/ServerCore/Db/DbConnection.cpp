@@ -1,13 +1,13 @@
 #include "CorePch.h"
-#include "DB/DBConnection.h"
+#include "Db/DbConnection.h"
 
-DBConnection::~DBConnection()
+DbConnection::~DbConnection()
 {
 	Close();
 }
 
 // 해제 순서: STMT → 연결 끊기 → DBC (ENV는 풀이 마지막에 푼다).
-void DBConnection::Close()
+void DbConnection::Close()
 {
 	if (_statement != SQL_NULL_HANDLE)
 	{
@@ -25,7 +25,7 @@ void DBConnection::Close()
 	_connected = false;
 }
 
-bool DBConnection::Connect(SQLHENV henv, const WCHAR* connectionPath)
+bool DbConnection::Connect(SQLHENV henv, const WCHAR* connectionPath)
 {
 	if (::SQLAllocHandle(SQL_HANDLE_DBC, henv, &_connection) != SQL_SUCCESS)
 	{
@@ -62,7 +62,7 @@ bool DBConnection::Connect(SQLHENV henv, const WCHAR* connectionPath)
 	return true;
 }
 
-bool DBConnection::Execute(const WCHAR* query)
+bool DbConnection::Execute(const WCHAR* query)
 {
 	SQLRETURN ret = ::SQLExecDirectW(_statement, (SQLWCHAR*)query, SQL_NTSL);
 	if (ret == SQL_SUCCESS || ret == SQL_SUCCESS_WITH_INFO)
@@ -73,7 +73,7 @@ bool DBConnection::Execute(const WCHAR* query)
 	return false;
 }
 
-bool DBConnection::Fetch()
+bool DbConnection::Fetch()
 {
 	SQLRETURN ret = ::SQLFetch(_statement);
 
@@ -93,29 +93,29 @@ bool DBConnection::Fetch()
 	}
 }
 
-void DBConnection::Unbind()
+void DbConnection::Unbind()
 {
 	::SQLFreeStmt(_statement, SQL_UNBIND);
 	::SQLFreeStmt(_statement, SQL_RESET_PARAMS);
 	::SQLFreeStmt(_statement, SQL_CLOSE);
 }
 
-bool DBConnection::BindParam(int paramIndex, int* value, SQLLEN* index)
+bool DbConnection::BindParam(int paramIndex, int* value, SQLLEN* index)
 {
 	return BindParam(paramIndex, SQL_C_LONG, SQL_INTEGER, sizeof(int), value, index);
 }
 
-bool DBConnection::BindParam(int paramIndex, int64_t* value, SQLLEN* index)
+bool DbConnection::BindParam(int paramIndex, int64_t* value, SQLLEN* index)
 {
 	return BindParam(paramIndex, SQL_C_SBIGINT, SQL_BIGINT, sizeof(int64_t), value, index);
 }
 
-bool DBConnection::BindParam(int paramIndex, float* value, SQLLEN* index)
+bool DbConnection::BindParam(int paramIndex, float* value, SQLLEN* index)
 {
 	return BindParam(paramIndex, SQL_C_FLOAT, SQL_REAL, sizeof(float), value, index);
 }
 
-bool DBConnection::BindParam(int paramIndex, const WCHAR* str, SQLLEN* index)
+bool DbConnection::BindParam(int paramIndex, const WCHAR* str, SQLLEN* index)
 {
 	SQLULEN size = static_cast<SQLULEN>((::wcslen(str) + 1) * sizeof(WCHAR));
 	*index = SQL_NTSL;
@@ -126,27 +126,27 @@ bool DBConnection::BindParam(int paramIndex, const WCHAR* str, SQLLEN* index)
 		return BindParam(paramIndex, SQL_C_WCHAR, SQL_WVARCHAR, size, (SQLPOINTER)str, index);
 }
 
-bool DBConnection::BindCol(int columnIndex, int* value, SQLLEN* index)
+bool DbConnection::BindCol(int columnIndex, int* value, SQLLEN* index)
 {
 	return BindCol(columnIndex, SQL_C_LONG, sizeof(int), value, index);
 }
 
-bool DBConnection::BindCol(int columnIndex, int64_t* value, SQLLEN* index)
+bool DbConnection::BindCol(int columnIndex, int64_t* value, SQLLEN* index)
 {
 	return BindCol(columnIndex, SQL_C_SBIGINT, sizeof(int64_t), value, index);
 }
 
-bool DBConnection::BindCol(int columnIndex, float* value, SQLLEN* index)
+bool DbConnection::BindCol(int columnIndex, float* value, SQLLEN* index)
 {
 	return BindCol(columnIndex, SQL_C_FLOAT, sizeof(float), value, index);
 }
 
-bool DBConnection::BindCol(int columnIndex, WCHAR* str, int size, SQLLEN* index)
+bool DbConnection::BindCol(int columnIndex, WCHAR* str, int size, SQLLEN* index)
 {
 	return BindCol(columnIndex, SQL_C_WCHAR, size, str, index);
 }
 
-bool DBConnection::BindParam(SQLUSMALLINT paramIndex, SQLSMALLINT cType, SQLSMALLINT sqlType, SQLULEN len, SQLPOINTER ptr, SQLLEN* index)
+bool DbConnection::BindParam(SQLUSMALLINT paramIndex, SQLSMALLINT cType, SQLSMALLINT sqlType, SQLULEN len, SQLPOINTER ptr, SQLLEN* index)
 {
 	SQLRETURN ret = ::SQLBindParameter(_statement, paramIndex, SQL_PARAM_INPUT, cType, sqlType, len, 0, ptr, 0, index);
 	if (ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO)
@@ -158,7 +158,7 @@ bool DBConnection::BindParam(SQLUSMALLINT paramIndex, SQLSMALLINT cType, SQLSMAL
 	return true;
 }
 
-bool DBConnection::BindCol(SQLUSMALLINT columnIndex, SQLSMALLINT cType, SQLULEN len, SQLPOINTER value, SQLLEN* index)
+bool DbConnection::BindCol(SQLUSMALLINT columnIndex, SQLSMALLINT cType, SQLULEN len, SQLPOINTER value, SQLLEN* index)
 {
 	SQLRETURN ret = ::SQLBindCol(_statement, columnIndex, cType, value, len, index);
 	if (ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO)
@@ -170,13 +170,13 @@ bool DBConnection::BindCol(SQLUSMALLINT columnIndex, SQLSMALLINT cType, SQLULEN 
 	return true;
 }
 
-void DBConnection::HandleError(SQLRETURN ret)
+void DbConnection::HandleError(SQLRETURN ret)
 {
 	LogDiag(SQL_HANDLE_STMT, _statement, false);
 }
 
 // 핸들의 진단 레코드를 모두 로그로 남긴다(연결 단계 오류는 DBC·ENV 핸들에 있음).
-void DBConnection::LogDiag(SQLSMALLINT handleType, SQLHANDLE handle, bool isError)
+void DbConnection::LogDiag(SQLSMALLINT handleType, SQLHANDLE handle, bool isError)
 {
 	if (handle == SQL_NULL_HANDLE)
 		return;

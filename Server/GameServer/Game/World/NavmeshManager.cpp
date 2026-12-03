@@ -319,8 +319,8 @@ Protocol::PositionInfo NavmeshManager::GetRandomPosition()
 
 		if (dtStatusSucceed(status) && randomRef != 0)
 		{
-			unsigned char areaID = 0;
-			_navMesh->getPolyArea(randomRef, &areaID);
+			unsigned char areaId = 0;
+			_navMesh->getPolyArea(randomRef, &areaId);
 
 			DetourToUe(randomPt, outPos);
 			return outPos;

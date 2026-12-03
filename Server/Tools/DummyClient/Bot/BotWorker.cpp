@@ -149,8 +149,8 @@ void WorkerMain(int workerIndex, int workerCount)
 							const float dx = (*tp)[0] - b.x, dy = (*tp)[1] - b.y;
 							const float dist = sqrtf(dx * dx + dy * dy);
 							yaw = atan2f(dy, dx) * 180.f / 3.14159265f;
-							if (dist > kPortalStopCm)
-								StepToward(b, (*tp)[0], (*tp)[1], min({ 500.f, dist - kPortalStopCm, MaxStep(b, now) }), nx, ny, yaw);
+							if (dist > PORTAL_STOP_CM)
+								StepToward(b, (*tp)[0], (*tp)[1], min({ 500.f, dist - PORTAL_STOP_CM, MaxStep(b, now) }), nx, ny, yaw);
 						}
 						else if (looting)
 						{
@@ -278,7 +278,7 @@ void WorkerMain(int workerIndex, int workerCount)
 						if (const array<float, 3>* tp = DoorPortalGoal(b); tp)
 						{
 							const float dx = (*tp)[0] - b.x, dy = (*tp)[1] - b.y;
-							if (dx * dx + dy * dy <= kPortalSendCm * kPortalSendCm)
+							if (dx * dx + dy * dy <= PORTAL_SEND_CM * PORTAL_SEND_CM)
 							{
 								b.nextHuntPortalUs = now + 1000 * 1000LL;
 								Protocol::CS_PORTAL_PACKET portal;
@@ -416,10 +416,10 @@ void WorkerMain(int workerIndex, int workerCount)
 				// --give-gear: 판금 세트(슬롯 1~7의 x301)와 활 두 종(6102·6302)을 하나씩 받는다. 서버 요청 간격(ItemMinIntervalMs)보다 넉넉히 띄운다.
 				if (GConfig.giveGear && b.inventoryKnown && b.gearGiveIndex < 9 && now >= b.nextGiveUs)
 				{
-					static const int GEAR[9] = { 1301, 2301, 3301, 4301, 5301, 6301, 7301, 6102, 6302 };
+					static const int kGear[9] = { 1301, 2301, 3301, 4301, 5301, 6301, 7301, 6102, 6302 };
 					b.nextGiveUs = now + 300 * 1000LL;
 					Protocol::CS_DEV_GIVE_PACKET give;
-					give.set_item_id(GEAR[b.gearGiveIndex++]);
+					give.set_item_id(kGear[b.gearGiveIndex++]);
 					give.set_count(1);
 					SendPacket(b, Protocol::CS_DEV_GIVE, give);
 					GStat.giveSent.fetch_add(1);
@@ -571,16 +571,16 @@ void WorkerMain(int workerIndex, int workerCount)
 				{
 					if (b.roomKind == static_cast<int>(Protocol::ROOM_KIND_DUNGEON))
 					{
-						if (b.dungeonExitAtUs != 0 && now >= b.dungeonExitAtUs && HasPortal(b, kDungeonExitPortal))
+						if (b.dungeonExitAtUs != 0 && now >= b.dungeonExitAtUs && HasPortal(b, DUNGEON_EXIT_PORTAL))
 						{
 							b.nextDungeonEnterUs = now + 2000 * 1000LL;
 							Protocol::CS_PORTAL_PACKET portal;
-							portal.set_portal_id(kDungeonExitPortal);
+							portal.set_portal_id(DUNGEON_EXIT_PORTAL);
 							SendPacket(b, Protocol::CS_PORTAL, portal);
 							GStat.dungeonExitSent.fetch_add(1);
 						}
 					}
-					else if (HasPortal(b, kDungeonEntrancePortal))
+					else if (HasPortal(b, DUNGEON_ENTRANCE_PORTAL))
 					{
 						b.nextDungeonEnterUs = now + 2000 * 1000LL + (rand() % 1000) * 1000LL;
 						bool request = true;
@@ -595,7 +595,7 @@ void WorkerMain(int workerIndex, int workerCount)
 						if (request)
 						{
 							Protocol::CS_PORTAL_PACKET portal;
-							portal.set_portal_id(kDungeonEntrancePortal);
+							portal.set_portal_id(DUNGEON_ENTRANCE_PORTAL);
 							SendPacket(b, Protocol::CS_PORTAL, portal);
 							GStat.dungeonEnterSent.fetch_add(1);
 						}

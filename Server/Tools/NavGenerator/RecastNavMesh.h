@@ -56,8 +56,8 @@ private:
     static void PruneIslands(rcPolyMesh& pmesh, float cellSize, float cellHeight, const std::vector<std::array<float, 3>>& keepSeeds);
 
 private:
-    dtNavMesh* m_navMesh = nullptr;
-    dtNavMeshQuery* m_navQuery = nullptr;
-    dtQueryFilter m_filter;
+    dtNavMesh* _navMesh = nullptr;
+    dtNavMeshQuery* _navQuery = nullptr;
+    dtQueryFilter _filter;
 };
 

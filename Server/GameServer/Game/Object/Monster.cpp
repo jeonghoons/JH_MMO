@@ -64,7 +64,7 @@ void Monster::Update(float deltaTime)
 	if (_objectInfo.position().x() != prevX || _objectInfo.position().y() != prevY)
 	{
 		if (auto room = GetCurrentRoom()) {
-			room->NPCMove(std::static_pointer_cast<Monster>(shared_from_this()));
+			room->NpcMove(std::static_pointer_cast<Monster>(shared_from_this()));
 		}
 	}
 
@@ -402,7 +402,7 @@ void Monster::UpdateReturn()
 		Protocol::PositionInfo home = _homePos;
 		home.set_state(Protocol::MOVE_STATE_IDLE);
 		SetPosition(home);
-		room->NPCMove(std::static_pointer_cast<Monster>(shared_from_this()));
+		room->NpcMove(std::static_pointer_cast<Monster>(shared_from_this()));
 		room->BroadcastAOI(static_pointer_cast<Character>(shared_from_this()), PacketSerializer::MAKE_SC_MOVE_OBJECT(shared_from_this()));
 		LOG_DEBUG("Monster", "몬스터 {} 가 제한 시간 안에 홈에 닿지 못해 홈으로 옮겼습니다", GetId());
 		ArriveHome();

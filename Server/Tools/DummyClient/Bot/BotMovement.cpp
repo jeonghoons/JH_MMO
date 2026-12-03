@@ -28,9 +28,9 @@ void SendMove(Bot& b, long long now, float nx, float ny, float yaw, Protocol::Mo
 	// 처음 z를 계속 보내면 언덕·내리막에서 이동이 모두 거부된다. 메시가 없거나 바닥을 못 찾으면 지금 z
 	// z는 실제 클라이언트처럼 캐릭터 중심 높이(바닥 + 캡슐 반높이 96cm — BP_Player CapsuleHalfHeight, 서버 Room.cpp DUMMY_STAND_UP_CM과 같은 값).
 	// 바닥 그대로 보내면 다른 클라이언트 화면에서 땅에 묻힌다
-	constexpr float kStandUpCm = 96.f;
+	constexpr float STAND_UP_CM = 96.f;
 	float nz = b.z, ground = 0.f;
-	if (BotNav::SnapZ(b.levelName, nx, ny, b.z, ground)) nz = ground + kStandUpCm;
+	if (BotNav::SnapZ(b.levelName, nx, ny, b.z, ground)) nz = ground + STAND_UP_CM;
 	p->set_x(nx); p->set_y(ny); p->set_z(nz); p->set_yaw(yaw);
 	p->set_state(state);
 	// 실제 클라이언트처럼 속도를 싣는다(원격 클라이언트의 외삽·걷기 애니메이션이 이 값을 쓴다, MC4.1b). 이동 스탯 이하로 자른다.

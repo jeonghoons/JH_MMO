@@ -10,7 +10,7 @@
 #include "Game/Combat/CombatProcessor.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 
 vector<shared_ptr<Player>> RoomGrowth::GetKillReceivers(const shared_ptr<Character>& killer)
@@ -26,7 +26,7 @@ vector<shared_ptr<Player>> RoomGrowth::GetKillReceivers(const shared_ptr<Charact
 	receivers.push_back(lastHitter);
 	if (lastHitter->partyId != 0)
 	{
-		for (const int viewId : lastHitter->_viewList)
+		for (const int viewId : lastHitter->GetViewList())
 		{
 			const shared_ptr<Player> member = _room.Id2Player(viewId);
 			if (member == nullptr || member == lastHitter || member->isDummy) continue;

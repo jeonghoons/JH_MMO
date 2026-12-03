@@ -7,7 +7,7 @@
 // 레벨의 Npc 마커(npcTemplateId) + NpcTable 행으로 만든다. ObjectInfo.template_id = NpcTable ID, name = 표시 이름,
 // player_type = 체형, equip_items = 장착 외형(매니퀸 + 기존 장비, D-170). 움직이지 않고 대상이 되지 않는다.
 // Room::_npcs에만 들어간다 — Room::_objects(캐릭터 전용: 전투·시야 코드가 Character로 바로 캐스팅함)에는 넣지 않는다.
-// 이름이 비슷한 Room::NpcEnterRoom·NPCMove는 몬스터용이다.
+// 이름이 비슷한 Room::NpcEnterRoom·NpcMove는 몬스터용이다.
 class TownNpc : public StaticObject
 {
 public:

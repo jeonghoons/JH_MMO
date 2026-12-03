@@ -14,13 +14,13 @@ public:
 	IocpCore();
 	~IocpCore();
 
-	HANDLE GetHandle() { return iocpHandle; }
+	HANDLE GetHandle() { return _iocpHandle; }
 	bool Register(shared_ptr<IocpObject> iocpObject);
 
 	bool Dispatch(int timeouts = INFINITE);
 
 private:
-	HANDLE	iocpHandle;
+	HANDLE	_iocpHandle;
 	
 };
 

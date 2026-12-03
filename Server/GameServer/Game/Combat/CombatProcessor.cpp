@@ -66,7 +66,7 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 	std::shared_ptr<Character> closestProjTarget = nullptr;
 	float minProjDistSq = FLT_MAX;
 
-	for (int viewId : attacker->_viewList)
+	for (int viewId : attacker->GetViewList())
 	{
 		auto targetObj = room->GetGameObject(viewId);
 		if (!targetObj || targetObj->GetType() != targetTypeToFind) continue;

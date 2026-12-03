@@ -25,15 +25,14 @@ public:
 		_queue.push(sendBuffer);
 	}
 	
-	bool Try_pop(shared_ptr<SendBuffer>& buffer)
+	bool TryPop(shared_ptr<SendBuffer>& buffer)
 	{
 		return _queue.try_pop(buffer);
 	}
 
-	bool isEmpty() { return _queue.empty(); }
-	
-public:
-	
+	bool IsEmpty() { return _queue.empty(); }
+
+private:
 	concurrency::concurrent_queue<shared_ptr<SendBuffer>> _queue;
 };
 

@@ -64,7 +64,7 @@ extern bool GAuctionNpcKnown;
 extern float GAuctionNpcX, GAuctionNpcY;
 extern mutex GTradeIdsLock;
 extern unordered_set<int> GTradeObjectIds;
-extern const char* const kProfileNames[static_cast<int>(BotProfile::Count)];
+extern const char* const PROFILE_NAMES[static_cast<int>(BotProfile::Count)];
 extern atomic<bool> GShuttingDown;
 extern atomic<int> GAllowed;
 extern long long GStartUs;
@@ -209,10 +209,10 @@ inline bool IsTownProfile(const Bot& b) { return b.profile == BotProfile::Trade 
 inline bool MovesFreely(const Bot& b) { return b.profile != BotProfile::Idle && b.profile != BotProfile::Auction; }
 
 // ---------------------------------------------------------------- Room 이동·던전 포털 상수
-inline constexpr float kPortalStopCm = 150.f;   // 사냥 봇이 포털 앞에서 멈추는 거리(포털 반경 300cm 안쪽)
-inline constexpr float kPortalSendCm = 200.f;   // 이 거리 안에 들어오면 CS_PORTAL을 보낸다
-inline constexpr int kDungeonEntrancePortal = 100;
-inline constexpr int kDungeonExitPortal = 900;
+inline constexpr float PORTAL_STOP_CM = 150.f;   // 사냥 봇이 포털 앞에서 멈추는 거리(포털 반경 300cm 안쪽)
+inline constexpr float PORTAL_SEND_CM = 200.f;   // 이 거리 안에 들어오면 CS_PORTAL을 보낸다
+inline constexpr int DUNGEON_ENTRANCE_PORTAL = 100;
+inline constexpr int DUNGEON_EXIT_PORTAL = 900;
 
 #pragma pack(push, 1)
 struct Header { uint16_t size; uint16_t id; };

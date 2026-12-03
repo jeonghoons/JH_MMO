@@ -20,21 +20,21 @@ namespace
 	constexpr size_t WAKE_THRESHOLD = 4096;      // 이만큼 쌓이면 출력 스레드를 바로 깨운다
 	constexpr auto FLUSH_INTERVAL = std::chrono::milliseconds(50);
 
-	std::mutex gMutex;
-	std::condition_variable gCv;
-	std::vector<Record> gPending;
-	bool gRunning = false;
-	bool gStop = false;
-	std::thread gThread;
-	FILE* gFile = nullptr;
-	std::string gFilePath;
-	std::string gStartStamp;   // Init 시각 "YYYYMMDD_HHMMSS"
-	std::mutex gDirectMutex;   // Init 전·Shutdown 후 직접 출력용
-	std::once_flag gConsoleOnce;
+	std::mutex GMutex;
+	std::condition_variable GCv;
+	std::vector<Record> GPending;
+	bool GRunning = false;
+	bool GStop = false;
+	std::thread GThread;
+	FILE* GFile = nullptr;
+	std::string GFilePath;
+	std::string GStartStamp;   // Init 시각 "YYYYMMDD_HHMMSS"
+	std::mutex GDirectMutex;   // Init 전·Shutdown 후 직접 출력용
+	std::once_flag GConsoleOnce;
 
 	void EnsureConsoleUtf8()
 	{
-		std::call_once(gConsoleOnce, [] { ::SetConsoleOutputCP(CP_UTF8); });
+		std::call_once(GConsoleOnce, [] { ::SetConsoleOutputCP(CP_UTF8); });
 	}
 
 	void FormatRecord(const Record& r, std::string& out)
@@ -54,10 +54,10 @@ namespace
 		if (text.empty()) return;
 		fwrite(text.data(), 1, text.size(), stdout);
 		fflush(stdout);
-		if (gFile)
+		if (GFile)
 		{
-			fwrite(text.data(), 1, text.size(), gFile);
-			fflush(gFile);
+			fwrite(text.data(), 1, text.size(), GFile);
+			fflush(GFile);
 		}
 	}
 
@@ -71,10 +71,10 @@ namespace
 		{
 			bool stop = false;
 			{
-				std::unique_lock<std::mutex> lock(gMutex);
-				gCv.wait_for(lock, FLUSH_INTERVAL, [] { return gPending.size() >= WAKE_THRESHOLD || gStop; });
-				batch.swap(gPending);
-				stop = gStop;
+				std::unique_lock<std::mutex> lock(GMutex);
+				GCv.wait_for(lock, FLUSH_INTERVAL, [] { return GPending.size() >= WAKE_THRESHOLD || GStop; });
+				batch.swap(GPending);
+				stop = GStop;
 			}
 
 			text.clear();
@@ -100,8 +100,8 @@ namespace
 
 			if (stop)
 			{
-				std::lock_guard<std::mutex> lock(gMutex);
-				if (gPending.empty()) break;
+				std::lock_guard<std::mutex> lock(GMutex);
+				if (GPending.empty()) break;
 			}
 		}
 	}
@@ -121,20 +121,20 @@ const char* Logger::LevelName(LogLevel level)
 
 const std::string& Logger::FilePath()
 {
-	return gFilePath;
+	return GFilePath;
 }
 
 const std::string& Logger::StartStamp()
 {
-	return gStartStamp;
+	return GStartStamp;
 }
 
 bool Logger::Init(LogLevel minLevel, const std::string& dir, const std::string& filePrefix, std::string& err)
 {
 	EnsureConsoleUtf8();
 
-	std::lock_guard<std::mutex> lock(gMutex);
-	if (gRunning)
+	std::lock_guard<std::mutex> lock(GMutex);
+	if (GRunning)
 	{
 		err = "logger is already initialized";
 		return false;
@@ -145,7 +145,7 @@ bool Logger::Init(LogLevel minLevel, const std::string& dir, const std::string& 
 		const std::time_t t = std::time(nullptr);
 		std::tm lt{};
 		localtime_s(&lt, &t);
-		gStartStamp = std::format("{:04}{:02}{:02}_{:02}{:02}{:02}",
+		GStartStamp = std::format("{:04}{:02}{:02}_{:02}{:02}{:02}",
 			lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec);
 	}
 
@@ -160,23 +160,23 @@ bool Logger::Init(LogLevel minLevel, const std::string& dir, const std::string& 
 			return false;
 		}
 
-		const std::string fileName = std::format("{}_{}.log", filePrefix, gStartStamp);
+		const std::string fileName = std::format("{}_{}.log", filePrefix, GStartStamp);
 		const fs::path path = fs::path(dir) / fileName;
 
-		if (fopen_s(&gFile, path.string().c_str(), "ab") != 0 || gFile == nullptr)
+		if (fopen_s(&GFile, path.string().c_str(), "ab") != 0 || GFile == nullptr)
 		{
-			gFile = nullptr;
+			GFile = nullptr;
 			err = "cannot open log file '" + path.string() + "'";
 			return false;
 		}
-		gFilePath = path.string();
+		GFilePath = path.string();
 	}
 
 	_minLevel.store((int)minLevel, std::memory_order_relaxed);
-	gPending.reserve(WAKE_THRESHOLD);
-	gStop = false;
-	gRunning = true;
-	gThread = std::thread(WriterLoop);
+	GPending.reserve(WAKE_THRESHOLD);
+	GStop = false;
+	GRunning = true;
+	GThread = std::thread(WriterLoop);
 
 	// exit()로 끝날 때도 남은 로그를 쓴다. (전역 소멸자보다 먼저 실행되도록 Init에서 등록)
 	static bool registered = false;
@@ -191,18 +191,18 @@ bool Logger::Init(LogLevel minLevel, const std::string& dir, const std::string& 
 void Logger::Shutdown()
 {
 	{
-		std::lock_guard<std::mutex> lock(gMutex);
-		if (!gRunning) return;
-		gStop = true;
-		gRunning = false;   // 이후 Write는 직접 출력으로 간다
+		std::lock_guard<std::mutex> lock(GMutex);
+		if (!GRunning) return;
+		GStop = true;
+		GRunning = false;   // 이후 Write는 직접 출력으로 간다
 	}
-	gCv.notify_one();
-	if (gThread.joinable()) gThread.join();
+	GCv.notify_one();
+	if (GThread.joinable()) GThread.join();
 
-	if (gFile)
+	if (GFile)
 	{
-		fclose(gFile);
-		gFile = nullptr;
+		fclose(GFile);
+		GFile = nullptr;
 	}
 }
 
@@ -218,23 +218,23 @@ void Logger::Write(LogLevel level, const char* category, std::string message)
 	bool queued = false;
 	bool wake = false;
 	{
-		std::lock_guard<std::mutex> lock(gMutex);
-		if (gRunning)
+		std::lock_guard<std::mutex> lock(GMutex);
+		if (GRunning)
 		{
-			if (gPending.size() >= MAX_PENDING)
+			if (GPending.size() >= MAX_PENDING)
 			{
 				_dropped.fetch_add(1, std::memory_order_relaxed);
 				return;
 			}
-			gPending.push_back(std::move(r));
+			GPending.push_back(std::move(r));
 			queued = true;
-			wake = (level == LogLevel::Error) || gPending.size() >= WAKE_THRESHOLD;
+			wake = (level == LogLevel::Error) || GPending.size() >= WAKE_THRESHOLD;
 		}
 	}
 
 	if (queued)
 	{
-		if (wake) gCv.notify_one();
+		if (wake) GCv.notify_one();
 		return;
 	}
 
@@ -242,7 +242,7 @@ void Logger::Write(LogLevel level, const char* category, std::string message)
 	EnsureConsoleUtf8();
 	std::string text;
 	FormatRecord(r, text);
-	std::lock_guard<std::mutex> lock(gDirectMutex);
+	std::lock_guard<std::mutex> lock(GDirectMutex);
 	fwrite(text.data(), 1, text.size(), stdout);
 	fflush(stdout);
 }

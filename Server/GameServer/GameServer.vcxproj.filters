@@ -13,7 +13,7 @@
     <Filter Include="..\ThirdParty\Detour\Source">
       <UniqueIdentifier>{7445610F-BA59-52CD-8CA4-D164DB479ACD}</UniqueIdentifier>
     </Filter>
-    <Filter Include="DB">
+    <Filter Include="Db">
       <UniqueIdentifier>{CD98E1BC-F5EC-5F7C-9CAC-6725FAD993C9}</UniqueIdentifier>
     </Filter>
     <Filter Include="Data">
@@ -57,11 +57,11 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="DB\DatabaseWorker.h">
-      <Filter>DB</Filter>
+    <ClInclude Include="Db\DatabaseWorker.h">
+      <Filter>Db</Filter>
     </ClInclude>
-    <ClInclude Include="DB\DbQueries.h">
-      <Filter>DB</Filter>
+    <ClInclude Include="Db\DbQueries.h">
+      <Filter>Db</Filter>
     </ClInclude>
     <ClInclude Include="Data\ServerConfig.h">
       <Filter>Data</Filter>
@@ -183,8 +183,8 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="DB\DatabaseWorker.cpp">
-      <Filter>DB</Filter>
+    <ClCompile Include="Db\DatabaseWorker.cpp">
+      <Filter>Db</Filter>
     </ClCompile>
     <ClCompile Include="Data\ServerConfig.cpp">
       <Filter>Data</Filter>

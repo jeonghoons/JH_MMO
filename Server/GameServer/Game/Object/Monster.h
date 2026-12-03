@@ -92,7 +92,7 @@ private:
 	void ArriveHome();
 
 
-public:
+private:
 	MonsterState _monsterState = MonsterState::None;
 	bool _wakeUp = false;
 

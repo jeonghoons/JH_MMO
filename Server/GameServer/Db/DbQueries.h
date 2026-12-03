@@ -97,7 +97,7 @@ namespace DbQueries
 	//   - 결과: 항상 결과 집합 하나. 열 = Ok(1 성공 / 0 실패), Kind(0 상태 행 · 1 새 ItemDbId · 2 골드 잔액 · 3 거래 상대의 골드 잔액 ·
 	//     4 새 ListingId · 5·6·7 수령한 아이템의 ItemDbId·ItemId·Count · 8 만료 처리된 ListingId · 9 실패 사유(Ok 0, AuctionResult) — A4.3 · 10 구매 뒤 등록의 남은 수량 — D-281), V(값).
 	//     성공이면 상태 행 1개 + 새 행·골드 행, 실패면 (0, 0, 오류 번호 또는 0) 1행. 행을 하나도 못 읽으면 실패로 본다
-	//     (DBConnection::Execute는 배치 첫 문장의 성공만 알려 주므로 결과 행으로 판정한다).
+	//     (DbConnection::Execute는 배치 첫 문장의 성공만 알려 주므로 결과 행으로 판정한다).
 	//   - 모든 UPDATE는 기대 상태(OwnerId·Location·EquipSlot·Count)를 WHERE에 적는다.
 	//   - 골드 UPDATE는 UpdatedAt을 건드리지 않는다(UpdatedAt NULL = 진행 상황을 저장한 적 없음, 로그인 HP 판단에 쓴다).
 	//   - @Fail = 1이면 끝에서 일부러 롤백한다(시험용 [Debug] DbItemFailEvery).

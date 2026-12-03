@@ -25,7 +25,7 @@ float GAuctionNpcX = 0.f, GAuctionNpcY = 0.f;
 mutex GTradeIdsLock;
 unordered_set<int> GTradeObjectIds;
 
-const char* const kProfileNames[static_cast<int>(BotProfile::Count)] = { "idle", "move", "turn", "chat", "hunt", "loot", "trade", "auction" };
+const char* const PROFILE_NAMES[static_cast<int>(BotProfile::Count)] = { "idle", "move", "turn", "chat", "hunt", "loot", "trade", "auction" };
 atomic<bool> GShuttingDown{ false };
 atomic<int> GAllowed{ 0 };   // 램프업으로 지금까지 접속이 허용된 봇 수
 long long GStartUs = 0;
@@ -45,7 +45,7 @@ unique_ptr<atomic<int>[]> GBotObjectIds;
 const char* BotEngine::ProfileName(BotProfile p)
 {
 	const int i = static_cast<int>(p);
-	return (i >= 0 && i < static_cast<int>(BotProfile::Count)) ? kProfileNames[i] : "?";
+	return (i >= 0 && i < static_cast<int>(BotProfile::Count)) ? PROFILE_NAMES[i] : "?";
 }
 
 long long BotEngine::NowUs()
@@ -75,7 +75,7 @@ void BotEngine::Usage(const char* program)
 static int ProfileFromName(const string& name)
 {
 	for (int k = 0; k < static_cast<int>(BotProfile::Count); ++k)
-		if (name == kProfileNames[k]) return k;
+		if (name == PROFILE_NAMES[k]) return k;
 	return -1;
 }
 

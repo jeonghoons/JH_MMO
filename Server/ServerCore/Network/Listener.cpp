@@ -20,9 +20,9 @@ HANDLE Listener::GetHandle()
 void Listener::Dispatch(class IocpEvent* iocpEvent, int numBytes)
 {
 	// 일어나면 안 된다. 예전에는 exit(-1)이었으나 끝나지 않는 스레드의 join에서 프로세스가 멈췄다(감사 F6) — 로그만 남기고 버린다.
-	if (iocpEvent->_type != EventType::Accept)
+	if (iocpEvent->eventType != EventType::Accept)
 	{
-		LOG_ERROR("Network", "Listener에 Accept가 아닌 완료가 왔습니다 (type {}) — 버림", static_cast<int>(iocpEvent->_type));
+		LOG_ERROR("Network", "Listener에 Accept가 아닌 완료가 왔습니다 (type {}) — 버림", static_cast<int>(iocpEvent->eventType));
 		return;
 	}
 
@@ -50,7 +50,7 @@ bool Listener::StartAccept(shared_ptr<ServerService> service)
 		return false;
 
 	_acceptOver = new AcceptEvent();
-	_acceptOver->_owner = shared_from_this();
+	_acceptOver->owner = shared_from_this();
 	RegisterAccept(_acceptOver);
 
 	return true;
@@ -68,15 +68,15 @@ void Listener::RegisterAccept(AcceptEvent* acceptEvent)
 {
 	if (_closing.load())
 	{
-		acceptEvent->_session = nullptr;   // 받으려던 세션(소켓)을 놓는다
+		acceptEvent->session = nullptr;   // 받으려던 세션(소켓)을 놓는다
 		return;
 	}
 	shared_ptr<Session> session = _service->CreateSession();
 	_acceptOver->Init();
-	_acceptOver->_session = session;
+	_acceptOver->session = session;
 
 	DWORD num_bytes{};
-	if (false == AcceptEx(_listenSocket, session->GetSocket(), session->_recvBuffer.WritePos(), 0,
+	if (false == AcceptEx(_listenSocket, session->GetSocket(), session->GetRecvBuffer().WritePos(), 0,
 		sizeof(SOCKADDR_IN) + 16, sizeof(SOCKADDR_IN) + 16, &num_bytes, static_cast<LPOVERLAPPED>(acceptEvent)))
 	{
 		const int errorCode = ::WSAGetLastError();
@@ -90,11 +90,11 @@ void Listener::RegisterAccept(AcceptEvent* acceptEvent)
 
 void Listener::ProcessAccept(AcceptEvent* acceptEvent)
 {
-	shared_ptr<Session> session = acceptEvent->_session;
+	shared_ptr<Session> session = acceptEvent->session;
 	// 닫는 중(CC3): 리슨 소켓을 닫아 실패로 끝난 AcceptEx, 또는 닫기 직전에 받은 연결 — 세션으로 만들지 않고 버린다
 	if (_closing.load())
 	{
-		acceptEvent->_session = nullptr;
+		acceptEvent->session = nullptr;
 		return;
 	}
 

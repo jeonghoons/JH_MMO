@@ -20,7 +20,7 @@ using namespace DirectX;
 #include "Session/GameSession.h"
 #include "Game/Room/Room.h"
 #include "Job/Timer.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Packet/PacketSerializer.h"
 #include "Game/Lobby/AuthLobby.h"
 #include "Game/World/WorldService.h"
@@ -32,7 +32,7 @@ using namespace DirectX;
 
 extern unique_ptr<RoomManager> GRoomManager;
 extern shared_ptr<Timer> GTimer;
-extern shared_ptr<DatabaseWorker> GDBWorker;
+extern shared_ptr<DatabaseWorker> GDbWorker;
 extern shared_ptr<AuthLobby> GLobby;
 extern shared_ptr<WorldService> GWorld;
 extern shared_ptr<AuctionService> GAuction;

@@ -15,7 +15,7 @@
 #include "Game/Combat/CombatProcessor.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 #include "Game/Room/RoomAuction.h"
 #include "Game/Room/RoomQuest.h"
@@ -432,7 +432,7 @@ void RoomItems::StartItemOp(const shared_ptr<Player>& player, DB_ItemOp op)
 	if (op.kind == ItemOpKind::AuctionRegister || op.kind == ItemOpKind::AuctionBuy || op.kind == ItemOpKind::AuctionCancel)
 		GAuction->PushJob(&AuctionService::BeginOp, _room.shared_from_this(), player, op);
 	else
-		GDBWorker->PushDBJob(&DatabaseWorker::ExecItemOp, _room.shared_from_this(), player, op);
+		GDbWorker->PushDbJob(&DatabaseWorker::ExecItemOp, _room.shared_from_this(), player, op);
 }
 
 void RoomItems::OnItemOpDone(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpResult result)

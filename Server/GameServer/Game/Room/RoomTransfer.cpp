@@ -20,7 +20,7 @@
 #include "Game/Combat/CombatProcessor.h"
 #include "Data/ServerData.h"
 #include "Utils/Metrics.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 
 // 시작 마커 z = 지면 + 100cm(캐릭터 중심 높이). 내비메시 보정은 지면 높이를 주므로 캐릭터를 세울 때 이만큼 올린다
@@ -183,7 +183,7 @@ void RoomTransfer::PlayerRevive(shared_ptr<Player> player)
 	// 새 위치에서 처음 보게 된 사람은 UpdateView의 SC_ADD_OBJECT(hp > 0)로 살아 있는 모습을 받는다.
 	_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_REVIVE(player, guard.correctionSeq), true);
 
-	ViewUpdate result = _room._gameMap.UpdateMap(player->GetId(), player->GetPosition(), player->_viewList);
+	ViewUpdate result = _room._gameMap.UpdateMap(player->GetId(), player->GetPosition(), player->GetViewList());
 	if (!result.entered.empty() || !result.leaved.empty())
 		_room.UpdateView(player, result);
 
@@ -310,7 +310,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	// 계속 보이는 사람은 SC_TELEPORT의 위치로 옮기고, 새 자리에서 처음 보게 된 사람은 UpdateView의 SC_ADD_OBJECT로 받는다.
 	_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_TELEPORT(player, guard.correctionSeq), true);
 
-	ViewUpdate result = _room._gameMap.UpdateMap(player->GetId(), player->GetPosition(), player->_viewList);
+	ViewUpdate result = _room._gameMap.UpdateMap(player->GetId(), player->GetPosition(), player->GetViewList());
 	if (!result.entered.empty() || !result.leaved.empty())
 		_room.UpdateView(player, result);
 
@@ -590,10 +590,10 @@ void RoomTransfer::OnMoveResolved(shared_ptr<Player> player, MoveGrant grant)
 
 	// ⑤ 떠나기(PlayerLeaveRoom에서 접속 해제 전용인 저장 요청·정리 신호를 뺀 것). 이동 상태(roomMove)는 도착 Room이 읽고 지운다.
 	const int playerId = player->GetId();
-	ViewUpdate result = _room._gameMap.LeaveMap(playerId, player->_viewList);
+	ViewUpdate result = _room._gameMap.LeaveMap(playerId, player->GetViewList());
 	if (!result.leaved.empty())
 		_room.UpdateView(player, result);
-	player->_viewList.clear();
+	player->GetViewList().clear();
 
 	if (false == _room.RemoveObject(playerId))
 		LOG_ERROR("RoomMove", "방에 없는 플레이어 id {}", playerId);

@@ -3,10 +3,10 @@
 #include "Network/Session.h"
 #include "Network/ServerService.h"
 #include "Game/Object/Player.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Utils/Metrics.h"
 
-extern shared_ptr<DatabaseWorker> GDBWorker;
+extern shared_ptr<DatabaseWorker> GDbWorker;
 
 namespace
 {
@@ -257,7 +257,7 @@ void AuthLobby::RemoveOnline(int64_t playerUID)
     if (waiter != nullptr && waiter->IsConnected())
     {
         LOG_DEBUG("Lobby", "PlayerId {} 이전 접속 정리 끝: 세션 {} 의 로그인을 다시 진행합니다", playerUID, waiter->GetId());
-        GDBWorker->PushDBJob(&DatabaseWorker::TryLogin, waiter, waiterId, waiterPw);
+        GDbWorker->PushDbJob(&DatabaseWorker::TryLogin, waiter, waiterId, waiterPw);
     }
 }
 

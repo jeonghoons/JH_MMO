@@ -88,8 +88,8 @@
     <ClInclude Include="Protocol\Generated\Struct.pb.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="DB\DatabaseWorker.h" />
-    <ClInclude Include="DB\DbQueries.h" />
+    <ClInclude Include="Db\DatabaseWorker.h" />
+    <ClInclude Include="Db\DbQueries.h" />
     <ClInclude Include="Data\ServerConfig.h" />
     <ClInclude Include="Data\ServerData.h" />
     <ClInclude Include="Game\Auction\AuctionService.h" />
@@ -129,7 +129,7 @@
     <ClInclude Include="pch.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="DB\DatabaseWorker.cpp" />
+    <ClCompile Include="Db\DatabaseWorker.cpp" />
     <ClCompile Include="Data\ServerConfig.cpp" />
     <ClCompile Include="Data\ServerData.cpp" />
     <ClCompile Include="Game\Auction\AuctionService.cpp" />

@@ -20,7 +20,7 @@ void Timer::Run()
         }
 
         // 가장 이른 예약 시각까지 잠든다. 더 이른 예약이 Push되면 깨어나서 다시 계산한다.
-        TimePoint nextTime = queue.top()._executeTime;
+        TimePoint nextTime = queue.top().executeTime;
         if (steady_clock::now() < nextTime)
         {
             queueCV.wait_until(lock, nextTime);
@@ -29,7 +29,7 @@ void Timer::Run()
 
         vector<TimerItem> readyJobs;
         const TimePoint now = steady_clock::now();
-        while (!queue.empty() && queue.top()._executeTime <= now)
+        while (!queue.empty() && queue.top().executeTime <= now)
         {
             readyJobs.push_back(queue.top());
             queue.pop();
@@ -39,9 +39,9 @@ void Timer::Run()
         lock.unlock();
         for (TimerItem& jobItem : readyJobs)
         {
-            if (shared_ptr<JobQueue> jobQueue = jobItem._jobQueue.lock())
+            if (shared_ptr<JobQueue> jobQueue = jobItem.jobQueue.lock())
             {
-                jobQueue->Push(std::move(jobItem._job));
+                jobQueue->Push(std::move(jobItem.job));
             }
         }
         lock.lock();

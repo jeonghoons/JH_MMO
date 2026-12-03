@@ -31,7 +31,7 @@ HANDLE Session::GetHandle()
 
 void Session::Dispatch(IocpEvent* iocpEvent, int numBytes)
 {
-	switch (iocpEvent->_type)
+	switch (iocpEvent->eventType)
 	{
 	case EventType::Recv:
 		ProcessRecv(numBytes);
@@ -72,7 +72,7 @@ void Session::Disconnect(const WCHAR* cause)
 
 	LOG_DEBUG("Session", "DisConnect[{}] :{}", _cid, Utils::WStringToUTF8(cause));
 
-	// 소켓 정리(A5.0, 감사 F4). 걸려 있던 WSARecv·WSASend의 이벤트가 세션 참조(_owner)를 쥐고 있어, 그대로 두면 상대가 끊거나
+	// 소켓 정리(A5.0, 감사 F4). 걸려 있던 WSARecv·WSASend의 이벤트가 세션 참조(owner)를 쥐고 있어, 그대로 두면 상대가 끊거나
 	// 받아 줄 때까지 세션·소켓·송신 큐가 남는다(받지 않는 클라이언트면 무기한). shutdown을 먼저 해서 이 뒤에 다른 스레드가 부르는
 	// WSARecv/WSASend가 바로 실패하게 하고, 이미 걸려 있던 것은 CancelIoEx로 끝낸다 — 취소된 완료는 ProcessRecv(0)/ProcessSend(0)으로
 	// 와서 참조를 푼다. 핸들은 소멸자에서 닫는다(다른 스레드가 같은 핸들로 WSARecv/WSASend를 부르는 중일 수 있어 여기서 closesocket하지 않는다).
@@ -141,7 +141,7 @@ void Session::FlushSend(long long nowMs, bool sendNow)
 
 void Session::TrySendNow()
 {
-	if (_sendQueue.isEmpty())
+	if (_sendQueue.IsEmpty())
 		return;
 
 	// 이미 송신 중이면 ProcessSend의 재확인이 큐에 남은 것을 이어서 보낸다.
@@ -185,7 +185,7 @@ void Session::RegisterRecv()
 		return;
 
 	_recvEvent.Init();
-	_recvEvent._owner = shared_from_this();
+	_recvEvent.owner = shared_from_this();
 
 	WSABUF wsaBuf;
 	wsaBuf.buf = reinterpret_cast<char*>(_recvBuffer.WritePos());
@@ -198,7 +198,7 @@ void Session::RegisterRecv()
 		int errorCode = ::WSAGetLastError();
 		if (errorCode != WSA_IO_PENDING)
 		{
-			_recvEvent._owner = nullptr; // RELEASE_REF
+			_recvEvent.owner = nullptr; // RELEASE_REF
 			Disconnect(L"RegisterRecv Fail");
 		}
 	}
@@ -208,7 +208,7 @@ void Session::RegisterRecv()
 
 void Session::ProcessRecv(int numOfBytes)
 {
-	_recvEvent._owner = nullptr;
+	_recvEvent.owner = nullptr;
 
 	if (numOfBytes == 0) {
 		Disconnect(L"Recv 0");
@@ -246,10 +246,10 @@ void Session::RegisterSend()
 	}
 
 	_sendEvent.Init();
-	_sendEvent._owner = shared_from_this();
+	_sendEvent.owner = shared_from_this();
 
 	shared_ptr<SendBuffer> buffer;
-	while (_sendQueue.Try_pop(buffer)) {
+	while (_sendQueue.TryPop(buffer)) {
 		_sendEvent.sendBuffers.push_back(buffer);
 	}
 	const int popped = static_cast<int>(_sendEvent.sendBuffers.size());
@@ -258,7 +258,7 @@ void Session::RegisterSend()
 		// 큐를 본 뒤 플래그를 잡기 전에 다른 송신(ProcessSend의 재확인)이 먼저 다 가져갔다.
 		// 버퍼 0개로 WSASend하면 0바이트 완료가 와서 ProcessSend가 "Send 0"으로 끊으므로 부르지 않는다.
 		// 플래그를 내린 뒤 다시 확인하는 것은 ProcessSend와 같은 절차다.
-		_sendEvent._owner = nullptr;
+		_sendEvent.owner = nullptr;
 		_sendRegistered.store(false);
 		TrySendNow();
 		return;
@@ -286,7 +286,7 @@ void Session::RegisterSend()
 		int errorCode = ::WSAGetLastError();
 		if (errorCode != WSA_IO_PENDING)
 		{
-			_sendEvent._owner = nullptr; // Release REF
+			_sendEvent.owner = nullptr; // Release REF
 			_sendEvent.sendBuffers.clear();
 			_sendRegistered.store(false);
 			Disconnect(L"RegisterSend Fail");
@@ -296,7 +296,7 @@ void Session::RegisterSend()
 
 void Session::ProcessSend(int numOfBytes)
 {
-	_sendEvent._owner = nullptr;
+	_sendEvent.owner = nullptr;
 	_sendEvent.sendBuffers.clear();
 	
 
@@ -307,10 +307,10 @@ void Session::ProcessSend(int numOfBytes)
 	}
 
 
-	// 플래그를 내린 뒤 큐를 다시 확인한다. isEmpty 검사와 플래그 해제 사이에 Send된 패킷은
+	// 플래그를 내린 뒤 큐를 다시 확인한다. IsEmpty 검사와 플래그 해제 사이에 Send된 패킷은
 	// Send 쪽 CAS가 실패해서 등록되지 않으므로 여기서 이어서 보낸다.
 	_sendRegistered.store(false);
-	if (_sendQueue.isEmpty() == false)
+	if (_sendQueue.IsEmpty() == false)
 	{
 		// 큐에 남은 것이 잡 큐의 "보낼 세션 목록"에 올라 있으면(_flushPending) 그 큐가 송신 간격에 맞춰 보낸다 — 여기서 바로
 		// 이어 보내면 간격을 건너뛰어 묶이지 않는다(P1b). 플래그가 켜져 있는 동안은 FlushSend가 반드시 한 번 더 불린다.

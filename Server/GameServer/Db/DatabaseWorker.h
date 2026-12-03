@@ -1,6 +1,6 @@
 #pragma once
 #include "Data/ServerData.h"
-#include "DB/DBConnectionPool.h"
+#include "Db/DbConnectionPool.h"
 #include <concurrent_queue.h>
 #include "Utils/ConcurrentQueue.h"
 #include "Job/Job.h"
@@ -17,7 +17,7 @@ public:
 	void Run();
 
 	template<typename... Arguments>
-	void PushDBJob(void(DatabaseWorker::* memFunc)(Arguments...), Arguments... args)
+	void PushDbJob(void(DatabaseWorker::* memFunc)(Arguments...), Arguments... args)
 	{
 		shared_ptr<Job> job = make_shared<Job>(shared_from_this(), memFunc, std::forward<Arguments>(args)...);
 		// DB 큐 대기·길이 지표(A5.4b) — Run이 꺼낼 때 대기 시간을 잰다
@@ -68,17 +68,17 @@ private:
 	DB_ItemOpResult RunItemOp(DB_ItemOp& op);
 	// 아이템 트랜잭션 틀(DbQueries::ItemOpHead/ItemOpTail)의 쿼리를 실행하고 결과 행(Ok, Kind, V)을 읽는다.
 	// 파라미터는 부르는 쪽이 미리 바인딩한다. 연결은 돌려놓지 않는다(부르는 쪽이 Push).
-	DB_ItemOpResult RunItemQuery(DBConnection* dbConn, const wchar_t* query, const char* kindName, int64_t playerUID, bool forceFail);
+	DB_ItemOpResult RunItemQuery(DbConnection* dbConn, const wchar_t* query, const char* kindName, int64_t playerUID, bool forceFail);
 	// 로그인의 두 번째 조회(Q1): 그 캐릭터의 Player_Quest 행을 읽는다. 실행에 실패하면 false(로그인을 거부한다).
-	bool ReadPlayerQuests(DBConnection* dbConn, int64_t playerUID, vector<DB_QuestRow>& out);
+	bool ReadPlayerQuests(DbConnection* dbConn, int64_t playerUID, vector<DB_QuestRow>& out);
 	// 판매 중인 등록을 읽는다. sellerUID가 0이면 전부, 아니면 그 판매자 것만.
-	bool ReadListings(DBConnection* dbConn, int64_t sellerUID, vector<DB_AuctionListing>& out);
+	bool ReadListings(DbConnection* dbConn, int64_t sellerUID, vector<DB_AuctionListing>& out);
 
 private:
 	ConcurrentQ<shared_ptr<Job>> _dbJobQueue;
 	atomic<bool> _stopping = false;
 	vector<thread> _threads;
-	unique_ptr<DBConnectionPool> _dbConnectionPool;
+	unique_ptr<DbConnectionPool> _dbConnectionPool;
 	vector<DB_AuctionListing> _initialAuctionListings;   // 생성자가 읽어 둔 판매 중인 경매 등록(A4.3)
 
 	HANDLE						_iocpHandle;

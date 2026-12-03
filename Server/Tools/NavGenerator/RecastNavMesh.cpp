@@ -3,14 +3,14 @@
 
 RecastNavMesh::RecastNavMesh()
 {
-	m_filter.setIncludeFlags(0xFFFF);
-	m_filter.setExcludeFlags(0);
+	_filter.setIncludeFlags(0xFFFF);
+	_filter.setExcludeFlags(0);
 }
 
 RecastNavMesh::~RecastNavMesh()
 {
-	if (m_navQuery) dtFreeNavMeshQuery(m_navQuery);
-	if (m_navMesh) dtFreeNavMesh(m_navMesh);
+	if (_navQuery) dtFreeNavMeshQuery(_navQuery);
+	if (_navMesh) dtFreeNavMesh(_navMesh);
 }
 
 // 반드시 남길 연결 영역의 기준점을 읽는다(L5, D-203): 지오메트리와 같은 폴더의 로직 JSON(<맵>/<맵>_Logic.json — CC4d, D-320)의
@@ -280,10 +280,10 @@ bool RecastNavMesh::Build(const std::string& filePath)
     int navDataSize = 0;
     if (!dtCreateNavMeshData(&params, &navData, &navDataSize)) return false;
 
-    m_navMesh = dtAllocNavMesh();
-    m_navMesh->init(navData, navDataSize, DT_TILE_FREE_DATA);
-    m_navQuery = dtAllocNavMeshQuery();
-    m_navQuery->init(m_navMesh, 2048);
+    _navMesh = dtAllocNavMesh();
+    _navMesh->init(navData, navDataSize, DT_TILE_FREE_DATA);
+    _navQuery = dtAllocNavMeshQuery();
+    _navQuery->init(_navMesh, 2048);
 
     std::cout << "[Step 11] OBJ 검증용 데이터 저장..." << std::endl;
     SaveToObj("NavMesh_Output.obj", *pmesh);
@@ -298,9 +298,9 @@ bool RecastNavMesh::Build(const std::string& filePath)
         for (int i = 0; i < 4000; ++i) {
             dtPolyRef ref = 0;
             float pt[3];
-            if (dtStatusFailed(m_navQuery->findRandomPoint(&m_filter, frand, &ref, pt))) continue;
+            if (dtStatusFailed(_navQuery->findRandomPoint(&_filter, frand, &ref, pt))) continue;
             float h = pt[1];
-            m_navQuery->getPolyHeight(ref, pt, &h);
+            _navQuery->getPolyHeight(ref, pt, &h);
             // Detour(x, y, z) = UE(y, z, -x)
             samples << -pt[2] << "," << pt[0] << "," << h << "\n";
         }
@@ -317,7 +317,7 @@ bool RecastNavMesh::Build(const std::string& filePath)
 
 bool RecastNavMesh::SaveNavMeshBinary(const std::string& path)
 {
-    if (!m_navMesh) return false;
+    if (!_navMesh) return false;
 
     FILE* fp = fopen(path.c_str(), "wb");
     if (!fp) {
@@ -330,7 +330,7 @@ bool RecastNavMesh::SaveNavMeshBinary(const std::string& path)
     header.version = NAVMESHSET_VERSION;
     header.numTiles = 0;
 
-    const dtNavMesh* constNavMesh = m_navMesh;
+    const dtNavMesh* constNavMesh = _navMesh;
 
     // 타일 개수 파악
     for (int i = 0; i < constNavMesh->getMaxTiles(); ++i) {
@@ -340,7 +340,7 @@ bool RecastNavMesh::SaveNavMeshBinary(const std::string& path)
     }
 
     // 헤더 저장
-    memcpy(&header.params, m_navMesh->getParams(), sizeof(dtNavMeshParams));
+    memcpy(&header.params, _navMesh->getParams(), sizeof(dtNavMeshParams));
     fwrite(&header, sizeof(NavMeshSetHeader), 1, fp);
 
     // 각 타일 데이터 저장
@@ -349,7 +349,7 @@ bool RecastNavMesh::SaveNavMeshBinary(const std::string& path)
         if (!tile || !tile->header || !tile->dataSize) continue;
 
         NavMeshTileHeader tileHeader;
-        tileHeader.tileRef = m_navMesh->getTileRef(tile);
+        tileHeader.tileRef = _navMesh->getTileRef(tile);
         tileHeader.dataSize = tile->dataSize;
 
         fwrite(&tileHeader, sizeof(tileHeader), 1, fp);

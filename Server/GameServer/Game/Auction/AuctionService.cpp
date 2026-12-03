@@ -3,7 +3,7 @@
 #include "Network/Session.h"
 #include "Game/Room/Room.h"
 #include "Game/Object/Player.h"
-#include "DB/DatabaseWorker.h"
+#include "Db/DatabaseWorker.h"
 #include "Utils/Metrics.h"
 #include "Game/Room/RoomItems.h"
 
@@ -285,7 +285,7 @@ void AuctionService::Search(shared_ptr<GameSession> session, int64_t playerUID, 
 
 void AuctionService::QueryMy(shared_ptr<GameSession> session, int64_t playerUID)
 {
-	GDBWorker->PushDBJob(&DatabaseWorker::ReadMail, session, playerUID, static_cast<int>(DataManager::GetEconomy().auctionMailPageSize));
+	GDbWorker->PushDbJob(&DatabaseWorker::ReadMail, session, playerUID, static_cast<int>(DataManager::GetEconomy().auctionMailPageSize));
 }
 
 void AuctionService::OnMailRead(shared_ptr<GameSession> session, int64_t playerUID, vector<DB_MailRow> mails, bool more, bool success)
@@ -390,7 +390,7 @@ void AuctionService::BeginOp(shared_ptr<Room> room, shared_ptr<Player> player, D
 		return;
 	}
 
-	GDBWorker->PushDBJob(&DatabaseWorker::ExecAuctionOp, room, player, op);
+	GDbWorker->PushDbJob(&DatabaseWorker::ExecAuctionOp, room, player, op);
 }
 
 void AuctionService::OnOpDone(shared_ptr<Room> room, shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpResult result)
@@ -482,7 +482,7 @@ void AuctionService::VerifyListing(int64_t listingId)
 	// 구매가 DB에 가 있으면 그 결과가 끝난 뒤에 읽는다(OnOpDone이 다시 부른다). 이미 읽는 중이면 그 결과를 기다린다.
 	if (listing->inFlightBuys > 0 || listing->verifying) return;
 	listing->verifying = true;
-	GDBWorker->PushDBJob(&DatabaseWorker::ReadListingState, listingId);
+	GDbWorker->PushDbJob(&DatabaseWorker::ReadListingState, listingId);
 }
 
 void AuctionService::OnListingVerified(int64_t listingId, int state, int count)
@@ -513,7 +513,7 @@ void AuctionService::OnListingVerified(int64_t listingId, int state, int count)
 
 void AuctionService::ResyncSeller(int64_t sellerUID)
 {
-	GDBWorker->PushDBJob(&DatabaseWorker::ReadSellerListings, sellerUID);
+	GDbWorker->PushDbJob(&DatabaseWorker::ReadSellerListings, sellerUID);
 }
 
 void AuctionService::OnSellerRead(int64_t sellerUID, vector<DB_AuctionListing> rows, bool success)
@@ -573,7 +573,7 @@ void AuctionService::CheckExpire()
 				for (const int64_t id : ids)
 					_listings[id].closing = true;
 				_expireInFlight = true;
-				GDBWorker->PushDBJob(&DatabaseWorker::ExecAuctionExpire, ids);
+				GDbWorker->PushDbJob(&DatabaseWorker::ExecAuctionExpire, ids);
 				if (more) nextMs = EXPIRE_RETRY_MS;
 			}
 			else
