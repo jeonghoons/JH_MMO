@@ -23,7 +23,11 @@ Test 프로젝트에서 확정한 조작/카메라 방침입니다. 쿼터뷰 �
 7. **서버 오브젝트 생성**: 서버 z는 바닥 높이라 캡슐이 지형과 겹치므로 클라이언트는 `AdjustIfPossibleButAlwaysSpawn`으로 항상 생성합니다(`UJMObjectManager::HandleSpawn`). 기본값이면 몬스터·다른 플레이어가 보이지 않을 수 있습니다.
 6. **관측**: 서버 `[metrics]`의 `move(total ok/speed/nav/bad/stale/rate)` 누적 집계.
 
-알려진 한계: z(높이)는 클라이언트 값을 그대로 씁니다(내비메시 근처인지만 확인). 봇(당시 LoadTest, 지금 DummyClient)은 직선 이동만 해서 벽으로 둘러싸인 PlayerStart(궁수 계정)에서는 몬스터에게 가지 못합니다 — 길 찾기는 하지 않습니다(사용자 결정).
+알려진 한계: z(높이)는 클라이언트 값을 그대로 저장하며 내비메시 근처인지만 확인합니다(3m 넘게 어긋난 z를 받으면 이후 이동이 모두 거부됨 — 백로그. 봇은 A5.1부터 내비메시로 바닥 z를 보내고 보정의 z를 받아들임, D-293). 봇(당시 LoadTest, 지금 DummyClient)은 직선 이동만 해서 벽으로 둘러싸인 PlayerStart(궁수 계정)에서는 몬스터에게 가지 못합니다 — 길 찾기는 하지 않습니다(사용자 결정).
+- 공격 중 이동 잠금은 [DESIGN_COMBAT_SKILL.md](DESIGN_COMBAT_SKILL.md)를 따릅니다.
+
+## 구현 메모 (UI6, D-274)
+- 조작(UI6, D-274): **Ctrl = 커서 모드 켜고 끄기**(커서는 숨겨져 있다가 나타날 때 항상 화면 가운데 — `ShowCursorCentered`, 커서를 보이게 하는 코드는 이 함수를 씀; `UJMUIManager::SetCursorMode` — `UpdateInputMode`가 "창 열림 또는 커서 모드"면 커서·게임+UI 입력, `IsCursorShown()`이면 마우스 카메라 회전·월드 좌클릭 공격을 막음), **Left Alt = 둘러보기**(`AJMMyPlayer::SetFreeLook` — 누른 순간의 카메라 yaw로 이동 방향 고정). 우클릭 `IA_CancelAim` → `OnRightClickInput`: 조준 중이면 취소, 커서가 보이면 `HandleCursorClick` → `PickAtScreen`(NPC·다른 플레이어·포털, 몬스터·드랍은 고르지 않음) — NPC·포털은 직선 자동 걷기(`TickAutoWalk`, 도착하면 NPC는 `InteractWithNpc`(F와 같은 분기), 포털은 멈추고 F 안내), 플레이어는 `UPlayerMenuWidget`/`WBP_PlayerMenu`(`WidgetNames::PlayerMenu`, `BP_GameMode.PlayerMenuWidgetClass`). 결과 없는 곳 클릭 = 메뉴 닫고 창이 없으면 커서 모드 끔, 숫자키(스킬 칸) = 커서 모드 끄고 조준. **자동 걷기를 멈춰야 하는 새 상태를 추가하면 `StopAutoWalk`(`UMyInteractionComponent`)를 부릅니다**(지금: 방향키·공격·숫자키·F·사망·순간이동·Room 이동·레벨 전환). 수치는 `MovementTable`의 `AutoWalk*`·`Pick*`.
 
 ## 미정
 - 현재 JH_MMO 클라이언트의 카메라(쿼터뷰)와 Test의 검은사막식 마우스 회전 카메라 중 무엇을 쓸지

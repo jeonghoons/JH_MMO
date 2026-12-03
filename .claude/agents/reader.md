@@ -19,6 +19,6 @@ effort: medium
 
 ## 저장소 참고
 
-- 문서 위치와 읽는 순서는 루트 `CLAUDE.md`, 하위 규칙은 `Server/CLAUDE.md`, `UEClient/JM/CLAUDE.md`, `Common/Protocol/CLAUDE.md`.
+- 문서 위치와 읽는 순서는 루트 `CLAUDE.md`, 하위 규칙은 `Server/CLAUDE.md`, `UEClient/JM/CLAUDE.md`, `Common/Protocol/CLAUDE.md`. 기능별 구현 상세는 설계 문서의 "구현 메모" 절, 공통 기반은 `Docs/SERVER_INTERNALS.md`·`Docs/CLIENT_INTERNALS.md`.
 - 일부 UE 소스와 `Common/Protocol/GanPackets.bat`은 CP949입니다. 한글이 깨져 보이면 `iconv -f cp949 -t utf-8`로 읽습니다.
 - `.uasset` 등 바이너리 에셋 내용은 직접 읽을 수 없습니다. 필요하면 "에디터 덤프 필요"라고 보고합니다.

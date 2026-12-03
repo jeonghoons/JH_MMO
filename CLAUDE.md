@@ -21,7 +21,7 @@ JH_MMO는 자체 제작 MMORPG 게임 프로젝트이며, 서로 동기화 상�
 ## 문서 (작업 전에 읽는 순서)
 
 1. [Docs/ROADMAP.md](Docs/ROADMAP.md) — **현재 위치와 다음 작업**, 완료 기준 (맨 아래 "완료 이력"은 필요할 때만)
-2. 해당 작업의 설계 문서 (아래 "설계 문서" 목록, 데이터 규약은 [Docs/DESIGN_DATA.md](Docs/DESIGN_DATA.md))
+2. 해당 작업의 설계 문서 (아래 "설계 문서" 목록, 데이터 규약은 [Docs/DESIGN_DATA.md](Docs/DESIGN_DATA.md)) — 이미 구현된 기능의 상세는 그 문서의 "구현 메모" 절, 서버·클라이언트 공통 기반의 상세는 [Docs/SERVER_INTERNALS.md](Docs/SERVER_INTERNALS.md)·[Docs/CLIENT_INTERNALS.md](Docs/CLIENT_INTERNALS.md)(하위 CLAUDE.md에는 규칙·함정만, D-333)
 3. [Docs/DECISIONS_CURRENT.md](Docs/DECISIONS_CURRENT.md) — **지금 유효한 결정**만 주제별 한 줄(`D-NNN`). 경위·번복 이력이 필요할 때만 원본 로그 [Docs/DECISIONS.md](Docs/DECISIONS.md)를 날짜·ID로 찾아 읽습니다(원본은 지우지 않고 추가만 함).
 4. 이름을 지을 때는 [Docs/CODING_STYLE.md](Docs/CODING_STYLE.md) — 서버·클라이언트·에셋·Python 명명 규약(CC11, D-331), 쓰지 않는 코드는 지움
 5. 외부 에셋 설치는 [Docs/ExternalAssets.md](Docs/ExternalAssets.md)
