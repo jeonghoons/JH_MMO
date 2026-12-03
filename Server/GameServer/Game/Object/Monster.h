@@ -6,12 +6,12 @@ class Player;
 
 enum class MonsterState
 {
-	NONE,   
-	PATROL,
-	TRACE,  
-	ATTACK ,
-	HIT,
-	RETURN   // 추격을 끊고 홈(스폰된 자리)으로 돌아가는 중 (L3, D-193)
+	None,
+	Patrol,
+	Trace,
+	Attack,
+	Hit,
+	Return   // 추격을 끊고 홈(스폰된 자리)으로 돌아가는 중 (L3, D-193)
 };
 ostream& operator<<(ostream& os, MonsterState state);
 class Monster : public Character
@@ -25,12 +25,12 @@ public:
 	{
 		switch (state)
 		{
-		case MonsterState::NONE:   return os << "NONE";
-		case MonsterState::PATROL: return os << "PATROL";
-		case MonsterState::TRACE:  return os << "TRACE";
-		case MonsterState::ATTACK: return os << "ATTACK";
-		case MonsterState::HIT:    return os << "HIT";
-		case MonsterState::RETURN: return os << "RETURN";
+		case MonsterState::None:   return os << "NONE";
+		case MonsterState::Patrol: return os << "PATROL";
+		case MonsterState::Trace:  return os << "TRACE";
+		case MonsterState::Attack: return os << "ATTACK";
+		case MonsterState::Hit:    return os << "HIT";
+		case MonsterState::Return: return os << "RETURN";
 		default: return os << "UNKNOWN";
 		}
 	}
@@ -75,8 +75,6 @@ public:
 
 	// 홈 = 실제로 스폰된 자리(Room::SpawnMonster가 넣는다). 배회의 중심이고 추격 제한(LeashRangeCm)의 기준이다.
 	void SetHome(const Protocol::PositionInfo& pos) { _homePos = pos; _hasHome = true; }
-	const Protocol::PositionInfo& GetHome() const { return _homePos; }
-	MonsterState GetState() const { return _monsterState; }
 
 private:
 	// A* 경로를 따라 걷는 물리 시뮬레이션
@@ -95,10 +93,9 @@ private:
 
 
 public:
-	MonsterState _monsterState = MonsterState::NONE;
+	MonsterState _monsterState = MonsterState::None;
 	bool _wakeUp = false;
 
-	std::chrono::steady_clock::time_point _nextDecisionTick;
 	std::weak_ptr<Player> _targetPlayer;
 
 private:

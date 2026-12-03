@@ -7,7 +7,6 @@ enum class EventType : unsigned char
 	Recv,
 	Send,
 	Job,
-	DBResult,
 	SendBatch,	// 잡 큐가 넘긴 "이 세션들의 송신 큐를 지금 보내라"(P1b — 실제 WSASend를 잡 큐 스레드 밖 워커에서 한다)
 };
 
@@ -67,9 +66,4 @@ public:
 	JobEvent() : IocpEvent(EventType::Job) {}
 };
 
-class DBEvent : public IocpEvent
-{
-public:
-	DBEvent(shared_ptr<IocpObject> owner) : IocpEvent(EventType::DBResult, owner) {}
-};
 

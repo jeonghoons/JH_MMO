@@ -67,12 +67,6 @@ enum class ItemOpKind
 	QuestComplete,     // 완료: State 1 → 2 + 수집품 회수 + 보상 아이템(fills·newCounts) + 보상 골드(goldDelta) (조립식 쿼리)
 };
 
-// 경매 종류의 아이템 작업인가(혼잡 카운터·결과 패킷이 다르다 — A4.3)
-inline bool IsAuctionOp(ItemOpKind kind)
-{
-	return kind == ItemOpKind::AuctionRegister || kind == ItemOpKind::AuctionBuy || kind == ItemOpKind::AuctionCancel || kind == ItemOpKind::MailClaim;
-}
-
 struct DB_ItemOp {
 	ItemOpKind kind = ItemOpKind::Give;
 	int64_t playerUID = 0;
@@ -519,7 +513,7 @@ struct MovementData
 	float moveLockSlackCm;     // 이동 잠금(SkillTable.MoveLockMs) 동안 인정하는 이동 거리 합계. 시전 순간 서버가 아는 위치는 마지막 이동 패킷(최대 전송 간격만큼 전)이라 그 차이를 받아 준다 (D-199)
 };
 
-// MovementTable에서 플레이어 기본값을 담은 행 (클라이언트 UDataManager도 같은 행을 쓴다)
+// MovementTable에서 플레이어 기본값을 담은 행 (클라이언트 UJMDataManager도 같은 행을 쓴다)
 constexpr int PLAYER_MOVEMENT_ID = 1001;
 
 // WorldTable: 맵별 시야(AOI) 수치와 부활 규칙. 서버 전용(클라이언트는 읽지 않는다).

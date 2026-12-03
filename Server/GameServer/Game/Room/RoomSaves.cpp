@@ -101,7 +101,7 @@ void RoomSaves::OnQuickSlotsSaved(shared_ptr<Player> player, QuickSlotArray save
 		}
 	}
 
-	_room.Transfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
+	_room.GetTransfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
 	// 방을 나간 플레이어의 마지막 저장이 끝났으면 접속 목록에서 빼게 한다(A2.7).
 	NotifyClosedIfDone(player);
 }
@@ -116,9 +116,9 @@ void RoomSaves::UpdateSaves(long long nowMs)
 		player->nextProgressSaveMs = nowMs + intervalMs;
 		RequestProgressSave(player);
 		// 퀘스트 진행은 바뀔 때마다 저장하지만, 실패했거나 Room 이동이 취소돼 미룬 채 남은 것은 여기서 다시 보낸다(커진 값이 없으면 보내지 않는다).
-		_room.Quest().RequestQuestSave(player);
+		_room.GetQuest().RequestQuestSave(player);
 	}
-	_room.Transfer().UpdateMoves(nowMs);
+	_room.GetTransfer().UpdateMoves(nowMs);
 }
 
 void RoomSaves::RequestProgressSave(shared_ptr<Player> player)
@@ -183,7 +183,7 @@ void RoomSaves::OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress sav
 		}
 	}
 
-	_room.Transfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
+	_room.GetTransfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
 	// 방을 나간 플레이어의 마지막 저장이 끝났으면(다시 보낸 저장이 없으면) 접속 목록에서 빼게 한다.
 	NotifyClosedIfDone(player);
 }

@@ -138,7 +138,7 @@ void Player::OnDead(std::shared_ptr<Character> attacker)
 	if (tradeId != 0)
 	{
 		if (shared_ptr<Room> room = GetCurrentRoom())
-			room->Trade().CancelTradeOf(static_pointer_cast<Player>(shared_from_this()), Protocol::TRADE_RESULT_DEAD);
+			room->GetTrade().CancelTradeOf(static_pointer_cast<Player>(shared_from_this()), Protocol::TRADE_RESULT_DEAD);
 	}
 	Character::OnDead(attacker);
 }

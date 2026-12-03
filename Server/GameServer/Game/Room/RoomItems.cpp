@@ -55,7 +55,7 @@ void RoomItems::PlayerChangeEquip(shared_ptr<Player> player, Protocol::EquipPart
 		if (static_cast<int>(item->slot) != static_cast<int>(part)) { reject(Protocol::EQUIP_RESULT_WRONG_SLOT); return; }
 		alreadyEquipped = newItem->equipPart == static_cast<int>(part);
 		if (!alreadyEquipped && newItem->equipPart != 0) { reject(Protocol::EQUIP_RESULT_NOT_OWNED); return; }   // 인벤토리 위치의 행만 장착한다
-		if (_room.Trade().IsItemInTrade(player, itemDbId)) { reject(Protocol::EQUIP_RESULT_IN_TRADE); return; }   // 거래에 올린 행 (A4.1)
+		if (_room.GetTrade().IsItemInTrade(player, itemDbId)) { reject(Protocol::EQUIP_RESULT_IN_TRADE); return; }   // 거래에 올린 행 (A4.1)
 	}
 	// 보조손(방패)은 한손검을 든 상태에서만 착용한다 (MC4.2f, DECISIONS 2026-11-09). 해제는 언제나 허용.
 	if (part == Protocol::EQUIP_PART_OFFHAND && itemDbId != 0 && player->GetWeaponType() != WeaponType::Sword) { reject(Protocol::EQUIP_RESULT_NEED_SWORD); return; }
@@ -131,7 +131,7 @@ void RoomItems::PlayerDevGive(shared_ptr<Player> player, int itemId, int64_t cou
 		constexpr int64_t DEV_EXP_MAX = 1'000'000'000;
 		if (exp < 0 || exp > DEV_EXP_MAX) { reject(Protocol::ITEM_RESULT_NO_ITEM); return; }
 		player->itemOp.interval.Reset(economy.itemMinIntervalMs);
-		_room.Growth().ApplyExpGain(player, exp);
+		_room.GetGrowth().ApplyExpGain(player, exp);
 		return;
 	}
 	DB_ItemOp op;
@@ -210,7 +210,7 @@ void RoomItems::PlayerPickupItem(shared_ptr<Player> player, int dropId)
 	const Protocol::ItemResult check = CheckItemRequest(player);
 	if (check != Protocol::ITEM_RESULT_SUCCESS) { reject(check); return; }
 
-	const shared_ptr<DropItem> drop = _room.Drops().GetDrop(dropId);
+	const shared_ptr<DropItem> drop = _room.GetDrops().GetDrop(dropId);
 	if (drop == nullptr) { reject(Protocol::ITEM_RESULT_NO_ITEM); return; }   // 없는 id, 이미 주웠거나 사라짐
 	// 다른 사람의 줍기가 DB에 가 있다. 그쪽이 실패하면 다시 주울 수 있다.
 	if (drop->picking) { reject(Protocol::ITEM_RESULT_BUSY); return; }
@@ -272,7 +272,7 @@ void RoomItems::PlayerDropItem(shared_ptr<Player> player, int64_t itemDbId)
 	const ItemInstance* item = player->inventory.Find(itemDbId);
 	if (item == nullptr || item->equipPart != 0) { reject(Protocol::ITEM_RESULT_NO_ITEM); return; }
 	// 거래에 올린 행은 거래가 끝날 때까지 버릴 수 없다(일부만 올렸어도).
-	if (_room.Trade().IsItemInTrade(player, itemDbId)) { reject(Protocol::ITEM_RESULT_IN_TRADE); return; }
+	if (_room.GetTrade().IsItemInTrade(player, itemDbId)) { reject(Protocol::ITEM_RESULT_IN_TRADE); return; }
 
 	const Protocol::PositionInfo& pos = player->GetPosition();
 	DB_ItemOp op;
@@ -309,14 +309,14 @@ void RoomItems::PlayerUseItem(shared_ptr<Player> player, int64_t itemDbId, int i
 		target = player->inventory.Find(itemDbId);
 		if (target != nullptr && target->equipPart != 0) target = nullptr;
 		// 거래에 올린 행은 쓸 수 없다.
-		if (target != nullptr && _room.Trade().IsItemInTrade(player, itemDbId)) { reject(Protocol::ITEM_RESULT_IN_TRADE); return; }
+		if (target != nullptr && _room.GetTrade().IsItemInTrade(player, itemDbId)) { reject(Protocol::ITEM_RESULT_IN_TRADE); return; }
 	}
 	else if (itemId != 0)
 	{
 		for (const auto& [dbId, item] : player->inventory.Items())
 		{
 			if (item.equipPart != 0 || item.itemId != itemId) continue;
-			if (_room.Trade().IsItemInTrade(player, dbId)) continue;   // 거래에 올린 스택은 건너뛴다
+			if (_room.GetTrade().IsItemInTrade(player, dbId)) continue;   // 거래에 올린 스택은 건너뛴다
 			if (target == nullptr || item.count < target->count) target = &item;
 		}
 	}
@@ -391,7 +391,7 @@ void RoomItems::PlayerSetQuickSlot(shared_ptr<Player> player, int slot, int item
 	// 소유가 바뀌지 않는 설정값이라 메모리에 먼저 반영하고 알린 뒤 저장한다(itemOp를 쓰지 않는다).
 	if (shared_ptr<Session> session = player->GetSession())
 		session->Send(PacketSerializer::MAKE_SC_INVENTORY_UPDATE({}, {}, player->GetGold(), &slots));
-	_room.Saves().RequestQuickSlotSave(player);
+	_room.GetSaves().RequestQuickSlotSave(player);
 }
 
 Protocol::ItemResult RoomItems::CheckItemRequest(const shared_ptr<Player>& player)
@@ -437,10 +437,10 @@ void RoomItems::StartItemOp(const shared_ptr<Player>& player, DB_ItemOp op)
 
 void RoomItems::OnItemOpDone(shared_ptr<Player> player, DB_ItemOp op, DB_ItemOpResult result)
 {
-	_room.Saves().CheckDbResultOwner(player, "itemOp");
+	_room.GetSaves().CheckDbResultOwner(player, "itemOp");
 	ApplyItemOpResult(player, std::move(op), std::move(result));
 	// 이 결과를 기다리던 Room 이동이 있으면 이어 간다(DG3b). 거래의 상대 쪽은 OnTradeDone 끝에서.
-	_room.Transfer().TryAdvanceMove(player);
+	_room.GetTransfer().TryAdvanceMove(player);
 }
 
 // ---- 아이템 작업 결과 공통(옛 ApplyItemOpResult의 람다, CC8) ----
@@ -520,10 +520,10 @@ void RoomItems::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_It
 		ApplyPickupResult(ctx);
 		break;
 	case ItemOpKind::ShopBuy:
-		_room.Shop().ApplyBuyResult(ctx);
+		_room.GetShop().ApplyBuyResult(ctx);
 		break;
 	case ItemOpKind::ShopSell:
-		_room.Shop().ApplySellResult(ctx);
+		_room.GetShop().ApplySellResult(ctx);
 		break;
 	case ItemOpKind::Discard:
 		ApplyDiscardResult(ctx);
@@ -533,7 +533,7 @@ void RoomItems::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_It
 		break;
 	case ItemOpKind::Trade:
 		// 두 사람의 결과를 함께 처리한다(이 함수의 player는 요청한 쪽 A).
-		_room.Trade().OnTradeDone(op, result);
+		_room.GetTrade().OnTradeDone(op, result);
 		break;
 	case ItemOpKind::Use:
 		ApplyUseResult(ctx);
@@ -545,13 +545,13 @@ void RoomItems::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_It
 	case ItemOpKind::AuctionBuy:
 	case ItemOpKind::AuctionCancel:
 	case ItemOpKind::MailClaim:
-		_room.Auction().ApplyResult(ctx);
+		_room.GetAuction().ApplyResult(ctx);
 		break;
 	case ItemOpKind::QuestAccept:
-		_room.Quest().ApplyAcceptResult(ctx);
+		_room.GetQuest().ApplyAcceptResult(ctx);
 		break;
 	case ItemOpKind::QuestComplete:
-		_room.Quest().ApplyCompleteResult(ctx);
+		_room.GetQuest().ApplyCompleteResult(ctx);
 		break;
 	case ItemOpKind::LoginFix:
 		ApplyLoginFixResult(ctx);
@@ -559,7 +559,7 @@ void RoomItems::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_It
 	}
 
 	// 방을 나간 플레이어의 마지막 DB 작업이 끝났으면 접속 목록에서 빼게 한다(A2.7).
-	_room.Saves().NotifyClosedIfDone(player);
+	_room.GetSaves().NotifyClosedIfDone(player);
 }
 
 
@@ -587,7 +587,7 @@ void RoomItems::ApplyPickupResult(ItemOpContext& ctx)
 	const bool inRoom = ctx.inRoom;
 	const shared_ptr<GameSession>& session = ctx.session;
 	// 줍는 중인 드랍은 소멸·상한 제거가 건너뛰므로 같은 id로 그대로 남아 있다.
-	const shared_ptr<DropItem> drop = _room.Drops().GetDrop(op.dropId);
+	const shared_ptr<DropItem> drop = _room.GetDrops().GetDrop(op.dropId);
 	if (!result.success)
 	{
 		if (drop != nullptr && drop->picking)
@@ -597,12 +597,12 @@ void RoomItems::ApplyPickupResult(ItemOpContext& ctx)
 			if (result.unknown)
 			{
 				// DB에 들어갔을 수도 있다 — 바닥에 되돌리면 복제가 될 수 있으므로 지운다(플레이어는 위에서 끊었다).
-				_room.Drops().RemoveDrop(op.dropId);
+				_room.GetDrops().RemoveDrop(op.dropId);
 			}
 			else if (nowMs >= drop->expireAtMs)
 			{
 				// 줍는 동안 수명이 다했다(ExpireDrop이 건너뛴 것).
-				_room.Drops().RemoveDrop(op.dropId);
+				_room.GetDrops().RemoveDrop(op.dropId);
 				Metrics::DropsExpired.fetch_add(1);
 			}
 		}
@@ -610,7 +610,7 @@ void RoomItems::ApplyPickupResult(ItemOpContext& ctx)
 		return;
 	}
 	// 월드 효과(드랍 제거)는 플레이어가 방을 나갔어도 적용한다 — DB에는 이미 들어갔다.
-	if (_room.Drops().RemoveDrop(op.dropId))
+	if (_room.GetDrops().RemoveDrop(op.dropId))
 		Metrics::DropsPicked.fetch_add(1);
 	LOG_DEBUG("Item", "줍기 player={} uid={} drop={} item={} gold={}", player->GetId(), op.playerUID, op.dropId, op.itemId, op.goldDelta);
 	if (!inRoom) return;
@@ -643,7 +643,7 @@ void RoomItems::ApplyDiscardResult(ItemOpContext& ctx)
 	else { base.set_x(op.discardX); base.set_y(op.discardY); base.set_z(op.discardZ); }
 	const float scatter = static_cast<float>(DataManager::GetEconomy().dropScatterCm);
 	const Protocol::PositionInfo dropPos = scatter > 0.f ? _room._gameMap.GetRandomPosNear(base, scatter) : base;
-	_room.Drops().CreateDrop(op.itemId, op.discardCount, dropPos, 0);
+	_room.GetDrops().CreateDrop(op.itemId, op.discardCount, dropPos, 0);
 	Metrics::DropsDiscarded.fetch_add(1);
 }
 

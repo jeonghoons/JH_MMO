@@ -9,10 +9,10 @@
 namespace
 {
 	constexpr int REPORT_INTERVAL_SEC = 5;
-	std::mutex g_reporterMutex;
-	std::condition_variable g_reporterCv;
-	bool g_reporterStop = false;
-	std::thread g_reporterThread;
+	std::mutex GReporterMutex;
+	std::condition_variable GReporterCv;
+	bool GReporterStop = false;
+	std::thread GReporterThread;
 
 	// 정렬된 표본에서 p(0~1) 분위수 (nearest-rank)
 	double Rank(const std::vector<long long>& sorted, double p)
@@ -151,8 +151,8 @@ namespace
 		for (bool stopNow = false; !stopNow;)
 		{
 			{
-				std::unique_lock<std::mutex> lock(g_reporterMutex);
-				stopNow = g_reporterCv.wait_for(lock, std::chrono::seconds(REPORT_INTERVAL_SEC), [] { return g_reporterStop; });
+				std::unique_lock<std::mutex> lock(GReporterMutex);
+				stopNow = GReporterCv.wait_for(lock, std::chrono::seconds(REPORT_INTERVAL_SEC), [] { return GReporterStop; });
 			}
 			// 멈춤(StopReporter)이면 이번 구간(5초보다 짧음)을 한 줄 더 쓰고 끝낸다 — 초당 값은 5초로 나눈 값이라 작게 나온다
 
@@ -364,16 +364,16 @@ Metrics::Percentiles Metrics::SampleStat::TakeAndReset()
 
 void Metrics::StartReporter()
 {
-	g_reporterThread = std::thread(ReportLoop);
+	GReporterThread = std::thread(ReportLoop);
 }
 
 void Metrics::StopReporter()
 {
 	{
-		std::lock_guard<std::mutex> lock(g_reporterMutex);
-		g_reporterStop = true;
+		std::lock_guard<std::mutex> lock(GReporterMutex);
+		GReporterStop = true;
 	}
-	g_reporterCv.notify_all();
-	if (g_reporterThread.joinable())
-		g_reporterThread.join();
+	GReporterCv.notify_all();
+	if (GReporterThread.joinable())
+		GReporterThread.join();
 }

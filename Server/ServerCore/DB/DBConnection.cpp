@@ -105,16 +105,6 @@ bool DBConnection::BindParam(int paramIndex, int* value, SQLLEN* index)
 	return BindParam(paramIndex, SQL_C_LONG, SQL_INTEGER, sizeof(int), value, index);
 }
 
-bool DBConnection::BindParam(int paramIndex, int8_t* value, SQLLEN* index)
-{
-	return BindParam(paramIndex, SQL_C_CHAR, SQL_TINYINT, sizeof(int8_t), value, index);
-}
-
-bool DBConnection::BindParam(int paramIndex, int16_t* value, SQLLEN* index)
-{
-	return BindParam(paramIndex, SQL_C_SHORT, SQL_SMALLINT, sizeof(int16_t), value, index);
-}
-
 bool DBConnection::BindParam(int paramIndex, int64_t* value, SQLLEN* index)
 {
 	return BindParam(paramIndex, SQL_C_SBIGINT, SQL_BIGINT, sizeof(int64_t), value, index);
@@ -123,11 +113,6 @@ bool DBConnection::BindParam(int paramIndex, int64_t* value, SQLLEN* index)
 bool DBConnection::BindParam(int paramIndex, float* value, SQLLEN* index)
 {
 	return BindParam(paramIndex, SQL_C_FLOAT, SQL_REAL, sizeof(float), value, index);
-}
-
-bool DBConnection::BindParam(int paramIndex, double* value, SQLLEN* index)
-{
-	return BindParam(paramIndex, SQL_C_DOUBLE, SQL_DOUBLE, sizeof(double), value, index);
 }
 
 bool DBConnection::BindParam(int paramIndex, const WCHAR* str, SQLLEN* index)
@@ -141,24 +126,9 @@ bool DBConnection::BindParam(int paramIndex, const WCHAR* str, SQLLEN* index)
 		return BindParam(paramIndex, SQL_C_WCHAR, SQL_WVARCHAR, size, (SQLPOINTER)str, index);
 }
 
-bool DBConnection::BindParam(int paramIndex, TIMESTAMP_STRUCT* value, SQLLEN* index)
-{
-	return BindParam(paramIndex, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, sizeof(TIMESTAMP_STRUCT), value, index);
-}
-
 bool DBConnection::BindCol(int columnIndex, int* value, SQLLEN* index)
 {
 	return BindCol(columnIndex, SQL_C_LONG, sizeof(int), value, index);
-}
-
-bool DBConnection::BindCol(int columnIndex, int8_t* value, SQLLEN* index)
-{
-	return BindCol(columnIndex, SQL_C_CHAR, sizeof(int8_t), value, index);
-}
-
-bool DBConnection::BindCol(int columnIndex, int16_t* value, SQLLEN* index)
-{
-	return BindCol(columnIndex, SQL_C_SHORT, sizeof(int16_t), value, index);
 }
 
 bool DBConnection::BindCol(int columnIndex, int64_t* value, SQLLEN* index)
@@ -171,19 +141,9 @@ bool DBConnection::BindCol(int columnIndex, float* value, SQLLEN* index)
 	return BindCol(columnIndex, SQL_C_FLOAT, sizeof(float), value, index);
 }
 
-bool DBConnection::BindCol(int columnIndex, double* value, SQLLEN* index)
-{
-	return BindCol(columnIndex, SQL_DOUBLE, sizeof(double), value, index);
-}
-
 bool DBConnection::BindCol(int columnIndex, WCHAR* str, int size, SQLLEN* index)
 {
 	return BindCol(columnIndex, SQL_C_WCHAR, size, str, index);
-}
-
-bool DBConnection::BindCol(int columnIndex, TIMESTAMP_STRUCT* value, SQLLEN* index)
-{
-	return BindCol(columnIndex, SQL_C_TYPE_TIMESTAMP, sizeof(TIMESTAMP_STRUCT), value, index);
 }
 
 bool DBConnection::BindParam(SQLUSMALLINT paramIndex, SQLSMALLINT cType, SQLSMALLINT sqlType, SQLULEN len, SQLPOINTER ptr, SQLLEN* index)

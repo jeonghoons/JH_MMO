@@ -101,7 +101,7 @@ void Listener::ProcessAccept(AcceptEvent* acceptEvent)
 	::setsockopt(session->GetSocket(), SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT,
 		(char*)&_listenSocket, sizeof(_listenSocket));
 
-	if (Session::TcpNoDelay())
+	if (Session::IsTcpNoDelay())
 	{
 		BOOL noDelay = TRUE;
 		::setsockopt(session->GetSocket(), IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&noDelay), sizeof(noDelay));
@@ -116,7 +116,6 @@ void Listener::ProcessAccept(AcceptEvent* acceptEvent)
 	}
 
 	NetStats::Accepts.fetch_add(1, memory_order_relaxed);
-	session->SetNetAddress(NetAddress(sockAddress));
 	int newId = IdGenerate();
 	session->SetId(newId);
 	session->Connected();

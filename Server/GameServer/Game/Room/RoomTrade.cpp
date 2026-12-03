@@ -341,7 +341,7 @@ void RoomTrade::TryExecuteTrade(TradeSession& trade)
 	trade.phase = Protocol::TRADE_PHASE_CONFIRMING;
 	SendTradeState(trade);
 	b->itemOp.inFlight = true;    // A는 StartItemOp가 켠다. B는 여기서 켜고 OnTradeDone에서 끈다.
-	_room.Items().StartItemOp(a, op);
+	_room.GetItems().StartItemOp(a, op);
 }
 
 void RoomTrade::OnTradeDone(const DB_ItemOp& op, const DB_ItemOpResult& result)
@@ -426,9 +426,9 @@ void RoomTrade::OnTradeDone(const DB_ItemOp& op, const DB_ItemOpResult& result)
 
 	EndTrade(op.tradeId, result.success ? Protocol::TRADE_RESULT_SUCCESS : Protocol::TRADE_RESULT_DB_ERROR);
 	// B가 이 거래의 결과를 기다리던 Room 이동이 있으면 이어 간다(A는 OnItemOpDone 끝에서 — DG3b).
-	_room.Transfer().TryAdvanceMove(b);
+	_room.GetTransfer().TryAdvanceMove(b);
 	// B가 이미 방을 나갔으면 마지막 DB 작업이 끝났으니 접속 목록에서 빼게 한다(A는 OnItemOpDone 끝에서 한다).
-	_room.Saves().NotifyClosedIfDone(b);
+	_room.GetSaves().NotifyClosedIfDone(b);
 }
 
 void RoomTrade::UpdateTrades(long long nowMs)

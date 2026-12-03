@@ -85,9 +85,6 @@
     <ClCompile Include="DB\DBConnectionPool.cpp">
       <Filter>DB</Filter>
     </ClCompile>
-    <ClCompile Include="Job\Job.cpp">
-      <Filter>Job</Filter>
-    </ClCompile>
     <ClCompile Include="Job\JobQueue.cpp">
       <Filter>Job</Filter>
     </ClCompile>
@@ -118,9 +115,6 @@
     <ClCompile Include="Network\Session.cpp">
       <Filter>Network</Filter>
     </ClCompile>
-    <ClCompile Include="Utils\ConcurrentQueue.cpp">
-      <Filter>Utils</Filter>
-    </ClCompile>
     <ClCompile Include="Utils\Logger.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
@@ -131,9 +125,6 @@
       <Filter>Utils</Filter>
     </ClCompile>
     <ClCompile Include="Utils\CsvFile.cpp">
-      <Filter>Utils</Filter>
-    </ClCompile>
-    <ClCompile Include="Utils\RWLock.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
   </ItemGroup>

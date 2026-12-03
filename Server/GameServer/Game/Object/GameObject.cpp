@@ -10,7 +10,6 @@ MovableObject::MovableObject(Protocol::ObjectType objectType)
     : GameObject(objectType)
 {
     _maxSpeed = 500.0f;
-    _lastMoveTimePoint = chrono::steady_clock::now();
 }
 
 void MovableObject::Update(float deltaTime)
@@ -97,7 +96,6 @@ void MovableObject::ApplyMovement(float deltaTime)
     pos->set_v_z(_velocity.z);
 
     auto now = chrono::steady_clock::now();
-    _lastMoveTimePoint = now;
     _lastMoveTime = static_cast<unsigned int>(chrono::duration_cast<chrono::milliseconds>(now.time_since_epoch()).count());
 }
 

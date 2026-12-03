@@ -15,7 +15,6 @@ public:
 public:
 	virtual void Update(float deltaTime) override;
 
-	void SetOwnerSession(shared_ptr<GameSession> session) { _ownerSession = session; }
 	shared_ptr<GameSession> GetSession() {return _ownerSession.lock();	}
 	
 	virtual void OnDamaged(int damage, int attackerId, std::shared_ptr<Character> attacker) override;
@@ -197,7 +196,7 @@ public:
 	atomic<bool> closedNotified = false;
 
 	// ---- Room 간 이동 상태(DG3b, D-216 — DESIGN_PARTY_DUNGEON §4-2). 이 플레이어를 가진 Room의 잡 안에서만 읽고 쓴다 ----
-	using MoveReason = Player_MoveReason;
+	using MoveReason = PlayerMoveReason;
 	struct RoomMoveState
 	{
 		bool waiting = false;     // ② 끝나지 않은 일(DB 작업·저장)이 끝나기를 기다리는 중

@@ -65,9 +65,9 @@ private:
 	Room& _room;
 	// ---- Room 간 이동 내부(DG3b) ----
 	// ② 이동 요청을 받았다: 확정 전 거래를 취소하고(MOVED) 끝나지 않은 일이 끝나기를 기다린다. destPos가 nullptr이면 도착 Room이 시작 지점을 고른다.
-	void BeginMove(const shared_ptr<Player>& player, Player_MoveReason reason, const MoveRequest& request, const Protocol::PositionInfo* destPos);
+	void BeginMove(const shared_ptr<Player>& player, PlayerMoveReason reason, const MoveRequest& request, const Protocol::PositionInfo* destPos);
 	// ⑦ 들어오기를 마친다: _objects·_players 등록 → 본인 SC_ADD_OBJECT → SC_PORTAL_LIST → (부활이면 SC_REVIVE) → (던전이면 SC_DUNGEON_STATE) → 시야 → 서비스에 알림(⑧).
-	void FinishArrive(const shared_ptr<Player>& player, Player_MoveReason reason);
+	void FinishArrive(const shared_ptr<Player>& player, PlayerMoveReason reason);
 	// 포털 마커 바로 밖(반경 + 0.5~2.5m)의 걷는 자리. 던전 출구로 나온 사람이 입구 포털 앞에 서게 한다. 못 찾으면 마커 자리.
 	Protocol::PositionInfo PickPositionNearPortal(const struct PortalTriggerPoint& portal);
 	shared_ptr<SendBuffer> MakeDungeonStatePacket() const;
@@ -87,7 +87,7 @@ private:
 	struct LoadingEntry
 	{
 		shared_ptr<Player> player;
-		Player_MoveReason reason = Player_MoveReason::None;
+		PlayerMoveReason reason = PlayerMoveReason::None;
 		long long deadlineMs = 0;
 	};
 	unordered_map<int, LoadingEntry> _loading;

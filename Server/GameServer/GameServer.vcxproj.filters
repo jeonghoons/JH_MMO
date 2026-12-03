@@ -282,7 +282,7 @@
     <ClCompile Include="Utils\Shutdown.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
-    <ClCompile Include="gameserver.cpp" />
+    <ClCompile Include="GameServer.cpp" />
     <ClCompile Include="pch.cpp" />
     <ClCompile Include="..\ThirdParty\Detour\Source\DetourAlloc.cpp">
       <Filter>ThirdParty\Detour</Filter>

@@ -102,7 +102,7 @@ void Session::Send(shared_ptr<SendBuffer> sendBuffer)
 	while (depth > prevMax && !NetStats::SendQueueMax.compare_exchange_weak(prevMax, depth)) {}
 
 	// 송신 큐 상한(D-221): 받지 않는 클라이언트는 WSASend가 끝나지 않아 큐만 쌓인다. 상한을 넘으면 끊는다(큐는 세션과 함께 사라짐).
-	const int limit = s_sendQueueLimit.load(memory_order_relaxed);
+	const int limit = _sendQueueLimit.load(memory_order_relaxed);
 	if (limit > 0 && depth > limit)
 	{
 		NetStats::SendQueueKicks.fetch_add(1);

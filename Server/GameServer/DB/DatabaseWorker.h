@@ -5,13 +5,6 @@
 #include "Utils/ConcurrentQueue.h"
 #include "Job/Job.h"
 
-struct UserAccount
-{
-	unsigned int uniqueId;
-	WCHAR accountPassword[20];
-	WCHAR accountId[20];
-};
-
 class DatabaseWorker : public enable_shared_from_this<DatabaseWorker>
 {
 public:

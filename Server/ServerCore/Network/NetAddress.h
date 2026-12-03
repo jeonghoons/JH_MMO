@@ -7,7 +7,6 @@ public:
 	NetAddress(wstring ip, USHORT port);
 
 	SOCKADDR_IN& GetSockAddr() { return _sockAddr; }
-	USHORT		GetPort() { return ::ntohs(_sockAddr.sin_port); }
 
 public:
 	static IN_ADDR Ip2Address(const WCHAR* ip);

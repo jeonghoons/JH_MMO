@@ -20,14 +20,14 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 	// 지면 장판: 지점에 영역을 만들고 이후 Room::UpdateZones가 주기적으로 피해를 준다.
 	if (skillData->hitShape == HitShape::Zone)
 	{
-		room->Combat().CreateZone(attacker, *skillData, aimX, aimY, damage);
+		room->GetCombat().CreateZone(attacker, *skillData, aimX, aimY, damage);
 		return;
 	}
 
 	// 느린 관통 투사체(SK2, D-278): 지금 위치에서 확정 방향으로 날려 보내고 이후 Room::UpdateProjectiles가 지나가는 대상마다 피해를 준다.
 	if (skillData->hitShape == HitShape::Pierce)
 	{
-		room->Combat().CreatePierceProjectile(attacker, *skillData, aimYaw, damage);
+		room->GetCombat().CreatePierceProjectile(attacker, *skillData, aimYaw, damage);
 		return;
 	}
 

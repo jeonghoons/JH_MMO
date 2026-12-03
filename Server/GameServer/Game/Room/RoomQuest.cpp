@@ -54,12 +54,12 @@ Protocol::QuestResult RoomQuest::CheckQuestRequest(const shared_ptr<Player>& pla
 	if (player->isDummy || player->GetPlayerUID() == 0) return Protocol::QUEST_RESULT_NOT_ALLOWED;
 	if (player->GetStat().IsDead()) return Protocol::QUEST_RESULT_DEAD;
 	// 수락·완료 모두 아이템 작업이다: 요청 간격 → Room 이동 중·진행 중인 작업(BUSY)
-	const Protocol::ItemResult check = _room.Items().CheckItemRequest(player);
+	const Protocol::ItemResult check = _room.GetItems().CheckItemRequest(player);
 	if (check != Protocol::ITEM_RESULT_SUCCESS) return ToQuestResult(check);
 	// 1:1 거래가 열려 있으면(요청 대기 포함) 퀘스트 전체를 막는다 — 완료가 인벤토리에서 아이템을 회수하므로 상점과 같은 규칙(D-201).
 	if (player->tradeId != 0) return Protocol::QUEST_RESULT_IN_TRADE;
 
-	const shared_ptr<TownNpc> npc = _room.Npcs().GetNpc(npcId);
+	const shared_ptr<TownNpc> npc = _room.GetNpcs().GetNpc(npcId);
 	if (npc == nullptr || !npc->IsQuest()) return Protocol::QUEST_RESULT_NO_QUEST;
 
 	const Protocol::PositionInfo& myPos = player->GetPosition();
@@ -101,7 +101,7 @@ void RoomQuest::BeginQuestAccept(const shared_ptr<Player>& player, int questId)
 	op.questId = questId;
 
 	player->itemOp.interval.Reset(DataManager::GetEconomy().itemMinIntervalMs);
-	_room.Items().StartItemOp(player, op);
+	_room.GetItems().StartItemOp(player, op);
 }
 
 void RoomQuest::BeginQuestComplete(const shared_ptr<Player>& player, const QuestData& questData, int questId)
@@ -179,7 +179,7 @@ void RoomQuest::BeginQuestComplete(const shared_ptr<Player>& player, const Quest
 	}
 
 	player->itemOp.interval.Reset(economy.itemMinIntervalMs);
-	_room.Items().StartItemOp(player, op);
+	_room.GetItems().StartItemOp(player, op);
 }
 
 void RoomQuest::RequestQuestSave(shared_ptr<Player> player)
@@ -209,7 +209,7 @@ void RoomQuest::RequestQuestSave(shared_ptr<Player> player)
 
 void RoomQuest::OnQuestSaved(shared_ptr<Player> player, QuestProgressList saved, bool success)
 {
-	_room.Saves().CheckDbResultOwner(player, "questSave");
+	_room.GetSaves().CheckDbResultOwner(player, "questSave");
 	Metrics::QuestSaveInFlight.fetch_sub(1);
 	Player::SaveState& state = player->questSave;
 	state.inFlight = false;
@@ -244,9 +244,9 @@ void RoomQuest::OnQuestSaved(shared_ptr<Player> player, QuestProgressList saved,
 		}
 	}
 
-	_room.Transfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
+	_room.GetTransfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
 	// 방을 나간 플레이어의 마지막 저장이 끝났으면 접속 목록에서 빼게 한다(A2.7).
-	_room.Saves().NotifyClosedIfDone(player);
+	_room.GetSaves().NotifyClosedIfDone(player);
 }
 
 void RoomQuest::CreditKill(const vector<shared_ptr<Player>>& receivers, int monsterTemplateId)
@@ -343,7 +343,7 @@ void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 		if (rewardExp > 0 && (owner == nullptr || owner.get() == &_room))
 		{
 			player->AddExp(rewardExp);
-			_room.Saves().RequestProgressSave(player);
+			_room.GetSaves().RequestProgressSave(player);
 		}
 		return;
 	}
@@ -410,7 +410,7 @@ void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 	// 보상 경험치: 메모리에 더하고(레벨업 방송 포함) 바로 저장을 요청한다 — 완료 행은 DB에 남았는데 경험치가 주기 저장을 기다리다 사라지지 않게.
 	if (rewardExp > 0)
 	{
-		_room.Growth().ApplyExpGain(player, rewardExp);
-		_room.Saves().RequestProgressSave(player);
+		_room.GetGrowth().ApplyExpGain(player, rewardExp);
+		_room.GetSaves().RequestProgressSave(player);
 	}
 }

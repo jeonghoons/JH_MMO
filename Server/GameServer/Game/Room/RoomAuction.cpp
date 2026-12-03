@@ -66,13 +66,13 @@ Protocol::AuctionResult RoomAuction::CheckAuctionRequest(const shared_ptr<Player
 	if (!player->auctionAction.IsReady()) return Protocol::AUCTION_RESULT_TOO_FREQUENT;
 
 	// 아이템·골드가 바뀌는 요청: 요청 간격 → Room 이동 중·진행 중인 작업(BUSY)
-	const Protocol::ItemResult check = _room.Items().CheckItemRequest(player);
+	const Protocol::ItemResult check = _room.GetItems().CheckItemRequest(player);
 	if (check != Protocol::ITEM_RESULT_SUCCESS) return ToAuctionResult(check);
 
 	if (kind == AuctionRequest::NpcChange)
 	{
 		// 등록·취소·수령은 경매 NPC 근처에서만(D-234). 서버에 "창을 연 상태"는 없고 요청마다 본다(상점과 같음).
-		const shared_ptr<TownNpc> npc = _room.Npcs().GetNpc(npcId);
+		const shared_ptr<TownNpc> npc = _room.GetNpcs().GetNpc(npcId);
 		if (npc == nullptr || !npc->IsAuction()) return Protocol::AUCTION_RESULT_TOO_FAR;
 
 		const Protocol::PositionInfo& myPos = player->GetPosition();
@@ -159,7 +159,7 @@ void RoomAuction::PlayerAuctionRegister(shared_ptr<Player> player, int npcId, in
 	if (owned == nullptr || owned->equipPart != 0 || count < 1 || count > owned->count) { reject(Protocol::AUCTION_RESULT_NO_ITEM); return; }
 	if (DataManager::GetItemData(owned->itemId) == nullptr) { reject(Protocol::AUCTION_RESULT_NO_ITEM); return; }
 	// 1:1 거래에 올린 행은 일부만 올렸어도 등록할 수 없다.
-	if (_room.Trade().IsItemInTrade(player, itemDbId)) { reject(Protocol::AUCTION_RESULT_IN_TRADE); return; }
+	if (_room.GetTrade().IsItemInTrade(player, itemDbId)) { reject(Protocol::AUCTION_RESULT_IN_TRADE); return; }
 
 	const EconomyData& economy = DataManager::GetEconomy();
 	// 값은 1개당 가격(D-281). 총액(단가 × 수량)이 골드 상한을 넘으면 판매자가 받을 수 없으므로 거부한다(수량 ≤ MaxStack이라 곱은 넘치지 않음).
@@ -181,7 +181,7 @@ void RoomAuction::PlayerAuctionRegister(shared_ptr<Player> player, int npcId, in
 
 	player->itemOp.interval.Reset(economy.itemMinIntervalMs);
 	player->auctionAction.Reset(economy.auctionActionIntervalMs);
-	_room.Items().StartItemOp(player, op);
+	_room.GetItems().StartItemOp(player, op);
 }
 
 void RoomAuction::PlayerAuctionBuy(shared_ptr<Player> player, int64_t listingId, int count)
@@ -208,7 +208,7 @@ void RoomAuction::PlayerAuctionBuy(shared_ptr<Player> player, int64_t listingId,
 
 	player->itemOp.interval.Reset(economy.itemMinIntervalMs);
 	player->auctionAction.Reset(economy.auctionActionIntervalMs);
-	_room.Items().StartItemOp(player, op);
+	_room.GetItems().StartItemOp(player, op);
 }
 
 void RoomAuction::PlayerAuctionCancel(shared_ptr<Player> player, int npcId, int64_t listingId)
@@ -229,7 +229,7 @@ void RoomAuction::PlayerAuctionCancel(shared_ptr<Player> player, int npcId, int6
 	const EconomyData& economy = DataManager::GetEconomy();
 	player->itemOp.interval.Reset(economy.itemMinIntervalMs);
 	player->auctionAction.Reset(economy.auctionActionIntervalMs);
-	_room.Items().StartItemOp(player, op);
+	_room.GetItems().StartItemOp(player, op);
 }
 
 void RoomAuction::PlayerMailClaim(shared_ptr<Player> player, int npcId, int64_t mailId)
@@ -256,7 +256,7 @@ void RoomAuction::PlayerMailClaim(shared_ptr<Player> player, int npcId, int64_t 
 
 	player->itemOp.interval.Reset(economy.itemMinIntervalMs);
 	player->auctionAction.Reset(economy.auctionActionIntervalMs);
-	_room.Items().StartItemOp(player, op);
+	_room.GetItems().StartItemOp(player, op);
 }
 
 // AuctionRegister·AuctionBuy·AuctionCancel·MailClaim 결과(옛 Room::ApplyItemOpResult의 case — RoomItems::ApplyItemOpResult가 부른다)

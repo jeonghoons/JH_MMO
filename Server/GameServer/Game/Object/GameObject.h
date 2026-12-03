@@ -24,14 +24,11 @@ public:
 	Protocol::ObjectType GetType() const { return _objectInfo.object_type(); }
 
 	const Protocol::ObjectInfo& GetInfo() const { return _objectInfo; }
-	Protocol::ObjectInfo* GetMutableInfo() { return &_objectInfo; }
-	void SetInfo(const Protocol::ObjectInfo& info) { _objectInfo.CopyFrom(info); }
 
 	int GetId() const { return _objectInfo.id(); }
 	void SetId(int id) { _objectInfo.set_id(id); }
 
 	unsigned int GetLastMoveTime() const { return _lastMoveTime; }
-	void SetLastMoveTime(unsigned int time) { _lastMoveTime = time; }
 
 protected:
 	Protocol::ObjectInfo _objectInfo{};
@@ -57,10 +54,6 @@ public:
 	virtual bool Move(const DirectX::XMFLOAT3& desPos);
 	virtual void StopMove();
 
-	void SetMaxSpeed(float maxSpeed) { _maxSpeed = maxSpeed; }
-	float GetCurrentSpeed() const { return _currentSpeed; }
-	DirectX::XMFLOAT3 GetVelocity() const { return _velocity; }
-
 private:
 	void ApplyMovement(float deltaTime);
 
@@ -69,7 +62,4 @@ protected:
 	DirectX::XMFLOAT3 _moveDir = { 0.f, 0.f, 0.f };
 
 	float _currentSpeed = 0.0f;
-	float _maxSpeed = 500.0f;
-
-	std::chrono::steady_clock::time_point _lastMoveTimePoint;
-};
+	float _maxSpeed = 500.0f;};

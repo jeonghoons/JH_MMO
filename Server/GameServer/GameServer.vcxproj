@@ -162,7 +162,7 @@
     <ClCompile Include="Utils\Metrics.cpp" />
     <ClCompile Include="Utils\ServerPaths.cpp" />
     <ClCompile Include="Utils\Shutdown.cpp" />
-    <ClCompile Include="gameserver.cpp" />
+    <ClCompile Include="GameServer.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ServerCore\ServerCore.vcxproj">
@@ -216,7 +216,6 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="ServerConfig.ini" />
     <None Include="..\..\Common\Protocol\Enum.proto" />
     <None Include="..\..\Common\Protocol\Protocol.proto" />
     <None Include="..\..\Common\Protocol\Struct.proto" />

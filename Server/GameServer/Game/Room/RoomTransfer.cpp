@@ -187,8 +187,8 @@ void RoomTransfer::PlayerRevive(shared_ptr<Player> player)
 	if (!result.entered.empty() || !result.leaved.empty())
 		_room.UpdateView(player, result);
 
-	_room.Drops().UpdateDropView(player);
-	_room.Npcs().UpdateNpcView(player);
+	_room.GetDrops().UpdateDropView(player);
+	_room.GetNpcs().UpdateNpcView(player);
 }
 
 PortalRoute RoomTransfer::ResolvePortalTarget(const PortalTriggerPoint& portal, Protocol::PositionInfo& outPos, string& outArea) const
@@ -314,15 +314,15 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	if (!result.entered.empty() || !result.leaved.empty())
 		_room.UpdateView(player, result);
 
-	_room.Drops().UpdateDropView(player);
-	_room.Npcs().UpdateNpcView(player);
+	_room.GetDrops().UpdateDropView(player);
+	_room.GetNpcs().UpdateNpcView(player);
 
 	// 거래 중이면 상대와의 거리를 본다(PlayerMove와 같음): TradeRangeCm을 넘으면 취소. 확정 중이면 DB 결과를 기다린다.
 	if (player->tradeId != 0)
 	{
-		const TradeSession* trade = _room.Trade().FindTrade(player);
-		if (trade != nullptr && trade->phase != Protocol::TRADE_PHASE_CONFIRMING && !_room.Trade().IsTradeRangeOk(*trade))
-			_room.Trade().EndTrade(trade->id, Protocol::TRADE_RESULT_TOO_FAR);
+		const TradeSession* trade = _room.GetTrade().FindTrade(player);
+		if (trade != nullptr && trade->phase != Protocol::TRADE_PHASE_CONFIRMING && !_room.GetTrade().IsTradeRangeOk(*trade))
+			_room.GetTrade().EndTrade(trade->id, Protocol::TRADE_RESULT_TOO_FAR);
 	}
 }
 
@@ -426,7 +426,7 @@ void RoomTransfer::BeginMove(const shared_ptr<Player>& player, Player::MoveReaso
 	if (move.Active()) return;
 
 	// 확정 전의 거래는 지금 취소한다 — 대기하는 동안 상대의 확정으로 DB 작업이 새로 시작되지 않게(확정 중이면 그대로 두고 결과를 기다린다).
-	_room.Trade().CancelTradeOf(player, Protocol::TRADE_RESULT_MOVED);
+	_room.GetTrade().CancelTradeOf(player, Protocol::TRADE_RESULT_MOVED);
 
 	move = {};
 	move.waiting = true;
@@ -600,7 +600,7 @@ void RoomTransfer::OnMoveResolved(shared_ptr<Player> player, MoveGrant grant)
 	if (_room._players.erase(playerId) > 0)
 		_room._playerCount.fetch_sub(1);
 
-	_room.Trade().CancelTradeOf(player, Protocol::TRADE_RESULT_MOVED);   // BeginMove에서 이미 끝냈다(남아 있을 수 없지만 안전하게)
+	_room.GetTrade().CancelTradeOf(player, Protocol::TRADE_RESULT_MOVED);   // BeginMove에서 이미 끝냈다(남아 있을 수 없지만 안전하게)
 	player->dropView.clear();
 	player->npcView.clear();
 	if (player->IsSkillAiming())
@@ -686,10 +686,10 @@ void RoomTransfer::PlayerArriveRoom(shared_ptr<Player> player)
 	{
 		LOG_DEBUG("RoomMove", "Player[{}] 들어오기 취소: 세션 끊김", player->GetId());
 		Metrics::RoomMoveCanceled.fetch_add(1);
-		_room.Saves().RequestProgressSave(player);
-		_room.Saves().RequestQuickSlotSave(player);
-		_room.Quest().RequestQuestSave(player);   // 대기 중 미룬 퀘스트 진행도 여기서 저장(CL1 리뷰 S1)
-		_room.Saves().NotifyClosedIfDone(player);
+		_room.GetSaves().RequestProgressSave(player);
+		_room.GetSaves().RequestQuickSlotSave(player);
+		_room.GetQuest().RequestQuestSave(player);   // 대기 중 미룬 퀘스트 진행도 여기서 저장(CL1 리뷰 S1)
+		_room.GetSaves().NotifyClosedIfDone(player);
 		return;
 	}
 	if (_room._closed.load())
@@ -766,10 +766,10 @@ void RoomTransfer::PlayerLoadDone(shared_ptr<Player> player)
 	if (session == nullptr || !session->IsConnected())
 	{
 		Metrics::RoomMoveCanceled.fetch_add(1);
-		_room.Saves().RequestProgressSave(player);
-		_room.Saves().RequestQuickSlotSave(player);
-		_room.Quest().RequestQuestSave(player);   // CL1 리뷰 S1
-		_room.Saves().NotifyClosedIfDone(player);
+		_room.GetSaves().RequestProgressSave(player);
+		_room.GetSaves().RequestQuickSlotSave(player);
+		_room.GetQuest().RequestQuestSave(player);   // CL1 리뷰 S1
+		_room.GetSaves().NotifyClosedIfDone(player);
 		return;
 	}
 
@@ -821,17 +821,17 @@ void RoomTransfer::FinishArrive(const shared_ptr<Player>& player, Player::MoveRe
 		_room.UpdateView(player, result);
 
 	player->dropView.clear();
-	_room.Drops().UpdateDropView(player);
+	_room.GetDrops().UpdateDropView(player);
 	player->npcView.clear();
-	_room.Npcs().UpdateNpcView(player);
+	_room.GetNpcs().UpdateNpcView(player);
 
 	Metrics::RoomMoveDone.fetch_add(1);
 	LOG_DEBUG("RoomMove", "Player[{}] 들어옴: Room {} pos=({:.0f},{:.0f},{:.0f}) seq={}", player->GetId(), _room._info.roomId,
 		player->GetPosition().x(), player->GetPosition().y(), player->GetPosition().z(), player->moveGuard.correctionSeq);
 
 	// 대기·이동 중에 미뤄 둔 액티브 칸·퀘스트 진행 저장(값이 DB와 다를 때만 보낸다). 진행 상황은 주기 저장이 이어받는다.
-	_room.Saves().RequestQuickSlotSave(player);
-	_room.Quest().RequestQuestSave(player);
+	_room.GetSaves().RequestQuickSlotSave(player);
+	_room.GetQuest().RequestQuestSave(player);
 
 	// ⑧ 명부의 "지금 있는 Room" 갱신. 던전이면 서비스가 이 사람이 아직 들어올 자격이 있는지도 본다(그 사이 파티 탈퇴 → 내보냄).
 	GWorld->PushJob(&WorldService::OnPlayerMoved, player->GetId(), _room.shared_from_this());

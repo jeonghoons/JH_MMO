@@ -11,37 +11,6 @@ public:
 		_cv.notify_one();
 	}
 
-	bool Pop(T& value)
-	{
-		unique_lock<mutex> lock(_mutex);
-
-		if (_queue.empty()) {
-			return false;
-		}
-
-		value = std::move(const_cast<T&>(_queue.top()));
-		_queue.pop();
-
-		return true;
-	}
-
-	bool Peek(T& value) const
-	{
-		lock_guard<mutex> lock(_mutex);
-
-		if (_queue.empty()) {
-			return false;
-		}
-
-		value = _queue.top();
-
-		return true;
-	}
-
-	bool Is_empty() const {
-		return _queue.empty();
-	}
-
 	mutex& GetMutex() { return _mutex; }
 	condition_variable& GetCV() { return _cv; }
 	priority_queue<T>& GetQueueUnsafe() { return _queue; }
@@ -75,11 +44,6 @@ public:
 
 		value = std::move(_queue.front()); 
 		_queue.pop();
-	}
-
-	bool Is_empty() const {
-		lock_guard<mutex> lock(_mutex);
-		return _queue.empty();
 	}
 
 private:

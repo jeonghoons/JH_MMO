@@ -28,11 +28,11 @@ Room::Room(shared_ptr<Timer> timer, HANDLE iocpHandle, RoomInfo info) : _info(st
 	_npcsPart(make_unique<RoomNpcs>(*this)), _savesPart(make_unique<RoomSaves>(*this)),
 	_auctionPart(make_unique<RoomAuction>(*this)), _itemsPart(make_unique<RoomItems>(*this)), _questPart(make_unique<RoomQuest>(*this)), _shopPart(make_unique<RoomShop>(*this)), _tradePart(make_unique<RoomTrade>(*this)), _transferPart(make_unique<RoomTransfer>(*this))
 {
-	s_alive.fetch_add(1);
+	_alive.fetch_add(1);
 }
 Room::~Room()
 {
-	s_alive.fetch_sub(1);
+	_alive.fetch_sub(1);
 	LOG_DEBUG("Room", "Room {} 소멸", _info.roomId);
 }
 
@@ -42,19 +42,19 @@ void Room::Close()
 
 	// 닫기 전에 비어 있어야 한다(WorldService가 안에 있는 사람·들어오는 사람이 0일 때만 닫는다). 남아 있으면 그 접속을 끊는다
 	// — 퇴장 잡은 닫힌 방에서도 평소대로 돌아 저장·정리 신호까지 간다.
-	if (!_players.empty() || Transfer().LoadingCount() > 0)
+	if (!_players.empty() || GetTransfer().LoadingCount() > 0)
 	{
-		LOG_ERROR("Room", "Room {}: 플레이어 {}명(로딩 대기 {}명)이 남은 채 닫습니다 — 접속을 끊습니다", _info.roomId, _players.size(), Transfer().LoadingCount());
+		LOG_ERROR("Room", "Room {}: 플레이어 {}명(로딩 대기 {}명)이 남은 채 닫습니다 — 접속을 끊습니다", _info.roomId, _players.size(), GetTransfer().LoadingCount());
 		for (const auto& [id, player] : _players)
 			if (shared_ptr<Session> session = player->GetSession())
 				session->ForceClose(L"Room: closed with players inside");
-		Transfer().ForceCloseLoading();
+		GetTransfer().ForceCloseLoading();
 	}
 
 	_closed.store(true);
 
 	// 몬스터·드랍·장판·NPC를 버린다. 보고 있는 사람이 없으므로 SC_REMOVE_OBJECT는 보내지 않는다. 전역 지표는 여기서 맞춘다.
-	const size_t monsterCount = _monsters.size(), dropCount = Drops().Count();
+	const size_t monsterCount = _monsters.size(), dropCount = GetDrops().Count();
 	Metrics::Monsters.fetch_sub(static_cast<int>(monsterCount));
 	Metrics::Drops.fetch_sub(static_cast<int>(dropCount));
 	for (auto it = _objects.begin(); it != _objects.end();)
@@ -63,9 +63,9 @@ void Room::Close()
 		else ++it;
 	}
 	_monsters.clear();
-	Drops().Clear();
-	Combat().Clear();
-	Npcs().Clear();
+	GetDrops().Clear();
+	GetCombat().Clear();
+	GetNpcs().Clear();
 
 	// 잡 큐의 보낼 세션 목록을 모두 내보낸다(Server/CLAUDE.md "송신 묶기" 주의 ②) — 방금 이 방을 떠난 세션이 목록에 남아 있을 수 있다.
 	_jobQueue->CloseSendBatch();
@@ -100,7 +100,7 @@ bool Room::InitRoom(bool allowBroken)
 
 	// 이 Room 구역의 시작 지점(DG3b). 구역에 시작 지점이 없으면(사냥터) 비어 있다.
 	for (int i = 0; i < static_cast<int>(_gameMap.GetPlayerStarts().size()); ++i)
-		if (_gameMap.InArea(_gameMap.GetPlayerStarts()[i].Area)) Transfer().AddStartIndex(i);
+		if (_gameMap.InArea(_gameMap.GetPlayerStarts()[i].Area)) GetTransfer().AddStartIndex(i);
 
 	// 마커는 레벨 전체가 들어 있다 — 이 Room의 구역 것만 쓴다(GameMap::InArea).
 	const auto& monsterSpawns = _gameMap.GetMonsterSpawns();
@@ -153,7 +153,7 @@ bool Room::InitRoom(bool allowBroken)
 	}
 	
 	// 마을 NPC(L4): Npc 마커 + NpcTable
-	Npcs().SpawnTownNpcs();
+	GetNpcs().SpawnTownNpcs();
 
 	// 포털 목록(L5): 도착지가 정해지는 포털만 모아 패킷을 한 번 만들어 둔다.
 	{
@@ -165,7 +165,7 @@ bool Room::InitRoom(bool allowBroken)
 		for (const PortalTriggerPoint& portal : _gameMap.GetPortalTriggers())
 		{
 			if (!_gameMap.InArea(portal.Area)) continue;
-			const PortalRoute route = Transfer().ResolvePortalTarget(portal, unusedPos, unusedArea);
+			const PortalRoute route = GetTransfer().ResolvePortalTarget(portal, unusedPos, unusedArea);
 			if (route == PortalRoute::SameRoom || route == PortalRoute::OtherRoom)
 			{
 				usable.push_back(portal);
@@ -182,9 +182,9 @@ bool Room::InitRoom(bool allowBroken)
 		}
 		if (!usable.empty())
 			_portalListBuffer = PacketSerializer::MAKE_SC_PORTAL_LIST(usable, kinds);
-		if (_info.kind == RoomKind::Dungeon && Transfer().BossAlive() == 0)
+		if (_info.kind == RoomKind::Dungeon && GetTransfer().BossAlive() == 0)
 			LOG_ERROR("Room", "Room {}: 던전 레벨 '{}' 에 우두머리 스폰(구역 '{}')이 없어 클리어할 수 없습니다", _info.roomId, _info.levelName, ZONE_BOSS);
-		LOG_INFO("Room", "Room {} 포털: 마커 {}개 중 쓸 수 있는 것 {}개, 시작 지점 {}곳", _info.roomId, _gameMap.GetPortalTriggers().size(), usable.size(), Transfer().StartCount());
+		LOG_INFO("Room", "Room {} 포털: 마커 {}개 중 쓸 수 있는 것 {}개, 시작 지점 {}곳", _info.roomId, _gameMap.GetPortalTriggers().size(), usable.size(), GetTransfer().StartCount());
 	}
 
 	long long currentTick = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
@@ -266,9 +266,9 @@ void Room::Update(long long elapsedTime)
 	for (const auto& object : _objects) {
 		object.second->Update(dt);
 	}
-	Combat().UpdateZones();
+	GetCombat().UpdateZones();
 	// 투사체는 ProjectileTick(33ms)이 따로 돈다(FP1 D-288)
-	Combat().UpdateAims(currentTick);
+	GetCombat().UpdateAims(currentTick);
 	{
 		const long long bodyUs = chrono::duration_cast<chrono::microseconds>(chrono::steady_clock::now() - bodyStart).count();
 		Metrics::TickBody.Add(bodyUs);
@@ -279,10 +279,10 @@ void Room::Update(long long elapsedTime)
 	if (++_tickCount % 10 == 0)
 	{
 		if (GServerConfig.viewAudit) AuditViews();
-		Growth().UpdateRegen(currentTick);
-		Saves().UpdateSaves(currentTick);
-		Trade().UpdateTrades(currentTick);
-		if (Transfer().LoadingCount() > 0) Transfer().UpdateLoading(currentTick);
+		GetGrowth().UpdateRegen(currentTick);
+		GetSaves().UpdateSaves(currentTick);
+		GetTrade().UpdateTrades(currentTick);
+		if (GetTransfer().LoadingCount() > 0) GetTransfer().UpdateLoading(currentTick);
 
 		const int nodes = _gameMap.GetAoi().NodeCount(), depth = _gameMap.GetAoi().MaxDepth();
 		int prev = Metrics::AoiNodes.load();
@@ -338,11 +338,11 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 	shared_ptr<GameSession> enterSession = player->GetSession();
 	if (enterSession == nullptr || false == enterSession->IsConnected()) {
 		LOG_DEBUG("Room", "Player[{}] Enter 취소: 세션 끊김", player->GetId());
-		Saves().NotifyClosedIfDone(player);
+		GetSaves().NotifyClosedIfDone(player);
 		return;
 	}
 
-	Transfer().PlaceNewPlayer(player);
+	GetTransfer().PlaceNewPlayer(player);
 	if (false == AddObject(player)) {
 		// 같은 id가 이미 방에 있다(세션 id는 유일해 일어나지 않아야 한다). 어느 방에도 없는 채 접속만 남지 않게 끊는다 — 퇴장 잡이 정리 신호를 보낸다.
 		enterSession->ForceClose(L"Room: AddObject failed");
@@ -388,7 +388,7 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 			enterSession->Send(PacketSerializer::MAKE_SC_MAIL_NOTICE(Protocol::MAIL_KIND_NONE, 0, 0, 0, 0));
 		}
 		// 로그인 때 비운 액티브 칸(쓸 수 없는 종류)이 있으면 DB에서도 지운다.
-		Saves().RequestQuickSlotSave(player);
+		GetSaves().RequestQuickSlotSave(player);
 
 		// 로그인 때 메모리에서 인벤토리로 내린 장착 행을 DB에도 반영한다. 끝날 때까지 이 플레이어의 다른 아이템 요청은 BUSY.
 		if (!player->pendingEquipFix.empty())
@@ -400,7 +400,7 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 				fix.demoteDbIds.push_back(dbId);
 				fix.demoteSlots.push_back(slot);
 			}
-			Items().StartItemOp(player, fix);
+			GetItems().StartItemOp(player, fix);
 		}
 	}
 
@@ -412,11 +412,11 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 
 	// 주변 바닥 드랍(A3.4)
 	player->dropView.clear();
-	Drops().UpdateDropView(player);
+	GetDrops().UpdateDropView(player);
 
 	// 주변 마을 NPC(L4)
 	player->npcView.clear();
-	Npcs().UpdateNpcView(player);
+	GetNpcs().UpdateNpcView(player);
 }
 
 void Room::PlayerLeaveRoom(shared_ptr<Player> player)
@@ -437,18 +437,18 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 			return;
 		}
 		// 로딩 대기 중에 끊겼다(DG3c): 목록에서 빼고, 떠난 Room이 하지 않은 마지막 저장을 여기서 요청한다.
-		if (Transfer().RemoveLoading(player))
+		if (GetTransfer().RemoveLoading(player))
 		{
 			LOG_DEBUG("Room", "Player[{}] Leave: 로딩 대기 중 끊김", playerId);
 			Metrics::RoomMoveCanceled.fetch_add(1);
-			Saves().RequestProgressSave(player);
-			Saves().RequestQuickSlotSave(player);
-			Quest().RequestQuestSave(player);
-			Saves().NotifyClosedIfDone(player);
+			GetSaves().RequestProgressSave(player);
+			GetSaves().RequestQuickSlotSave(player);
+			GetQuest().RequestQuestSave(player);
+			GetSaves().NotifyClosedIfDone(player);
 			return;
 		}
 		LOG_DEBUG("Room", "Player[{}] Leave: 방에 없음(입장 취소·중복 퇴장)", playerId);
-		Saves().NotifyClosedIfDone(player);
+		GetSaves().NotifyClosedIfDone(player);
 		return;
 	}
 
@@ -474,7 +474,7 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 		_playerCount.fetch_sub(1);
 
 	// 거래 중이었다면 취소한다(A4.1). 확정 중(DB 결과 대기)이면 그대로 두고 결과 처리가 남은 쪽에만 반영한다.
-	Trade().CancelTradeOf(player, Protocol::TRADE_RESULT_DISCONNECTED);
+	GetTrade().CancelTradeOf(player, Protocol::TRADE_RESULT_DISCONNECTED);
 
 	// 드랍 시야는 목록만 비운다(나가는 클라이언트에는 보낼 것이 없다).
 	player->dropView.clear();
@@ -485,14 +485,14 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 		player->SetSkillAim(nullptr, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
 
 	// 나갈 때의 진행 상황을 저장한다(A2.5). 진행 중인 저장이 있으면 OnProgressSaved가 이어서 최신 값으로 저장한다.
-	Saves().RequestProgressSave(player);
+	GetSaves().RequestProgressSave(player);
 	// 액티브 칸도 저장에 실패해 남은 것이 있으면 다시 보낸다(A3.6).
-	Saves().RequestQuickSlotSave(player);
+	GetSaves().RequestQuickSlotSave(player);
 	// 퀘스트 처치 진행도 이동 중이라 미뤘거나 저장에 실패해 남은 것이 있으면 보낸다(Q1).
-	Quest().RequestQuestSave(player);
+	GetQuest().RequestQuestSave(player);
 
 	// 보낸 DB 작업이 없으면 바로, 있으면 결과가 올 때(OnItemOpDone·OnProgressSaved·OnQuickSlotsSaved·OnQuestSaved) 접속 목록에서 빼게 한다.
-	Saves().NotifyClosedIfDone(player);
+	GetSaves().NotifyClosedIfDone(player);
 }
 
 void Room::SetPlayerParty(shared_ptr<Player> player, int partyId, uint32_t seq)
@@ -615,15 +615,15 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 		UpdateView(player, result);
 	}
 
-	Drops().UpdateDropView(player);
-	Npcs().UpdateNpcView(player);
+	GetDrops().UpdateDropView(player);
+	GetNpcs().UpdateNpcView(player);
 
 	// 거래 중이면 상대와의 거리를 본다(A4.1): TradeRangeCm을 넘으면 취소. 거리 안 이동은 허용한다. 확정 중이면 DB 결과를 기다린다.
 	if (player->tradeId != 0)
 	{
-		const TradeSession* trade = Trade().FindTrade(player);
-		if (trade != nullptr && trade->phase != Protocol::TRADE_PHASE_CONFIRMING && !Trade().IsTradeRangeOk(*trade))
-			Trade().EndTrade(trade->id, Protocol::TRADE_RESULT_TOO_FAR);
+		const TradeSession* trade = GetTrade().FindTrade(player);
+		if (trade != nullptr && trade->phase != Protocol::TRADE_PHASE_CONFIRMING && !GetTrade().IsTradeRangeOk(*trade))
+			GetTrade().EndTrade(trade->id, Protocol::TRADE_RESULT_TOO_FAR);
 	}
 }
 
@@ -796,7 +796,7 @@ void Room::SpawnMonster(int spawnIndex, int templateId, int respawnMs)
 	if (_info.kind == RoomKind::Dungeon && spawn.ZoneName == ZONE_BOSS)
 	{
 		monster->SetBoss(true);
-		Transfer().OnBossSpawned();
+		GetTransfer().OnBossSpawned();
 	}
 
 	Protocol::PositionInfo spawnPos;

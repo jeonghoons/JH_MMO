@@ -9,7 +9,6 @@ public:
 
 	BYTE* Buffer() { return _buffer.data(); }
 	int WritePos() { return _writePos; }
-	int GetSize() const { return static_cast<int>(_buffer.size()); }
 
 	void Commit(int len);
 

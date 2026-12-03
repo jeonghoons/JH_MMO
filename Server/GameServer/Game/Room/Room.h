@@ -22,7 +22,7 @@ class Character;
 class Player;
 // Player::RoomMoveState.reason (Player.h가 이 헤더를 include하므로 여기 둔다).
 // Follow = 파티장의 던전 입장에 함께 감, Eject = 서버가 마을로 내보냄(던전 안 파티 탈퇴·클리어 뒤 시간 종료) — 둘은 죽은 채로도 간다(DG3c).
-enum class Player_MoveReason { None, Portal, Revive, Follow, Eject };
+enum class PlayerMoveReason { None, Portal, Revive, Follow, Eject };
 
 // Room 이동의 목적지 요청(출발 Room → WorldService::RequestMove, DG3c).
 struct MoveRequest
@@ -114,17 +114,17 @@ public:
 
 	// ---- 부품(CC8, D-329): Room이 하나씩 가진 기능 단위. 모두 이 Room의 잡 스레드에서만 부른다 ----
 	// 부품을 추가할 때 고칠 곳: 전방 선언 · 이 접근자 · unique_ptr 멤버 · friend · Part<T> 특수화(클래스 아래 — 빠지면 링크 오류) · Room 생성자 · (목록을 가지면) Close
-	RoomCombat& Combat() { return *_combatPart; }
-	RoomDrops& Drops() { return *_dropsPart; }
-	RoomGrowth& Growth() { return *_growthPart; }
-	RoomNpcs& Npcs() { return *_npcsPart; }
-	RoomSaves& Saves() { return *_savesPart; }
-	RoomAuction& Auction() { return *_auctionPart; }
-	RoomItems& Items() { return *_itemsPart; }
-	RoomQuest& Quest() { return *_questPart; }
-	RoomShop& Shop() { return *_shopPart; }
-	RoomTrade& Trade() { return *_tradePart; }
-	RoomTransfer& Transfer() { return *_transferPart; }
+	RoomCombat& GetCombat() { return *_combatPart; }
+	RoomDrops& GetDrops() { return *_dropsPart; }
+	RoomGrowth& GetGrowth() { return *_growthPart; }
+	RoomNpcs& GetNpcs() { return *_npcsPart; }
+	RoomSaves& GetSaves() { return *_savesPart; }
+	RoomAuction& GetAuction() { return *_auctionPart; }
+	RoomItems& GetItems() { return *_itemsPart; }
+	RoomQuest& GetQuest() { return *_questPart; }
+	RoomShop& GetShop() { return *_shopPart; }
+	RoomTrade& GetTrade() { return *_tradePart; }
+	RoomTransfer& GetTransfer() { return *_transferPart; }
 	// 타입으로 부품을 고른다(PushJob·ReserveJob용). Part<Room>()은 자기 자신. 특수화는 클래스 아래.
 	template<typename T> T& Part();
 
@@ -169,9 +169,8 @@ public:
 	// 닫힘 표시 → 몬스터·드랍·장판·NPC 정리(지표 감소) → 잡 큐의 보낼 세션 목록 내보내기 → RoomManager에서 제거.
 	// 닫힌 뒤에도 PushJob으로 오는 작업(늦게 도착한 퇴장·DB 결과)은 평소대로 돈다.
 	void Close();
-	bool IsClosed() const { return _closed.load(); }
 	// 살아 있는 Room 객체 수([metrics] roomsAlive — 닫은 Room이 실제로 풀렸는지 본다)
-	static int AliveCount() { return s_alive.load(); }
+	static int AliveCount() { return _alive.load(); }
 	// 송신 묶기의 깨우기용 작업(P1b). 하는 일은 지표 기록뿐이고, 이 작업이 끝난 뒤 잡 큐가 때가 된 세션을 보낸다.
 	// dueUs = 깨우기로 예약한 시각(Metrics::NowUs 기준) — 실제 실행이 얼마나 늦었는지 잰다.
 	void OnSendWake(long long dueUs);
@@ -248,7 +247,7 @@ private:
 
 	RoomInfo _info;
 	atomic<bool> _closed = false;   // Close()가 켠다. Room 잡이 쓰고 예약하는 쪽(다른 스레드 포함)은 읽기만
-	inline static atomic<int> s_alive = 0;
+	inline static atomic<int> _alive = 0;
 	const WorldData* _world = nullptr;
 	atomic<int> _playerCount = 0;   // = _players.size(). 입장·퇴장 때 맞춘다
 	int _tickCount = 0;  // Update 횟수. 1초(10틱)마다 시야 인원 지표·시야 감사를 하는 데 쓴다
@@ -297,17 +296,17 @@ private:
 };
 
 template<> inline Room& Room::Part<Room>() { return *this; }
-template<> inline RoomCombat& Room::Part<RoomCombat>() { return Combat(); }
-template<> inline RoomDrops& Room::Part<RoomDrops>() { return Drops(); }
-template<> inline RoomGrowth& Room::Part<RoomGrowth>() { return Growth(); }
-template<> inline RoomNpcs& Room::Part<RoomNpcs>() { return Npcs(); }
-template<> inline RoomSaves& Room::Part<RoomSaves>() { return Saves(); }
-template<> inline RoomAuction& Room::Part<RoomAuction>() { return Auction(); }
-template<> inline RoomItems& Room::Part<RoomItems>() { return Items(); }
-template<> inline RoomQuest& Room::Part<RoomQuest>() { return Quest(); }
-template<> inline RoomShop& Room::Part<RoomShop>() { return Shop(); }
-template<> inline RoomTrade& Room::Part<RoomTrade>() { return Trade(); }
-template<> inline RoomTransfer& Room::Part<RoomTransfer>() { return Transfer(); }
+template<> inline RoomCombat& Room::Part<RoomCombat>() { return GetCombat(); }
+template<> inline RoomDrops& Room::Part<RoomDrops>() { return GetDrops(); }
+template<> inline RoomGrowth& Room::Part<RoomGrowth>() { return GetGrowth(); }
+template<> inline RoomNpcs& Room::Part<RoomNpcs>() { return GetNpcs(); }
+template<> inline RoomSaves& Room::Part<RoomSaves>() { return GetSaves(); }
+template<> inline RoomAuction& Room::Part<RoomAuction>() { return GetAuction(); }
+template<> inline RoomItems& Room::Part<RoomItems>() { return GetItems(); }
+template<> inline RoomQuest& Room::Part<RoomQuest>() { return GetQuest(); }
+template<> inline RoomShop& Room::Part<RoomShop>() { return GetShop(); }
+template<> inline RoomTrade& Room::Part<RoomTrade>() { return GetTrade(); }
+template<> inline RoomTransfer& Room::Part<RoomTransfer>() { return GetTransfer(); }
 
 // roomId → Room 보관소. 배정·생성 판단은 WorldService가 한다(DG3a). 지표 리포터 스레드가 순회한다.
 // Remove는 Room::Close만 부른다 — 그 Room 잡 큐의 보낼 세션 목록을 먼저 내보낸 뒤여야 한다(Server/CLAUDE.md "송신 묶기", DG3c).

@@ -27,7 +27,7 @@ Protocol::ItemResult RoomShop::CheckShopRequest(const shared_ptr<Player>& player
 	if (player->GetStat().IsDead()) return Protocol::ITEM_RESULT_DEAD;
 	if (needItemOp)
 	{
-		const Protocol::ItemResult check = _room.Items().CheckItemRequest(player);
+		const Protocol::ItemResult check = _room.GetItems().CheckItemRequest(player);
 		if (check != Protocol::ITEM_RESULT_SUCCESS) return check;
 	}
 	else if (!player->itemOp.interval.IsReady())
@@ -37,7 +37,7 @@ Protocol::ItemResult RoomShop::CheckShopRequest(const shared_ptr<Player>& player
 	// 1:1 거래가 열려 있으면(요청 대기 포함) 상점 전체를 막는다 — 올린 아이템만 막는 줍기·버리기와 다르다(D-201).
 	if (player->tradeId != 0) return Protocol::ITEM_RESULT_IN_TRADE;
 
-	const shared_ptr<TownNpc> npc = _room.Npcs().GetNpc(npcId);
+	const shared_ptr<TownNpc> npc = _room.GetNpcs().GetNpc(npcId);
 	if (npc == nullptr || npc->GetShopId() == 0) return Protocol::ITEM_RESULT_NO_ITEM;
 
 	const Protocol::PositionInfo& myPos = player->GetPosition();
@@ -103,7 +103,7 @@ void RoomShop::PlayerShopBuy(shared_ptr<Player> player, int npcId, int itemId, i
 	op.goldMax = economy.goldMax;
 
 	player->itemOp.interval.Reset(economy.itemMinIntervalMs);
-	_room.Items().StartItemOp(player, op);
+	_room.GetItems().StartItemOp(player, op);
 }
 
 void RoomShop::PlayerShopSell(shared_ptr<Player> player, int npcId, int64_t itemDbId, int count)
@@ -141,7 +141,7 @@ void RoomShop::PlayerShopSell(shared_ptr<Player> player, int npcId, int64_t item
 	op.goldMax = economy.goldMax;
 
 	player->itemOp.interval.Reset(economy.itemMinIntervalMs);
-	_room.Items().StartItemOp(player, op);
+	_room.GetItems().StartItemOp(player, op);
 }
 
 // ShopBuy 결과(옛 Room::ApplyItemOpResult의 case — RoomItems::ApplyItemOpResult가 부른다)

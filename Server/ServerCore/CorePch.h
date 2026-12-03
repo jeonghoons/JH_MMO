@@ -32,7 +32,6 @@ using namespace std;
 #include <sql.h>
 #include <sqlext.h>
 
-extern thread_local unsigned int Lthreadid;
 
 #include "Utils/RWLock.h"
 #include "Utils/CoreUtils.h"
