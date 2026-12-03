@@ -1,4 +1,4 @@
-#include "NetworkManager.h"
+#include "JMNetworkManager.h"
 #include "JMLog.h"
 #include "NetworkSession.h"
 #include "Sockets.h"
@@ -108,7 +108,7 @@ namespace
 	}
 }
 
-void UNetworkManager::Deinitialize()
+void UJMNetworkManager::Deinitialize()
 {
 	// PIE 종료/게임 종료 시 스레드와 소켓이 남지 않게 정리한다.
 	DisconnectFromServer();
@@ -116,7 +116,7 @@ void UNetworkManager::Deinitialize()
 	Super::Deinitialize();
 }
 
-void UNetworkManager::Tick(float DeltaTime)
+void UJMNetworkManager::Tick(float DeltaTime)
 {
 	// 핸들러가 Packet_Session을 비워도 이번 Tick 동안은 세션이 살아 있게 복사본을 쓴다.
 	TSharedPtr<NetworkSession> Session = Packet_Session;
@@ -149,7 +149,7 @@ void UNetworkManager::Tick(float DeltaTime)
 	}
 }
 
-void UNetworkManager::ConnectToServer()
+void UJMNetworkManager::ConnectToServer()
 {
 	if (Packet_Session != nullptr)
 	{
@@ -177,7 +177,7 @@ void UNetworkManager::ConnectToServer()
 	PendingConnect = Attempt;
 	UE_LOG(LogJMNet, Log, TEXT("Connecting to %s:%d (timeout %.1fs)"), *Host, Port, TimeoutSec);
 
-	TWeakObjectPtr<UNetworkManager> WeakThis(this);
+	TWeakObjectPtr<UJMNetworkManager> WeakThis(this);
 	const double StartTime = FPlatformTime::Seconds();
 	Async(EAsyncExecution::Thread, [WeakThis, Attempt, Host, Port, TimeoutSec, StartTime]()
 	{
@@ -189,7 +189,7 @@ void UNetworkManager::ConnectToServer()
 		// 결과는 게임 스레드에서 반영한다. 그사이 취소·종료됐으면 소켓만 정리한다.
 		AsyncTask(ENamedThreads::GameThread, [WeakThis, Attempt, Socket, Result]()
 		{
-			UNetworkManager* Self = WeakThis.Get();
+			UJMNetworkManager* Self = WeakThis.Get();
 			if (Self == nullptr || Attempt->bCancelled || Self->PendingConnect != Attempt)
 			{
 				CloseAndDestroySocket(Socket);
@@ -201,7 +201,7 @@ void UNetworkManager::ConnectToServer()
 	});
 }
 
-void UNetworkManager::FinishConnect(FSocket* Socket, int32 Result)
+void UJMNetworkManager::FinishConnect(FSocket* Socket, int32 Result)
 {
 	if (Result == ConnectOk && Socket != nullptr)
 	{
@@ -222,12 +222,12 @@ void UNetworkManager::FinishConnect(FSocket* Socket, int32 Result)
 	}
 }
 
-bool UNetworkManager::IsConnected() const
+bool UJMNetworkManager::IsConnected() const
 {
 	return Packet_Session != nullptr && Packet_Session->IsConnectionLost() == false;
 }
 
-void UNetworkManager::DisconnectFromServer()
+void UJMNetworkManager::DisconnectFromServer()
 {
 	// 진행 중인 접속 시도는 취소한다. 작업 스레드가 100ms 안에 알아채고 소켓을 정리한다(기다리지 않음).
 	if (PendingConnect.IsValid())
@@ -245,7 +245,7 @@ void UNetworkManager::DisconnectFromServer()
 	NetworkId = -1;
 }
 
-void UNetworkManager::SendPacket(TSharedPtr<class SendBuffer> sendBuffer)
+void UJMNetworkManager::SendPacket(TSharedPtr<class SendBuffer> sendBuffer)
 {
 	if (Packet_Session == nullptr || sendBuffer.IsValid() == false)
 		return;
@@ -253,7 +253,7 @@ void UNetworkManager::SendPacket(TSharedPtr<class SendBuffer> sendBuffer)
 	Packet_Session->SendPacket(sendBuffer);
 }
 
-UNetworkManager* UNetworkManager::Get(const UObject* WorldContext)
+UJMNetworkManager* UJMNetworkManager::Get(const UObject* WorldContext)
 {
 	if (WorldContext == nullptr || GEngine == nullptr)
 		return nullptr;
@@ -263,19 +263,19 @@ UNetworkManager* UNetworkManager::Get(const UObject* WorldContext)
 		return nullptr;
 
 	UGameInstance* GameInstance = World->GetGameInstance();
-	return GameInstance ? GameInstance->GetSubsystem<UNetworkManager>() : nullptr;
+	return GameInstance ? GameInstance->GetSubsystem<UJMNetworkManager>() : nullptr;
 }
 
 namespace
 {
 	template<typename T>
-	void SendProtocol(UNetworkManager& Manager, const T& Pkt, uint16 PacketId)
+	void SendProtocol(UJMNetworkManager& Manager, const T& Pkt, uint16 PacketId)
 	{
 		Manager.SendPacket(SendBuffer::MakeSendBuffer(Pkt, PacketId));
 	}
 }
 
-void UNetworkManager::SendLogin(const FString& AccountId, const FString& AccountPw)
+void UJMNetworkManager::SendLogin(const FString& AccountId, const FString& AccountPw)
 {
 	Protocol::CS_LOGIN_PACKET pkt;
 	pkt.set_account_id(TCHAR_TO_UTF8(*AccountId));
@@ -284,7 +284,7 @@ void UNetworkManager::SendLogin(const FString& AccountId, const FString& Account
 	SendProtocol(*this, pkt, Protocol::CS_LOGIN);
 }
 
-void UNetworkManager::SendSignUp(const FString& AccountId, const FString& AccountPw, int32 PlayerType)
+void UJMNetworkManager::SendSignUp(const FString& AccountId, const FString& AccountPw, int32 PlayerType)
 {
 	Protocol::CS_SIGNUP_PACKET pkt;
 	pkt.set_account_id(TCHAR_TO_UTF8(*AccountId));
@@ -293,7 +293,7 @@ void UNetworkManager::SendSignUp(const FString& AccountId, const FString& Accoun
 	SendProtocol(*this, pkt, Protocol::CS_SIGNUP);
 }
 
-void UNetworkManager::SendEnterRoom()
+void UJMNetworkManager::SendEnterRoom()
 {
 	// 로그인 직후에는 첫 입장 요청, Room 이동으로 레벨이 바뀐 뒤에는 "로딩 끝" 신호다(서버가 방이 있는지로 구분, DG3c).
 	Protocol::CS_ENTER_ROOM_PACKET pkt;
@@ -305,7 +305,7 @@ void UNetworkManager::SendEnterRoom()
 	}
 }
 
-void UNetworkManager::SendMove(const Protocol::PositionInfo& PosInfo, bool bForce, uint32 CorrectionSeq)
+void UJMNetworkManager::SendMove(const Protocol::PositionInfo& PosInfo, bool bForce, uint32 CorrectionSeq)
 {
 	Protocol::CS_MOVE_PACKET pkt;
 	pkt.mutable_pos_info()->CopyFrom(PosInfo);
@@ -314,7 +314,7 @@ void UNetworkManager::SendMove(const Protocol::PositionInfo& PosInfo, bool bForc
 	SendProtocol(*this, pkt, Protocol::CS_MOVE);
 }
 
-void UNetworkManager::SendAttack(int32 SkillSlot, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq)
+void UJMNetworkManager::SendAttack(int32 SkillSlot, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq)
 {
 	Protocol::CS_ATTACK_PACKET pkt;
 	pkt.set_skill_slot(SkillSlot);
@@ -326,14 +326,14 @@ void UNetworkManager::SendAttack(int32 SkillSlot, int32 TargetId, float AimYaw, 
 	SendProtocol(*this, pkt, Protocol::CS_ATTACK);
 }
 
-void UNetworkManager::SendChat(const FString& Message)
+void UJMNetworkManager::SendChat(const FString& Message)
 {
 	Protocol::CS_CHAT_PACKET pkt;
 	pkt.set_message(TCHAR_TO_UTF8(*Message));
 	SendProtocol(*this, pkt, Protocol::CS_CHAT);
 }
 
-void UNetworkManager::SendChangeEquip(int32 Part, int64 ItemDbId)
+void UJMNetworkManager::SendChangeEquip(int32 Part, int64 ItemDbId)
 {
 	Protocol::CS_CHANGE_EQUIP_PACKET pkt;
 	pkt.set_part(static_cast<Protocol::EquipPart>(Part));
@@ -341,7 +341,7 @@ void UNetworkManager::SendChangeEquip(int32 Part, int64 ItemDbId)
 	SendProtocol(*this, pkt, Protocol::CS_CHANGE_EQUIP);
 }
 
-void UNetworkManager::SendDevGive(int32 ItemId, int64 Count)
+void UJMNetworkManager::SendDevGive(int32 ItemId, int64 Count)
 {
 	Protocol::CS_DEV_GIVE_PACKET pkt;
 	pkt.set_item_id(ItemId);
@@ -349,7 +349,7 @@ void UNetworkManager::SendDevGive(int32 ItemId, int64 Count)
 	SendProtocol(*this, pkt, Protocol::CS_DEV_GIVE);
 }
 
-void UNetworkManager::SendMoveItem(int64 ItemDbId, int32 ToSlot)
+void UJMNetworkManager::SendMoveItem(int64 ItemDbId, int32 ToSlot)
 {
 	Protocol::CS_MOVE_ITEM_PACKET pkt;
 	pkt.set_item_db_id(ItemDbId);
@@ -357,21 +357,21 @@ void UNetworkManager::SendMoveItem(int64 ItemDbId, int32 ToSlot)
 	SendProtocol(*this, pkt, Protocol::CS_MOVE_ITEM);
 }
 
-void UNetworkManager::SendPickupItem(int32 ObjectId)
+void UJMNetworkManager::SendPickupItem(int32 ObjectId)
 {
 	Protocol::CS_PICKUP_ITEM_PACKET pkt;
 	pkt.set_object_id(ObjectId);
 	SendProtocol(*this, pkt, Protocol::CS_PICKUP_ITEM);
 }
 
-void UNetworkManager::SendDropItem(int64 ItemDbId)
+void UJMNetworkManager::SendDropItem(int64 ItemDbId)
 {
 	Protocol::CS_DROP_ITEM_PACKET pkt;
 	pkt.set_item_db_id(ItemDbId);
 	SendProtocol(*this, pkt, Protocol::CS_DROP_ITEM);
 }
 
-void UNetworkManager::SendUseItem(int64 ItemDbId, int32 ItemId)
+void UJMNetworkManager::SendUseItem(int64 ItemDbId, int32 ItemId)
 {
 	Protocol::CS_USE_ITEM_PACKET pkt;
 	pkt.set_item_db_id(ItemDbId);
@@ -379,7 +379,7 @@ void UNetworkManager::SendUseItem(int64 ItemDbId, int32 ItemId)
 	SendProtocol(*this, pkt, Protocol::CS_USE_ITEM);
 }
 
-void UNetworkManager::SendSetQuickSlot(int32 Slot, int32 ItemId)
+void UJMNetworkManager::SendSetQuickSlot(int32 Slot, int32 ItemId)
 {
 	Protocol::CS_SET_QUICKSLOT_PACKET pkt;
 	pkt.set_slot(Slot);
@@ -387,14 +387,14 @@ void UNetworkManager::SendSetQuickSlot(int32 Slot, int32 ItemId)
 	SendProtocol(*this, pkt, Protocol::CS_SET_QUICKSLOT);
 }
 
-void UNetworkManager::SendShopOpen(int32 NpcId)
+void UJMNetworkManager::SendShopOpen(int32 NpcId)
 {
 	Protocol::CS_SHOP_OPEN_PACKET pkt;
 	pkt.set_npc_id(NpcId);
 	SendProtocol(*this, pkt, Protocol::CS_SHOP_OPEN);
 }
 
-void UNetworkManager::SendShopBuy(int32 NpcId, int32 ItemId, int32 Count)
+void UJMNetworkManager::SendShopBuy(int32 NpcId, int32 ItemId, int32 Count)
 {
 	Protocol::CS_SHOP_BUY_PACKET pkt;
 	pkt.set_npc_id(NpcId);
@@ -403,7 +403,7 @@ void UNetworkManager::SendShopBuy(int32 NpcId, int32 ItemId, int32 Count)
 	SendProtocol(*this, pkt, Protocol::CS_SHOP_BUY);
 }
 
-void UNetworkManager::SendShopSell(int32 NpcId, int64 ItemDbId, int32 Count)
+void UJMNetworkManager::SendShopSell(int32 NpcId, int64 ItemDbId, int32 Count)
 {
 	Protocol::CS_SHOP_SELL_PACKET pkt;
 	pkt.set_npc_id(NpcId);
@@ -412,7 +412,7 @@ void UNetworkManager::SendShopSell(int32 NpcId, int64 ItemDbId, int32 Count)
 	SendProtocol(*this, pkt, Protocol::CS_SHOP_SELL);
 }
 
-void UNetworkManager::SendAuctionSearch(int32 Query, const FString& Keyword, int32 Sort, bool bDesc, int64 CursorKey, int64 CursorId)
+void UJMNetworkManager::SendAuctionSearch(int32 Query, const FString& Keyword, int32 Sort, bool bDesc, int64 CursorKey, int64 CursorId)
 {
 	Protocol::CS_AUCTION_SEARCH_PACKET pkt;
 	pkt.set_slot(0);
@@ -425,13 +425,13 @@ void UNetworkManager::SendAuctionSearch(int32 Query, const FString& Keyword, int
 	SendProtocol(*this, pkt, Protocol::CS_AUCTION_SEARCH);
 }
 
-void UNetworkManager::SendAuctionMy()
+void UJMNetworkManager::SendAuctionMy()
 {
 	Protocol::CS_AUCTION_MY_PACKET pkt;
 	SendProtocol(*this, pkt, Protocol::CS_AUCTION_MY);
 }
 
-void UNetworkManager::SendAuctionBuy(int64 ListingId, int32 Count)
+void UJMNetworkManager::SendAuctionBuy(int64 ListingId, int32 Count)
 {
 	Protocol::CS_AUCTION_BUY_PACKET pkt;
 	pkt.set_listing_id(ListingId);
@@ -439,7 +439,7 @@ void UNetworkManager::SendAuctionBuy(int64 ListingId, int32 Count)
 	SendProtocol(*this, pkt, Protocol::CS_AUCTION_BUY);
 }
 
-void UNetworkManager::SendAuctionRegister(int32 NpcId, int64 ItemDbId, int32 Count, int64 UnitPrice)
+void UJMNetworkManager::SendAuctionRegister(int32 NpcId, int64 ItemDbId, int32 Count, int64 UnitPrice)
 {
 	Protocol::CS_AUCTION_REGISTER_PACKET pkt;
 	pkt.set_npc_id(NpcId);
@@ -449,7 +449,7 @@ void UNetworkManager::SendAuctionRegister(int32 NpcId, int64 ItemDbId, int32 Cou
 	SendProtocol(*this, pkt, Protocol::CS_AUCTION_REGISTER);
 }
 
-void UNetworkManager::SendAuctionCancel(int32 NpcId, int64 ListingId)
+void UJMNetworkManager::SendAuctionCancel(int32 NpcId, int64 ListingId)
 {
 	Protocol::CS_AUCTION_CANCEL_PACKET pkt;
 	pkt.set_npc_id(NpcId);
@@ -457,7 +457,7 @@ void UNetworkManager::SendAuctionCancel(int32 NpcId, int64 ListingId)
 	SendProtocol(*this, pkt, Protocol::CS_AUCTION_CANCEL);
 }
 
-void UNetworkManager::SendMailClaim(int32 NpcId, int64 MailId)
+void UJMNetworkManager::SendMailClaim(int32 NpcId, int64 MailId)
 {
 	Protocol::CS_MAIL_CLAIM_PACKET pkt;
 	pkt.set_npc_id(NpcId);
@@ -465,7 +465,7 @@ void UNetworkManager::SendMailClaim(int32 NpcId, int64 MailId)
 	SendProtocol(*this, pkt, Protocol::CS_MAIL_CLAIM);
 }
 
-void UNetworkManager::SendQuestRequest(int32 NpcId, int32 QuestId)
+void UJMNetworkManager::SendQuestRequest(int32 NpcId, int32 QuestId)
 {
 	Protocol::CS_QUEST_REQUEST_PACKET pkt;
 	pkt.set_npc_id(NpcId);
@@ -473,21 +473,21 @@ void UNetworkManager::SendQuestRequest(int32 NpcId, int32 QuestId)
 	SendProtocol(*this, pkt, Protocol::CS_QUEST_REQUEST);
 }
 
-void UNetworkManager::SendTradeRequest(int32 TargetId)
+void UJMNetworkManager::SendTradeRequest(int32 TargetId)
 {
 	Protocol::CS_TRADE_REQUEST_PACKET pkt;
 	pkt.set_target_id(TargetId);
 	SendProtocol(*this, pkt, Protocol::CS_TRADE_REQUEST);
 }
 
-void UNetworkManager::SendTradeRespond(bool bAccept)
+void UJMNetworkManager::SendTradeRespond(bool bAccept)
 {
 	Protocol::CS_TRADE_RESPOND_PACKET pkt;
 	pkt.set_accept(bAccept);
 	SendProtocol(*this, pkt, Protocol::CS_TRADE_RESPOND);
 }
 
-void UNetworkManager::SendTradeSetOffer(const TArray<TPair<int64, int64>>& Items, int64 Gold)
+void UJMNetworkManager::SendTradeSetOffer(const TArray<TPair<int64, int64>>& Items, int64 Gold)
 {
 	Protocol::CS_TRADE_SET_OFFER_PACKET pkt;
 	for (const TPair<int64, int64>& Item : Items)
@@ -500,26 +500,26 @@ void UNetworkManager::SendTradeSetOffer(const TArray<TPair<int64, int64>>& Items
 	SendProtocol(*this, pkt, Protocol::CS_TRADE_SET_OFFER);
 }
 
-void UNetworkManager::SendTradeLock(bool bLocked)
+void UJMNetworkManager::SendTradeLock(bool bLocked)
 {
 	Protocol::CS_TRADE_LOCK_PACKET pkt;
 	pkt.set_locked(bLocked);
 	SendProtocol(*this, pkt, Protocol::CS_TRADE_LOCK);
 }
 
-void UNetworkManager::SendTradeConfirm()
+void UJMNetworkManager::SendTradeConfirm()
 {
 	Protocol::CS_TRADE_CONFIRM_PACKET pkt;
 	SendProtocol(*this, pkt, Protocol::CS_TRADE_CONFIRM);
 }
 
-void UNetworkManager::SendTradeCancel()
+void UJMNetworkManager::SendTradeCancel()
 {
 	Protocol::CS_TRADE_CANCEL_PACKET pkt;
 	SendProtocol(*this, pkt, Protocol::CS_TRADE_CANCEL);
 }
 
-void UNetworkManager::SendSkillAim(int32 Slot, bool bActive, uint32 Seq)
+void UJMNetworkManager::SendSkillAim(int32 Slot, bool bActive, uint32 Seq)
 {
 	Protocol::CS_SKILL_AIM_PACKET pkt;
 	pkt.set_slot(Slot);
@@ -528,20 +528,20 @@ void UNetworkManager::SendSkillAim(int32 Slot, bool bActive, uint32 Seq)
 	SendProtocol(*this, pkt, Protocol::CS_SKILL_AIM);
 }
 
-void UNetworkManager::SendRevive()
+void UJMNetworkManager::SendRevive()
 {
 	Protocol::CS_REVIVE_PACKET pkt;
 	SendProtocol(*this, pkt, Protocol::CS_REVIVE);
 }
 
-void UNetworkManager::SendPortal(int32 PortalId)
+void UJMNetworkManager::SendPortal(int32 PortalId)
 {
 	Protocol::CS_PORTAL_PACKET pkt;
 	pkt.set_portal_id(PortalId);
 	SendProtocol(*this, pkt, Protocol::CS_PORTAL);
 }
 
-void UNetworkManager::SendPartyInvite(int32 TargetId, const FString& TargetName)
+void UJMNetworkManager::SendPartyInvite(int32 TargetId, const FString& TargetName)
 {
 	Protocol::CS_PARTY_INVITE_PACKET pkt;
 	pkt.set_target_id(TargetId);
@@ -549,20 +549,20 @@ void UNetworkManager::SendPartyInvite(int32 TargetId, const FString& TargetName)
 	SendProtocol(*this, pkt, Protocol::CS_PARTY_INVITE);
 }
 
-void UNetworkManager::SendPartyRespond(bool bAccept)
+void UJMNetworkManager::SendPartyRespond(bool bAccept)
 {
 	Protocol::CS_PARTY_RESPOND_PACKET pkt;
 	pkt.set_accept(bAccept);
 	SendProtocol(*this, pkt, Protocol::CS_PARTY_RESPOND);
 }
 
-void UNetworkManager::SendPartyLeave()
+void UJMNetworkManager::SendPartyLeave()
 {
 	Protocol::CS_PARTY_LEAVE_PACKET pkt;
 	SendProtocol(*this, pkt, Protocol::CS_PARTY_LEAVE);
 }
 
-void UNetworkManager::ReturnToLogin(const FText& Message)
+void UJMNetworkManager::ReturnToLogin(const FText& Message)
 {
 	DisconnectFromServer();
 
@@ -595,7 +595,7 @@ void UNetworkManager::ReturnToLogin(const FText& Message)
 	SwitchGameMapLevel(FName("DevMap"));
 }
 
-void UNetworkManager::EnterGame(const FString& MapName)
+void UJMNetworkManager::EnterGame(const FString& MapName)
 {
 	// 들어갈 레벨은 서버가 정한다(ServerConfig [World] MapName → SC_LOGIN map_name, D-185).
 	// 이름이 비었거나 그 레벨이 클라이언트에 없으면 기본 맵으로 떨어지지 않게 로그인 화면에 남아 사유를 보여 준다.
@@ -610,7 +610,7 @@ void UNetworkManager::EnterGame(const FString& MapName)
 	SwitchGameMapLevel(FName(*MapName));
 }
 
-void UNetworkManager::TravelToRoomLevel(const FString& MapName)
+void UJMNetworkManager::TravelToRoomLevel(const FString& MapName)
 {
 	// 레벨 이름은 서버가 준다(D-185). 클라이언트에 없는 레벨이면 로딩을 끝낼 수 없어 서버가 LoadTimeoutSec 뒤 끊으므로, 바로 로그인 화면으로 돌아가 사유를 보여 준다.
 	const FString PackageName = FString(TEXT("/Game/Maps/")) + MapName;
@@ -631,7 +631,7 @@ void UNetworkManager::TravelToRoomLevel(const FString& MapName)
 	PendingTravelFrames = 2;
 }
 
-void UNetworkManager::SwitchGameMapLevel(FName LevelToLoad, bool bRoomTravel)
+void UJMNetworkManager::SwitchGameMapLevel(FName LevelToLoad, bool bRoomTravel)
 {
 	if (UJMObjectManager* ObjectManager = GetGameInstance()->GetSubsystem<UJMObjectManager>())
 	{

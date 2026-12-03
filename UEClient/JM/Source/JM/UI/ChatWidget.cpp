@@ -4,7 +4,7 @@
 #include "Components/ScrollBox.h"
 #include "Components/TextBlock.h"
 #include "Fonts/SlateFontInfo.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "Player/GameplayInputMode.h"
 #include "Managers/JMPartyManager.h"
@@ -134,7 +134,7 @@ void UChatWidget::OnChatTextCommitted(const FText& Text, ETextCommit::Type Commi
 		// 내가 보낸 채팅도 서버가 방송한 SC_CHAT으로 기록에 표시된다.
 		if (!ChatString.IsEmpty() && !HandleCommand(ChatString))
 		{
-			if (UNetworkManager* NetManager = UNetworkManager::Get(this))
+			if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this))
 			{
 				NetManager->SendChat(ChatString);
 			}

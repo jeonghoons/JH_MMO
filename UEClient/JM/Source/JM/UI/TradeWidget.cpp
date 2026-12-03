@@ -6,7 +6,7 @@
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Data/ItemTableRow.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMTradeManager.h"
 
@@ -63,7 +63,7 @@ void UTradeWidget::NativeDestruct()
 void UTradeWidget::FillOffer(UPanelWidget* Panel, TArray<TObjectPtr<UItemSlotWidget>>& Slots, const FJMTradeOffer& Offer, bool bMine)
 {
 	if (Panel == nullptr || !ItemSlotClass) return;
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 
 	// 칸은 올린 개수만큼만 보인다. 모자라면 만들고 남으면 숨긴다.
 	while (Slots.Num() < Offer.Items.Num())
@@ -173,7 +173,7 @@ void UTradeWidget::Refresh()
 		FText Text;
 		if (Selected)
 		{
-			const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+			const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 			const FItemTableRow* Row = DataManager ? DataManager->FindItemById(Selected->ItemId) : nullptr;
 			const FString Name = Row ? Row->DisplayName.ToString() : FString::FromInt(Selected->ItemId);
 			Text = FText::FromString(FString::Printf(TEXT("%s x%lld"), *Name, Selected->Count));

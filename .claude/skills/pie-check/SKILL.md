@@ -1,6 +1,6 @@
 ---
 name: pie-check
-description: 기능을 PIE/에디터에서 눈으로 확인할 준비를 할 때 사용. 서버가 필요한 확인인지 먼저 판단하고, 아니면 서버 없이 TestLevel + BP_TestPlayer로, 장비 외형은 L_KitTest로 확인한다.
+description: 기능을 PIE/에디터에서 눈으로 확인할 준비를 할 때 사용. 서버가 필요한 확인인지 먼저 판단하고, 아니면 서버 없이 TestLevel + BP_TestPlayer로, 장비 외형도 TestLevel로 확인한다.
 ---
 
 # PIE·에디터 확인 준비
@@ -16,9 +16,9 @@ description: 기능을 PIE/에디터에서 눈으로 확인할 준비를 할 때
 - 비교가 필요하면 같은 외형 캐릭터를 일렬로 세워 반복 재생(`preview_spawn`, 원본은 Y Bot)하고 **확인 후 바로 지운다**.
 - 테스트 폰을 새로 만들면 메시 오프셋(Z·Yaw)이 실제 플레이어 BP와 같은지 확인한다. 2026-11-09 오프셋 누락으로 "오른쪽을 봄·공중에 뜸"을 애니메이션 문제로 오진했다.
 
-## 3. 장비 외형: L_KitTest 정리 규칙
+## 3. 장비 외형: TestLevel 정리 규칙
 
-- `Dev/MC/L_KitTest`에는 **현재 실제로 쓰는 장비 세트만** 남녀 캐릭터에 입혀 애니메이션(idle·jog 등)과 함께 둔다.
+- `/Game/Maps/TestLevel`에는 **현재 실제로 쓰는 장비 세트만** 남녀 캐릭터에 입혀 애니메이션(idle·jog 등)과 함께 둔다.
 - 시험·비교용 액터는 원점에서 떨어진 곳(예: y=800)에 고유 접두사로 놓고, 끝나면 `preview.clear(접두사)`로 지운다.
 - 고정 액터(`preview.FIXTURES`: `T_Sun`·`T_Back`·`T_Sky`·`T_Atmos`·`T_Fog`·`T_PPV`·`T_Floor`·`T_Fill`·`T_CapG`)는 지우지 않는다.
 - 새 세트가 확정되면 대표 배치에 포함하고 레벨을 저장한다. 시험 에셋은 git 제외 경로(`/Game/Dev/MU/…`)에 둔다.

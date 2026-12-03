@@ -1,12 +1,12 @@
 ﻿#include "Player/JMPlayerController.h"
 #include "Player/JMMyPlayer.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 #include "Blueprint/UserWidget.h"
 #include "Player/GameplayInputMode.h"
 #include "UI/ChatWidget.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMObjectManager.h"
 #include "UI/PlayerMenuWidget.h"
 #include "UI/CombatHudWidget.h"
@@ -43,13 +43,13 @@ void AJMPlayerController::BeginPlay()
 	TWeakObjectPtr<AJMPlayerController> WeakThis(this);
 	auto SendEnterRoom = [WeakThis]()
 	{
-		if (UNetworkManager* NetManager = WeakThis.IsValid() ? UNetworkManager::Get(WeakThis.Get()) : nullptr)
+		if (UJMNetworkManager* NetManager = WeakThis.IsValid() ? UJMNetworkManager::Get(WeakThis.Get()) : nullptr)
 		{
 			NetManager->SendEnterRoom();
 		}
 	};
 
-	if (UDataManager* DataManager = GetGameInstance()->GetSubsystem<UDataManager>())
+	if (UJMDataManager* DataManager = GetGameInstance()->GetSubsystem<UJMDataManager>())
 	{
 		DataManager->PreloadGameAssets(FSimpleDelegate::CreateLambda(SendEnterRoom));
 	}

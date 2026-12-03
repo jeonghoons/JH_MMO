@@ -661,20 +661,6 @@ def _components(vs, nb):
     return comps
 
 
-def _spread(seeds, region, nb):
-    """seeds {정점: 손가락}에서 region 안으로 이웃을 따라 가까운 표시를 퍼뜨린다(너비 우선). 반환: {정점: 손가락}."""
-    out, frontier = dict(seeds), list(seeds)
-    while frontier:
-        nxt = []
-        for x in frontier:
-            for y in nb[x]:
-                if y in region and y not in out:
-                    out[y] = out[x]
-                    nxt.append(y)
-        frontier = nxt
-    return out
-
-
 def _finger_weights(dm, body):
     """장갑 손가락 영역의 가중치를 손가락 단위로 다시 준다. 반환: (dm, 보고서 {손: {...}})."""
     leader = profiles.body(body)["leader"]

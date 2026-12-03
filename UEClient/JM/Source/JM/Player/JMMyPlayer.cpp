@@ -7,10 +7,10 @@
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "Protocol/JMProtocol.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "DrawDebugHelpers.h"
@@ -92,7 +92,7 @@ void AJMMyPlayer::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 
 	// 이동/카메라 수치는 코드에 두지 않고 MovementTable(ID 1001 = 플레이어 기본값)에서 읽는다.
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FMovementTableRow* Row = DataManager ? DataManager->FindMovementRow(1001) : nullptr;
 	if (Row == nullptr)
 	{
@@ -250,7 +250,6 @@ void AJMMyPlayer::Look(const FInputActionValue& Value)
 	{
 		AddControllerYawInput(LookAxisVector.X * LookSensitivityYaw);
 		AddControllerPitchInput(LookAxisVector.Y * LookSensitivityPitch);
-		DesiredYaw = GetActorRotation().Yaw;
 	}
 }
 
@@ -268,18 +267,8 @@ void AJMMyPlayer::ApplyServerCorrection(const Protocol::PositionInfo& ServerPos,
 	MoveSync->ResumeWithSeq(Seq);
 }
 
-void AJMMyPlayer::RequestAttack()
-{
-	// BP_PControler의 기존 좌클릭 노드가 호출한다. IA_Attack과 같은 경로로 처리한다.
-	OnAttackInput();
-}
-
 void AJMMyPlayer::OnAttackInput()
 {
-	// BP 노드와 IA_Attack이 같은 프레임에 겹쳐 들어와도 한 번만 처리한다.
-	if (LastAttackInputFrame == GFrameCounter) return;
-	LastAttackInputFrame = GFrameCounter;
-
 	if (bIsDead) return;   // 사망 중 공격 입력 차단(D-149, 서버도 거부한다)
 
 	// 커서가 보일 때(커서 모드·창 열림, UI6 D-274) 월드 좌클릭은 공격하지 않는다(창 위 클릭은 UI가 먼저 받아 여기 오지 않음).
@@ -322,7 +311,7 @@ void AJMMyPlayer::OnQuickSlotInput(int32 Index)
 	case EQuickSlotKind::Item:
 		// 아이템 칸(A3.6): 그 종류를 하나 쓰겠다고 요청한다(서버가 수량이 적은 스택부터 고른다).
 		// 검증(보유·HP·재사용 시간·사망)은 서버가 하고 결과는 SC_USE_ITEM·SC_INVENTORY_UPDATE, 거부는 시스템 메시지로 온다.
-		if (UNetworkManager* NetManager = UNetworkManager::Get(this))
+		if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this))
 		{
 			NetManager->SendUseItem(0, QuickSlot.Value);
 		}
@@ -334,7 +323,7 @@ void AJMMyPlayer::OnQuickSlotInput(int32 Index)
 
 void AJMMyPlayer::RebuildQuickSlots()
 {
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const UJMInventoryManager* Inventory = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMInventoryManager>() : nullptr;
 	const EWeaponType WeaponType = GetWeaponType();
 

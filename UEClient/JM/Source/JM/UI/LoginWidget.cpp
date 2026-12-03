@@ -6,7 +6,7 @@
 #include "Components/WidgetSwitcher.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "Protocol/JMProtocol.h"
 #include "UI/JMUIManager.h"
 #include "UI/UIStyle.h"
@@ -105,7 +105,7 @@ void ULoginWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 void ULoginWidget::TryTestAutoLogin()
 {
 #if !UE_BUILD_SHIPPING
-	UNetworkManager* NetManager = GetConnectedNetManager();
+	UJMNetworkManager* NetManager = GetConnectedNetManager();
 	if (NetManager == nullptr || NetManager->bTestAutoLoginTried) return;
 
 	FString Text;
@@ -128,7 +128,7 @@ void ULoginWidget::TryTestAutoLogin()
 
 void ULoginWidget::OnLoginButtonClicked()
 {
-	UNetworkManager* NetManager = GetConnectedNetManager();
+	UJMNetworkManager* NetManager = GetConnectedNetManager();
 	if (NetManager == nullptr) return;		// 연결 전에는 버튼이 꺼져 있고, Enter로 들어와도 아무것도 하지 않는다
 
 	const FString AccountId = GetText(EditAccountId);
@@ -138,7 +138,7 @@ void ULoginWidget::OnLoginButtonClicked()
 
 void ULoginWidget::OnSignUpButtonClicked()
 {
-	UNetworkManager* NetManager = GetConnectedNetManager();
+	UJMNetworkManager* NetManager = GetConnectedNetManager();
 	if (NetManager == nullptr) return;		// 연결 전에는 아무것도 하지 않는다
 
 	// 가입 창이 있으면 가입 창의 칸, 없으면(옛 배치) 로그인 칸의 값으로 가입한다.
@@ -200,7 +200,7 @@ void ULoginWidget::OnBodyFemaleClicked()	{ SelectBody(1); }
 
 void ULoginWidget::OnReconnectClicked()
 {
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this))
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this))
 	{
 		NetManager->ConnectToServer();		// 백그라운드 접속. 결과는 RefreshServerStatus가 다음 주기에 그린다
 	}
@@ -231,7 +231,7 @@ void ULoginWidget::SelectBody(int32 Index)
 
 void ULoginWidget::RefreshServerStatus()
 {
-	const UNetworkManager* NetManager = UNetworkManager::Get(this);
+	const UJMNetworkManager* NetManager = UJMNetworkManager::Get(this);
 	const int32 State = NetManager == nullptr ? 0 : NetManager->IsConnected() ? 1 : NetManager->IsConnecting() ? 2 : 0;
 	if (State == LastServerState) return;
 	LastServerState = State;
@@ -266,9 +266,9 @@ void ULoginWidget::FocusFirstField()
 	if (EditAccountId) EditAccountId->SetKeyboardFocus();
 }
 
-UNetworkManager* ULoginWidget::GetConnectedNetManager() const
+UJMNetworkManager* ULoginWidget::GetConnectedNetManager() const
 {
-	UNetworkManager* NetManager = UNetworkManager::Get(this);
+	UJMNetworkManager* NetManager = UJMNetworkManager::Get(this);
 	return (NetManager && NetManager->IsConnected()) ? NetManager : nullptr;
 }
 

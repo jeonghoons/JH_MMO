@@ -287,7 +287,7 @@ def delete(paths=None, dry_run=True):
 
 # ── 진열 레벨(D-241 "한눈에 보기") ─────────────────────────────
 
-GALLERY = "/Game/Dev/Gallery/L_GearGallery"   # Content/Dev는 git 제외 — 이 단계로 언제든 다시 만든다
+GALLERY = "/Game/Dev/Gallery/GearGallery"   # Content/Dev는 git 제외 — 이 단계로 언제든 다시 만든다
 GAL = "GG"                                     # 진열 액터 라벨 접두사
 _ANIM = "/Game/Character/Mannequin/Anims/"
 # (이름표, 애니메이션, 무기, 시작 초, 재생) — 가중치 문제가 잘 드러나는 자세. 멈춘 둘은 posed.POSES의 대표 프레임
@@ -409,7 +409,7 @@ def gallery_shots(label=""):
 
 # ── 맞춤 레벨(D-243 — 무기·방패·머리 장비 위치를 사용자가 뷰포트에서 직접 잡음) ─────────────
 
-FIT_LEVEL = "/Game/Dev/Gallery/L_GearFit"
+FIT_LEVEL = "/Game/Dev/Gallery/GearFit"
 FIT = "FIT"
 # 캐릭터 3명/세트·체형: (이름, 자세 키(posed.POSES), 손 무기 종류, 등에 멜 무기 종류들)
 FIT_RIGS = (("Sword", "sword_idle", "sword", ()), ("Bow", "bow_idle", "bow", ()), ("Back", "sword_idle", None, ("sword", "bow")))

@@ -4,11 +4,11 @@
 #include "Player/JMMyPlayer.h"
 #include "Data/MovementTableRow.h"
 #include "Data/SkillTableRow.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMObjectManager.h"
 #include "Game/ProjectileFx.h"
 #include "Character/NpcCharacter.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "Protocol/JMProtocol.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -68,7 +68,7 @@ void UMyCastComponent::TickDevAutoAttack()
 const FSkillTableRow* UMyCastComponent::FindMySkill(int32 Slot) const
 {
 	const AJMMyPlayer* Me = GetMyPlayer();
-	UDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	if (DataManager == nullptr) return nullptr;
 
 	return DataManager->FindSkillBySlot(Me->GetWeaponType(), Slot);
@@ -309,7 +309,7 @@ void UMyCastComponent::CastSkillSlot(int32 Slot)
 {
 	AJMMyPlayer* Me = GetMyPlayer();
 	const FSkillTableRow* Skill = FindMySkill(Slot);
-	UDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const int32 SkillId = DataManager ? DataManager->FindSkillIdBySlot(Me->GetWeaponType(), Slot) : 0;
 	if (Skill == nullptr || SkillId == 0)
 	{
@@ -323,7 +323,7 @@ void UMyCastComponent::CastSkillSlot(int32 Slot)
 	FAimResult Aim;
 	if (!ComputeAim(*Skill, Aim)) return;   // 대상 없음: 조준 중이면 조준을 유지한다.
 
-	UNetworkManager* NetManager = UNetworkManager::Get(Me);
+	UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me);
 	if (NetManager == nullptr) return;
 
 	const double Now = GetWorld()->GetTimeSeconds();
@@ -459,7 +459,7 @@ void UMyCastComponent::UndoPendingCast()
 		if (AActor* Proj = PendingCast.Projectile->Get()) Proj->Destroy();
 
 	// 쿨타임: 시전 전 값으로
-	UDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(PendingCast.SkillId) : nullptr;
 	const double PlatformNow = FPlatformTime::Seconds();
 	if (PendingCast.PrevCooldownEnd > PlatformNow) SkillCooldownEnd.Add(PendingCast.SkillId, PendingCast.PrevCooldownEnd);
@@ -516,7 +516,7 @@ void UMyCastComponent::RollbackCast(uint32 Seq, int32 Result, int32 RemainMs)
 	else if (Result == Protocol::ATTACK_RESULT_COOLDOWN)
 	{
 		SkillCooldownEnd.Add(SkillId, FPlatformTime::Seconds() + RemainMs / 1000.0);
-		UDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+		UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 		const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
 		if (Skill && DataManager->FindSkillIdBySlot(Me->GetWeaponType(), Slot) == SkillId)
 			if (UJMObjectManager* ObjectManager = GetObjectManager()) ObjectManager->BroadcastCooldown(EJMCooldownEvent::SkillRemain, Skill->Slot, RemainMs, Skill->CooldownMs);
@@ -548,7 +548,7 @@ void UMyCastComponent::BeginLocalAim(int32 Slot)
 {
 	AJMMyPlayer* Me = GetMyPlayer();
 	if (Me->bIsDead) return;
-	UDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FSkillTableRow* Skill = FindMySkill(Slot);
 	const int32 SkillId = DataManager ? DataManager->FindSkillIdBySlot(Me->GetWeaponType(), Slot) : 0;
 	if (Skill == nullptr || SkillId == 0) return;
@@ -573,7 +573,7 @@ void UMyCastComponent::BeginLocalAim(int32 Slot)
 	AimMaxMs = Skill->AimMaxMs;
 	bAiming = true;
 	AimingSlot = Slot;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(Me))
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me))
 		NetManager->SendSkillAim(Slot, true, ++AimSeq);
 	Me->SetSkillAiming(SkillId);   // 이동 속도 배율을 바로 적용(서버 예산과 같은 배율)
 }
@@ -585,7 +585,7 @@ void UMyCastComponent::EndLocalAim(bool bSendOff)
 	AJMMyPlayer* Me = GetMyPlayer();
 	if (bSendOff)
 	{
-		if (UNetworkManager* NetManager = UNetworkManager::Get(Me))
+		if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me))
 			NetManager->SendSkillAim(AimingSlot, false, ++AimSeq);
 	}
 	Me->SetSkillAiming(0);
@@ -639,7 +639,7 @@ void UMyCastComponent::ApplyTravelState(uint32 InAttackSeq, uint32 InAimSeq, con
 	// 쿨타임도 서버에서 이어진다. 로컬 판정과 HUD 표시를 남은 시간으로 맞춘다(액티브 칸 = 현재 무기의 스킬 슬롯).
 	SkillCooldownEnd = InSkillCooldownEnd;
 	const AJMMyPlayer* Me = GetMyPlayer();
-	UDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	UJMObjectManager* ObjectManager = GetObjectManager();
 	if (DataManager == nullptr || ObjectManager == nullptr) return;
 	const double Now = FPlatformTime::Seconds();

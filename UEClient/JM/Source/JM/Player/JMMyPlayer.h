@@ -65,12 +65,8 @@ public:
 
 public:
 	FORCEINLINE class USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
-	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
 
 public:
-	UFUNCTION(BlueprintCallable, Category = "Action")
-	void RequestAttack();
-
 	// 서버가 내 이동을 거부했을 때(SC_MOVE 보정) 서버 위치로 돌아가고, 이후 이동 패킷에 그 순번을 싣는다. (서버 권위 이동, S1)
 	void ApplyServerCorrection(const Protocol::PositionInfo& ServerPos, uint32 Seq);
 
@@ -183,17 +179,10 @@ protected:
 	TObjectPtr<class UMyInteractionComponent> Interaction;
 	friend class UMyInteractionComponent;
 
-	FVector		DesiredMovementDir;
-	float		DesiredYaw;
-
 	// MovementTable에서 읽은 마우스 감도 배율 (PossessedBy에서 설정)
 	float LookSensitivityYaw = 1.f;
 	float LookSensitivityPitch = 1.f;
 
 private:
-	// BP 노드와 IA_Attack이 같은 프레임에 겹쳐 들어와도 한 번만 처리한다(OnAttackInput)
-	uint64 LastAttackInputFrame = 0;
-	class UCombatHudWidget* GetCombatHud() const;
-
 	TArray<FQuickSlot> QuickSlots;
 };

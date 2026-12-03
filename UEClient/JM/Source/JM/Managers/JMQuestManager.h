@@ -53,7 +53,6 @@ public:
 
 	bool IsOpen() const { return bOpen; }
 	bool IsAtNpc() const { return bOpen && NpcObjectId != 0; }
-	int32 GetNpcObjectId() const { return NpcObjectId; }
 	int32 GetSelectedQuestId() const { return SelectedQuestId; }
 
 	Protocol::QuestState GetState(int32 QuestId) const;

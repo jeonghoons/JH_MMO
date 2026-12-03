@@ -12,12 +12,12 @@
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
 #include "Data/ItemTableRow.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMTradeManager.h"
 #include "Managers/JMShopManager.h"
 #include "Managers/JMAuctionManager.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "Components/Image.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/PointLightComponent.h"
@@ -261,7 +261,7 @@ void UInventoryWidget::Refresh()
 {
 	UGameInstance* GameInstance = GetGameInstance();
 	UJMInventoryManager* Inventory = GameInstance ? GameInstance->GetSubsystem<UJMInventoryManager>() : nullptr;
-	UDataManager* DataManager = GameInstance ? GameInstance->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GameInstance ? GameInstance->GetSubsystem<UJMDataManager>() : nullptr;
 	if (Inventory == nullptr) return;
 
 	// 칸 번호별·장착 슬롯별로 나눈다
@@ -332,7 +332,7 @@ void UInventoryWidget::OnSlotClicked(UItemSlotWidget* ItemSlot)
 void UInventoryWidget::OnSlotRightClicked(UItemSlotWidget* ItemSlot)
 {
 	if (ItemSlot == nullptr || !ItemSlot->HasItem()) return;
-	UNetworkManager* NetManager = UNetworkManager::Get(this);
+	UJMNetworkManager* NetManager = UJMNetworkManager::Get(this);
 	if (NetManager == nullptr) return;
 
 	if (ItemSlot->IsEquipSlot())
@@ -372,7 +372,7 @@ void UInventoryWidget::OnSlotRightClicked(UItemSlotWidget* ItemSlot)
 	}
 
 	// 인벤토리의 장비: 그 아이템의 슬롯에 장착. 소비 아이템: 그 행에서 하나 사용(A3.6).
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FItemTableRow* Row = DataManager ? DataManager->FindItemById(ItemSlot->GetItemId()) : nullptr;
 	if (Row == nullptr) return;
 	if (Row->Slot == EEquipSlot::None)
@@ -386,7 +386,7 @@ void UInventoryWidget::OnSlotRightClicked(UItemSlotWidget* ItemSlot)
 void UInventoryWidget::OnSlotDropped(UItemSlotWidget* From, UItemSlotWidget* To)
 {
 	if (From == nullptr || To == nullptr || !From->HasItem()) return;
-	UNetworkManager* NetManager = UNetworkManager::Get(this);
+	UJMNetworkManager* NetManager = UJMNetworkManager::Get(this);
 	if (NetManager == nullptr) return;
 
 	// 검증은 모두 서버가 한다(슬롯이 맞는지, 빈 칸이 있는지 등). 여기서는 어떤 요청인지만 고른다.
@@ -403,7 +403,7 @@ void UInventoryWidget::OnSlotDropped(UItemSlotWidget* From, UItemSlotWidget* To)
 	else if (From->IsEquipSlot() && !To->IsEquipSlot())
 	{
 		// 장착 칸 → 인벤토리: 대상 칸에 같은 슬롯의 장비가 있으면 그것으로 교체(옛 장비가 그 칸으로 내려온다), 아니면 해제(앞의 빈 칸으로).
-		UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+		UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 		const FItemTableRow* TargetRow = (To->HasItem() && DataManager) ? DataManager->FindItemById(To->GetItemId()) : nullptr;
 		const bool bSwap = TargetRow != nullptr && static_cast<int32>(TargetRow->Slot) == From->GetEquipPart();
 		NetManager->SendChangeEquip(From->GetEquipPart(), bSwap ? To->GetItemDbId() : 0);
@@ -414,7 +414,7 @@ void UInventoryWidget::OnDropClicked()
 {
 	if (SelectedDbId == 0) return;
 	// 요청만 보낸다. 서버가 행을 지운 뒤 SC_INVENTORY_UPDATE(칸에서 사라짐)와 SC_ADD_OBJECT(발밑 드랍)를 보낸다. 거부는 시스템 메시지.
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this))
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this))
 	{
 		NetManager->SendDropItem(SelectedDbId);
 	}

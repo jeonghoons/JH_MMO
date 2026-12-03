@@ -1,7 +1,7 @@
 ﻿#include "Managers/JMPartyManager.h"
 #include "JMLog.h"
 #include "Managers/JMObjectManager.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 
@@ -33,7 +33,7 @@ int32 UJMPartyManager::GetMyId() const
 {
 	// 내 오브젝트 id = 로그인 때 받은 NetworkId. 내 캐릭터 액터는 레벨 전환 중(던전 입장·퇴장)에 잠깐 없으므로 액터에서 읽지 않는다(DG3c-2).
 	const UGameInstance* GameInstance = GetGameInstance();
-	const UNetworkManager* NetManager = GameInstance ? GameInstance->GetSubsystem<UNetworkManager>() : nullptr;
+	const UJMNetworkManager* NetManager = GameInstance ? GameInstance->GetSubsystem<UJMNetworkManager>() : nullptr;
 	return (NetManager && NetManager->NetworkId > 0) ? NetManager->NetworkId : 0;
 }
 
@@ -117,14 +117,14 @@ void UJMPartyManager::Clear()
 void UJMPartyManager::Invite(int32 TargetId)
 {
 	if (TargetId <= 0) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendPartyInvite(TargetId, FString());
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendPartyInvite(TargetId, FString());
 }
 
 void UJMPartyManager::InviteByName(const FString& Name)
 {
 	const FString Trimmed = Name.TrimStartAndEnd();
 	if (Trimmed.IsEmpty()) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendPartyInvite(0, Trimmed);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendPartyInvite(0, Trimmed);
 }
 
 void UJMPartyManager::Respond(bool bAccept)
@@ -134,14 +134,14 @@ void UJMPartyManager::Respond(bool bAccept)
 	bHasInvite = false;
 	if (!bAccept && !IsInParty()) SetWindowVisible(false);
 	OnPartyChanged.Broadcast();
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendPartyRespond(bAccept);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendPartyRespond(bAccept);
 }
 
 void UJMPartyManager::Leave()
 {
 	if (!IsInParty()) return;
 	bSelfLeft = true;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendPartyLeave();
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendPartyLeave();
 }
 
 void UJMPartyManager::SetWindowVisible(bool bVisible)

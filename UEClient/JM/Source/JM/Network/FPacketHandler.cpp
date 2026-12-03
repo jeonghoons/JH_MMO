@@ -1,6 +1,6 @@
 #include "FPacketHandler.h"
 #include "JMLog.h"
-#include "NetworkManager.h"
+#include "JMNetworkManager.h"
 #include "SendBuffer.h"
 #include "Network/NetworkSession.h"
 #include "Managers/JMObjectManager.h"
@@ -69,7 +69,7 @@ UJMObjectManager* FPacketHandler::GetObjectManager(const TSharedPtr<NetworkSessi
 {
 	if (session == nullptr) return nullptr;
 
-	UNetworkManager* NetManager = session->OwnerNetwork.Get();
+	UJMNetworkManager* NetManager = session->OwnerNetwork.Get();
 	if (NetManager == nullptr) return nullptr;
 
 	UGameInstance* GameInstance = NetManager->GetGameInstance();
@@ -110,7 +110,7 @@ namespace
 	// 서버 응답(로그인 실패, 가입 결과)을 시스템 메시지 창으로 띄운다.
 	void ShowSystemMessage(const TSharedPtr<NetworkSession>& session, const FText& Message)
 	{
-		UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 		if (UJMUIManager* UIManager = GameInstance ? GameInstance->GetSubsystem<UJMUIManager>() : nullptr)
 		{
@@ -181,7 +181,7 @@ namespace
 
 	UJMInventoryManager* GetInventoryManager(const TSharedPtr<NetworkSession>& session)
 	{
-		UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 		return GameInstance ? GameInstance->GetSubsystem<UJMInventoryManager>() : nullptr;
 	}
@@ -196,7 +196,7 @@ void FPacketHandler::Handle_SC_LOGIN(TSharedPtr<NetworkSession>& session, Protoc
 		return;
 	}
 
-    if (UNetworkManager* NetManager = session->OwnerNetwork.Get())
+    if (UJMNetworkManager* NetManager = session->OwnerNetwork.Get())
     {
         NetManager->NetworkId = pkt.object_info().id();
 		NetManager->EnterGame(UTF8_TO_TCHAR(pkt.map_name().c_str()));
@@ -211,7 +211,7 @@ void FPacketHandler::Handle_SC_SIGNUP(TSharedPtr<NetworkSession>& session, Proto
 		: FText::FromString(TEXT("가입하지 못했습니다. 이미 있는 ID인지 확인해 주세요.")));
 
 	// 가입 창 → 로그인 창으로 돌아가 아이디를 채운다(UI7)
-	UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 	if (UJMUIManager* UIManager = GameInstance ? GameInstance->GetSubsystem<UJMUIManager>() : nullptr)
 	{
@@ -281,7 +281,7 @@ void FPacketHandler::Handle_SC_PONG(TSharedPtr<NetworkSession>& session, Protoco
 // 서버가 이 연결을 끊기 직전에 보낸다(A2.7). 연결을 닫고 로그인 화면으로 돌아가 사유를 보여준다.
 void FPacketHandler::Handle_SC_KICK(TSharedPtr<NetworkSession>& session, Protocol::SC_KICK_PACKET& pkt)
 {
-	UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	if (NetManager == nullptr) return;
 
 	const FText Message = (pkt.reason() == Protocol::KICK_REASON_DUPLICATE_LOGIN)
@@ -430,7 +430,7 @@ void FPacketHandler::Handle_SC_ITEM_RESULT(TSharedPtr<NetworkSession>& session, 
 // ---- 상점 NPC(L4): 품목을 받아 창을 띄우는 일은 UJMShopManager가 맡는다 ----
 void FPacketHandler::Handle_SC_SHOP_OPEN(TSharedPtr<NetworkSession>& session, Protocol::SC_SHOP_OPEN_PACKET& pkt)
 {
-	UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 	if (UJMShopManager* Shop = GameInstance ? GameInstance->GetSubsystem<UJMShopManager>() : nullptr) Shop->HandleOpen(pkt);
 }
@@ -440,7 +440,7 @@ namespace
 {
 	UJMTradeManager* GetTradeManager(const TSharedPtr<NetworkSession>& session)
 	{
-		UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 		return GameInstance ? GameInstance->GetSubsystem<UJMTradeManager>() : nullptr;
 	}
@@ -471,7 +471,7 @@ namespace
 {
 	UJMPartyManager* GetPartyManager(const TSharedPtr<NetworkSession>& session)
 	{
-		UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 		return GameInstance ? GameInstance->GetSubsystem<UJMPartyManager>() : nullptr;
 	}
@@ -494,7 +494,7 @@ void FPacketHandler::Handle_SC_PARTY_RESULT(TSharedPtr<NetworkSession>& session,
 
 void FPacketHandler::Handle_SC_CHAT(TSharedPtr<NetworkSession>& session, Protocol::SC_CHAT_PACKET& pkt)
 {
-	UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 	UJMUIManager* UIManager = GameInstance ? GameInstance->GetSubsystem<UJMUIManager>() : nullptr;
 	if (UIManager) UIManager->AddChatLine(UTF8_TO_TCHAR(pkt.sender_name().c_str()), UTF8_TO_TCHAR(pkt.message().c_str()));
@@ -505,7 +505,7 @@ namespace
 {
 	UJMAuctionManager* GetAuctionManager(const TSharedPtr<NetworkSession>& session)
 	{
-		UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 		return GameInstance ? GameInstance->GetSubsystem<UJMAuctionManager>() : nullptr;
 	}
@@ -531,7 +531,7 @@ namespace
 {
 	UJMQuestManager* GetQuestManager(const TSharedPtr<NetworkSession>& session)
 	{
-		UNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
+		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
 		return GameInstance ? GameInstance->GetSubsystem<UJMQuestManager>() : nullptr;
 	}

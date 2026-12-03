@@ -39,7 +39,7 @@ DECLARE_MULTICAST_DELEGATE(FOnJMAuctionChanged);
 //
 // 검색(AU2): 서버는 한 번에 여러 쪽 분량(50줄)을 주고, 받은 줄은 모두 쌓아 둔다(줄 캐시). 쪽은 캐시 안에서 PageRows줄씩 나눈 것이고
 //   캐시 끝을 넘는 쪽으로 가면 마지막 줄의 커서로 다음 묶음(MORE)을 받는다. 보고 있는 목록은 갱신하지 않으며 구매 응답으로 그 줄만 고친다.
-// 요청 간격: 검색·새로고침(SEARCH)은 SearchInterval, 정렬·다음 묶음·구매·등록·취소·수령은 ActionInterval을 함께 쓰고,
+// 요청 간격: 검색·새로고침(SEARCH)은 SearchIntervalSec, 정렬·다음 묶음·구매·등록·취소·수령은 ActionIntervalSec을 함께 쓰고,
 //   내 목록은 같은 길이의 간격을 따로 갖는다(자동으로 나가는 내 목록 요청이 사용자의 등록·구매를 막지 않게). 서버가 검사하고 값은 SC_AUCTION_LIST로 온다.
 //   간격 안에는 보내지 않는다(창이 버튼을 꺼 둔다). 내 목록 요청만 버리지 않고 간격이 풀릴 때 보낸다.
 //
@@ -89,7 +89,6 @@ public:
 
 	bool IsOpen() const { return bOpen; }
 	bool IsAtNpc() const { return bOpen && NpcId != 0; }
-	int32 GetNpcId() const { return NpcId; }
 
 	// ---- 검색 결과 ----
 	const FString& GetKeyword() const { return Keyword; }

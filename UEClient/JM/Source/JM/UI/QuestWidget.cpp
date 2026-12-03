@@ -8,7 +8,7 @@
 #include "Fonts/SlateFontInfo.h"
 #include "Data/ItemTableRow.h"
 #include "Data/QuestTableRow.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMQuestManager.h"
 #include "UI/AuctionWidget.h"
 
@@ -33,7 +33,7 @@ namespace
 		return Block;
 	}
 
-	FString ItemName(const UDataManager* DataManager, int32 ItemId)
+	FString ItemName(const UJMDataManager* DataManager, int32 ItemId)
 	{
 		const FItemTableRow* Item = DataManager ? DataManager->FindItemById(ItemId) : nullptr;
 		return Item ? Item->DisplayName.ToString() : FString::Printf(TEXT("아이템 %d"), ItemId);
@@ -71,7 +71,7 @@ void UQuestWidget::Refresh()
 {
 	const UJMQuestManager* Quest = GetQuestManager();
 	if (Quest == nullptr || !Quest->IsOpen()) return;
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const bool bAtNpc = Quest->IsAtNpc();
 
 	if (TxtTitle) TxtTitle->SetText(FText::FromString(bAtNpc ? TEXT("퀘스트 — 대화") : TEXT("퀘스트 목록")));
@@ -138,7 +138,7 @@ void UQuestWidget::Refresh()
 FString UQuestWidget::BuildDetailText(int32 QuestId) const
 {
 	const UJMQuestManager* Quest = GetQuestManager();
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FQuestTableRow* Row = DataManager ? DataManager->FindQuest(QuestId) : nullptr;
 	if (Quest == nullptr || Row == nullptr) return FString::Printf(TEXT("퀘스트 %d"), QuestId);
 

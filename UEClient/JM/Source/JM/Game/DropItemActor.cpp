@@ -10,7 +10,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Data/ItemTableRow.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "UI/UIStyle.h"
 
 namespace
@@ -82,7 +82,7 @@ void ADropItemActor::InitDrop(int32 InObjectId, int32 InItemId, int64 InCount)
 	// 같은 드랍은 어느 창에서 봐도 같은 방향으로 놓이게 id로 돌린다
 	const float Yaw = static_cast<float>((ObjectId * 137) % 360);
 
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FItemTableRow* Row = (!IsGold() && DataManager) ? DataManager->FindItemById(ItemId) : nullptr;
 
 	if (IsGold())
@@ -177,7 +177,7 @@ FText ADropItemActor::GetDisplayText() const
 	FString Name = FString::FromInt(ItemId);
 	if (const UGameInstance* GameInstance = GetGameInstance())
 	{
-		if (const UDataManager* DataManager = GameInstance->GetSubsystem<UDataManager>())
+		if (const UJMDataManager* DataManager = GameInstance->GetSubsystem<UJMDataManager>())
 		{
 			if (const FItemTableRow* Row = DataManager->FindItemById(ItemId))
 			{

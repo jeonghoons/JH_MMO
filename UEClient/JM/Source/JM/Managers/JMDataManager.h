@@ -11,11 +11,11 @@
 #include "Data/PlayerStatTableRow.h"
 #include "Data/QuestTableRow.h"
 #include "Data/UIStyleTableRow.h"
-#include "DataManager.generated.h"
+#include "JMDataManager.generated.h"
 
 // DataTable 조회 창구. 애셋 경로는 UJMDataSettings(DefaultGame.ini)에서만 읽는다. (Docs/DESIGN_DATA.md)
 UCLASS()
-class JM_API UDataManager : public UGameInstanceSubsystem
+class JM_API UJMDataManager : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 

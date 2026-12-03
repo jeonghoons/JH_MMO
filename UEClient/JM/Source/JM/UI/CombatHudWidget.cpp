@@ -2,11 +2,11 @@
 #include "UI/SkillSlotWidget.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMObjectManager.h"
 #include "Player/JMMyPlayer.h"
 #include "Managers/JMInventoryManager.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "Managers/JMQuestManager.h"
 #include "Managers/JMAuctionManager.h"
 #include "Components/Button.h"
@@ -125,7 +125,7 @@ void UCombatHudWidget::RefreshQuestTracker()
 	if (TxtQuestTracker == nullptr) return;
 	const UGameInstance* GameInstance = GetGameInstance();
 	const UJMQuestManager* Quest = GameInstance ? GameInstance->GetSubsystem<UJMQuestManager>() : nullptr;
-	const UDataManager* DataManager = GameInstance ? GameInstance->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GameInstance ? GameInstance->GetSubsystem<UJMDataManager>() : nullptr;
 	FString Text;
 	if (Quest && DataManager)
 	{
@@ -225,7 +225,7 @@ void UCombatHudWidget::OnSysLoginClicked()
 {
 	CloseSystemMenu();
 	// 접속을 끊으면 서버가 로그아웃 처리를 한다(연결 끊김과 같은 경로). 확인 메시지는 띄우지 않는다.
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->ReturnToLogin(FText::GetEmpty());
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->ReturnToLogin(FText::GetEmpty());
 }
 
 void UCombatHudWidget::OnSysQuitClicked()
@@ -323,7 +323,7 @@ void UCombatHudWidget::OnSlotItemDropped(USkillSlotWidget* SlotWidget, int32 Ite
 {
 	if (SlotWidget == nullptr || ItemId == 0) return;
 	// 검증(사용할 수 있는 종류인지, 스킬이 있는 칸인지)은 서버가 하고 거부는 시스템 메시지로 온다.
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this))
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this))
 	{
 		NetManager->SendSetQuickSlot(SlotWidget->GetSkillSlot(), ItemId);
 	}
@@ -335,7 +335,7 @@ void UCombatHudWidget::OnSlotRightClicked(USkillSlotWidget* SlotWidget)
 	// 아이템이 든 칸만 비운다(스킬 칸·빈 칸은 그대로).
 	const int32 Index = SlotWidget->GetSkillSlot() - 1;
 	if (!CurrentQuickSlots.IsValidIndex(Index) || CurrentQuickSlots[Index].Kind != EQuickSlotKind::Item) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this))
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this))
 	{
 		NetManager->SendSetQuickSlot(SlotWidget->GetSkillSlot(), 0);
 	}
@@ -399,7 +399,7 @@ void UCombatHudWidget::SetExp(int64 Exp, int32 Level)
 		return;
 	}
 
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const int64 ExpToNext = DataManager ? DataManager->GetExpToNext(Level) : 0;
 	if (ExpToNext <= 0)
 	{
@@ -419,7 +419,7 @@ void UCombatHudWidget::SetQuickSlots(const TArray<FQuickSlot>& QuickSlots, EWeap
 {
 	CurrentQuickSlots = QuickSlots;
 
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const UJMInventoryManager* Inventory = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMInventoryManager>() : nullptr;
 	for (USkillSlotWidget* SlotWidget : GetSlotWidgets())
 	{

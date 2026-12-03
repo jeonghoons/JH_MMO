@@ -25,15 +25,3 @@ inline void ShowCursorCentered(APlayerController* PC)
 	}
 	PC->bShowMouseCursor = true;
 }
-
-// 자유 커서 모드: UI(인벤토리, 채팅 등)를 클릭할 때 쓴다. 게임 입력도 함께 받는다.
-inline void ApplyFreeCursorInputMode(APlayerController* PC)
-{
-	if (PC == nullptr) return;
-
-	FInputModeGameAndUI InputMode;
-	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-	InputMode.SetHideCursorDuringCapture(false);
-	PC->SetInputMode(InputMode);
-	ShowCursorCentered(PC);
-}

@@ -2,7 +2,7 @@
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMObjectManager.h"
 #include "Managers/JMTradeManager.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 
@@ -41,7 +41,7 @@ void UJMShopManager::Clear()
 void UJMShopManager::RequestOpen(int32 InNpcId)
 {
 	if (InNpcId == 0) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendShopOpen(InNpcId);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendShopOpen(InNpcId);
 }
 
 void UJMShopManager::Close()
@@ -56,13 +56,13 @@ void UJMShopManager::Close()
 void UJMShopManager::Buy(int32 ItemId, int32 Count)
 {
 	if (!bOpen || ItemId == 0 || Count < 1) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendShopBuy(NpcId, ItemId, Count);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendShopBuy(NpcId, ItemId, Count);
 }
 
 void UJMShopManager::SellSelected(int32 Count)
 {
 	if (!bOpen || SellCandidate == 0 || Count < 1) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendShopSell(NpcId, SellCandidate, Count);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendShopSell(NpcId, SellCandidate, Count);
 }
 
 void UJMShopManager::SetSellCandidate(int64 ItemDbId)

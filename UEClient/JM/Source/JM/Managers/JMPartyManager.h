@@ -45,7 +45,6 @@ public:
 	const TArray<FJMPartyMember>& GetMembers() const { return Members; }
 	// 내 오브젝트 id(내 캐릭터가 아직 없으면 0)
 	int32 GetMyId() const;
-	bool IsLeader() const { return IsInParty() && LeaderId == GetMyId(); }
 
 	// 파티 구성·있는 곳·받은 초대가 바뀔 때마다
 	FOnJMPartyChanged OnPartyChanged;

@@ -4,12 +4,12 @@
 
 class FSocket;
 class SendBuffer;
-class UNetworkManager;
+class UJMNetworkManager;
 
 class JM_API NetworkSession : public TSharedFromThis<NetworkSession>
 {
 public:
-	NetworkSession(FSocket* Socket, UNetworkManager* ownerNetwork);
+	NetworkSession(FSocket* Socket, UJMNetworkManager* ownerNetwork);
 	~NetworkSession();
 
 	void Run();
@@ -20,7 +20,7 @@ public:
 	void FlushDelayedSends();
 	void Disconnect();
 
-	// 워커 스레드가 연결 끊김을 감지하면 호출한다. 정리는 게임 스레드(UNetworkManager::Tick)가 한다.
+	// 워커 스레드가 연결 끊김을 감지하면 호출한다. 정리는 게임 스레드(UJMNetworkManager::Tick)가 한다.
 	void MarkConnectionLost() { bConnectionLost = true; }
 	bool IsConnectionLost() const { return bConnectionLost; }
 
@@ -33,7 +33,7 @@ public:
 	TQueue<TArray<uint8>> RecvPacketQueue;
 	TQueue<TSharedPtr<SendBuffer>> SendPacketQueue;
 
-	TWeakObjectPtr<UNetworkManager> OwnerNetwork;
+	TWeakObjectPtr<UJMNetworkManager> OwnerNetwork;
 
 	// 하트비트 간격(초). Run() 전에 정하면 송신 워커가 이 간격으로 CS_PING을 보낸다(0 이하 = 보내지 않음)
 	float HeartbeatIntervalSec = 0.f;

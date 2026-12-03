@@ -1,7 +1,7 @@
 #include "Managers/JMObjectManager.h"
 #include "JMLog.h"
 #include "Game/JMGameInstance.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "Player/JMMyPlayer.h"
 #include "Player/JMPlayer.h"
 #include "Components/CapsuleComponent.h"
@@ -10,7 +10,7 @@
 #include "Engine/World.h"
 #include "Player/JMPlayerController.h"
 #include "Kismet/GameplayStatics.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Components/CapsuleComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Particles/ParticleSystemComponent.h"
@@ -78,7 +78,7 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 	if (Objects.Contains(ObjectId)) return;
 
 	UJMGameInstance* GameInst = Cast<UJMGameInstance>(GetGameInstance());
-	UNetworkManager* NetManager = GetGameInstance()->GetSubsystem<UNetworkManager>();
+	UJMNetworkManager* NetManager = GetGameInstance()->GetSubsystem<UJMNetworkManager>();
 	if (GameInst == nullptr || NetManager == nullptr) return;
 
 	// 바닥 드랍(OBJECT_TYPE_ITEM, 서버 A3.4)은 캐릭터가 아니다. 표시 액터를 만들어 드랍 전용 맵에 둔다 (A6.2).
@@ -446,7 +446,7 @@ void UJMObjectManager::HandleAttack(int32 AttackerId, int32 SkillId, int32 Targe
 		// 내 시전은 입력 때 이미 몽타주·이펙트·쿨타임을 시작했다(CP1). 확정만 하고 다시 재생하지 않는다.
 		// false = 먼저 시작한 것이 없거나(순번 0) 서버가 다른 스킬로 확정했다 → 아래에서 서버 값으로 재생한다.
 		// 관통 투사체: 서버가 aim 지점 자리에 벽·지형에 막혀 멈추는 끝점을 싣는다(FP1). 화살 연출이 나갈 때(또는 이미 나갔으면 ConfirmCast가) 쓴다.
-		if (UDataManager* DM = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr)
+		if (UJMDataManager* DM = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr)
 		{
 			if (const FSkillTableRow* PierceSkill = DM->FindSkillById(SkillId); PierceSkill && PierceSkill->HitShape == ESkillHitShape::Pierce)
 				Attacker->SetPierceEnd(FVector2D(AimX, AimY));
@@ -454,7 +454,7 @@ void UJMObjectManager::HandleAttack(int32 AttackerId, int32 SkillId, int32 Targe
 
 		if (Attacker == MyPlayer && MyPlayer->ConfirmCast(Seq, SkillId, AimX, AimY)) return;
 
-		UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+		UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 		const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;   // 몬스터 스킬은 SkillTable에 없을 수 있다
 
 		// 서버가 확정한 시전 방향으로 돌린다. 내 캐릭터는 입력 시점에 이미 돌렸다.
@@ -699,11 +699,11 @@ void UJMObjectManager::SpawnHitFx(int32 AttackerId, AJMCharacterBase* Target)
 	const int32* SkillId = LastAttackSkill.Find(AttackerId);
 	if (SkillId == nullptr) return;
 
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(*SkillId) : nullptr;
 	if (Skill == nullptr || Skill->HitFx.IsNull()) return;
 
-	UParticleSystem* HitFx = Skill->HitFx.LoadSynchronous();   // 미리 로드됨(UDataManager) — 보통 바로 돌아온다
+	UParticleSystem* HitFx = Skill->HitFx.LoadSynchronous();   // 미리 로드됨(UJMDataManager) — 보통 바로 돌아온다
 	if (HitFx == nullptr) return;
 
 	// 몸 가운데(캡슐 중심)에서 공격자 쪽을 보게 재생한다.
@@ -831,8 +831,8 @@ void UJMObjectManager::HandleRoomChange(const Protocol::SC_ROOM_CHANGE_PACKET& P
 		TravelCarry.RecvSec = FPlatformTime::Seconds();
 		TravelCarry.EnterSentSec = 0.0;
 
-		// 오브젝트·위젯 정리와 레벨 열기는 UNetworkManager가 한다(인벤토리·파티 사본은 남김 — 서버가 다시 보내지 않는다).
-		if (UNetworkManager* NetManager = GetGameInstance()->GetSubsystem<UNetworkManager>())
+		// 오브젝트·위젯 정리와 레벨 열기는 UJMNetworkManager가 한다(인벤토리·파티 사본은 남김 — 서버가 다시 보내지 않는다).
+		if (UJMNetworkManager* NetManager = GetGameInstance()->GetSubsystem<UJMNetworkManager>())
 			NetManager->TravelToRoomLevel(NewMap);
 		return;
 	}

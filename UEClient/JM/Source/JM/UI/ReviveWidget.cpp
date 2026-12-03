@@ -1,7 +1,7 @@
 ﻿#include "UI/ReviveWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 
 void UReviveWidget::NativeConstruct()
 {
@@ -50,7 +50,7 @@ void UReviveWidget::OnReviveClicked()
 	const double Now = FPlatformTime::Seconds();
 	if (Now < ReadyTime || Now < RetryTime) return;
 
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this))
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this))
 	{
 		NetManager->SendRevive();
 	}

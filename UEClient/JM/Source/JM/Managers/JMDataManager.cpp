@@ -1,11 +1,11 @@
-﻿#include "Managers/DataManager.h"
+﻿#include "Managers/JMDataManager.h"
 #include "JMLog.h"
 #include "Data/JMDataSettings.h"
 #include "Engine/DataTable.h"
 #include "Engine/StreamableManager.h"
 #include "Game/JMGameInstance.h"
 
-const FUIStyleTableRow* UDataManager::FindUIStyle(FName Key) const
+const FUIStyleTableRow* UJMDataManager::FindUIStyle(FName Key) const
 {
 	if (CachedUIStyleTable == nullptr)
 	{
@@ -23,7 +23,7 @@ const FUIStyleTableRow* UDataManager::FindUIStyle(FName Key) const
 	return CachedUIStyleTable->FindRow<FUIStyleTableRow>(Key, TEXT("FindUIStyle"), false);
 }
 
-const FMovementTableRow* UDataManager::FindMovementRow(int32 Id) const
+const FMovementTableRow* UJMDataManager::FindMovementRow(int32 Id) const
 {
 	if (CachedMovementTable == nullptr)
 	{
@@ -41,7 +41,7 @@ const FMovementTableRow* UDataManager::FindMovementRow(int32 Id) const
 	return CachedMovementTable->FindRow<FMovementTableRow>(FName(*FString::FromInt(Id)), TEXT("FindMovementRow"), false);
 }
 
-UDataTable* UDataManager::GetSkillTable() const
+UDataTable* UJMDataManager::GetSkillTable() const
 {
 	if (CachedSkillTable == nullptr)
 	{
@@ -56,7 +56,7 @@ UDataTable* UDataManager::GetSkillTable() const
 	return CachedSkillTable;
 }
 
-const FSkillTableRow* UDataManager::FindSkillById(int32 SkillId) const
+const FSkillTableRow* UJMDataManager::FindSkillById(int32 SkillId) const
 {
 	UDataTable* Table = GetSkillTable();
 	if (Table == nullptr) return nullptr;
@@ -64,7 +64,7 @@ const FSkillTableRow* UDataManager::FindSkillById(int32 SkillId) const
 	return Table->FindRow<FSkillTableRow>(FName(*FString::FromInt(SkillId)), TEXT("FindSkillById"), false);
 }
 
-int32 UDataManager::FindSkillIdBySlot(EWeaponType WeaponType, int32 Slot) const
+int32 UJMDataManager::FindSkillIdBySlot(EWeaponType WeaponType, int32 Slot) const
 {
 	const FSkillTableRow* Found = FindSkillBySlot(WeaponType, Slot);
 	if (Found == nullptr) return 0;
@@ -76,7 +76,7 @@ int32 UDataManager::FindSkillIdBySlot(EWeaponType WeaponType, int32 Slot) const
 	return 0;
 }
 
-const FSkillTableRow* UDataManager::FindSkillBySlot(EWeaponType WeaponType, int32 Slot) const
+const FSkillTableRow* UJMDataManager::FindSkillBySlot(EWeaponType WeaponType, int32 Slot) const
 {
 	if (GetSkillTable() == nullptr) return nullptr;
 	// 몬스터 스킬은 슬롯이 겹칠 수 있어 슬롯으로 찾지 않는다(서버와 같은 규칙).
@@ -91,7 +91,7 @@ const FSkillTableRow* UDataManager::FindSkillBySlot(EWeaponType WeaponType, int3
 	return nullptr;
 }
 
-UDataTable* UDataManager::GetItemTable() const
+UDataTable* UJMDataManager::GetItemTable() const
 {
 	if (CachedItemTable == nullptr)
 	{
@@ -106,7 +106,7 @@ UDataTable* UDataManager::GetItemTable() const
 	return CachedItemTable;
 }
 
-const FItemTableRow* UDataManager::FindItemById(int32 ItemId) const
+const FItemTableRow* UJMDataManager::FindItemById(int32 ItemId) const
 {
 	UDataTable* Table = GetItemTable();
 	if (Table == nullptr) return nullptr;
@@ -114,7 +114,7 @@ const FItemTableRow* UDataManager::FindItemById(int32 ItemId) const
 	return Table->FindRow<FItemTableRow>(FName(*FString::FromInt(ItemId)), TEXT("FindItemById"), false);
 }
 
-const FBodyTableRow* UDataManager::FindBody(int32 PlayerType) const
+const FBodyTableRow* UJMDataManager::FindBody(int32 PlayerType) const
 {
 	if (CachedBodyTable == nullptr)
 	{
@@ -131,7 +131,7 @@ const FBodyTableRow* UDataManager::FindBody(int32 PlayerType) const
 	return CachedBodyTable->FindRow<FBodyTableRow>(FName(*FString::FromInt(PlayerType)), TEXT("FindBody"), false);
 }
 
-const FWeaponTypeTableRow* UDataManager::FindWeaponType(EWeaponType WeaponType) const
+const FWeaponTypeTableRow* UJMDataManager::FindWeaponType(EWeaponType WeaponType) const
 {
 	if (WeaponType == EWeaponType::None || WeaponType == EWeaponType::Monster) return nullptr;
 
@@ -163,7 +163,7 @@ const FWeaponTypeTableRow* UDataManager::FindWeaponType(EWeaponType WeaponType) 
 	return Row;
 }
 
-UDataTable* UDataManager::GetMonsterTable() const
+UDataTable* UJMDataManager::GetMonsterTable() const
 {
 	if (CachedMonsterTable == nullptr)
 	{
@@ -178,14 +178,14 @@ UDataTable* UDataManager::GetMonsterTable() const
 	return CachedMonsterTable;
 }
 
-const FMonsterTableRow* UDataManager::FindMonster(int32 TemplateId) const
+const FMonsterTableRow* UJMDataManager::FindMonster(int32 TemplateId) const
 {
 	UDataTable* Table = GetMonsterTable();
 	if (Table == nullptr) return nullptr;
 	return Table->FindRow<FMonsterTableRow>(FName(*FString::FromInt(TemplateId)), TEXT("FindMonster"), false);
 }
 
-UDataTable* UDataManager::GetQuestTable() const
+UDataTable* UJMDataManager::GetQuestTable() const
 {
 	if (CachedQuestTable == nullptr)
 	{
@@ -200,14 +200,14 @@ UDataTable* UDataManager::GetQuestTable() const
 	return CachedQuestTable;
 }
 
-const FQuestTableRow* UDataManager::FindQuest(int32 QuestId) const
+const FQuestTableRow* UJMDataManager::FindQuest(int32 QuestId) const
 {
 	UDataTable* Table = GetQuestTable();
 	if (Table == nullptr) return nullptr;
 	return Table->FindRow<FQuestTableRow>(FName(*FString::FromInt(QuestId)), TEXT("FindQuest"), false);
 }
 
-TArray<int32> UDataManager::GetQuestIdsByNpc(int32 NpcTemplateId) const
+TArray<int32> UJMDataManager::GetQuestIdsByNpc(int32 NpcTemplateId) const
 {
 	TArray<int32> Ids;
 	UDataTable* Table = GetQuestTable();
@@ -220,7 +220,7 @@ TArray<int32> UDataManager::GetQuestIdsByNpc(int32 NpcTemplateId) const
 	return Ids;
 }
 
-int64 UDataManager::GetExpToNext(int32 Level) const
+int64 UJMDataManager::GetExpToNext(int32 Level) const
 {
 	if (!bExpTableBuilt)
 	{
@@ -243,7 +243,7 @@ int64 UDataManager::GetExpToNext(int32 Level) const
 	return Found ? *Found : 0;
 }
 
-void UDataManager::PreloadGameAssets(FSimpleDelegate OnDone)
+void UJMDataManager::PreloadGameAssets(FSimpleDelegate OnDone)
 {
 	TArray<FSoftObjectPath> AssetsToLoad;
 	auto AddPath = [&AssetsToLoad](const FSoftObjectPath& Path)

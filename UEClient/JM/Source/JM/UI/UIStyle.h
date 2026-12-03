@@ -6,7 +6,7 @@
 
 class UUserWidget;
 
-// 공용 UI 스타일(D-270): 글꼴은 UIStyleTable(UDataManager)에서 읽는다. 표나 행이 없으면 아무것도 바꾸지 않는다.
+// 공용 UI 스타일(D-270): 글꼴은 UIStyleTable(UJMDataManager)에서 읽는다. 표나 행이 없으면 아무것도 바꾸지 않는다.
 namespace JMUIStyle
 {
 	JM_API extern const FName Body;		// 본문(Pretendard)

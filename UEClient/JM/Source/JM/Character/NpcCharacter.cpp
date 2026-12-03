@@ -5,7 +5,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Engine/SkeletalMesh.h"
 
 ANpcCharacter::ANpcCharacter()
@@ -95,7 +95,7 @@ void ANpcCharacter::SetPlayerData(const Protocol::ObjectInfo& ObjInfo)
 
 void ANpcCharacter::ApplyMonsterAppearance(int32 TemplateId)
 {
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FMonsterTableRow* Row = DataManager ? DataManager->FindMonster(TemplateId) : nullptr;
 	if (Row == nullptr)
 	{
@@ -104,7 +104,7 @@ void ANpcCharacter::ApplyMonsterAppearance(int32 TemplateId)
 		return;
 	}
 
-	// 스킨: 같은 스켈레톤의 메시로 바꾼다(AnimBP는 그대로). 방 입장 전에 UDataManager::PreloadGameAssets가 미리 로드해 둔다.
+	// 스킨: 같은 스켈레톤의 메시로 바꾼다(AnimBP는 그대로). 방 입장 전에 UJMDataManager::PreloadGameAssets가 미리 로드해 둔다.
 	if (USkeletalMesh* SkinMesh = Row->Mesh.LoadSynchronous())
 	{
 		if (GetMesh()->GetSkeletalMeshAsset() != SkinMesh)

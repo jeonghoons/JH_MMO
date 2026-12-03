@@ -1,7 +1,7 @@
 #include "NetworkSession.h"
 #include "NetworkWorker.h"
 #include "FPacketHandler.h"
-#include "NetworkManager.h"
+#include "JMNetworkManager.h"
 #include "Sockets.h"
 #include "SocketSubsystem.h"
 #include "HAL/IConsoleManager.h"
@@ -29,7 +29,7 @@ namespace
 	}
 }
 
-NetworkSession::NetworkSession(class FSocket* Socket, class UNetworkManager* OwnerNetwork) : Socket(Socket), OwnerNetwork(OwnerNetwork)
+NetworkSession::NetworkSession(class FSocket* Socket, class UJMNetworkManager* OwnerNetwork) : Socket(Socket), OwnerNetwork(OwnerNetwork)
 {
 }
 
@@ -102,7 +102,7 @@ void NetworkSession::SendPacket(TSharedPtr<SendBuffer> sendBuffer)
 	if (sendBuffer.IsValid() == false)
 		return;
 
-	// 개발용 지연: 늦출 패킷이 있거나 이미 늦추는 중이면(순서 유지) 대기열에 두고 UNetworkManager::Tick이 내보낸다.
+	// 개발용 지연: 늦출 패킷이 있거나 이미 늦추는 중이면(순서 유지) 대기열에 두고 UJMNetworkManager::Tick이 내보낸다.
 	const double Delay = IsInGameThread() ? NextLagDelaySec() : 0.0;
 	if (Delay > 0.0 || (IsInGameThread() && DelayedSends.Num() > 0))
 	{

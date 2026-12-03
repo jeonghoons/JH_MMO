@@ -1,7 +1,7 @@
 #include "Character/EquipmentComponent.h"
 #include "JMLog.h"
 #include "Character/EquipmentAppearance.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Game/JMGameInstance.h"
 #include "Character/JMCharacterBase.h"
 #include "GameFramework/Character.h"
@@ -15,7 +15,7 @@ namespace
 	constexpr int32 WEAPON_SLOT_INDEX = static_cast<int32>(Protocol::EQUIP_PART_WEAPON) - 1;   // Items 인덱스 = EquipPart - 1
 
 	// 장착 목록의 무기 타입(AJMPlayer::GetWeaponType과 같은 규칙: 무기 슬롯이 비면 Unarmed)
-	EWeaponType WeaponTypeOf(const UDataManager& Data, const TArray<int32>& Items)
+	EWeaponType WeaponTypeOf(const UJMDataManager& Data, const TArray<int32>& Items)
 	{
 		const int32 WeaponId = Items.IsValidIndex(WEAPON_SLOT_INDEX) ? Items[WEAPON_SLOT_INDEX] : 0;
 		if (WeaponId == 0) return EWeaponType::Unarmed;
@@ -62,7 +62,7 @@ void UEquipmentComponent::Refresh()
 {
 	const UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
 	UJMGameInstance* GameInst = Cast<UJMGameInstance>(const_cast<UGameInstance*>(GI));
-	const UDataManager* Data = GI ? GI->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* Data = GI ? GI->GetSubsystem<UJMDataManager>() : nullptr;
 	if (GameInst == nullptr || Data == nullptr) return;
 
 	const FBodyTableRow* Body = Data->FindBody(PlayerType);
@@ -114,7 +114,7 @@ void UEquipmentComponent::OnAssetsLoaded(int32 Serial)
 
 	ACharacter* Owner = Cast<ACharacter>(GetOwner());
 	const UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
-	const UDataManager* Data = GI ? GI->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* Data = GI ? GI->GetSubsystem<UJMDataManager>() : nullptr;
 	const FBodyTableRow* Body = Data ? Data->FindBody(PlayerType) : nullptr;
 	if (Owner == nullptr || Body == nullptr) return;
 	const bool bFemale = PlayerType == PLAYER_TYPE_FEMALE_ID;

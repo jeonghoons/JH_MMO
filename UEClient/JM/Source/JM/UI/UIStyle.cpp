@@ -13,7 +13,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 
 namespace JMUIStyle
 {
@@ -24,7 +24,7 @@ namespace JMUIStyle
 	{
 		const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
 		const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
-		const UDataManager* DataManager = GameInstance ? GameInstance->GetSubsystem<UDataManager>() : nullptr;
+		const UJMDataManager* DataManager = GameInstance ? GameInstance->GetSubsystem<UJMDataManager>() : nullptr;
 		return DataManager ? DataManager->FindUIStyle(Key) : nullptr;
 	}
 

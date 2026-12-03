@@ -51,7 +51,6 @@ protected:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void OnAttackInput();
-	void OnSkill1Input() { OnSkillSlotInput(1); }
 	// 숫자키 칸(1~5 = SkillTable Slot, SK2 D-278): 조준 단계가 있으면 조준 켜기/끄기, 없으면 바로 재생
 	void OnSkillSlotInput(int32 Slot);
 	void PlaySkillSlot(int32 Slot);

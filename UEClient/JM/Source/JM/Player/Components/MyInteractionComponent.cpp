@@ -9,7 +9,7 @@
 #include "Managers/JMShopManager.h"
 #include "Managers/JMAuctionManager.h"
 #include "Managers/JMQuestManager.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "Protocol/JMProtocol.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
@@ -147,12 +147,12 @@ void UMyInteractionComponent::Interact()
 	// 포털(L5): 요청만 보낸다. 받아들여지면 SC_TELEPORT가 오고, 거부(시전 중·재사용 대기 등)는 응답이 없다.
 	if (InteractPortalId != 0)
 	{
-		if (UNetworkManager* NetManager = UNetworkManager::Get(Me)) NetManager->SendPortal(InteractPortalId);
+		if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me)) NetManager->SendPortal(InteractPortalId);
 		return;
 	}
 	const ADropItemActor* Target = InteractTarget.Get();
 	if (Target == nullptr) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(Me))
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me))
 	{
 		NetManager->SendPickupItem(Target->GetObjectId());
 	}

@@ -73,7 +73,7 @@ public:
 	void HandleTeleport(int32 CharacterId, const Protocol::PositionInfo& Pos, uint32 CorrectionSeq);
 	// SC_ROOM_CHANGE: Room이 바뀌었다.
 	// 같은 레벨(DG3b): 다른 Room의 주변 오브젝트를 지우고 내 캐릭터는 남겨 새 자리로 옮긴다.
-	// 다른 레벨(DG3c-2, 던전 입장·퇴장): 내 캐릭터의 순번·쿨타임을 TravelCarry에 담고 UNetworkManager::TravelToRoomLevel로 레벨을 연다.
+	// 다른 레벨(DG3c-2, 던전 입장·퇴장): 내 캐릭터의 순번·쿨타임을 TravelCarry에 담고 UJMNetworkManager::TravelToRoomLevel로 레벨을 연다.
 	// 새 레벨에서 AJMPlayerController::BeginPlay가 CS_ENTER_ROOM("로딩 끝")을 보내면 본인 SC_ADD_OBJECT가 오고 HandleSpawn이 담아 둔 값을 넣는다.
 	void HandleRoomChange(const Protocol::SC_ROOM_CHANGE_PACKET& Pkt);
 	// SC_DUNGEON_STATE(DG3c): 던전에 들어온 직후 한 번, 우두머리를 잡으면 한 번 온다. 나갈 때는 오지 않으므로 Room이 바뀔 때 지운다.
@@ -92,9 +92,9 @@ public:
 
 	// 레벨이 바뀌는 Room 이동이 진행 중인가(SC_ROOM_CHANGE를 받은 뒤 새 레벨에서 내 캐릭터가 스폰되기 전까지)
 	bool IsRoomTravelActive() const { return TravelCarry.bActive; }
-	// CS_ENTER_ROOM을 보낸 시각을 적는다(로딩 시간 로그용). UNetworkManager::SendEnterRoom이 부른다
+	// CS_ENTER_ROOM을 보낸 시각을 적는다(로딩 시간 로그용). UJMNetworkManager::SendEnterRoom이 부른다
 	void NoteEnterRoomSent();
-	// 로그인 화면으로 돌아가거나 새로 로그인할 때: 넘기려던 값·사망 시각을 버린다(UNetworkManager::SwitchGameMapLevel)
+	// 로그인 화면으로 돌아가거나 새로 로그인할 때: 넘기려던 값·사망 시각을 버린다(UJMNetworkManager::SwitchGameMapLevel)
 	void ResetRoomTravel();
 	// SC_PORTAL_LIST(L5): 방 입장 직후 서버가 알려 주는, 지금 쓸 수 있는 포털의 위치·반경
 	void HandlePortalList(const Protocol::SC_PORTAL_LIST_PACKET& Pkt);

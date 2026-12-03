@@ -15,7 +15,7 @@ struct FWeaponTypeTableRow : public FTableRowBase
 {
 	GENERATED_BODY()
 
-	// 이 행의 무기 타입. RowName 숫자와 같아야 하며 UDataManager::FindWeaponType이 어긋나면 경고한다.
+	// 이 행의 무기 타입. RowName 숫자와 같아야 하며 UJMDataManager::FindWeaponType이 어긋나면 경고한다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) EWeaponType WeaponType = EWeaponType::None;
 	// ABP_PlayerBase에 LinkAnimClassLayers로 연결하는 레이어 AnimBP(ALI_Weapon 구현, ABP_Layer_<WeaponType>). 비면 레이어를 바꾸지 않는다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftClassPtr<UAnimInstance> AnimLayer;

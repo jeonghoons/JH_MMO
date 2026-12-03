@@ -5,7 +5,7 @@
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Data/ItemTableRow.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMShopManager.h"
 
@@ -78,7 +78,7 @@ void UShopWidget::Refresh()
 	const UJMShopManager* Shop = GetShopManager();
 	const UGameInstance* GameInstance = GetGameInstance();
 	if (Shop == nullptr || GameInstance == nullptr) return;
-	const UDataManager* DataManager = GameInstance->GetSubsystem<UDataManager>();
+	const UJMDataManager* DataManager = GameInstance->GetSubsystem<UJMDataManager>();
 	const UJMInventoryManager* Inventory = GameInstance->GetSubsystem<UJMInventoryManager>();
 
 	if (TxtTitle) TxtTitle->SetText(FText::FromString(Shop->GetNpcName().IsEmpty() ? FString(TEXT("상점")) : Shop->GetNpcName()));

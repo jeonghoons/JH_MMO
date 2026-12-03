@@ -10,7 +10,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Animation/AnimMontage.h"
 #include "Character/EquipmentComponent.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Data/SkillTableRow.h"
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystem.h"
@@ -118,7 +118,7 @@ void ATestPlayer::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 
 	// 이동/카메라 수치는 AJMMyPlayer::PossessedBy와 같은 MovementTable 1001 열을 쓴다. 최고 속도는 서버 스탯이라 BP의 MaxWalkSpeed(테스트 전용) 그대로.
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FMovementTableRow* Row = DataManager ? DataManager->FindMovementRow(1001) : nullptr;
 	if (Row == nullptr)
 	{
@@ -223,7 +223,7 @@ void ATestPlayer::OnSkillSlotInput(int32 Slot)
 		SetSkillAiming(0);
 		return;
 	}
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillBySlot(GetWeaponType(), Slot) : nullptr;
 	const int32 SkillId = DataManager ? DataManager->FindSkillIdBySlot(GetWeaponType(), Slot) : 0;
 	if (Skill && Skill->AimMaxMs > 0 && SkillId != 0)
@@ -237,7 +237,7 @@ void ATestPlayer::OnSkillSlotInput(int32 Slot)
 
 void ATestPlayer::PlaySkillSlot(int32 Slot)
 {
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillBySlot(GetWeaponType(), Slot) : nullptr;
 
 	if (bFaceCameraOnAttack && GetController())

@@ -2,7 +2,7 @@
 #include "Game/JMGameInstance.h"
 #include "Character/EquipmentComponent.h"
 #include "Character/EquipmentAppearance.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
@@ -20,7 +20,7 @@ EWeaponType AJMPlayer::GetWeaponType() const
 	const int32 WeaponId = WeaponIndex < ObjectInfo.equip_items_size() ? ObjectInfo.equip_items(WeaponIndex) : 0;
 	if (WeaponId == 0) return EWeaponType::Unarmed;
 
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FItemTableRow* Item = DataManager ? DataManager->FindItemById(WeaponId) : nullptr;
 	return (Item && Item->WeaponType != EWeaponType::None) ? Item->WeaponType : EWeaponType::Unarmed;
 }

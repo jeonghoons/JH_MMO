@@ -1,9 +1,9 @@
 ﻿#include "Managers/JMQuestManager.h"
 #include "JMLog.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMObjectManager.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 
@@ -106,7 +106,7 @@ void UJMQuestManager::HandleUpdate(const Protocol::QuestInfo& Info)
 	{
 		// 처치형의 목표 달성(서버는 자동으로 완료하지 않는다 — NPC에게 돌아가야 한다)
 		const FQuestTableRow* Row = nullptr;
-		if (const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr) Row = DataManager->FindQuest(QuestId);
+		if (const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr) Row = DataManager->FindQuest(QuestId);
 		const UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr;
 		FString NpcName = (Row && ObjectManager) ? ObjectManager->FindNpcNameByTemplate(Row->NpcId) : FString();
 		if (NpcName.IsEmpty()) NpcName = TEXT("의뢰한 NPC");
@@ -192,7 +192,7 @@ void UJMQuestManager::RequestSelected()
 void UJMQuestManager::Request(int32 InNpcObjectId, int32 QuestId)
 {
 	if (InNpcObjectId == 0 || QuestId == 0) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendQuestRequest(InNpcObjectId, QuestId);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendQuestRequest(InNpcObjectId, QuestId);
 }
 
 void UJMQuestManager::UpdateFromPlayer(const FVector& PlayerLocation, bool bDead)
@@ -219,7 +219,7 @@ int32 UJMQuestManager::GetProgress(int32 QuestId) const
 	const FJMQuest* Quest = Quests.Find(QuestId);
 	if (Quest == nullptr) return 0;
 	const UGameInstance* GameInstance = GetGameInstance();
-	const UDataManager* DataManager = GameInstance ? GameInstance->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GameInstance ? GameInstance->GetSubsystem<UJMDataManager>() : nullptr;
 	const FQuestTableRow* Row = DataManager ? DataManager->FindQuest(QuestId) : nullptr;
 	if (Row == nullptr) return Quest->Progress;
 	if (Quest->State == Protocol::QUEST_STATE_COMPLETED) return Row->Count;
@@ -235,7 +235,7 @@ int32 UJMQuestManager::GetProgress(int32 QuestId) const
 bool UJMQuestManager::IsReadyToComplete(int32 QuestId) const
 {
 	if (GetState(QuestId) != Protocol::QUEST_STATE_ACTIVE) return false;
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FQuestTableRow* Row = DataManager ? DataManager->FindQuest(QuestId) : nullptr;
 	return Row && Row->Count > 0 && GetProgress(QuestId) >= Row->Count;
 }
@@ -245,7 +245,7 @@ TArray<int32> UJMQuestManager::GetWindowQuestIds() const
 	TArray<int32> Ids;
 	if (IsAtNpc())
 	{
-		if (const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr)
+		if (const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr)
 		{
 			Ids = DataManager->GetQuestIdsByNpc(GetNpcTemplateId());
 		}
@@ -276,7 +276,7 @@ TArray<int32> UJMQuestManager::GetActiveQuestIds() const
 
 FString UJMQuestManager::GetNpcMarker(int32 NpcTemplateId) const
 {
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	if (DataManager == nullptr) return FString();
 	bool bCanAccept = false;
 	for (const int32 QuestId : DataManager->GetQuestIdsByNpc(NpcTemplateId))
@@ -295,7 +295,7 @@ int32 UJMQuestManager::GetNpcTemplateId() const
 
 FString UJMQuestManager::QuestName(int32 QuestId) const
 {
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FQuestTableRow* Row = DataManager ? DataManager->FindQuest(QuestId) : nullptr;
 	return Row ? Row->DisplayName : FString::Printf(TEXT("퀘스트 %d"), QuestId);
 }

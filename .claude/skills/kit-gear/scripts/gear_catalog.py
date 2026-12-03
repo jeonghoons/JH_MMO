@@ -160,11 +160,11 @@ figcaption{font-size:12px;color:var(--muted)}
 <main>
 <header style="display:grid;gap:8px">
 <h1>장비 카탈로그</h1>
-<p>지금 게임에 들어 있는 장비를 등급(가로)과 부위(세로)로 놓은 표입니다. 능력치·판매가·드랍은 <code>ItemTable.csv</code>·<code>DropTable.csv</code>·<code>ShopTable.csv</code>에서, 사진은 진열 레벨 <code>L_GearGallery</code>의 Simulate 화면에서 가져왔습니다. 새 등급(01~05)과 양손검은 만들어지는 대로 열이 늘어납니다.</p>
+<p>지금 게임에 들어 있는 장비를 등급(가로)과 부위(세로)로 놓은 표입니다. 능력치·판매가·드랍은 <code>ItemTable.csv</code>·<code>DropTable.csv</code>·<code>ShopTable.csv</code>에서, 사진은 진열 레벨 <code>GearGallery</code>의 Simulate 화면에서 가져왔습니다. 새 등급(01~05)과 양손검은 만들어지는 대로 열이 늘어납니다.</p>
 </header>
 <section><h2>등급 × 부위</h2><div class="scroll"><table><thead><tr><th scope="col">부위</th>{{HEAD}}</tr></thead><tbody>{{BODY}}</tbody></table></div></section>
 <section style="display:grid;gap:12px"><h2>입힌 모습 (진열 레벨)</h2>
-<p>가중치 문제는 팔을 머리 위로 든 자세(한손검 스킬1, 0.875초)와 양팔을 어깨 높이로 든 활 당김 끝(1.0초)에서 잘 드러납니다. 이 둘은 그 프레임에 멈춰 세웠습니다. 에디터에서 직접 보려면 <code>/Game/Dev/Gallery/L_GearGallery</code>를 열고 Simulate를 누르세요.</p>
+<p>가중치 문제는 팔을 머리 위로 든 자세(한손검 스킬1, 0.875초)와 양팔을 어깨 높이로 든 활 당김 끝(1.0초)에서 잘 드러납니다. 이 둘은 그 프레임에 멈춰 세웠습니다. 에디터에서 직접 보려면 <code>/Game/Dev/Gallery/GearGallery</code>를 열고 Simulate를 누르세요.</p>
 {{GALLERY}}</section>
 </main>
 """

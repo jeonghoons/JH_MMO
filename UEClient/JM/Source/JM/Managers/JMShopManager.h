@@ -39,7 +39,6 @@ public:
 	void UpdateFromPlayer(const FVector& PlayerLocation, bool bDead);
 
 	bool IsOpen() const { return bOpen; }
-	int32 GetNpcId() const { return NpcId; }
 	const FString& GetNpcName() const { return NpcName; }
 	const TArray<FJMShopEntry>& GetEntries() const { return Entries; }
 	int64 GetSellCandidate() const { return SellCandidate; }

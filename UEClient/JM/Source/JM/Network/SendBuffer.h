@@ -31,7 +31,6 @@ public:
 public:
 	BYTE* Buffer() { return _buffer.GetData(); }
 	int32 WritePos() { return _writePos; }
-	int32 GetSize() const { return static_cast<int32>(_buffer.Num()); }
 
 	void Commit(uint32 writeSize);
 

@@ -4,7 +4,7 @@
 #include "Player/JMMyPlayer.h"
 #include "Character/JMCharacterBase.h"
 #include "Network/NetMoveStats.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 #include "UI/AuctionWidget.h"
@@ -119,7 +119,7 @@ void UJMCheatManager::Portal(int32 PortalId)
 		}
 		UE_LOG(LogJMCheat, Log, TEXT("Portal: nearest id=%d dist=%.0fcm"), PortalId, FMath::Sqrt(DistSq));
 	}
-	if (UNetworkManager* NetManager = UNetworkManager::Get(GetGI())) NetManager->SendPortal(PortalId);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(GetGI())) NetManager->SendPortal(PortalId);
 }
 
 void UJMCheatManager::ShopOpen()
@@ -333,7 +333,7 @@ void UJMCheatManager::Equip(int32 Part, int32 ItemId)
 	// 요청만 보낸다. 슬롯·보유 검증과 결과(성공 방송·거부 문구)는 서버가 정한다.
 	// 장착은 아이템 종류가 아니라 내 인벤토리의 아이템(item_db_id)으로 요청하므로(A3.3) 그 종류를 인벤토리에서 찾는다.
 	UGameInstance* GameInstance = GetGI();
-	UNetworkManager* NetManager = GameInstance ? GameInstance->GetSubsystem<UNetworkManager>() : nullptr;
+	UJMNetworkManager* NetManager = GameInstance ? GameInstance->GetSubsystem<UJMNetworkManager>() : nullptr;
 	UJMInventoryManager* Inventory = GameInstance ? GameInstance->GetSubsystem<UJMInventoryManager>() : nullptr;
 	if (NetManager == nullptr || Inventory == nullptr) return;
 
@@ -360,7 +360,7 @@ void UJMCheatManager::Interact()
 void UJMCheatManager::QuickSlotSet(int32 Slot, int32 ItemId)
 {
 	// HUD 칸에 아이템을 끌어 놓은 것과 같은 요청(UCombatHudWidget::OnSlotItemDropped). 칸 번호는 1부터, 스킬이 있는 칸은 서버가 거부한다.
-	if (UNetworkManager* NetManager = UNetworkManager::Get(GetGI()))
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(GetGI()))
 	{
 		UE_LOG(LogJMCheat, Log, TEXT("QuickSlotSet: slot=%d item=%d"), Slot, ItemId);
 		NetManager->SendSetQuickSlot(Slot, ItemId);
@@ -388,7 +388,7 @@ void UJMCheatManager::TradeOffer(int32 ItemId, int32 Count)
 void UJMCheatManager::Give(int32 ItemId, int32 Count)
 {
 	// 요청만 보낸다. 서버가 [Debug] DevCommands를 켜지 않았으면 거부 문구가 온다.
-	if (UNetworkManager* NetManager = GetGI() ? GetGI()->GetSubsystem<UNetworkManager>() : nullptr)
+	if (UJMNetworkManager* NetManager = GetGI() ? GetGI()->GetSubsystem<UJMNetworkManager>() : nullptr)
 	{
 		UE_LOG(LogJMCheat, Log, TEXT("Give: item=%d count=%d"), ItemId, Count);
 		NetManager->SendDevGive(ItemId, Count);

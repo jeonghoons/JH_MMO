@@ -47,8 +47,6 @@ public:
 	void Clear();
 
 	const TMap<int64, FJMInventoryItem>& GetItems() const { return Items; }
-	// ItemDbId 순(= 서버가 보여 주는 순서). bEquipped = true면 장착한 것만, false면 인벤토리 칸의 것만
-	TArray<FJMInventoryItem> GetSortedItems(bool bEquipped) const;
 	// 인벤토리 칸에 있는(장착하지 않은) 그 종류의 아이템 중 ItemDbId가 가장 작은 것. 없으면 0
 	int64 FindBagItemDbId(int32 ItemId) const;
 	// 인벤토리 칸에 있는 그 종류의 수량 합계(액티브 칸의 수량 표시, A3.6)
@@ -62,7 +60,6 @@ public:
 	int32 GetTradeRangeCm() const { return TradeRangeCm; }
 	// 상점 NPC 이용 거리(서버 EconomyTable.ShopRangeCm, L4)
 	int32 GetShopRangeCm() const { return ShopRangeCm; }
-	bool HasInventory() const { return bReceived; }
 
 	// 아이템·골드가 바뀔 때마다(전체 수신 포함)
 	FOnJMInventoryChanged OnInventoryChanged;

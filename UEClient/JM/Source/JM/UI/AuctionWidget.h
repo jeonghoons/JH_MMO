@@ -225,7 +225,6 @@ private:
 	static FString RemainText(int32 RemainSec);
 	int64 ReadNumber(const class UEditableTextBox* Box) const;
 
-	void OnFilterClicked(int32 FilterSlot);
 	void OnSearchRowClicked(int32 Index);
 	void OnMyRowClicked(int32 Index);
 	void OnMailRowClicked(int32 Index);
@@ -275,8 +274,6 @@ private:
 	UFUNCTION()
 	void OnBuyMaxClicked();
 
-	UPROPERTY()
-	TArray<TObjectPtr<UAuctionRowButton>> FilterButtons;
 	UPROPERTY()
 	TArray<TObjectPtr<UAuctionRowButton>> SearchRows;
 	UPROPERTY()

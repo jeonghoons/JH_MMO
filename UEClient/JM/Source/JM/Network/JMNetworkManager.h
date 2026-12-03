@@ -5,7 +5,7 @@
 #include "Protocol/JMProtocol.h"
 
 
-#include "NetworkManager.generated.h"
+#include "JMNetworkManager.generated.h"
 
 class NetworkSession;
 class FSocket;
@@ -13,7 +13,7 @@ class AJMPlayer;
 class AJMMyPlayer;
 
 UCLASS(Config = Game)
-class JM_API UNetworkManager : public UGameInstanceSubsystem, public FTickableGameObject
+class JM_API UJMNetworkManager : public UGameInstanceSubsystem, public FTickableGameObject
 {
 	GENERATED_BODY()
 public:
@@ -21,7 +21,7 @@ public:
 
 	virtual void Tick(float DeltaTime) override;
 	virtual bool IsTickable() const override { return true; }
-	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UNetworkManager, STATGROUP_Tickables); }
+	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UJMNetworkManager, STATGROUP_Tickables); }
 
 public:
 	// 백그라운드 스레드에서 서버에 접속한다(CC2, D-326). 게임 스레드는 기다리지 않고 바로 돌아오며,
@@ -40,7 +40,7 @@ public:
 	bool IsConnecting() const { return PendingConnect.IsValid(); }
 
 	// 월드 컨텍스트 오브젝트(액터, 위젯 등)로 NetworkManager를 얻는다. GameInstance가 없으면 nullptr.
-	static UNetworkManager* Get(const UObject* WorldContext);
+	static UJMNetworkManager* Get(const UObject* WorldContext);
 
 	// 패킷별 송신 함수. 패킷 구성과 SendBuffer 생성은 이 함수들에서만 한다.
 	void SendLogin(const FString& AccountId, const FString& AccountPw);
@@ -116,11 +116,11 @@ public:
 
 	// 하트비트(A5.0, D-220): 연결된 동안(로그인 화면 포함) 이 간격(초)마다 송신 워커 스레드가 CS_PING을 보낸다(SendWorker::Run —
 	// 게임 스레드가 맵 로딩으로 멈춰도 계속 나감, DG3c-2). 서버는 [Network] IdleTimeoutSec(60초) 동안 아무것도 받지 못한 연결을 끊는다.
-	// Config/DefaultGame.ini [/Script/JM.NetworkManager]. 0 이하면 보내지 않는다 — 서버 IdleTimeoutSec보다 충분히 짧아야 한다
+	// Config/DefaultGame.ini [/Script/JM.JMNetworkManager]. 0 이하면 보내지 않는다 — 서버 IdleTimeoutSec보다 충분히 짧아야 한다
 	UPROPERTY(Config)
 	float HeartbeatIntervalSec = 5.f;
 
-	// 접속할 서버(CC2, D-326). Config/DefaultGame.ini [/Script/JM.NetworkManager], 명령줄 -ServerHost= -ServerPort=가 있으면 그 값이 우선한다.
+	// 접속할 서버(CC2, D-326). Config/DefaultGame.ini [/Script/JM.JMNetworkManager], 명령줄 -ServerHost= -ServerPort=가 있으면 그 값이 우선한다.
 	// ServerHost는 IP 또는 호스트 이름. ConnectTimeoutSec 안에 접속하지 못하면 실패로 본다.
 	UPROPERTY(Config)
 	FString ServerHost = TEXT("127.0.0.1");

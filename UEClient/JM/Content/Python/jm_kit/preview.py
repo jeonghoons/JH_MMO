@@ -266,50 +266,6 @@ def shot(name, cam_loc, target, fov=40.0, w=1000, h=800):
         EAS.destroy_actor(cap)
 
 
-WHITE_BG = "/Game/Dev/MC/M_WhiteBG"   # 언릿 흰색(테스트용, git 제외 경로)
-
-
-def shot_ortho(name, center, width, w=1024, h=1024, from_axis="+y", show_only=None, white_bg=True):
-    """직교 정면 사진(EditImage 원본용 — 키트 의상 틀 촬영). center 정면(+Y)에서 -Y를 본다.
-    show_only: 이 액터들만 찍기. white_bg: 뒤에 흰 판(어두운 의상의 실루엣이 배경에 묻히지 않게)."""
-    world = UES.get_editor_world()
-    cx, cy, cz = center
-    loc = {"+y": (cx, cy + 400, cz), "+x": (cx + 400, cy, cz)}[from_axis]
-    cap = EAS.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(*loc), unreal.Rotator())
-    bg = None
-    if white_bg and EAL.does_asset_exist(WHITE_BG):
-        back = {"+y": (cx, cy - 80, cz), "+x": (cx - 80, cy, cz)}[from_axis]
-        bg = EAS.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(*back), unreal.Rotator(0, 0, 0))
-        bg.static_mesh_component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Plane"))
-        bg.set_actor_rotation(unreal.Rotator(90, 0, 0) if from_axis == "+y" else unreal.Rotator(0, 90, 0), False)
-        bg.set_actor_scale3d(unreal.Vector(width / 50.0, width / 50.0, 1))
-        bg.static_mesh_component.set_material(0, unreal.load_asset(WHITE_BG))
-        bg.set_actor_label("T_PhotoBG")
-        if show_only:
-            show_only = list(show_only) + [bg]
-    try:
-        c = cap.capture_component2d
-        c.projection_type = unreal.CameraProjectionMode.ORTHOGRAPHIC
-        c.ortho_width = width
-        if show_only:
-            c.set_editor_property("primitive_render_mode", unreal.SceneCapturePrimitiveRenderMode.PRM_USE_SHOW_ONLY_LIST)
-            for a in show_only:
-                c.show_only_actor_components(a, False)
-        cam = unreal.Vector(*loc)
-        cap.set_actor_location_and_rotation(cam, unreal.MathLibrary.find_look_at_rotation(cam, unreal.Vector(*center)), False, False)
-        rt = unreal.RenderingLibrary.create_render_target2d(world, w, h, unreal.TextureRenderTargetFormat.RTF_RGBA8)
-        c.texture_target = rt
-        c.capture_source = unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR
-        c.capture_every_frame = False
-        c.capture_scene()
-        unreal.RenderingLibrary.export_render_target(world, rt, SHOT_DIR, name + ".png")
-    finally:
-        EAS.destroy_actor(cap)
-        if bg:
-            EAS.destroy_actor(bg)
-    return f"{SHOT_DIR}/{name}.png"
-
-
 def shot_game(name, cam_loc, target, fov=40.0, w=1000, h=800):
     """Simulate 중인 게임 월드 캡처(애니메이션 재생 중). 같은 Python 호출 안에서는 프레임이 진행되지 않는다."""
     gw = UES.get_game_world()

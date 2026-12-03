@@ -66,20 +66,6 @@ void UJMInventoryManager::Clear()
 	OnInventoryChanged.Broadcast();
 }
 
-TArray<FJMInventoryItem> UJMInventoryManager::GetSortedItems(bool bEquipped) const
-{
-	TArray<FJMInventoryItem> Result;
-	for (const TPair<int64, FJMInventoryItem>& Pair : Items)
-	{
-		if ((Pair.Value.EquipPart != 0) == bEquipped)
-		{
-			Result.Add(Pair.Value);
-		}
-	}
-	Result.Sort([](const FJMInventoryItem& A, const FJMInventoryItem& B) { return A.ItemDbId < B.ItemDbId; });
-	return Result;
-}
-
 int64 UJMInventoryManager::GetBagItemCount(int32 ItemId) const
 {
 	int64 Total = 0;

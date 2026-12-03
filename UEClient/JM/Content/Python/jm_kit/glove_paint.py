@@ -195,10 +195,6 @@ def _vertex_info(dm, body):
 
 
 # ---------------------------------------------------------------- 색 규칙
-def _mix(a, b, t):
-    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
-
-
 def _leather(st, pats, u, v):
     r, g, b = pats["leather"].at(u, v)
     k = ((r + g + b) / 3.0) / pats["leather"].mean

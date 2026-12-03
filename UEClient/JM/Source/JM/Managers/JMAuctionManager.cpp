@@ -1,11 +1,11 @@
 ﻿#include "Managers/JMAuctionManager.h"
 #include "JMLog.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMObjectManager.h"
 #include "Managers/JMShopManager.h"
 #include "Managers/JMTradeManager.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/UIStyle.h"
 #include "UI/WidgetNames.h"
@@ -228,7 +228,7 @@ void UJMAuctionManager::FlushMy()
 	}
 	bMyPending = false;
 	NextMyTime = FPlatformTime::Seconds() + ActionIntervalSec + IntervalSlackSec;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendAuctionMy();
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendAuctionMy();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -265,7 +265,7 @@ bool UJMAuctionManager::CanNextPage() const
 
 bool UJMAuctionManager::SendSearch(Protocol::AuctionQuery Query, int64 CursorKey, int64 CursorId)
 {
-	UNetworkManager* NetManager = UNetworkManager::Get(this);
+	UJMNetworkManager* NetManager = UJMNetworkManager::Get(this);
 	if (NetManager == nullptr) return false;
 	RequestedQuery = static_cast<int32>(Query);
 	NetManager->SendAuctionSearch(RequestedQuery, RequestedKeyword, RequestedSort, bRequestedDesc, CursorKey, CursorId);
@@ -337,7 +337,7 @@ void UJMAuctionManager::HandleMailNotice(const Protocol::SC_MAIL_NOTICE_PACKET& 
 	bHasMailNotice = true;
 
 	FString Message;
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FItemTableRow* Item = DataManager ? DataManager->FindItemById(Pkt.item_id()) : nullptr;
 	const FString ItemName = Item ? Item->DisplayName.ToString() : FString::Printf(TEXT("아이템 %d"), Pkt.item_id());
 	if (Pkt.kind() == Protocol::MAIL_KIND_SALE_GOLD)
@@ -440,7 +440,7 @@ void UJMAuctionManager::Buy(int64 ListingId, int32 Count)
 	if (!bOpen || ListingId == 0 || Count < 1 || !CanAct()) return;
 	LastBuyListingId = ListingId;
 	MarkAction();
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendAuctionBuy(ListingId, Count);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendAuctionBuy(ListingId, Count);
 	OnAuctionChanged.Broadcast();
 }
 
@@ -448,7 +448,7 @@ void UJMAuctionManager::Register(int64 ItemDbId, int32 Count, int64 UnitPrice)
 {
 	if (!IsAtNpc() || ItemDbId == 0 || Count < 1 || !CanAct()) return;
 	MarkAction();
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendAuctionRegister(NpcId, ItemDbId, Count, UnitPrice);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendAuctionRegister(NpcId, ItemDbId, Count, UnitPrice);
 	OnAuctionChanged.Broadcast();
 }
 
@@ -456,7 +456,7 @@ void UJMAuctionManager::Cancel(int64 ListingId)
 {
 	if (!IsAtNpc() || ListingId == 0 || !CanAct()) return;
 	MarkAction();
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendAuctionCancel(NpcId, ListingId);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendAuctionCancel(NpcId, ListingId);
 	OnAuctionChanged.Broadcast();
 }
 
@@ -464,7 +464,7 @@ void UJMAuctionManager::Claim(int64 MailId)
 {
 	if (!IsAtNpc() || MailId == 0 || !CanAct()) return;
 	MarkAction();
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendMailClaim(NpcId, MailId);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendMailClaim(NpcId, MailId);
 	OnAuctionChanged.Broadcast();
 }
 

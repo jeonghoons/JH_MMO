@@ -1,7 +1,7 @@
 ﻿#include "Player/Components/MyMoveSyncComponent.h"
 #include "Player/JMMyPlayer.h"
 #include "Data/MovementTableRow.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "Network/NetMoveStats.h"
 #include "Protocol/JMProtocol.h"
 
@@ -41,7 +41,7 @@ void UMyMoveSyncComponent::ResumeWithSeq(uint32 Seq)
 void UMyMoveSyncComponent::SendNow()
 {
 	AJMMyPlayer* Me = GetMyPlayer();
-	UNetworkManager* NetManager = UNetworkManager::Get(Me);
+	UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me);
 	if (NetManager == nullptr) return;
 	NetManager->SendMove(Me->ObjectInfo.position(), true, CorrectionSeq);
 	FNetMoveStats::Get().AddSend();
@@ -52,7 +52,7 @@ void UMyMoveSyncComponent::SendNow()
 void UMyMoveSyncComponent::TickSend(float DeltaTime)
 {
 	AJMMyPlayer* Me = GetMyPlayer();
-	UNetworkManager* NetManager = UNetworkManager::Get(Me);
+	UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me);
 	if (NetManager == nullptr) return;
 
 	// 입력이 바뀌면(멈춤 포함) 바로 보낸다.

@@ -130,7 +130,7 @@ private:
 	int32 GetSelectedHeroType() const;
 
 	// 서버에 연결돼 있으면 NetworkManager, 아니면 null. 연결되지 않은 동안에는 로그인 화면에서 아무 요청도 보내지 않는다(CC2, D-326).
-	class UNetworkManager* GetConnectedNetManager() const;
+	class UJMNetworkManager* GetConnectedNetManager() const;
 
 	void SetMode(int32 Mode);
 	void SelectBody(int32 Index);

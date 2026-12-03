@@ -32,8 +32,6 @@ public:
 	// 시전 애니메이션 재생 배율. 기본 공격(Slot 0, 또는 SkillTable에 없는 공격)은 서버 스탯 AttackSpeed, 스킬은 1.
 	// 서버도 같은 배율로 행동 시간·판정 시점을 나눈다. (Docs/DECISIONS.md 2026-10-28)
 	float GetAttackPlayRate(const struct FSkillTableRow* Skill) const;
-	const Protocol::PositionInfo& GetDestInfo() const { return DestPosition; }
-	Protocol::MoveState GetMoveState() const { return ObjectInfo.position().state(); }
 	FVector GetDestVelocity() const { return FVector(DestPosition.v_x(), DestPosition.v_y(), DestPosition.v_z()); }
 
 	void SetDestInfo(const Protocol::PositionInfo& PosInfo);

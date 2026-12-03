@@ -8,7 +8,7 @@
 #include "Animation/AnimMontage.h"
 #include "Data/SkillTableRow.h"
 #include "Data/MovementTableRow.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Network/NetMoveStats.h"
 #include "Engine/Engine.h"
 
@@ -30,7 +30,7 @@ void AJMCharacterBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	if (const FMovementTableRow* Row = DataManager ? DataManager->FindMovementRow(1001) : nullptr)
 	{
 		RemoteInterpSpeed = Row->RemoteInterpSpeed;
@@ -173,7 +173,7 @@ void AJMCharacterBase::SetSkillAiming(int32 SkillId)
 	float Mul = 1.f;
 	if (SkillId != 0)
 	{
-		const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+		const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 		const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
 		if (Skill && Skill->AimMoveSpeedMul > 0.f) Mul = Skill->AimMoveSpeedMul;
 	}

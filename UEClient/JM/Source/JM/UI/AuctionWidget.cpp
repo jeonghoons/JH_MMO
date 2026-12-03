@@ -12,17 +12,13 @@
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Data/ItemTableRow.h"
-#include "Managers/DataManager.h"
+#include "Managers/JMDataManager.h"
 #include "Managers/JMAuctionManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Protocol/JMProtocol.h"
 
 namespace
 {
-	// 검색 필터(CS_AUCTION_SEARCH.slot): 0 = 전체, 1~7 = 장비 슬롯, 8 = 슬롯 없는 아이템(소비 등)
-	const TCHAR* const FilterNames[] = { TEXT("전체"), TEXT("머리"), TEXT("상의"), TEXT("하의"), TEXT("장갑"), TEXT("신발"), TEXT("무기"), TEXT("보조"), TEXT("기타") };
-	constexpr int32 FilterCount = UE_ARRAY_COUNT(FilterNames);
-
 	const FLinearColor RowColor(0.10f, 0.10f, 0.12f, 1.f);
 	const FLinearColor RowSelectedColor(0.55f, 0.40f, 0.10f, 1.f);
 	const FLinearColor MineTextColor(1.f, 0.85f, 0.3f, 1.f);
@@ -213,7 +209,7 @@ void UAuctionWidget::SetTab(ETab Tab, bool bRequest)
 
 void UAuctionWidget::ApplyRowIcon(UAuctionRowButton& Row, int32 ItemId) const
 {
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FItemTableRow* Item = ItemId != 0 && DataManager ? DataManager->FindItemById(ItemId) : nullptr;
 	UTexture2D* Icon = Item && !Item->Icon.IsNull() ? Item->Icon.LoadSynchronous() : nullptr;
 	Row.SetIcon(Icon, Item ? JMUIStyle::GradeColor(this, static_cast<uint8>(Item->Grade)) : FLinearColor::White);
@@ -221,7 +217,7 @@ void UAuctionWidget::ApplyRowIcon(UAuctionRowButton& Row, int32 ItemId) const
 
 FString UAuctionWidget::ItemName(int32 ItemId) const
 {
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FItemTableRow* Row = DataManager ? DataManager->FindItemById(ItemId) : nullptr;
 	return Row ? Row->DisplayName.ToString() : FString::FromInt(ItemId);
 }
@@ -508,11 +504,6 @@ void UAuctionWidget::Refresh()
 	LastCooldownState = CooldownState();
 }
 
-void UAuctionWidget::OnFilterClicked(int32 FilterSlot)
-{
-	// 필터는 나중에 넣는다(D-281). 버튼 줄이 숨겨져 있어 불리지 않는다.
-}
-
 void UAuctionWidget::OnSearchRowClicked(int32 Index)
 {
 	const UJMAuctionManager* Auction = GetAuctionManager();
@@ -599,7 +590,7 @@ void UAuctionWidget::OnSortRemainClicked() { if (UJMAuctionManager* Auction = Ge
 
 bool UAuctionWidget::IsStackItem(int32 ItemId) const
 {
-	const UDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDataManager>() : nullptr;
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const FItemTableRow* Row = DataManager ? DataManager->FindItemById(ItemId) : nullptr;
 	return Row != nullptr && Row->MaxStack > 1;
 }

@@ -4,7 +4,7 @@
 #include "Managers/JMObjectManager.h"
 #include "Character/JMCharacterBase.h"
 #include "Player/JMMyPlayer.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 
@@ -145,14 +145,14 @@ void UJMTradeManager::Clear()
 void UJMTradeManager::RequestTrade(int32 TargetId)
 {
 	if (IsActive()) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendTradeRequest(TargetId);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendTradeRequest(TargetId);
 }
 
 void UJMTradeManager::Respond(bool bAccept)
 {
 	if (State != EJMTradeState::Incoming) return;
 	if (!bAccept) bSelfEnded = true;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendTradeRespond(bAccept);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendTradeRespond(bAccept);
 }
 
 void UJMTradeManager::AddItem(int64 ItemDbId, int64 Count)
@@ -201,7 +201,7 @@ void UJMTradeManager::SetGold(int64 Gold)
 
 void UJMTradeManager::SendOffer(const FJMTradeOffer& NewOffer)
 {
-	UNetworkManager* NetManager = UNetworkManager::Get(this);
+	UJMNetworkManager* NetManager = UJMNetworkManager::Get(this);
 	if (NetManager == nullptr) return;
 
 	Pending = NewOffer;
@@ -215,20 +215,20 @@ void UJMTradeManager::SendOffer(const FJMTradeOffer& NewOffer)
 void UJMTradeManager::SetLocked(bool bLocked)
 {
 	if (State != EJMTradeState::Offering) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendTradeLock(bLocked);
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendTradeLock(bLocked);
 }
 
 void UJMTradeManager::Confirm()
 {
 	if (State != EJMTradeState::Offering) return;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendTradeConfirm();
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendTradeConfirm();
 }
 
 void UJMTradeManager::Cancel()
 {
 	if (State == EJMTradeState::None) return;
 	bSelfEnded = true;
-	if (UNetworkManager* NetManager = UNetworkManager::Get(this)) NetManager->SendTradeCancel();
+	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(this)) NetManager->SendTradeCancel();
 }
 
 void UJMTradeManager::SetWindowVisible(bool bVisible, bool bWithInventory)

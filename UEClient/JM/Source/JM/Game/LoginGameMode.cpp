@@ -1,7 +1,7 @@
 #include "Game/LoginGameMode.h"
 #include "Kismet/GameplayStatics.h"
 #include "Blueprint/UserWidget.h"
-#include "Network/NetworkManager.h"
+#include "Network/JMNetworkManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 
@@ -29,7 +29,7 @@ void ALoginGameMode::BeginPlay()
 			UIManager->SetGameplayInput(false);
 		}
 
-		UNetworkManager* NetManager = GetGameInstance()->GetSubsystem<UNetworkManager>();
+		UJMNetworkManager* NetManager = GetGameInstance()->GetSubsystem<UJMNetworkManager>();
 		NetManager->ConnectToServer();
 	}
 	

@@ -27,7 +27,6 @@ public:
 
 	int32 GetObjectId() const { return ObjectId; }
 	int32 GetItemId() const { return ItemId; }
-	int64 GetCount() const { return Count; }
 	bool IsGold() const { return ItemId == 0; }
 
 	// 줍기 안내에 쓰는 이름: "HP 물약 x2", "골드 22"
