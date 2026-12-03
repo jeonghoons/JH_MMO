@@ -1,16 +1,16 @@
 #include "SendBuffer.h"
 
-SendBuffer::SendBuffer(int32 bufferSize)
+FSendBuffer::FSendBuffer(int32 bufferSize)
 {
 	_buffer.SetNum(bufferSize);
 }
 
-SendBuffer::~SendBuffer()
+FSendBuffer::~FSendBuffer()
 {
 
 }
 
-void SendBuffer::Commit(uint32 writeSize)
+void FSendBuffer::Commit(uint32 writeSize)
 {
 	_writePos = writeSize;
 }

@@ -45,10 +45,10 @@ void AJMCharacterBase::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	// 내 캐릭터만 자기 위치를 ObjectInfo에 담아 서버로 보낸다. 원격 캐릭터의 ObjectInfo는 서버 값을 그대로 둔다.
-	if (IsMyPlayer)
+	if (bIsMyPlayer)
 		SyncTransformToInfo();
 
-	if (false == IsMyPlayer && false == bIsDead)
+	if (false == bIsMyPlayer && false == bIsDead)
 	{
 		ApplyNetworkMovement(DeltaTime);
 	}
@@ -149,7 +149,7 @@ bool AJMCharacterBase::ConsumePierceEnd(FVector2D& OutEnd)
 void AJMCharacterBase::SetDestInfo(const Protocol::PositionInfo& PosInfo)
 {
 	// 측정(MC4.1b): 패킷이 도착한 순간 화면 위치와 받은 위치의 차이(원격 플레이어만)
-	if (!IsMyPlayer && ObjectInfo.object_type() == Protocol::OBJECT_TYPE_PLAYER)
+	if (!bIsMyPlayer && ObjectInfo.object_type() == Protocol::OBJECT_TYPE_PLAYER)
 		FNetMoveStats::Get().AddPacketError(FVector::Dist2D(GetActorLocation(), FVector(PosInfo.x(), PosInfo.y(), PosInfo.z())));
 
 	DestPosition.CopyFrom(PosInfo);
@@ -185,7 +185,7 @@ void AJMCharacterBase::SetSkillAiming(int32 SkillId)
 
 	if (bChanged)
 	{
-		UE_LOG(LogJMGame, Log, TEXT("[SkillAim] %s id=%d %s skill=%d mul=%.2f"), IsMyPlayer ? TEXT("Me") : TEXT("Remote"), ObjectInfo.id(),
+		UE_LOG(LogJMGame, Log, TEXT("[SkillAim] %s id=%d %s skill=%d mul=%.2f"), bIsMyPlayer ? TEXT("Me") : TEXT("Remote"), ObjectInfo.id(),
 			SkillId != 0 ? TEXT("ON") : TEXT("OFF"), SkillId, Mul);
 		// 화면 임시 표시는 활 조준 애니메이션 확인(MC4.2d-2, FP1 D-289)이 끝나 지웠다 — 로그만 남김
 	}

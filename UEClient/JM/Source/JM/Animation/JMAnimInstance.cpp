@@ -8,7 +8,7 @@ void UJMAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 
 	if (AJMCharacterBase* BaseCharacter = Cast<AJMCharacterBase>(TryGetPawnOwner()))
 	{
-		IsMyPlayer = BaseCharacter->IsMyPlayer;
+		bIsMyPlayer = BaseCharacter->bIsMyPlayer;
 		Velocity = BaseCharacter->GetVelocity();
 		DestVelocity = BaseCharacter->GetDestVelocity();
 		Rotation = BaseCharacter->GetActorRotation();
@@ -29,11 +29,11 @@ void UJMAnimInstance::NativeThreadSafeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeThreadSafeUpdateAnimation(DeltaSeconds);
 
-	if (IsMyPlayer)
+	if (bIsMyPlayer)
 	{
 		GroundSpeed = Velocity.Size2D();
 		bool bHasInput = (Acceleration.SizeSquared2D() > 0.f);
-		ShouldMove = (GroundSpeed > 3.0f) && bHasInput;
+		bShouldMove = (GroundSpeed > 3.0f) && bHasInput;
 	}
 	else
 	{
@@ -41,13 +41,13 @@ void UJMAnimInstance::NativeThreadSafeUpdateAnimation(float DeltaSeconds)
 		GroundSpeed = DestVelocity.Size2D();
 
 		// 속도가 3 이상이면 가속도 조건 없이 무조건 다리를 움직입니다.
-		ShouldMove = (GroundSpeed > 3.0f);
+		bShouldMove = (GroundSpeed > 3.0f);
 	}
 
 	if (GroundSpeed > 3.0f)
 	{
 		// 내 캐릭터든 타 유저(NetworkVelocity)든 현재 적용된 Velocity_Cached를 사용합니다.
-		FVector CurrentVel = IsMyPlayer ? Velocity : DestVelocity;
+		FVector CurrentVel = bIsMyPlayer ? Velocity : DestVelocity;
 
 		FRotator VelocityRot = CurrentVel.ToOrientationRotator(); // 이동 벡터를 회전값으로 변환
 		FRotator DeltaRot = VelocityRot - Rotation;   // 이동 방향 - 바라보는 방향

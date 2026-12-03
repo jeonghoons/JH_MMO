@@ -22,11 +22,11 @@ struct FPacketHeader
 	uint16 PacketId;
 };
 
-class SendBuffer : public TSharedFromThis<SendBuffer>
+class FSendBuffer : public TSharedFromThis<FSendBuffer>
 {
 public:
-	SendBuffer(int32 bufferSize);
-	~SendBuffer();
+	FSendBuffer(int32 bufferSize);
+	~FSendBuffer();
 
 public:
 	BYTE* Buffer() { return _buffer.GetData(); }
@@ -36,7 +36,7 @@ public:
 
 
 	template<typename T>
-	static TSharedPtr<SendBuffer> MakeSendBuffer(const T& pkt, uint16 pktId)
+	static TSharedPtr<FSendBuffer> MakeSendBuffer(const T& pkt, uint16 pktId)
 	{
 		const size_t dataSize = pkt.ByteSizeLong();
 		const size_t packetSize = dataSize + sizeof(FPacketHeader);
@@ -48,7 +48,7 @@ public:
 			return nullptr;
 		}
 
-		TSharedPtr<SendBuffer> sendBuffer = MakeShared<SendBuffer>(static_cast<int32>(packetSize));
+		TSharedPtr<FSendBuffer> sendBuffer = MakeShared<FSendBuffer>(static_cast<int32>(packetSize));
 
 		FPacketHeader* header = reinterpret_cast<FPacketHeader*>(sendBuffer->Buffer());
 		header->PacketSize = static_cast<uint16>(packetSize);

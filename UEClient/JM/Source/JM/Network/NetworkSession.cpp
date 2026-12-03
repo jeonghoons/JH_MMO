@@ -1,6 +1,6 @@
 #include "NetworkSession.h"
 #include "NetworkWorker.h"
-#include "FPacketHandler.h"
+#include "Network/PacketHandler.h"
 #include "JMNetworkManager.h"
 #include "Sockets.h"
 #include "SocketSubsystem.h"
@@ -29,26 +29,26 @@ namespace
 	}
 }
 
-NetworkSession::NetworkSession(class FSocket* Socket, class UJMNetworkManager* OwnerNetwork) : Socket(Socket), OwnerNetwork(OwnerNetwork)
+FNetworkSession::FNetworkSession(class FSocket* Socket, class UJMNetworkManager* OwnerNetwork) : Socket(Socket), OwnerNetwork(OwnerNetwork)
 {
 }
 
-NetworkSession::~NetworkSession()
+FNetworkSession::~FNetworkSession()
 {
 	Disconnect();
 }
 
-void NetworkSession::Run()
+void FNetworkSession::Run()
 {
-	RecvWorkerThread = MakeShared<RecvWorker>(Socket, AsShared());
-	SendWorkerThread = MakeShared<SendWorker>(Socket, AsShared());
+	RecvWorkerThread = MakeShared<FRecvWorker>(Socket, AsShared());
+	SendWorkerThread = MakeShared<FSendWorker>(Socket, AsShared());
 }
 
 
-void NetworkSession::HandleRecvPackets()
+void FNetworkSession::HandleRecvPackets()
 {
 	// 핸들러 안에서 Disconnect가 불려도 루프가 끝날 때까지 세션이 해제되지 않게 붙잡아 둔다.
-	TSharedRef<NetworkSession> Self = AsShared();
+	TSharedRef<FNetworkSession> Self = AsShared();
 
 	TArray<uint8> Packet;
 	while (RecvPacketQueue.Dequeue(Packet))
@@ -85,7 +85,7 @@ void NetworkSession::HandleRecvPackets()
 	if (Done > 0) DelayedRecvs.RemoveAt(0, Done);
 }
 
-void NetworkSession::FlushDelayedSends()
+void FNetworkSession::FlushDelayedSends()
 {
 	const double Now = FPlatformTime::Seconds();
 	int32 Done = 0;
@@ -97,7 +97,7 @@ void NetworkSession::FlushDelayedSends()
 	if (Done > 0) DelayedSends.RemoveAt(0, Done);
 }
 
-void NetworkSession::SendPacket(TSharedPtr<SendBuffer> sendBuffer)
+void FNetworkSession::SendPacket(TSharedPtr<FSendBuffer> sendBuffer)
 {
 	if (sendBuffer.IsValid() == false)
 		return;
@@ -114,7 +114,7 @@ void NetworkSession::SendPacket(TSharedPtr<SendBuffer> sendBuffer)
 	SendPacketQueue.Enqueue(sendBuffer);
 }
 
-void NetworkSession::Disconnect()
+void FNetworkSession::Disconnect()
 {
 	// 순서: 종료 요청 -> 소켓 Close(블로킹된 Recv/Send를 깨움) -> 스레드 종료 대기 -> 소켓 해제.
 	// 스레드가 살아 있는 동안에는 워커 객체와 소켓을 해제하지 않는다.

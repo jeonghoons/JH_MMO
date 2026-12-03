@@ -6,7 +6,7 @@
 #include "SocketSubsystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
-#include "FPacketHandler.h"
+#include "Network/PacketHandler.h"
 #include "Managers/JMObjectManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMTradeManager.h"
@@ -119,7 +119,7 @@ void UJMNetworkManager::Deinitialize()
 void UJMNetworkManager::Tick(float DeltaTime)
 {
 	// 핸들러가 Packet_Session을 비워도 이번 Tick 동안은 세션이 살아 있게 복사본을 쓴다.
-	TSharedPtr<NetworkSession> Session = Packet_Session;
+	TSharedPtr<FNetworkSession> Session = Packet_Session;
 	if (Session == nullptr)
 		return;
 
@@ -138,7 +138,7 @@ void UJMNetworkManager::Tick(float DeltaTime)
 		return;
 	}
 
-	// 하트비트(CS_PING)는 송신 워커 스레드가 보낸다(SendWorker::Run) — 게임 스레드가 맵 로딩으로 멈춰도 끊기지 않게.
+	// 하트비트(CS_PING)는 송신 워커 스레드가 보낸다(FSendWorker::Run) — 게임 스레드가 맵 로딩으로 멈춰도 끊기지 않게.
 
 	// 예약된 Room 레벨 전환(TravelToRoomLevel): 대기 창이 한 번 그려진 뒤에 레벨을 연다.
 	if (!PendingTravelLevel.IsNone() && --PendingTravelFrames <= 0)
@@ -207,7 +207,7 @@ void UJMNetworkManager::FinishConnect(FSocket* Socket, int32 Result)
 	{
 		UE_LOG(LogJMNet, Log, TEXT("Connection Success"));
 
-		Packet_Session = MakeShared<NetworkSession>(Socket, this);
+		Packet_Session = MakeShared<FNetworkSession>(Socket, this);
 		Packet_Session->HeartbeatIntervalSec = HeartbeatIntervalSec;
 		FPacketHandler::Init();
 		Packet_Session->Run();
@@ -245,7 +245,7 @@ void UJMNetworkManager::DisconnectFromServer()
 	NetworkId = -1;
 }
 
-void UJMNetworkManager::SendPacket(TSharedPtr<class SendBuffer> sendBuffer)
+void UJMNetworkManager::SendPacket(TSharedPtr<class FSendBuffer> sendBuffer)
 {
 	if (Packet_Session == nullptr || sendBuffer.IsValid() == false)
 		return;
@@ -271,7 +271,7 @@ namespace
 	template<typename T>
 	void SendProtocol(UJMNetworkManager& Manager, const T& Pkt, uint16 PacketId)
 	{
-		Manager.SendPacket(SendBuffer::MakeSendBuffer(Pkt, PacketId));
+		Manager.SendPacket(FSendBuffer::MakeSendBuffer(Pkt, PacketId));
 	}
 }
 

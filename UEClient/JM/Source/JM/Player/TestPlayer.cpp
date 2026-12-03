@@ -36,7 +36,7 @@ ATestPlayer::ATestPlayer()
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 
 	// UJMAnimInstance가 내 캐릭터로 보고 실제 속도·가속도로 이동 애니메이션을 고른다. 원격 보간(ApplyNetworkMovement)도 꺼진다.
-	IsMyPlayer = true;
+	bIsMyPlayer = true;
 	TestItems.Init(0, EQUIP_SLOT_COUNT);
 }
 

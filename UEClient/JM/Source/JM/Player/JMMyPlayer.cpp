@@ -57,7 +57,7 @@ AJMMyPlayer::AJMMyPlayer()
 	// 이동 방향을 바라본다. 공격/조준할 때는 카메라 방향을 보게 한다. (A2.2c)
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 
-	IsMyPlayer = true;
+	bIsMyPlayer = true;
 
 	// 바닥 범위 표시(SK2, D-278): 월드 위치·회전으로 둔다(캐릭터 회전을 따라가지 않음). 아래로 투영(pitch -90).
 	SkillIndicator = CreateDefaultSubobject<UDecalComponent>(TEXT("SkillIndicator"));
@@ -467,7 +467,7 @@ void AJMMyPlayer::OnMyRevive(const Protocol::PositionInfo& Pos, int32 Hp, uint32
 
 // ---- 상호작용(UMyInteractionComponent)으로 넘기는 외부 호출 ----
 
-AJMMyPlayer::FPickResult AJMMyPlayer::PickAtScreen(const FVector2D& ScreenPos) const { return Interaction->PickAtScreen(ScreenPos); }
+FPickResult AJMMyPlayer::PickAtScreen(const FVector2D& ScreenPos) const { return Interaction->PickAtScreen(ScreenPos); }
 void AJMMyPlayer::HandleCursorClick(bool bRightButton, const FVector2D& ScreenPos) { Interaction->HandleCursorClick(bRightButton, ScreenPos); }
 void AJMMyPlayer::StopAutoWalk(const TCHAR* Reason) { Interaction->StopAutoWalk(Reason); }
 bool AJMMyPlayer::IsAutoWalking() const { return Interaction->IsAutoWalking(); }

@@ -19,7 +19,7 @@ protected:
 	float GroundSpeed;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion")
-	bool ShouldMove;
+	bool bShouldMove;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Locomotion")
 	float Direction;
@@ -41,7 +41,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	int32 WeaponStance = 1;
 
-	bool IsMyPlayer;
+	bool bIsMyPlayer;
 	FVector Velocity;
 	FVector DestVelocity;
 	FVector Acceleration;

@@ -143,5 +143,5 @@ protected:
 	float RemoteCatchUpSpeedMul = 0.f;   // 따라잡기 속도 상한 배율(0 = 끔, MC4.1b)
 
 public:
-	bool IsMyPlayer = false;
+	bool bIsMyPlayer = false;
 };

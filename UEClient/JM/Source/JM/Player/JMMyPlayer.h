@@ -52,8 +52,6 @@ public:
 	void ToggleAuctionWindow() { OnAuctionInput(); }
 
 	// ---- 커서 모드 상호작용(UI6, D-274) — UMyInteractionComponent(Interaction)로 넘긴다(설명은 그쪽) ----
-	using EPickKind = EJMPickKind;
-	using FPickResult = FJMPickResult;
 	FPickResult PickAtScreen(const FVector2D& ScreenPos) const;
 	void HandleCursorClick(bool bRightButton, const FVector2D& ScreenPos);
 	void StopAutoWalk(const TCHAR* Reason = nullptr);

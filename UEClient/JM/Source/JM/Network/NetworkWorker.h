@@ -3,18 +3,18 @@
 #include <atomic>
 
 class FSocket;
-class NetworkSession;
-class SendBuffer;
+class FNetworkSession;
+class FSendBuffer;
 
-class JM_API RecvWorker : public FRunnable
+class JM_API FRecvWorker : public FRunnable
 {
 public:
-	RecvWorker(FSocket* Socket, TSharedPtr<NetworkSession> Session);
-	~RecvWorker();
+	FRecvWorker(FSocket* Socket, TSharedPtr<FNetworkSession> Session);
+	~FRecvWorker();
 
 	virtual bool Init() override;
 	virtual uint32 Run() override;
-	virtual void Stop() override { Running = false; }
+	virtual void Stop() override { bRunning = false; }
 	virtual void Exit() override;
 
 	// 종료를 요청하고 스레드가 끝날 때까지 기다린다. 소켓을 해제하기 전에 호출해야 한다.
@@ -27,23 +27,23 @@ private:
 
 protected:
 	FRunnableThread* Thread = nullptr;
-	std::atomic<bool> Running{ true };
+	std::atomic<bool> bRunning{ true };
 	FSocket* Socket;
-	TWeakPtr<NetworkSession> Session;
+	TWeakPtr<FNetworkSession> Session;
 };
 
-class JM_API SendWorker : public FRunnable
+class JM_API FSendWorker : public FRunnable
 {
 public:
-	SendWorker(FSocket* Socket, TSharedPtr<NetworkSession> Session);
-	~SendWorker();
+	FSendWorker(FSocket* Socket, TSharedPtr<FNetworkSession> Session);
+	~FSendWorker();
 
 	virtual bool Init() override;
 	virtual uint32 Run() override;
-	virtual void Stop() override { Running = false; }
+	virtual void Stop() override { bRunning = false; }
 	virtual void Exit() override;
 
-	bool SendPacket(TSharedPtr<SendBuffer> sendBuffer);
+	bool SendPacket(TSharedPtr<FSendBuffer> sendBuffer);
 
 	// 종료를 요청하고 스레드가 끝날 때까지 기다린다. 소켓을 해제하기 전에 호출해야 한다.
 	void Destroy();
@@ -54,9 +54,9 @@ private:
 
 protected:
 	FRunnableThread* Thread = nullptr;
-	std::atomic<bool> Running{ true };
+	std::atomic<bool> bRunning{ true };
 	FSocket* Socket;
-	TWeakPtr<NetworkSession> Session;
-	// 하트비트 간격(초, NetworkSession에서 받음). 0 이하면 보내지 않는다
+	TWeakPtr<FNetworkSession> Session;
+	// 하트비트 간격(초, FNetworkSession에서 받음). 0 이하면 보내지 않는다
 	float HeartbeatIntervalSec = 0.f;
 };

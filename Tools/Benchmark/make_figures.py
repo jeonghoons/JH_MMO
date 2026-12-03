@@ -35,7 +35,7 @@ if DEMO:
 os.makedirs(OUT, exist_ok=True)
 
 
-def T(normal, demo):
+def label_text(normal, demo):
     return demo if DEMO else normal
 
 
@@ -200,8 +200,8 @@ def series(setname, run):
 
 
 fig, (a1, a2) = plt.subplots(2, 1, figsize=(9, 6.6), sharex=True)
-for setname, run, color, ls, name in [('2026-11-24_A5.4c', 's5000_1', BEFORE, '-', T('P2 전 1회', '묶기 전 1회')), ('2026-11-24_A5.4c', 's5000_2', BEFORE, '--', T('P2 전 2회', '묶기 전 2회')),
-                                      ('2026-11-24_A5.4d', 'd_s5000_1', AFTER, '-', T('P2 뒤 1회', '묶기 후 1회')), ('2026-11-24_A5.4d', 'd_s5000_2', AFTER, '--', T('P2 뒤 2회', '묶기 후 2회'))]:
+for setname, run, color, ls, name in [('2026-11-24_A5.4c', 's5000_1', BEFORE, '-', label_text('P2 전 1회', '묶기 전 1회')), ('2026-11-24_A5.4c', 's5000_2', BEFORE, '--', label_text('P2 전 2회', '묶기 전 2회')),
+                                      ('2026-11-24_A5.4d', 'd_s5000_1', AFTER, '-', label_text('P2 뒤 1회', '묶기 후 1회')), ('2026-11-24_A5.4d', 'd_s5000_2', AFTER, '--', label_text('P2 뒤 2회', '묶기 후 2회'))]:
     s = series(setname, run)
     if s is None:
         continue
@@ -211,14 +211,14 @@ for setname, run, color, ls, name in [('2026-11-24_A5.4c', 's5000_1', BEFORE, '-
     if run == 'd_s5000_1':
         ax2 = a1.twinx()
         ax2.fill_between(t, players, color='#bbbbbb', alpha=0.25, step='mid')
-        ax2.set_ylabel(T('접속 인원 (회색, P2 뒤 1회)', '접속 인원 (회색)'))
+        ax2.set_ylabel(label_text('접속 인원 (회색, P2 뒤 1회)', '접속 인원 (회색)'))
         ax2.set_ylim(0, 5500)
         ax2.grid(False)
 a1.set_yscale('log')
 a1.axhline(20, color='#333', ls='--', lw=1)
 a1.set_ylabel('틱 지연 p99 (ms, 로그)')
 a1.annotate('합격선 20ms', (2, 20), fontsize=8, va='bottom')
-a1.set_title(T('동접 5,000명 — 서버 시작부터의 시간축 (5초 구간)', '동접 5,000명 — 서버 시작부터의 시간축'))
+a1.set_title(label_text('동접 5,000명 — 서버 시작부터의 시간축 (5초 구간)', '동접 5,000명 — 서버 시작부터의 시간축'))
 a1.legend(loc='upper left', fontsize=8)
 a2.set_yscale('log')
 a2.axhline(127, color='#333', ls=':', lw=1)
@@ -258,17 +258,17 @@ for k in ('pre', 'after'):
 print()
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.8))
 for ax, idx, ylabel, title in [(a1, 0, '핑 p99 (ms)', '핫존 100명 핑 p99'), (a2, 1, 'WSASend 1회당 메시지 수', '송신 묶임 정도')]:
-    for j, (k, color, name) in enumerate([('pre', BEFORE, '수정 전'), ('after', AFTER, T('송신 묶기 후 (P1b)', '수정 후'))]):
+    for j, (k, color, name) in enumerate([('pre', BEFORE, '수정 전'), ('after', AFTER, label_text('송신 묶기 후 (P1b)', '수정 후'))]):
         v = [x[idx] for x in p1[k]]
         b = ax.bar(j, np.mean(v), 0.55, color=color, yerr=[[np.mean(v) - min(v)], [max(v) - np.mean(v)]], capsize=4, ecolor='#444')
         fmt = '{:.2f}' if idx == 1 else '{:.1f}'
         ax.annotate(fmt.format(min(v)) + ('' if round(min(v), 2) == round(max(v), 2) else '~' + fmt.format(max(v))), (j, np.mean(v)), ha='center', va='bottom', fontsize=9, xytext=(0, 4), textcoords='offset points')
-    ax.set_xticks([0, 1], ['수정 전', T('P1b 후', '수정 후')])
+    ax.set_xticks([0, 1], ['수정 전', label_text('P1b 후', '수정 후')])
     ax.set_ylabel(ylabel)
     ax.set_title(title)
 a1.axhline(50, color='#333', ls='--', lw=1)
 a1.annotate('합격선 50ms', (1.3, 50), fontsize=8, va='bottom', ha='right')
-fig.suptitle(T('P1b 송신 묶기 (2026-11-19, 같은 PC·같은 시간대 2회씩)', '세션별 송신 묶기'), fontsize=11)
+fig.suptitle(label_text('P1b 송신 묶기 (2026-11-19, 같은 PC·같은 시간대 2회씩)', '세션별 송신 묶기'), fontsize=11)
 fig.tight_layout()
 save(fig, ('5_p1b_hotzone100.png'))
 plt.close(fig)

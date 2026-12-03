@@ -1,4 +1,4 @@
-#include "FPacketHandler.h"
+#include "Network/PacketHandler.h"
 #include "JMLog.h"
 #include "JMNetworkManager.h"
 #include "SendBuffer.h"
@@ -65,7 +65,7 @@ void FPacketHandler::Init()
 	RegisterHandler(Protocol::SC_MAIL_NOTICE, &FPacketHandler::Handle_SC_MAIL_NOTICE);
 }
 
-UJMObjectManager* FPacketHandler::GetObjectManager(const TSharedPtr<NetworkSession>& session)
+UJMObjectManager* FPacketHandler::GetObjectManager(const TSharedPtr<FNetworkSession>& session)
 {
 	if (session == nullptr) return nullptr;
 
@@ -77,7 +77,7 @@ UJMObjectManager* FPacketHandler::GetObjectManager(const TSharedPtr<NetworkSessi
 }
 
 
-void FPacketHandler::ProcessPacket(const TSharedPtr<NetworkSession>& session, BYTE* buffer, int len)
+void FPacketHandler::ProcessPacket(const TSharedPtr<FNetworkSession>& session, BYTE* buffer, int len)
 {
 	if (len < static_cast<int>(sizeof(FPacketHeader))) return;
 
@@ -108,7 +108,7 @@ void FPacketHandler::ProcessPacket(const TSharedPtr<NetworkSession>& session, BY
 namespace
 {
 	// 서버 응답(로그인 실패, 가입 결과)을 시스템 메시지 창으로 띄운다.
-	void ShowSystemMessage(const TSharedPtr<NetworkSession>& session, const FText& Message)
+	void ShowSystemMessage(const TSharedPtr<FNetworkSession>& session, const FText& Message)
 	{
 		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
@@ -179,7 +179,7 @@ namespace
 		}
 	}
 
-	UJMInventoryManager* GetInventoryManager(const TSharedPtr<NetworkSession>& session)
+	UJMInventoryManager* GetInventoryManager(const TSharedPtr<FNetworkSession>& session)
 	{
 		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
@@ -187,7 +187,7 @@ namespace
 	}
 }
 
-void FPacketHandler::Handle_SC_LOGIN(TSharedPtr<NetworkSession>& session, Protocol::SC_LOGIN_INFO_PACKET& pkt)
+void FPacketHandler::Handle_SC_LOGIN(TSharedPtr<FNetworkSession>& session, Protocol::SC_LOGIN_INFO_PACKET& pkt)
 {
 	// 실패도 SC_LOGIN으로 온다. 성공일 때만 게임에 들어간다.
 	if (pkt.result() != Protocol::LOGIN_RESULT_SUCCESS)
@@ -203,7 +203,7 @@ void FPacketHandler::Handle_SC_LOGIN(TSharedPtr<NetworkSession>& session, Protoc
     }
 }
 
-void FPacketHandler::Handle_SC_SIGNUP(TSharedPtr<NetworkSession>& session, Protocol::SC_SIGNUP_PACKET& pkt)
+void FPacketHandler::Handle_SC_SIGNUP(TSharedPtr<FNetworkSession>& session, Protocol::SC_SIGNUP_PACKET& pkt)
 {
 	UE_LOG(LogJMNet, Log, TEXT("SignUp Result: %d"), pkt.result());
 	ShowSystemMessage(session, pkt.result()
@@ -220,26 +220,26 @@ void FPacketHandler::Handle_SC_SIGNUP(TSharedPtr<NetworkSession>& session, Proto
 	}
 }
 
-void FPacketHandler::Handle_SC_ADD_OBJECT(TSharedPtr<NetworkSession>& session, Protocol::SC_ADD_OBJECT_PACKET& pkt)
+void FPacketHandler::Handle_SC_ADD_OBJECT(TSharedPtr<FNetworkSession>& session, Protocol::SC_ADD_OBJECT_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleSpawn(pkt.object_info());
 }
 
-void FPacketHandler::Handle_SC_REMOVE_OBJECT(TSharedPtr<NetworkSession>& session, Protocol::SC_REMOVE_OBJECT_PACKET& pkt)
+void FPacketHandler::Handle_SC_REMOVE_OBJECT(TSharedPtr<FNetworkSession>& session, Protocol::SC_REMOVE_OBJECT_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleDespawn(pkt.object_id());
 }
 
-void FPacketHandler::Handle_SC_MOVE_OBJECT(TSharedPtr<NetworkSession>& session, Protocol::SC_MOVE_PACKET& pkt)
+void FPacketHandler::Handle_SC_MOVE_OBJECT(TSharedPtr<FNetworkSession>& session, Protocol::SC_MOVE_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleMove(pkt.object_info(), pkt.correction_seq());
 }
 
 // 다른 대상(플레이어·몬스터)의 이동 묶음(P2, D-307). 서버가 MoveBatchMs마다 그 사이 움직인 대상의 마지막 위치를 모아 보낸다.
-void FPacketHandler::Handle_SC_MOVE_BATCH(TSharedPtr<NetworkSession>& session, Protocol::SC_MOVE_BATCH_PACKET& pkt)
+void FPacketHandler::Handle_SC_MOVE_BATCH(TSharedPtr<FNetworkSession>& session, Protocol::SC_MOVE_BATCH_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 	{
@@ -248,38 +248,38 @@ void FPacketHandler::Handle_SC_MOVE_BATCH(TSharedPtr<NetworkSession>& session, P
 	}
 }
 
-void FPacketHandler::Handle_SC_ATTACK(TSharedPtr<NetworkSession>& session, Protocol::SC_ATTACK_PACKET& pkt)
+void FPacketHandler::Handle_SC_ATTACK(TSharedPtr<FNetworkSession>& session, Protocol::SC_ATTACK_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleAttack(pkt.attacker_id(), pkt.skill_id(), pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), pkt.cooldown_ms(), pkt.seq());
 }
 
-void FPacketHandler::Handle_SC_ATTACK_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_ATTACK_RESULT_PACKET& pkt)
+void FPacketHandler::Handle_SC_ATTACK_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_ATTACK_RESULT_PACKET& pkt)
 {
 	// 성공은 SC_ATTACK 방송으로 오므로 이 패킷은 거부일 때만 온다(CP1). 입력 때 먼저 시작한 내 시전을 되돌린다.
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleAttackResult(static_cast<int32>(pkt.result()), pkt.seq(), pkt.remain_ms());
 }
 
-void FPacketHandler::Handle_SC_DAMAGE(TSharedPtr<NetworkSession>& session, Protocol::SC_DAMAGE_PACKET& pkt)
+void FPacketHandler::Handle_SC_DAMAGE(TSharedPtr<FNetworkSession>& session, Protocol::SC_DAMAGE_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleDamage(pkt.attacker_id(), pkt.target_id(), pkt.damage(), pkt.remain_hp());
 }
 
-void FPacketHandler::Handle_SC_DEAD(TSharedPtr<NetworkSession>& session, Protocol::SC_DEAD_PACKET& pkt)
+void FPacketHandler::Handle_SC_DEAD(TSharedPtr<FNetworkSession>& session, Protocol::SC_DEAD_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleDead(pkt.object_id(), pkt.revive_delay_ms());
 }
 
-// 하트비트(CS_PING, 송신 워커 스레드 SendWorker::Run이 보냄)의 응답. 방 안에 있을 때만 온다. 연결 유지가 목적이라 내용은 쓰지 않는다(A5.0, D-220).
-void FPacketHandler::Handle_SC_PONG(TSharedPtr<NetworkSession>& session, Protocol::SC_PONG_PACKET& pkt)
+// 하트비트(CS_PING, 송신 워커 스레드 FSendWorker::Run이 보냄)의 응답. 방 안에 있을 때만 온다. 연결 유지가 목적이라 내용은 쓰지 않는다(A5.0, D-220).
+void FPacketHandler::Handle_SC_PONG(TSharedPtr<FNetworkSession>& session, Protocol::SC_PONG_PACKET& pkt)
 {
 }
 
 // 서버가 이 연결을 끊기 직전에 보낸다(A2.7). 연결을 닫고 로그인 화면으로 돌아가 사유를 보여준다.
-void FPacketHandler::Handle_SC_KICK(TSharedPtr<NetworkSession>& session, Protocol::SC_KICK_PACKET& pkt)
+void FPacketHandler::Handle_SC_KICK(TSharedPtr<FNetworkSession>& session, Protocol::SC_KICK_PACKET& pkt)
 {
 	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	if (NetManager == nullptr) return;
@@ -290,20 +290,20 @@ void FPacketHandler::Handle_SC_KICK(TSharedPtr<NetworkSession>& session, Protoco
 	NetManager->ReturnToLogin(Message);
 }
 
-void FPacketHandler::Handle_SC_REVIVE(TSharedPtr<NetworkSession>& session, Protocol::SC_REVIVE_PACKET& pkt)
+void FPacketHandler::Handle_SC_REVIVE(TSharedPtr<FNetworkSession>& session, Protocol::SC_REVIVE_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleRevive(pkt.object_id(), pkt.pos_info(), pkt.hp(), pkt.correction_seq());
 }
 
 // ---- 포털(L5, D-203): 순간이동과 포털 목록 ----
-void FPacketHandler::Handle_SC_TELEPORT(TSharedPtr<NetworkSession>& session, Protocol::SC_TELEPORT_PACKET& pkt)
+void FPacketHandler::Handle_SC_TELEPORT(TSharedPtr<FNetworkSession>& session, Protocol::SC_TELEPORT_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleTeleport(pkt.object_id(), pkt.pos_info(), pkt.correction_seq());
 }
 
-void FPacketHandler::Handle_SC_PORTAL_LIST(TSharedPtr<NetworkSession>& session, Protocol::SC_PORTAL_LIST_PACKET& pkt)
+void FPacketHandler::Handle_SC_PORTAL_LIST(TSharedPtr<FNetworkSession>& session, Protocol::SC_PORTAL_LIST_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandlePortalList(pkt);
@@ -311,14 +311,14 @@ void FPacketHandler::Handle_SC_PORTAL_LIST(TSharedPtr<NetworkSession>& session, 
 
 // ---- Room 변경(DG3b·DG3c-2): Room이 바뀌었다(문 포털·사냥터 부활 = 같은 레벨, 던전 입장·퇴장 = 다른 레벨). ----
 // 같은 레벨이면 뒤따라 본인 SC_ADD_OBJECT·포털 목록·주변 오브젝트가 오고, 다른 레벨이면 레벨을 열어 CS_ENTER_ROOM을 보낸 뒤에 온다.
-void FPacketHandler::Handle_SC_ROOM_CHANGE(TSharedPtr<NetworkSession>& session, Protocol::SC_ROOM_CHANGE_PACKET& pkt)
+void FPacketHandler::Handle_SC_ROOM_CHANGE(TSharedPtr<FNetworkSession>& session, Protocol::SC_ROOM_CHANGE_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleRoomChange(pkt);
 }
 
 // SC_DUNGEON_STATE(DG3c): 던전에 들어온 직후 한 번(진행 중, 또는 이미 클리어면 남은 시간), 우두머리를 잡으면 안의 전원에게 한 번.
-void FPacketHandler::Handle_SC_DUNGEON_STATE(TSharedPtr<NetworkSession>& session, Protocol::SC_DUNGEON_STATE_PACKET& pkt)
+void FPacketHandler::Handle_SC_DUNGEON_STATE(TSharedPtr<FNetworkSession>& session, Protocol::SC_DUNGEON_STATE_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleDungeonState(pkt);
@@ -338,24 +338,24 @@ static FText MoveResultText(Protocol::MoveResult Result)
 	}
 }
 
-void FPacketHandler::Handle_SC_MOVE_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_MOVE_RESULT_PACKET& pkt)
+void FPacketHandler::Handle_SC_MOVE_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_MOVE_RESULT_PACKET& pkt)
 {
 	ShowSystemMessage(session, MoveResultText(pkt.result()));
 }
 
-void FPacketHandler::Handle_SC_CHANGE_EQUIP(TSharedPtr<NetworkSession>& session, Protocol::SC_CHANGE_EQUIP_PACKET& pkt)
+void FPacketHandler::Handle_SC_CHANGE_EQUIP(TSharedPtr<FNetworkSession>& session, Protocol::SC_CHANGE_EQUIP_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleChangeEquip(pkt.object_id(), pkt.part(), pkt.item_id(), pkt.stat());
 }
 
-void FPacketHandler::Handle_SC_SKILL_AIM(TSharedPtr<NetworkSession>& session, Protocol::SC_SKILL_AIM_PACKET& pkt)
+void FPacketHandler::Handle_SC_SKILL_AIM(TSharedPtr<FNetworkSession>& session, Protocol::SC_SKILL_AIM_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleSkillAim(pkt.object_id(), pkt.skill_id(), pkt.active(), pkt.seq());
 }
 
-void FPacketHandler::Handle_SC_CHANGE_EQUIP_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_CHANGE_EQUIP_RESULT_PACKET& pkt)
+void FPacketHandler::Handle_SC_CHANGE_EQUIP_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_CHANGE_EQUIP_RESULT_PACKET& pkt)
 {
 	// 성공은 SC_CHANGE_EQUIP 방송으로 오므로 이 패킷은 거부일 때만 온다.
 	UE_LOG(LogJMNet, Log, TEXT("ChangeEquip rejected: result=%d part=%d item=%d dbId=%lld"), static_cast<int32>(pkt.result()), static_cast<int32>(pkt.part()), pkt.item_id(), static_cast<int64>(pkt.item_db_id()));
@@ -364,50 +364,50 @@ void FPacketHandler::Handle_SC_CHANGE_EQUIP_RESULT(TSharedPtr<NetworkSession>& s
 	ShowSystemMessage(session, EquipResultText(pkt.result()));
 }
 
-void FPacketHandler::Handle_SC_INVENTORY(TSharedPtr<NetworkSession>& session, Protocol::SC_INVENTORY_PACKET& pkt)
+void FPacketHandler::Handle_SC_INVENTORY(TSharedPtr<FNetworkSession>& session, Protocol::SC_INVENTORY_PACKET& pkt)
 {
 	if (UJMInventoryManager* Inventory = GetInventoryManager(session))
 		Inventory->HandleInventory(pkt);
 }
 
-void FPacketHandler::Handle_SC_INVENTORY_UPDATE(TSharedPtr<NetworkSession>& session, Protocol::SC_INVENTORY_UPDATE_PACKET& pkt)
+void FPacketHandler::Handle_SC_INVENTORY_UPDATE(TSharedPtr<FNetworkSession>& session, Protocol::SC_INVENTORY_UPDATE_PACKET& pkt)
 {
 	if (UJMInventoryManager* Inventory = GetInventoryManager(session))
 		Inventory->HandleInventoryUpdate(pkt);
 }
 
-void FPacketHandler::Handle_SC_USE_ITEM(TSharedPtr<NetworkSession>& session, Protocol::SC_USE_ITEM_PACKET& pkt)
+void FPacketHandler::Handle_SC_USE_ITEM(TSharedPtr<FNetworkSession>& session, Protocol::SC_USE_ITEM_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleUseItem(pkt.object_id(), pkt.item_id(), pkt.hp(), pkt.cooldown_ms());
 }
 
-void FPacketHandler::Handle_SC_CHANGE_HP(TSharedPtr<NetworkSession>& session, Protocol::SC_CHANGE_HP_PACKET& pkt)
+void FPacketHandler::Handle_SC_CHANGE_HP(TSharedPtr<FNetworkSession>& session, Protocol::SC_CHANGE_HP_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleChangeHp(pkt.object_id(), pkt.hp());
 }
 
 // ---- 성장·MP(A2.3b, D-254): 서버 값을 내 캐릭터(레벨업은 그 오브젝트)의 ObjectInfo에 반영만 한다. HUD 경험치·MP 표시는 다음 항목 ----
-void FPacketHandler::Handle_SC_GAIN_EXP(TSharedPtr<NetworkSession>& session, Protocol::SC_GAIN_EXP_PACKET& pkt)
+void FPacketHandler::Handle_SC_GAIN_EXP(TSharedPtr<FNetworkSession>& session, Protocol::SC_GAIN_EXP_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleGainExp(static_cast<int64>(pkt.exp()), static_cast<int64>(pkt.gained()));
 }
 
-void FPacketHandler::Handle_SC_LEVEL_UP(TSharedPtr<NetworkSession>& session, Protocol::SC_LEVEL_UP_PACKET& pkt)
+void FPacketHandler::Handle_SC_LEVEL_UP(TSharedPtr<FNetworkSession>& session, Protocol::SC_LEVEL_UP_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleLevelUp(pkt.object_id(), pkt.level(), pkt.stat());
 }
 
-void FPacketHandler::Handle_SC_CHANGE_MP(TSharedPtr<NetworkSession>& session, Protocol::SC_CHANGE_MP_PACKET& pkt)
+void FPacketHandler::Handle_SC_CHANGE_MP(TSharedPtr<FNetworkSession>& session, Protocol::SC_CHANGE_MP_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleChangeMp(pkt.mp());
 }
 
-void FPacketHandler::Handle_SC_ITEM_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_ITEM_RESULT_PACKET& pkt)
+void FPacketHandler::Handle_SC_ITEM_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_ITEM_RESULT_PACKET& pkt)
 {
 	// 성공은 SC_INVENTORY_UPDATE로 오므로 이 패킷은 거부일 때만 온다.
 	UE_LOG(LogJMNet, Log, TEXT("Item request rejected: request=%d result=%d"), static_cast<int32>(pkt.request()), static_cast<int32>(pkt.result()));
@@ -428,7 +428,7 @@ void FPacketHandler::Handle_SC_ITEM_RESULT(TSharedPtr<NetworkSession>& session, 
 }
 
 // ---- 상점 NPC(L4): 품목을 받아 창을 띄우는 일은 UJMShopManager가 맡는다 ----
-void FPacketHandler::Handle_SC_SHOP_OPEN(TSharedPtr<NetworkSession>& session, Protocol::SC_SHOP_OPEN_PACKET& pkt)
+void FPacketHandler::Handle_SC_SHOP_OPEN(TSharedPtr<FNetworkSession>& session, Protocol::SC_SHOP_OPEN_PACKET& pkt)
 {
 	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
@@ -438,7 +438,7 @@ void FPacketHandler::Handle_SC_SHOP_OPEN(TSharedPtr<NetworkSession>& session, Pr
 // ---- 1:1 거래(A6.3a): 상태·안내는 UJMTradeManager가 맡는다 ----
 namespace
 {
-	UJMTradeManager* GetTradeManager(const TSharedPtr<NetworkSession>& session)
+	UJMTradeManager* GetTradeManager(const TSharedPtr<FNetworkSession>& session)
 	{
 		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
@@ -446,22 +446,22 @@ namespace
 	}
 }
 
-void FPacketHandler::Handle_SC_TRADE_REQUEST(TSharedPtr<NetworkSession>& session, Protocol::SC_TRADE_REQUEST_PACKET& pkt)
+void FPacketHandler::Handle_SC_TRADE_REQUEST(TSharedPtr<FNetworkSession>& session, Protocol::SC_TRADE_REQUEST_PACKET& pkt)
 {
 	if (UJMTradeManager* Trade = GetTradeManager(session)) Trade->HandleRequest(pkt);
 }
 
-void FPacketHandler::Handle_SC_TRADE_STATE(TSharedPtr<NetworkSession>& session, Protocol::SC_TRADE_STATE_PACKET& pkt)
+void FPacketHandler::Handle_SC_TRADE_STATE(TSharedPtr<FNetworkSession>& session, Protocol::SC_TRADE_STATE_PACKET& pkt)
 {
 	if (UJMTradeManager* Trade = GetTradeManager(session)) Trade->HandleState(pkt);
 }
 
-void FPacketHandler::Handle_SC_TRADE_END(TSharedPtr<NetworkSession>& session, Protocol::SC_TRADE_END_PACKET& pkt)
+void FPacketHandler::Handle_SC_TRADE_END(TSharedPtr<FNetworkSession>& session, Protocol::SC_TRADE_END_PACKET& pkt)
 {
 	if (UJMTradeManager* Trade = GetTradeManager(session)) Trade->HandleEnd(pkt.result());
 }
 
-void FPacketHandler::Handle_SC_TRADE_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_TRADE_RESULT_PACKET& pkt)
+void FPacketHandler::Handle_SC_TRADE_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_TRADE_RESULT_PACKET& pkt)
 {
 	if (UJMTradeManager* Trade = GetTradeManager(session)) Trade->HandleResult(pkt.request(), pkt.result());
 }
@@ -469,7 +469,7 @@ void FPacketHandler::Handle_SC_TRADE_RESULT(TSharedPtr<NetworkSession>& session,
 // ---- 파티(DG2): 상태·안내는 UJMPartyManager가 맡는다 ----
 namespace
 {
-	UJMPartyManager* GetPartyManager(const TSharedPtr<NetworkSession>& session)
+	UJMPartyManager* GetPartyManager(const TSharedPtr<FNetworkSession>& session)
 	{
 		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
@@ -477,22 +477,22 @@ namespace
 	}
 }
 
-void FPacketHandler::Handle_SC_PARTY_INVITE(TSharedPtr<NetworkSession>& session, Protocol::SC_PARTY_INVITE_PACKET& pkt)
+void FPacketHandler::Handle_SC_PARTY_INVITE(TSharedPtr<FNetworkSession>& session, Protocol::SC_PARTY_INVITE_PACKET& pkt)
 {
 	if (UJMPartyManager* Party = GetPartyManager(session)) Party->HandleInvite(pkt);
 }
 
-void FPacketHandler::Handle_SC_PARTY_STATE(TSharedPtr<NetworkSession>& session, Protocol::SC_PARTY_STATE_PACKET& pkt)
+void FPacketHandler::Handle_SC_PARTY_STATE(TSharedPtr<FNetworkSession>& session, Protocol::SC_PARTY_STATE_PACKET& pkt)
 {
 	if (UJMPartyManager* Party = GetPartyManager(session)) Party->HandleState(pkt);
 }
 
-void FPacketHandler::Handle_SC_PARTY_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_PARTY_RESULT_PACKET& pkt)
+void FPacketHandler::Handle_SC_PARTY_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_PARTY_RESULT_PACKET& pkt)
 {
 	if (UJMPartyManager* Party = GetPartyManager(session)) Party->HandleResult(pkt.request(), pkt.result());
 }
 
-void FPacketHandler::Handle_SC_CHAT(TSharedPtr<NetworkSession>& session, Protocol::SC_CHAT_PACKET& pkt)
+void FPacketHandler::Handle_SC_CHAT(TSharedPtr<FNetworkSession>& session, Protocol::SC_CHAT_PACKET& pkt)
 {
 	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
@@ -503,7 +503,7 @@ void FPacketHandler::Handle_SC_CHAT(TSharedPtr<NetworkSession>& session, Protoco
 // ---- 경매장(A6.3b): 검색 결과·내 등록·수령함의 사본과 결과 안내는 UJMAuctionManager가 맡는다 ----
 namespace
 {
-	UJMAuctionManager* GetAuctionManager(const TSharedPtr<NetworkSession>& session)
+	UJMAuctionManager* GetAuctionManager(const TSharedPtr<FNetworkSession>& session)
 	{
 		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
@@ -511,17 +511,17 @@ namespace
 	}
 }
 
-void FPacketHandler::Handle_SC_AUCTION_LIST(TSharedPtr<NetworkSession>& session, Protocol::SC_AUCTION_LIST_PACKET& pkt)
+void FPacketHandler::Handle_SC_AUCTION_LIST(TSharedPtr<FNetworkSession>& session, Protocol::SC_AUCTION_LIST_PACKET& pkt)
 {
 	if (UJMAuctionManager* Auction = GetAuctionManager(session)) Auction->HandleList(pkt);
 }
 
-void FPacketHandler::Handle_SC_AUCTION_MY(TSharedPtr<NetworkSession>& session, Protocol::SC_AUCTION_MY_PACKET& pkt)
+void FPacketHandler::Handle_SC_AUCTION_MY(TSharedPtr<FNetworkSession>& session, Protocol::SC_AUCTION_MY_PACKET& pkt)
 {
 	if (UJMAuctionManager* Auction = GetAuctionManager(session)) Auction->HandleMy(pkt);
 }
 
-void FPacketHandler::Handle_SC_AUCTION_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_AUCTION_RESULT_PACKET& pkt)
+void FPacketHandler::Handle_SC_AUCTION_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_AUCTION_RESULT_PACKET& pkt)
 {
 	if (UJMAuctionManager* Auction = GetAuctionManager(session)) Auction->HandleResult(pkt);
 }
@@ -529,7 +529,7 @@ void FPacketHandler::Handle_SC_AUCTION_RESULT(TSharedPtr<NetworkSession>& sessio
 // ---- 퀘스트(Q1, D-261·D-264): 서버가 보낸 내 퀘스트의 사본과 거부 안내는 UJMQuestManager가 맡는다 ----
 namespace
 {
-	UJMQuestManager* GetQuestManager(const TSharedPtr<NetworkSession>& session)
+	UJMQuestManager* GetQuestManager(const TSharedPtr<FNetworkSession>& session)
 	{
 		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
@@ -537,25 +537,25 @@ namespace
 	}
 }
 
-void FPacketHandler::Handle_SC_QUEST_LIST(TSharedPtr<NetworkSession>& session, Protocol::SC_QUEST_LIST_PACKET& pkt)
+void FPacketHandler::Handle_SC_QUEST_LIST(TSharedPtr<FNetworkSession>& session, Protocol::SC_QUEST_LIST_PACKET& pkt)
 {
 	// 처음 방에 들어온 직후 한 번(받은 퀘스트 전부 — 진행 중 + 완료, 비어 있어도 온다)
 	if (UJMQuestManager* Quest = GetQuestManager(session)) Quest->HandleList(pkt);
 }
 
-void FPacketHandler::Handle_SC_QUEST_UPDATE(TSharedPtr<NetworkSession>& session, Protocol::SC_QUEST_UPDATE_PACKET& pkt)
+void FPacketHandler::Handle_SC_QUEST_UPDATE(TSharedPtr<FNetworkSession>& session, Protocol::SC_QUEST_UPDATE_PACKET& pkt)
 {
 	// 수락(ACTIVE, 0) · 처치 인정(progress 증가) · 완료(COMPLETED)
 	if (UJMQuestManager* Quest = GetQuestManager(session)) Quest->HandleUpdate(pkt.quest());
 }
 
-void FPacketHandler::Handle_SC_QUEST_RESULT(TSharedPtr<NetworkSession>& session, Protocol::SC_QUEST_RESULT_PACKET& pkt)
+void FPacketHandler::Handle_SC_QUEST_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_QUEST_RESULT_PACKET& pkt)
 {
 	// 성공은 SC_QUEST_UPDATE로 오므로 이 패킷은 거부일 때만 온다.
 	if (UJMQuestManager* Quest = GetQuestManager(session)) Quest->HandleResult(pkt.quest_id(), pkt.result());
 }
 
-void FPacketHandler::Handle_SC_MAIL_NOTICE(TSharedPtr<NetworkSession>& session, Protocol::SC_MAIL_NOTICE_PACKET& pkt)
+void FPacketHandler::Handle_SC_MAIL_NOTICE(TSharedPtr<FNetworkSession>& session, Protocol::SC_MAIL_NOTICE_PACKET& pkt)
 {
 	// 수령함에 받을 것이 있다(D-262): SALE_GOLD(내 등록이 팔림) · EXPIRED(만료 반환) · NONE(로그인 때 수령함이 비어 있지 않음)
 	if (UJMAuctionManager* Auction = GetAuctionManager(session)) Auction->HandleMailNotice(pkt);

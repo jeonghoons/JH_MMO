@@ -217,9 +217,9 @@ void UMyInteractionComponent::ResetForRoomChange()
 
 // ---- 커서 모드 상호작용(UI6, D-274) ----
 
-FJMPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) const
+FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) const
 {
-	FJMPickResult Best;
+	FPickResult Best;
 	const AJMMyPlayer* Me = GetMyPlayer();
 	const APlayerController* PC = Cast<APlayerController>(Me->GetController());
 	const UGameInstance* GameInstance = Me->GetGameInstance();
@@ -235,7 +235,7 @@ FJMPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) 
 	const FVector Cursor(ScreenPos.X, ScreenPos.Y, 0.f);
 
 	// 몸(발~머리)을 화면에 투영한 선분과 커서의 거리. 키가 큰 대상도 몸 어디를 눌러도 잡힌다(충돌 설정에 기대지 않음).
-	auto Consider = [&](EJMPickKind Kind, int32 Id, const FVector& Bottom, const FVector& Top)
+	auto Consider = [&](EPickKind Kind, int32 Id, const FVector& Bottom, const FVector& Top)
 	{
 		if (FVector::DistSquared(MyLocation, Bottom) > MaxDistSq) return;
 		FVector2D A, B;
@@ -262,7 +262,7 @@ FJMPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) 
 		if (Pair.Value == nullptr || ObjectManager->GetNpcKind(Pair.Key) == static_cast<int32>(Protocol::NPC_KIND_NONE)) continue;
 		FVector Bottom, Top;
 		Body(Pair.Value.Get(), Bottom, Top);
-		Consider(EJMPickKind::Npc, Pair.Key, Bottom, Top);
+		Consider(EPickKind::Npc, Pair.Key, Bottom, Top);
 	}
 	// 다른 플레이어(살아 있는). 몬스터는 고르지 않는다(D-274)
 	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->Objects)
@@ -271,12 +271,12 @@ FJMPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) 
 		if (Other == nullptr || Other == Me || Other->IsDeadActor()) continue;
 		FVector Bottom, Top;
 		Body(Other, Bottom, Top);
-		Consider(EJMPickKind::Player, Pair.Key, Bottom, Top);
+		Consider(EPickKind::Player, Pair.Key, Bottom, Top);
 	}
 	// 포털: 서버가 준 위치(지면)에서 2m 위까지
 	for (const UJMObjectManager::FPortalEntry& Portal : ObjectManager->Portals)
 	{
-		Consider(EJMPickKind::Portal, Portal.Id, Portal.Location, Portal.Location + FVector(0.f, 0.f, 200.f));
+		Consider(EPickKind::Portal, Portal.Id, Portal.Location, Portal.Location + FVector(0.f, 0.f, 200.f));
 	}
 	return Best;
 }
@@ -285,15 +285,15 @@ void UMyInteractionComponent::HandleCursorClick(bool bRightButton, const FVector
 {
 	const AJMMyPlayer* Me = GetMyPlayer();
 	UJMUIManager* UIManager = GetUIManager();
-	const FJMPickResult Pick = (bRightButton && !Me->IsDeadActor() && !Me->MoveSync->IsTravelLocked()) ? PickAtScreen(ScreenPos) : FJMPickResult();
+	const FPickResult Pick = (bRightButton && !Me->IsDeadActor() && !Me->MoveSync->IsTravelLocked()) ? PickAtScreen(ScreenPos) : FPickResult();
 	switch (Pick.Kind)
 	{
-	case EJMPickKind::Npc:
-	case EJMPickKind::Portal:
+	case EPickKind::Npc:
+	case EPickKind::Portal:
 		ClosePlayerMenu();
 		StartAutoWalk(Pick.Kind, Pick.Id);
 		return;
-	case EJMPickKind::Player:
+	case EPickKind::Player:
 		OpenPlayerMenu(Pick.Id);
 		return;
 	default:
@@ -318,7 +318,7 @@ void UMyInteractionComponent::ClosePlayerMenu()
 		Menu->Close();
 }
 
-void UMyInteractionComponent::StartAutoWalk(EJMPickKind Kind, int32 Id)
+void UMyInteractionComponent::StartAutoWalk(EPickKind Kind, int32 Id)
 {
 	AJMMyPlayer* Me = GetMyPlayer();
 	if (Me->IsDeadActor() || Me->MoveSync->IsTravelLocked() || Id == 0) return;
@@ -363,7 +363,7 @@ void UMyInteractionComponent::TickAutoWalk()
 	// 목표 위치와 도착 거리: F 안내가 뜨는 거리보다 안쪽(NPC = 안내 거리(이용 거리 − 30cm)에서 30cm 더, 포털 = 반경 − 30cm — 서버가 경계에서 거부하지 않게)
 	FVector Target = FVector::ZeroVector;
 	float ArriveCm = 0.f;
-	if (AutoWalk.Kind == EJMPickKind::Npc)
+	if (AutoWalk.Kind == EPickKind::Npc)
 	{
 		if (!ObjectManager->GetNpcLocation(AutoWalk.Id, Target))
 		{
@@ -389,11 +389,11 @@ void UMyInteractionComponent::TickAutoWalk()
 	const float Dist = FVector::Dist2D(MyLocation, Target);
 	if (Dist <= ArriveCm)
 	{
-		const EJMPickKind Kind = AutoWalk.Kind;
+		const EPickKind Kind = AutoWalk.Kind;
 		const int32 Id = AutoWalk.Id;
 		StopAutoWalk();
 		// NPC = 바로 F와 같은 동작(이미 열려 있으면 그대로), 포털·던전 입구 = 멈추고 [F] 안내만(D-274)
-		if (Kind == EJMPickKind::Npc) InteractWithNpc(Id, false);
+		if (Kind == EPickKind::Npc) InteractWithNpc(Id, false);
 		else InteractCheckTimer = 0.f;
 		return;
 	}
@@ -434,9 +434,9 @@ void UMyInteractionComponent::UpdateHoverCursor()
 	if (PC->bShowMouseCursor && UIManager && UIManager->IsCursorShown() && PC->GetMousePosition(MouseX, MouseY))
 	{
 		// 커서 모양(UI2 하드웨어 커서, D-274): NPC = 대화(GrabHand), 플레이어·포털 = 클릭(Hand), 그 밖 = 기본
-		const FJMPickResult Pick = PickAtScreen(FVector2D(MouseX, MouseY));
-		if (Pick.Kind == EJMPickKind::Npc) Want = EMouseCursor::GrabHand;
-		else if (Pick.Kind == EJMPickKind::Player || Pick.Kind == EJMPickKind::Portal) Want = EMouseCursor::Hand;
+		const FPickResult Pick = PickAtScreen(FVector2D(MouseX, MouseY));
+		if (Pick.Kind == EPickKind::Npc) Want = EMouseCursor::GrabHand;
+		else if (Pick.Kind == EPickKind::Player || Pick.Kind == EPickKind::Portal) Want = EMouseCursor::Hand;
 	}
 	if (PC->CurrentMouseCursor != Want) PC->CurrentMouseCursor = Want;
 }
@@ -448,7 +448,7 @@ FString UMyInteractionComponent::DevInteractState() const
 	const APlayerController* PC = Cast<APlayerController>(Me->GetController());
 	float MouseX = -1.f, MouseY = -1.f;
 	if (PC) PC->GetMousePosition(MouseX, MouseY);
-	const FJMPickResult Pick = PickAtScreen(FVector2D(MouseX, MouseY));
+	const FPickResult Pick = PickAtScreen(FVector2D(MouseX, MouseY));
 	static const TCHAR* KindNames[] = { TEXT("None"), TEXT("Npc"), TEXT("Player"), TEXT("Portal") };
 	const UPlayerMenuWidget* Menu = UIManager ? Cast<UPlayerMenuWidget>(const_cast<UJMUIManager*>(UIManager)->GetWidget(WidgetNames::PlayerMenu)) : nullptr;
 	// 화면 안의 고를 수 있는 대상(종류:id@화면 좌표 거리m) — 콘솔 RClick·RClickObject로 시험할 때 쓴다

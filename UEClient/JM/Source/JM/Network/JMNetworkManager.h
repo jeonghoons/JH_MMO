@@ -7,7 +7,7 @@
 
 #include "JMNetworkManager.generated.h"
 
-class NetworkSession;
+class FNetworkSession;
 class FSocket;
 class AJMPlayer;
 class AJMMyPlayer;
@@ -32,7 +32,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void DisconnectFromServer();
 
-	void SendPacket(TSharedPtr<class SendBuffer> sendBuffer);
+	void SendPacket(TSharedPtr<class FSendBuffer> sendBuffer);
 
 	// 세션이 있고 끊김이 감지되지 않았으면 true
 	bool IsConnected() const;
@@ -42,7 +42,7 @@ public:
 	// 월드 컨텍스트 오브젝트(액터, 위젯 등)로 NetworkManager를 얻는다. GameInstance가 없으면 nullptr.
 	static UJMNetworkManager* Get(const UObject* WorldContext);
 
-	// 패킷별 송신 함수. 패킷 구성과 SendBuffer 생성은 이 함수들에서만 한다.
+	// 패킷별 송신 함수. 패킷 구성과 FSendBuffer 생성은 이 함수들에서만 한다.
 	void SendLogin(const FString& AccountId, const FString& AccountPw);
 	void SendSignUp(const FString& AccountId, const FString& AccountPw, int32 PlayerType);   // PlayerType = Protocol::PlayerType (전사/궁수)
 	void SendEnterRoom();
@@ -114,7 +114,7 @@ public:
 	// 시험용 자동 로그인(ULoginWidget::TryTestAutoLogin)을 이미 시도했는지. 로그인 화면으로 돌아왔을 때(SC_KICK 등) 되풀이하지 않게 한다.
 	bool bTestAutoLoginTried = false;
 
-	// 하트비트(A5.0, D-220): 연결된 동안(로그인 화면 포함) 이 간격(초)마다 송신 워커 스레드가 CS_PING을 보낸다(SendWorker::Run —
+	// 하트비트(A5.0, D-220): 연결된 동안(로그인 화면 포함) 이 간격(초)마다 송신 워커 스레드가 CS_PING을 보낸다(FSendWorker::Run —
 	// 게임 스레드가 맵 로딩으로 멈춰도 계속 나감, DG3c-2). 서버는 [Network] IdleTimeoutSec(60초) 동안 아무것도 받지 못한 연결을 끊는다.
 	// Config/DefaultGame.ini [/Script/JM.JMNetworkManager]. 0 이하면 보내지 않는다 — 서버 IdleTimeoutSec보다 충분히 짧아야 한다
 	UPROPERTY(Config)
@@ -138,7 +138,7 @@ private:
 	// 진행 중인 접속 시도(없으면 null). 작업 스레드와 공유하며, 취소하면 작업 스레드가 소켓을 정리한다.
 	TSharedPtr<struct FJMConnectAttempt, ESPMode::ThreadSafe> PendingConnect;
 
-	TSharedPtr<NetworkSession> Packet_Session;
+	TSharedPtr<FNetworkSession> Packet_Session;
 
 	// 예약된 Room 레벨 전환(TravelToRoomLevel): 남은 Tick 수가 0이 되면 연다. NAME_None = 없음
 	FName PendingTravelLevel;

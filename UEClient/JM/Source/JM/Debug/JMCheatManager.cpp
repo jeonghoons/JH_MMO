@@ -437,7 +437,7 @@ void UJMCheatManager::RClick(float X, float Y)
 		return;
 	}
 	const FVector2D Pos = DevClickPos(GetJMController(), X, Y);
-	const AJMMyPlayer::FPickResult Pick = MyPlayer->PickAtScreen(Pos);
+	const FPickResult Pick = MyPlayer->PickAtScreen(Pos);
 	UE_LOG(LogJMCheat, Log, TEXT("RClick (%.0f, %.0f): pick kind=%d id=%d"), Pos.X, Pos.Y, static_cast<int32>(Pick.Kind), Pick.Id);
 	MyPlayer->HandleCursorClick(true, Pos);
 	InteractShow();

@@ -7,7 +7,7 @@
 
 namespace
 {
-	// 소켓 대기 한 번의 최대 시간. Running 플래그를 이 주기로 확인한다.
+	// 소켓 대기 한 번의 최대 시간. bRunning 플래그를 이 주기로 확인한다.
 	const FTimespan SocketWaitTime = FTimespan::FromMilliseconds(100);
 
 	// 스레드 자신이 Destroy를 부르면 자기 자신을 기다리게 되므로 Kill을 건너뛴다.
@@ -25,24 +25,24 @@ namespace
 	}
 }
 
-RecvWorker::RecvWorker(FSocket* Socket, TSharedPtr<NetworkSession> Session) : Socket(Socket), Session(Session)
+FRecvWorker::FRecvWorker(FSocket* Socket, TSharedPtr<FNetworkSession> Session) : Socket(Socket), Session(Session)
 {
-	Thread = FRunnableThread::Create(this, TEXT("RecvWorker Thread"));
+	Thread = FRunnableThread::Create(this, TEXT("FRecvWorker Thread"));
 }
 
-RecvWorker::~RecvWorker()
+FRecvWorker::~FRecvWorker()
 {
 	Destroy();
 }
 
-bool RecvWorker::Init()
+bool FRecvWorker::Init()
 {
 	return true;
 }
 
-uint32 RecvWorker::Run()
+uint32 FRecvWorker::Run()
 {
-	while (Running)
+	while (bRunning)
 	{
 		// 읽을 데이터가 올 때까지 기다린다. 타임아웃이면 연결 오류만 확인하고 다시 기다린다.
 		if (Socket->Wait(ESocketWaitConditions::WaitForRead, SocketWaitTime) == false)
@@ -59,14 +59,14 @@ uint32 RecvWorker::Run()
 		if (ReceivePacket(Packet) == false)
 		{
 			// Destroy로 멈춘 경우가 아니면 연결이 끊긴 것이다.
-			if (Running)
+			if (bRunning)
 			{
 				NotifyConnectionLost();
 			}
 			break;
 		}
 
-		if (TSharedPtr<NetworkSession> session = Session.Pin())
+		if (TSharedPtr<FNetworkSession> session = Session.Pin())
 		{
 			session->RecvPacketQueue.Enqueue(MoveTemp(Packet));
 		}
@@ -75,26 +75,26 @@ uint32 RecvWorker::Run()
 	return 0;
 }
 
-void RecvWorker::Exit()
+void FRecvWorker::Exit()
 {
 }
 
-void RecvWorker::Destroy()
+void FRecvWorker::Destroy()
 {
-	Running = false;
+	bRunning = false;
 	StopAndJoin(Thread);
 }
 
-void RecvWorker::NotifyConnectionLost()
+void FRecvWorker::NotifyConnectionLost()
 {
-	Running = false;
-	if (TSharedPtr<NetworkSession> session = Session.Pin())
+	bRunning = false;
+	if (TSharedPtr<FNetworkSession> session = Session.Pin())
 	{
 		session->MarkConnectionLost();
 	}
 }
 
-bool RecvWorker::ReceivePacket(TArray<uint8>& OutPacket)
+bool FRecvWorker::ReceivePacket(TArray<uint8>& OutPacket)
 {
 	const int32 HeaderSize = sizeof(FPacketHeader);
 	OutPacket.SetNumUninitialized(HeaderSize);
@@ -124,10 +124,10 @@ bool RecvWorker::ReceivePacket(TArray<uint8>& OutPacket)
 	return ReceiveDesiredBytes(OutPacket.GetData() + HeaderSize, PayloadSize);
 }
 
-bool RecvWorker::ReceiveDesiredBytes(uint8* Results, int32 Size)
+bool FRecvWorker::ReceiveDesiredBytes(uint8* Results, int32 Size)
 {
 	// 요청한 바이트를 다 채울 때까지 읽는다. 중간에 데이터가 끊겨도 이미 읽은 부분을 버리지 않는다.
-	while (Size > 0 && Running)
+	while (Size > 0 && bRunning)
 	{
 		if (Socket->Wait(ESocketWaitConditions::WaitForRead, SocketWaitTime) == false)
 		{
@@ -149,33 +149,33 @@ bool RecvWorker::ReceiveDesiredBytes(uint8* Results, int32 Size)
 	return Size == 0;
 }
 
-SendWorker::SendWorker(FSocket* Socket, TSharedPtr<class NetworkSession> Session) : Socket(Socket), Session(Session)
+FSendWorker::FSendWorker(FSocket* Socket, TSharedPtr<class FNetworkSession> Session) : Socket(Socket), Session(Session)
 {
 	// 스레드를 만들기 전에 정해 둔다(스레드가 읽기만 함).
 	HeartbeatIntervalSec = Session.IsValid() ? Session->HeartbeatIntervalSec : 0.f;
-	Thread = FRunnableThread::Create(this, TEXT("SendWorker Thread"));
+	Thread = FRunnableThread::Create(this, TEXT("FSendWorker Thread"));
 }
 
-SendWorker::~SendWorker()
+FSendWorker::~FSendWorker()
 {
 	Destroy();
 }
 
-bool SendWorker::Init()
+bool FSendWorker::Init()
 {
 	return true;
 }
 
-uint32 SendWorker::Run()
+uint32 FSendWorker::Run()
 {
 	// 하트비트(A5.0, D-220 → DG3c-2에서 게임 스레드 Tick에서 이 스레드로 옮김): 게임 스레드가 맵을 읽느라 멈춰도(레벨 전환)
 	// 서버의 유휴 타임아웃에 걸리지 않게 여기서 보낸다. 송신 큐는 생산자 하나(게임 스레드)·소비자 하나(이 스레드) 구조라
 	// 큐에 넣지 않고 패킷 사이에 직접 보낸다(패킷 하나를 끝까지 보낸 뒤에만 끼어들므로 스트림이 섞이지 않는다).
 	double LastHeartbeatSec = FPlatformTime::Seconds();
 
-	while (Running)
+	while (bRunning)
 	{
-		TSharedPtr<SendBuffer> sendBuffer;
+		TSharedPtr<FSendBuffer> sendBuffer;
 		bool bSent = false;
 
 		if (HeartbeatIntervalSec > 0.f)
@@ -186,9 +186,9 @@ uint32 SendWorker::Run()
 				LastHeartbeatSec = Now;
 				Protocol::CS_PING_PACKET Ping;
 				Ping.set_client_time(FDateTime::UtcNow().ToUnixTimestamp() * 1000);
-				if (SendPacket(SendBuffer::MakeSendBuffer(Ping, Protocol::CS_PING)) == false)
+				if (SendPacket(FSendBuffer::MakeSendBuffer(Ping, Protocol::CS_PING)) == false)
 				{
-					if (Running)
+					if (bRunning)
 					{
 						NotifyConnectionLost();
 					}
@@ -197,13 +197,13 @@ uint32 SendWorker::Run()
 			}
 		}
 
-		if (TSharedPtr<NetworkSession> SessionPtr = Session.Pin())
+		if (TSharedPtr<FNetworkSession> SessionPtr = Session.Pin())
 		{
 			if (SessionPtr->SendPacketQueue.Dequeue(sendBuffer))
 			{
 				if (SendPacket(sendBuffer) == false)
 				{
-					if (Running)
+					if (bRunning)
 					{
 						NotifyConnectionLost();
 					}
@@ -222,26 +222,26 @@ uint32 SendWorker::Run()
 	return 0;
 }
 
-void SendWorker::Exit()
+void FSendWorker::Exit()
 {
 }
 
-void SendWorker::Destroy()
+void FSendWorker::Destroy()
 {
-	Running = false;
+	bRunning = false;
 	StopAndJoin(Thread);
 }
 
-void SendWorker::NotifyConnectionLost()
+void FSendWorker::NotifyConnectionLost()
 {
-	Running = false;
-	if (TSharedPtr<NetworkSession> session = Session.Pin())
+	bRunning = false;
+	if (TSharedPtr<FNetworkSession> session = Session.Pin())
 	{
 		session->MarkConnectionLost();
 	}
 }
 
-bool SendWorker::SendPacket(TSharedPtr<SendBuffer> sendBuffer)
+bool FSendWorker::SendPacket(TSharedPtr<FSendBuffer> sendBuffer)
 {
 	if (sendBuffer.IsValid() == false)
 		return true;
@@ -249,7 +249,7 @@ bool SendWorker::SendPacket(TSharedPtr<SendBuffer> sendBuffer)
 	return SendDesiredBytes(sendBuffer->Buffer(), sendBuffer->WritePos());
 }
 
-bool SendWorker::SendDesiredBytes(uint8* buffer, int32 size)
+bool FSendWorker::SendDesiredBytes(uint8* buffer, int32 size)
 {
 	while (size > 0)
 	{
