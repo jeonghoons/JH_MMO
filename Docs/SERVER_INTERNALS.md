@@ -30,7 +30,7 @@ Room 부품의 기본 구조(상속 없는 클래스·`Room& _room`·`unique_ptr
 
 부품 표(부품별로 맡는 일과 옛 `Room::` 함수)는 [Server/CLAUDE.md](../Server/CLAUDE.md) "Room 부품 지도"에 있습니다.
 
-부품 `RoomXxx`를 추가할 때 고칠 곳(`Room.h` 접근자 위 주석과 같음):
+부품 `RoomXxx`를 추가할 때 고칠 곳(1~7은 `Room.h` 접근자 위 주석과 같고, 8은 프로젝트 파일):
 1. `Room.h` 위의 전방 선언 `class RoomXxx;`
 2. 접근자 `RoomXxx& GetXxx() { return *_xxxPart; }`
 3. 멤버 `unique_ptr<RoomXxx> _xxxPart`

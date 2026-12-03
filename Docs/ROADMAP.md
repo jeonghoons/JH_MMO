@@ -10,7 +10,7 @@
 - 검증 게이트(D-147): 서버 기능 항목은 각 항목의 완료 기준에 **더해** 오류 테스트(비정상 입력, 중간 접속 해제, 중복·상태 불일치 요청) + **200명 짧은 부하 램프**를 통과하고 `TESTING.md`에 기록해야 `[완료]`입니다. 완료 기준에 "부하 테스트"라고만 적힌 것은 200명 램프를 뜻합니다. 설계 문서·UI·산출물 항목은 해당 없음.
 
 ## 현재 위치 (2026-12-03)
-- **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약 끝(2026-12-03, D-331·D-332). CC10 CLAUDE.md 줄이기는 사용자 확인 대기(2026-12-03, D-333). 그 뒤 2단계 게임성(GP).
+- **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약·CC10 CLAUDE.md 줄이기 끝(2026-12-03, D-331~D-333) — 1단계(CC) 끝. 다음은 2단계 게임성(GP).
 - 브랜치: 개발은 `Jeonghoon` 하나, `main`은 마일스톤 끝에 병합(+태그)하는 안정판, 시험은 짧은 `exp/…` 브랜치(`DECISIONS.md` 2026-11-12).
 - 참고: 동시성 감사 F1~F10은 [AUDIT_2026-11-06_CONCURRENCY.md](AUDIT_2026-11-06_CONCURRENCY.md), DB 작업 경로 점검은 [AUDIT_2026-11-24_DB_PATHS.md](AUDIT_2026-11-24_DB_PATHS.md) — 코드가 바뀌었을 수 있으니 함수명으로 찾아 다시 확인. 성능 기준·재측정 방법은 [BENCHMARK.md](BENCHMARK.md)(§7 다시 재기).
 - Claude가 못 보는 것: 에디터의 애니메이션·이펙트 모양 — SceneCapture PNG, 스크린샷, 블루프린트 노드 복사 텍스트(Ctrl+C)로 확인.
@@ -22,7 +22,6 @@
 
 ### 3-1. 폴더·코드 정리 + 필수 수정 (전부 필수)
 - [폐기] CC6 PerfData 정리 (CC4g로 흡수, D-319·D-322)
-- [확인 대기] CC10 CLAUDE.md 줄이기 (D-333, 2026-12-03 — 사용자가 두 CLAUDE.md를 읽어 보고 확인): `Server/CLAUDE.md` 62.3 → 23.9KB·`UEClient/JM/CLAUDE.md` 32.7 → 16.7KB(목표 16·12KB는 규칙 문장 길이를 적게 잡은 추정이라 넘음, 재검토 보강 포함 — 더 줄이지 않기로 함), 새 `Docs/SERVER_INTERNALS.md`·`CLIENT_INTERNALS.md` + 설계 문서 구현 메모 — 처음 계획: 규칙·함정만 남기고 기능별 상세는 설계 문서·스킬로, CC8·CC9의 바뀐 구조 반영. 완료: 깨진 링크 0 + 사용자 확인
 - 선택(하지 않음): 명명 일괄 통일, `SourceArt` 101MB 축소, `Equipment/_Archive/OldPlate` 97MB, git 이력 정리. `_ThirdParty`는 D-314대로 둠
 
 ### 3-2. 게임성 — NPC·맵 (전부 필수, 몬스터 AI = FSM 유지 + 데이터 행동 프로필)
@@ -91,7 +90,7 @@
 - 레벨 전환 직전 파티 초대 창(CL1 리뷰 C3, 가능성): `SC_ROOM_CHANGE` 뒤 `OpenLevel`까지 Tick 1~2번 사이에 `SC_PARTY_INVITE`가 오면 옛 레벨 위젯에 창이 켜졌다 사라져, 새 레벨에서는 초대가 있는데 창이 숨겨져 있음(P 키로는 보임) — 새 HUD를 만들 때 `HasInvite`면 창을 엶
 - protobuf well-known types(`Timestamp`·`Any` 등 `import "google/protobuf/..."`)를 쓰게 되면 원본 `.proto`를 `Common/Protocol` 아래에 두고 `GanPackets.bat`에 `-I` 추가(CL1에서 `ProtobufCore/Include`의 원본 `.proto`를 지움 — 대응 헤더 `timestamp.pb.h` 등은 남김)
 - 소비 아이템 사용이 Room 이동 중인지 보지 않음(A4.4 점검 A1, 2026-11-24 사용자 "백로그에 적기만"): `Room::PlayerUseItem`이 `itemOp.inFlight`만 보고 `roomMove.Active()`를 보지 않음 — 이동 표시 뒤 결정 전에 물약을 쓰면 이동이 `abortBusy`로 취소됨(데이터 손실 없음). 고칠 때는 `CheckItemRequest`처럼 이동 중 `BUSY` 한 줄 (`AUDIT_2026-11-24_DB_PATHS.md`)
-- 소스 주석에 CC8 전 `Room::` 이름이 남음(2026-12-03 CC10 판독, D-333 — 문서는 고쳤고 주석은 백로그): `Room::OnItemOpDone` → `RoomItems`(`ServerData.h:45`, `DatabaseWorker.h:33·39`, `AuctionService.h:20·21·78`, `AuctionService.cpp:333`, `Inventory.h:18`, `Player.h:101`), `Room::NotifyClosedIfDone` → `RoomSaves`(`AuthLobby.h:34`), `Room::UpdateZones` → `RoomCombat`(`CombatProcessor.cpp:20`). 동작 변화 없음, 다음 서버 코드 항목 때 함께 재검토(2026-12-03)에서 더 찾음: `CombatProcessor.cpp:27`, `RoomCombat.h:26`, `Player.h:110`, `AuctionService.h:19`(옛 `Room::UpdateProjectiles`·`StartItemOp`·`CastSkill` 등). 클라이언트 `UI/InventoryWidget.h:67` 주석 "무기는 등에 멘 Idle"은 실제로 손에 든 Idle(`SetAlwaysDrawn(true)`).
+- 소스 주석에 CC8 전 `Room::` 이름이 남음(2026-12-03 CC10 판독, D-333 — 문서는 고쳤고 주석은 백로그): `Room::OnItemOpDone` → `RoomItems`(`ServerData.h:45`, `DatabaseWorker.h:33·39`, `AuctionService.h:20·21·78`, `AuctionService.cpp:333`, `Inventory.h:18`, `Player.h:101`), `Room::NotifyClosedIfDone` → `RoomSaves`(`AuthLobby.h:34`), `Room::UpdateZones` → `RoomCombat`(`CombatProcessor.cpp:20`). 동작 변화 없음, 다음 서버 코드 항목 때 함께 재검토(2026-12-03)에서 더 찾음: `CombatProcessor.cpp:27`, `RoomCombat.h:26`, `Player.h:110·213`, `AuctionService.h:19·76`, `AuctionService.cpp:293`, `WorldService.h:21`(옛 `Room::UpdateProjectiles`·`StartItemOp`·`CastSkill`·`EjectPlayer`·`PlayerAuctionMy` 등). 클라이언트 `UI/InventoryWidget.h:67` 주석 "무기는 등에 멘 Idle"은 실제로 손에 든 Idle(`SetAlwaysDrawn(true)`).
 
 ### 끝난 항목이 남긴 것 (2026-12-01 CC5 — 옛 마일스톤 1·①~④ 구획의 "남긴 것"에서 아직 열린 것만 옮김, 원문은 git 이력)
 - 맵·마을(L2d·L2e·L5): 정거장 승강장은 회색, 넓은 광장은 비어 보임, 모닥불 불꽃 이펙트 없음, 닫힌 문에 포털 이펙트 없음(F 안내 글자로만), 벽 가까운 나무 꼭대기가 마을 안에서 보일 수 있음. 정거장 포털 110은 승강장 위라 걷는 영역에서 1.35m 떨어짐(트리거 반경 안 — 쓰게 되면 위치 조정). 얇은 나무 줄기(반지름 14~25cm)는 서버 이동 검증이 막지 못함(정직한 클라이언트는 UE 충돌로 막힘)
@@ -110,6 +109,7 @@
 형식: `- [완료] ID 제목 (날짜, 근거 문서)`. 상세는 `TESTING.md`(T)·`DECISIONS.md`(D).
 
 ### 마일스톤 3
+- [완료] CC10 CLAUDE.md 줄이기 (2026-12-03, D-333, T·사용자 확인) — `Server/CLAUDE.md` 62.3 → 24.1KB·`UEClient/JM/CLAUDE.md` 32.7 → 16.8KB(규칙·함정·지도만), 상세는 새 `Docs/SERVER_INTERNALS.md`·`CLIENT_INTERNALS.md`와 설계 문서 구현 메모로. 재검토(지운 줄·코드 대조·작업 시나리오)와 이중검토로 낡은 문장·문서 사이 모순을 고치고 방을 떠나는 경로·부품 추가·키 배치·새 표 절차를 보강, 깨진 링크 0
 - [완료] CC11 명명 규약 (2026-12-03, D-331·D-332, T·사용자 확인) — 규칙 문서 `Docs/CODING_STYLE.md`(서버·클라이언트·에셋·Python), 규칙에서 벗어난 이름 즉시 수정(DB·protobuf 대응은 예외 — `Db` 통일·public 내부 상태 private·UObject 아닌 클래스 `F`·bool `b`·`UJMDataManager`/`UJMNetworkManager`·Room 부품 `GetX()` 등), 쓰지 않는 코드 삭제, `JM` 접두는 역할 기준, 맵 접두 없음, BP 이름 유지. 커밋 4개(서버 2·클라이언트 2), 회귀 62/62·`shutdown` 4/4·200명 램프·2인 PIE 두 번
 - [완료] CC3 정상 종료 (2026-12-03, D-330, T) — Ctrl+C·Ctrl+Break·콘솔 `quit` → 리슨 소켓 닫기 → 전원 사유 없는 `SC_KICK` → 기존 퇴장 저장 경로 대기(`ShutdownWaitSec` 30, 넘으면 ERROR) → 지표·Timer·DB·IOCP 정지·join → 코드 0, 런타임 `exit(-1)` 제거(감사 F6). 시험 실행기는 `quit`으로 끄고 회귀 묶음 `shutdown`(플레이 중·DB 작업 중·상한 초과 종료 뒤 DB 대조) 추가, 200명 접속 중 종료 124ms. Fable 리뷰 1회(4건 반영)
 - [완료] CC8 Room 구성 분리 (2026-12-02~03, D-329, T) — Room 4,772 → 1,018줄: 부품 11개(전투·드랍·NPC·성장·저장·아이템·거래·상점·경매·퀘스트·Room 간 이동, 모두 Room 스레드), `PushJob(&RoomX::Fn)` 템플릿(별칭 `shared_ptr`), `ApplyItemOpResult` 496줄 → 공통부 + 부품별 `Apply*Result`. 커밋 C1~C3 + Fable 리뷰 2회(버그 0, 개선 반영 커밋 1). 회귀 62/62·200명 램프, 같은 PC 2,500명 A/B 틱 p99 3.0 → 3.0ms. `Player.h`의 Room 의존 끊기(`RoomTypes.h`)는 pch가 `Room.h`를 포함해 효과가 없어 생략. 지도는 `Server/CLAUDE.md` "Room 부품 지도"
