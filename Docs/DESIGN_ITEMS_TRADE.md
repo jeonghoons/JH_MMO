@@ -7,7 +7,7 @@
 - A6.3b 구현(2026-11-21, Claude 2인 PIE 통과 — 사용자 PIE 확인 대기): 경매 창(`UJMAuctionManager`·`UAuctionWidget`/`WBP_Auction`, K 키 = 조회 모드·경매 NPC 앞 F 키 = NPC 모드). 구현 내용은 아래 "A6.3b 구현 메모".
 - A4.3 완료(2026-11-21, Claude 테스트): 경매장 서버 — 전역 `AuctionService`, `Auction_Listing`·`Player_Mail`(마이그레이션 0008), 패킷 CS 1024~1029·SC 2024~2026, 경매 NPC(`NpcTable.Auction`). 쓰는 곳과 혼잡 기준이 설계에서 바뀌었습니다(D-234·D-235). 구현 내용은 아래 "A4.3 구현 메모".
 - L4 완료(2026-11-19, Claude 테스트 + 사용자 PIE 확인): 상점 NPC(구매·판매, D-201·D-202). 설계와 구현 메모는 아래 "상점 NPC (L4)". A3.1 때는 범위 밖이었으나 D-167로 마일스톤 1에 들어왔습니다.
-- A6.3a 완료(2026-11-17, 사용자 PIE 확인): 거래 UI(`UJMTradeManager`·`UTradeWidget`/`WBP_Trade`, T 키). 구현 내용은 아래 "A6.3a 구현 메모".
+- A6.3a 완료(2026-11-17, 사용자 PIE 확인): 거래 UI(`UJMTradeManager`·`UTradeWidget`/`WBP_Trade`, 처음에는 T 키 — 지금은 플레이어 메뉴 [거래], D-274). 구현 내용은 아래 "A6.3a 구현 메모".
 - A4.1·A4.2 완료(2026-11-17): 1:1 거래 서버(상태기계·패킷·한 트랜잭션 교환·`Trade_Log`, 마이그레이션 0007). 구현 내용은 아래 "A4.1·A4.2 구현 메모". 거래 UI(A6.3a)와 경매 코드는 아직 없습니다.
 - A3.6 완료(2026-11-17, 사용자 PIE 확인): 소비 아이템 사용 `CS_USE_ITEM`·`SC_USE_ITEM`, 액티브 칸 배치 `CS_SET_QUICKSLOT` + `Player_QuickSlot`(마이그레이션 0006). 구현 내용은 아래 "A3.6 구현 메모".
 - A3.5 완료(2026-11-17): 줍기 `CS_PICKUP_ITEM`·버리기 `CS_DROP_ITEM`(서버). 구현 내용은 아래 "A3.5 구현 메모". 클라이언트 표시·입력(A6.2)도 완료(사용자 PIE 확인)했습니다.
@@ -149,7 +149,7 @@
 - **클라이언트**: `UJMInventoryManager`(GameInstance 서브시스템)가 `SC_INVENTORY`·`SC_INVENTORY_UPDATE`를 그대로 담고 `OnInventoryChanged`를 냅니다. `SC_ITEM_RESULT`·장착 거부는 시스템 메시지(`BUSY`·`TOO_FREQUENT`는 띄우지 않음). 콘솔 `Give <itemId> <count>`, `Equip <part> <itemId>`(인벤토리에서 그 종류의 `item_db_id`를 찾아 보냄).
 - **아이템 작업(서버)**: 아이템 한 개(스택 한 묶음) = `Player_Item` 한 행(`ItemDbId`), 메모리 사본은 `Player::inventory`(`Game/Item/Inventory`, 인벤토리 + 장착)이고 **권위는 DB**입니다. 플레이어당 동시에 1건이고 진행 중에 온 요청은 쌓지 않고 `BUSY`로 거부합니다(`RoomItems::CheckItemRequest`, 장착은 `PlayerChangeEquip` 안에서). 결과가 왔을 때 플레이어가 방에 없으면 반영만 건너뜁니다(DB에는 이미 들어갔고 다음 로그인 때 읽음). 골드는 `Gold = Gold + ?`로 증감하고 돌려받은 잔액을 `Player::SetGold`로 넣습니다(메모리에서 더하지 않음, `UpdatedAt`은 건드리지 않음 — NULL이면 "저장한 적 없음"으로 로그인 HP 판단에 씀). `DbConnection::Execute`는 배치 첫 문장의 성공만 알려 주므로 성공 여부는 위 "SQL 틀"의 결과 행으로만 봅니다. 모든 UPDATE는 기대 상태(`OwnerId`·`Location`·`EquipSlot`·`Count`)를 WHERE에 적습니다. 조립식 쿼리는 개발 지급 `BuildItemGive`·로그인 보정 `BuildItemLoginFix`이고 검증된 정수를 넣어 조립합니다(고정 쿼리와의 비교는 위 "쿼리 모양(D-165)", `TESTING.md` A3.3).
 - **새 아이템 작업을 추가할 때**: `ItemOpKind` + `DB_ItemOp` 필드 + `DbQueries` 쿼리 + `DatabaseWorker::RunItemOp`(`ExecItemOp`·`ExecAuctionOp`가 함께 쓰는 실행부)의 분기 + 결과 반영(`RoomItems::ApplyItemOpResult`의 switch 분기 + 그 기능 부품의 `Apply*Result(ItemOpContext&)` — CC8)을 함께 넣고, 요청 핸들러는 `CheckItemRequest` → 검증 → `StartItemOp` 순서를 지킵니다.
-- **지표**: `[metrics] itemOp(sent/fail/busy inflight)`·`itemOpMs`·`equipApplyMs`(장착 요청 → 적용, 기준 p99 50ms — D-163).
+- **지표**: `[metrics] itemOp(total sent/fail/busy inflight)`·`itemOpMs`·`equipApplyMs`(장착 요청 → 적용, 기준 p99 50ms — D-163).
 - **개발 지급 (A3.3, D-152)**: `CS_DEV_GIVE(item_id, count)`(0 = 골드) → `RoomItems::PlayerDevGive`. `ServerConfig` `[Debug] DevCommands=true`일 때만 받습니다(기본 꺼짐, 꺼져 있으면 `NOT_ALLOWED`). 클라이언트 콘솔 `Give <itemId> <count>`, 봇 `--give-gear`·`--give-interval`·`--slot-interval`(칸 옮기기).
 
 ### A6.1 구현 메모 (D-166)
@@ -224,7 +224,7 @@
 - 안전장치: `Closing`이 `ServerConfig` `LoginCloseForceSec`(30)를 넘으면 ERROR 로그를 남기고 강제로 뺍니다.
 - 정상 종료도 같은 경로라, 빠른 재접속은 이전 저장이 끝날 때까지 기다립니다. 대기가 `ServerConfig` `LoginWaitTimeoutSec`(10)를 넘으면 `LOGIN_RESULT_BUSY`로 응답하고 목록은 그대로 둡니다(시각 비교, 예약 잡은 실행 때 다시 확인).
 - 더미 봇은 제외합니다(A5.1에서 개별 계정으로 바뀌면 자동으로 적용).
-- **구현 메모(2026-11-16, 서버 상세)**: `AuthLobby`는 접속 중 캐릭터 목록(`_online`, `PlayerId` → 세션 id·`closing`·대기 로그인 1건)을 로비 잡 안에서만 읽고 씁니다. 로그인 DB 조회가 성공했는데 목록에 있으면 기존 세션에 `SC_KICK`을 보내고 `Session::ForceClose`로 끊은 뒤 새 로그인을 대기시키고(`HoldLogin`), 이전 접속의 정리가 끝났다는 신호(`OnPlayerClosed`)가 오면 DB 조회부터 다시 합니다 — 방금 읽은 값은 이전 접속의 마지막 저장 전 값일 수 있기 때문입니다. 신호는 `RoomSaves::NotifyClosedIfDone` 한 곳에서 판단합니다(방에 없음 + 세션 끊김 + DB에 가 있는 작업 0건 = `itemOp`·`progressSave`·`quickSlotSave`·`questSave`, 플레이어당 한 번) — 위 ②~⑥의 지점은 모두 이 함수를 부르고, ①만 `GameSession::HandlePlayerGone`이 직접 보냅니다. 둘 다 `WorldService::OnPlayerClosed`로 보내고, 서비스가 명부·채널 인원을 정리한 뒤 로비로 넘깁니다(DG3a — 더미 봇의 신호는 서비스에서 끝남). 로그인 처리 도중에 끊긴 경우는 로비가 `_currPlayer`를 넣은 뒤 연결을 다시 확인해 같은 함수를 부릅니다. 끊기는 `Session::ForceClose`(`shutdown` + 걸린 수신 취소, 핸들은 소멸자에서 닫음)이고, `SC_KICK`은 그 직전에 보내므로 다른 전송이 진행 중이면 도착하지 않을 수 있습니다 — 클라이언트는 게임 중 연결이 끊기면 `SC_KICK` 없이도 로그인 화면으로 돌아갑니다. 더미 봇(전원이 한 캐릭터)은 `_online`에 넣지 않습니다(접속자 명부에는 들어감). 설정 키는 `[Network] LoginWaitTimeoutSec`·`LoginCloseForceSec`, 시험용 `[Debug] DbSaveDelayMs`. `[metrics] login(kick/busy/forced)`의 `forced`는 0이어야 정상입니다.
+- **구현 메모(2026-11-16, 서버 상세)**: `AuthLobby`는 접속 중 캐릭터 목록(`_online`, `PlayerId` → 세션 id·`closing`·대기 로그인 1건)을 로비 잡 안에서만 읽고 씁니다. 로그인 DB 조회가 성공했는데 목록에 있으면 기존 세션에 `SC_KICK`을 보내고 `Session::ForceClose`로 끊은 뒤 새 로그인을 대기시키고(`HoldLogin`), 이전 접속의 정리가 끝났다는 신호(`OnPlayerClosed`)가 오면 DB 조회부터 다시 합니다 — 방금 읽은 값은 이전 접속의 마지막 저장 전 값일 수 있기 때문입니다. 신호는 `RoomSaves::NotifyClosedIfDone` 한 곳에서 판단합니다(방에 없음 + 세션 끊김 + DB에 가 있는 작업 0건 = `itemOp`·`progressSave`·`quickSlotSave`·`questSave`, 플레이어당 한 번) — 위 ②~⑥의 지점은 모두 이 함수를 부르고, ①만 `GameSession::HandlePlayerGone`이 직접 보냅니다. 둘 다 `WorldService::OnPlayerClosed`로 보내고, 서비스가 명부·채널 인원을 정리한 뒤 로비로 넘깁니다(DG3a — 더미 봇의 신호는 서비스에서 끝남). 로그인 처리 도중에 끊긴 경우는 로비가 `_currPlayer`를 넣은 뒤 연결을 다시 확인해 같은 함수를 부릅니다. 끊기는 `Session::ForceClose`(`shutdown` + 걸린 수신 취소, 핸들은 소멸자에서 닫음)이고, `SC_KICK`은 그 직전에 보내므로 다른 전송이 진행 중이면 도착하지 않을 수 있습니다 — 클라이언트는 게임 중 연결이 끊기면 `SC_KICK` 없이도 로그인 화면으로 돌아갑니다. 더미 봇(전원이 한 캐릭터)은 `_online`에 넣지 않습니다(접속자 명부에는 들어감). 설정 키는 `[Network] LoginWaitTimeoutSec`·`LoginCloseForceSec`, 시험용 `[Debug] DbSaveDelayMs`. `[metrics] login(total kick/busy/forced)`의 `forced`는 0이어야 정상입니다.
 
 ## 1:1 거래 (A4.1·A4.2, D-158)
 같은 Room의 두 플레이어만 거래하고, 모든 전이는 그 Room의 JobQueue에서 일어납니다. 거래 상태(`TradeSession`: 두 사람의 `PlayerId`·오브젝트 id, 상태, 제시 목록, 잠금·확정 표시, 시작·마지막 동작 시각)는 Room이 갖고 `Player`에는 거래 id만 둡니다.
@@ -245,7 +245,7 @@
 - 클라이언트(A6.3a): 크로스헤어가 가리키는 플레이어에게 거래 키로 요청, 받은 쪽은 수락·거절 창. 결과·거부는 시스템 메시지 창.
 
 ### A4.1·A4.2 구현 메모 (2026-11-17)
-- **상태**: `Room::_trades`(거래 id → `TradeSession`: 단계 `TradePhase`, 양쪽 `TradeSide` = 플레이어·제시·잠금·확정, 요청·수락 시각), `Player::tradeId`. 단계는 `REQUESTING` → `OFFERING`(잠금·확정 여부는 제시마다) → `CONFIRMING`(DB 결과 대기). 끝나면 상태를 지웁니다(`RoomTrade::EndTrade` — 두 사람에게 `SC_TRADE_END`).
+- **상태**: `RoomTrade::_trades`(거래 id → `TradeSession`: 단계 `TradePhase`, 양쪽 `TradeSide` = 플레이어·제시·잠금·확정, 요청·수락 시각), `Player::tradeId`. 단계는 `REQUESTING` → `OFFERING`(잠금·확정 여부는 제시마다) → `CONFIRMING`(DB 결과 대기). 끝나면 상태를 지웁니다(`RoomTrade::EndTrade` — 두 사람에게 `SC_TRADE_END`).
 - **패킷**: `SC_TRADE_STATE`는 두 사람에게 같은 내용(`offers[0]` = 요청한 쪽, `offers[1]` = 받은 쪽, 각 `object_id`·아이템·골드·`locked`·`confirmed`)을 바뀔 때마다 보냅니다. 받은 쪽에는 추가로 `SC_TRADE_REQUEST`(요청자 id·이름·응답 제한 시간). 거부는 본인에게 `SC_TRADE_RESULT`(요청 패킷 id + 사유).
 - **구현하면서 정한 것(설계에 없던 세부 — 바꾸려면 알려 주세요)**: ① **누가 제시를 바꾸면 양쪽의 잠금·확정을 모두 풉니다**(설계는 "잠근 쪽의 제시 변경 거부"와 "잠금을 풀면 양쪽이 풀림"만 적었는데, 한쪽이 잠근 뒤 상대가 제시를 빼는 경우를 막으려고 더 엄격하게 함). ② 지금 단계에서 받을 수 없는 요청(수락 전 제시, 한쪽만 잠근 상태의 확정 등)은 `NOT_ALLOWED`. ③ 요청 도배는 아이템 요청 간격(`ItemMinIntervalMs`)으로 막고 `BUSY`로 답합니다. ④ 확정 중의 취소는 `BUSY`.
 - **올린 행 잠금**: `RoomTrade::IsItemInTrade` — 장착(`EQUIP_RESULT_IN_TRADE`)·버리기·사용(`ITEM_RESULT_IN_TRADE`)을 거부하고, 종류로 쓰는 사용(액티브 칸)은 올린 스택을 건너뜁니다. 칸 옮기기와 줍기(스택에 더해짐)는 허용합니다 — 넘어가는 것은 제시한 수량뿐입니다.
@@ -274,7 +274,7 @@
 
 ### A4.3 구현 메모 (2026-11-21, D-234·D-235)
 - **서비스** `AuctionService`(`Game/Auction/AuctionService`, 전역 `GAuction`): 판매 중 목록(`_listings`), 판매자별 등록(`_bySeller` — 1인 등록 수·내 등록), 필터별 가격순 색인(`_index[9]`, 등록·제거 때 제자리에 넣고 뺌). 시작 때 `DatabaseWorker` 생성자가 DB 스레드를 만들기 전에 판매 중 등록을 읽어 두고(실패하면 시작 중단) `AuctionService::Init`이 넘겨받습니다. 남은 시간은 DB가 `DATEDIFF`로 초 단위로 주고 서비스가 자기 시계로 바꿉니다(`ExpireAt`은 UTC). **만료 시각 판단은 서비스가 하고 쿼리는 `State`만 조건으로 봅니다.**
-- **Room** `RoomAuction::CheckAuctionRequest`(방 안 → 더미 봇(검색만 허용) → 생존 → 던전 아님 → 요청 간격 → [바꾸는 요청] `CheckItemRequest`(Room 이동 중·진행 중인 작업 `BUSY`) → [등록·취소·수령] 경매 NPC·거리 `TOO_FAR`) → `PlayerAuctionSearch`·`My`·`Register`·`Buy`·`Cancel`·`PlayerMailClaim`. 등록·구매·취소는 `RoomItems::StartItemOp`가 DB 대신 `AuctionService::BeginOp`로 보내고, 결과는 다른 아이템 작업처럼 `RoomItems::OnItemOpDone`으로 돌아옵니다(`ItemOpKind::AuctionRegister`·`AuctionBuy`·`AuctionCancel`·`MailClaim`). 조회의 요청 간격은 `Player::auctionQuery`(아이템 요청 간격과 따로).
+- **Room** `RoomAuction::CheckAuctionRequest`(방 안 → 더미 봇(검색만 허용) → 생존 → 던전 아님 → 요청 간격 → [바꾸는 요청] `CheckItemRequest`(Room 이동 중·진행 중인 작업 `BUSY`) → [등록·취소·수령] 경매 NPC·거리 `TOO_FAR`) → `PlayerAuctionSearch`·`My`·`Register`·`Buy`·`Cancel`·`PlayerMailClaim`. 등록·구매·취소는 `RoomItems::StartItemOp`가 DB 대신 `AuctionService::BeginOp`로 보내고, 결과는 다른 아이템 작업처럼 `RoomItems::OnItemOpDone`으로 돌아옵니다(`ItemOpKind::AuctionRegister`·`AuctionBuy`·`AuctionCancel`·`MailClaim`). 요청 간격은 `Player::auctionSearch`·`auctionAction`·`auctionMy`(아이템 요청 간격과 따로).
 - **서비스의 거부도 Room으로 돌아옵니다**: `BeginOp`가 거부하면(등록 수 초과 `LISTING_LIMIT`, 없는 등록 `NO_LISTING`, 처리 중 `SOLD`, 본인 물품 `OWN_ITEM`, 기간 지남 `NO_LISTING`, 골드 부족 `NOT_ENOUGH_GOLD`) 결과에 사유(`DB_ItemOpResult::auctionResult`)를 적어 `OnItemOpDone`으로 보냅니다 — 빠지면 그 플레이어의 `itemOp.inFlight`가 남아 다음 로그인·Room 이동·던전 인스턴스 닫기가 막힙니다. 서비스는 `Player` 필드를 만지지 않으므로 구매의 골드 비교는 Room이 `DB_ItemOp::auctionGold`에 실어 보낸 값으로 합니다(DB의 `Gold >= 가격` 조건이 두 번째 방어선).
 - **실패한 구매·취소·만료 뒤**: 롤백이든 결과 불명이든 서비스가 그 등록의 DB `State`를 다시 읽어(`VerifyListing`) 판매 중이면 처리 중 표시를 풀고 아니면 목록에서 뺍니다. 그동안 그 등록에 온 요청은 `SOLD`입니다. 결과를 알 수 없는 등록은 그 판매자의 판매 중 등록을 다시 읽어 목록에 없는 것을 넣습니다(`ResyncSeller`).
 - **쿼리**(`DbQueries.h`, 모두 아이템 트랜잭션 틀): `AuctionRegister`(통째면 `Location` 1 → 3·`BagSlot` -1, 일부면 원래 행 수량 감소 + 경매 보관 새 행), `AuctionBuy`, `AuctionCancel`, `BuildMailClaim`(우편 내용은 메모리에 없어 쿼리가 읽어 판단 — 받을 수 없는 사유는 실패 행 `Kind` 9로 `NO_MAIL`·`INVENTORY_FULL`·`GOLD_FULL`을 돌려줌), `BuildAuctionExpire`(묶음 — 실제로 만료한 id를 `Kind` 8로), 읽기 `SelectActiveListings`·`SelectSellerListings`·`SelectListingState`·`BuildSelectMail`. 결과 `Kind` 4 = 새 `ListingId`, 5·6·7 = 수령한 아이템.
@@ -341,7 +341,7 @@
 
 ### L4 구현 메모 (2026-11-19)
 - **데이터**: `ShopTable.csv` 9행(`ShopId` 1), `NpcTable.csv` 1행(1001 "잡화 상인"), `ItemTable.SellPrice`, `EconomyTable.ShopRangeCm` 400. 로더(`DataManager::Init`, Spawn 뒤)는 `GetShopItems`·`FindShopItem`·`GetNpcData`를 제공하고, `BuyPrice` < `SellPrice`를 포함한 오류에서 시작을 멈춥니다.
-- **NPC**: `TownNpc`(`Game/Object/TownNpc.h`, `StaticObject`) — `RoomNpcs::SpawnTownNpcs`(InitRoom)가 마커 위치를 내비메시 위로 맞춰 `Room::_npcs`에 둡니다. id는 `NPC_ID_BEGIN`(900,000,000)부터 마커 순서. 시야는 `RoomNpcs::UpdateNpcView`(`Player::npcView`, 거리 판정)이고 **`UpdateDropView`를 부르는 세 곳에서 함께 부릅니다.** 이름이 비슷한 `Room::NpcEnterRoom`·`NpcMove`는 몬스터용입니다.
+- **NPC**: `TownNpc`(`Game/Object/TownNpc.h`, `StaticObject`) — `RoomNpcs::SpawnTownNpcs`(InitRoom)가 마커 위치를 내비메시 위로 맞춰 `RoomNpcs::_npcs`에 둡니다. id는 `NPC_ID_BEGIN`(900,000,000)부터 마커 순서. 시야는 `RoomNpcs::UpdateNpcView`(`Player::npcView`, 거리 판정)이고 **`UpdateDropView`를 부르는 세 곳에서 함께 부릅니다.** 이름이 비슷한 `Room::NpcEnterRoom`·`NpcMove`는 몬스터용입니다.
 - **요청**: `RoomShop::CheckShopRequest`(공통 검증) → `PlayerShopOpen`·`PlayerShopBuy`·`PlayerShopSell`. 열기는 진행 중인 작업(`BUSY`)을 보지 않고 요청 간격만 봅니다.
 - **쿼리**: 구매(`ItemOpKind::ShopBuy`)는 줍기와 같은 계획·쿼리(`ItemPickup`, 스택 둘 이상·새 행 둘 이상이면 `BuildItemGive`)에 `goldDelta` = -총액을 넣습니다 — `Gold + @Gold BETWEEN 0 AND @GoldMax` 조건이 잔액 부족을 막습니다. 판매(`ItemOpKind::ShopSell`)는 새 고정 쿼리 `ItemShopSell`(전량이면 DELETE, 일부면 수량 감소 + 골드 증액, 잔액 반환).
 - **클라이언트**: NPC는 새 액터 클래스 없이 플레이어 액터 클래스(`BP_Player`)로 만들어 서버가 준 체형·장비 외형을 입히고 `UJMObjectManager::Npcs`에 따로 둡니다(`Objects`의 거래·전투 대상 탐색에서 빠짐). 서버 높이는 지면이라 캡슐 반높이만큼 올려 놓습니다. `UJMShopManager`(상태·열고 닫기) + `UShopWidget`/`WBP_Shop`(`BP_GameMode.ShopWidgetClass`, ZOrder 126, 거래 창과 같은 자리). 품목 칸은 `UItemSlotWidget`을 쓰고 칸의 숫자 자리에 1개 값을 보입니다. 안내는 이용 거리보다 30cm 안쪽에서 띄우고, 창은 이용 거리를 벗어나거나 죽거나 거래가 시작되면 닫습니다(`UMyInteractionComponent::UpdateInteractPrompt`(CC9 D-327 전에는 `AJMMyPlayer`) → `UJMShopManager::UpdateFromPlayer`, 0.1초마다). 열린 상태에서 F를 다시 누르면 닫습니다. 상점 창이 닫히면(닫기 버튼·F·멀어짐·사망·거래 시작) 함께 연 인벤토리 창도 닫습니다(사용자 PIE 의견, 2026-11-19). 같은 기준으로 1:1 거래도 제시 단계까지 갔다가 끝나면(성사·취소·거리 이탈·시간 초과) 인벤토리 창을 함께 닫습니다(`UJMTradeManager::HandleEnd`).
@@ -357,7 +357,7 @@
 - **거래 창**: 양쪽 제시(아이템·수량·골드), 잠금·확정·취소 버튼, 상대의 잠금·확정 표시. 인벤토리에서 아이템을 골라 수량을 적어 올립니다.
 - **A6.3a 구현 메모 (2026-11-17)**
   - 상태: `UJMTradeManager`(GameInstanceSubsystem)가 `SC_TRADE_STATE`를 그대로 담습니다(`EJMTradeState` = 받은 요청·응답 대기·제시·확정 중, 내 제시·상대 제시·상대 이름). 조작은 요청만 보내고 화면은 서버 상태가 와야 바뀝니다. 레벨 전환 때 비웁니다.
-  - 요청: T 키(`IA_Trade`) → `AJMMyPlayer::OnTradeInput`이 카메라 정면 약 25도 안에서 크로스헤어에 가장 가까운 다른 플레이어를 골라 `CS_TRADE_REQUEST`. 거리·사망·거래 중은 서버가 판정합니다. 대상이 없으면 클라이언트가 안내만 띄웁니다.
+  - 요청: 커서 모드(Ctrl)에서 상대를 우클릭한 플레이어 메뉴의 [거래]가 `CS_TRADE_REQUEST`를 보냅니다(UI6, D-274 — 처음의 T 키 `IA_Trade`·`OnTradeInput`은 없앰). 거리·사망·거래 중은 서버가 판정합니다. 대상이 없으면 클라이언트가 안내만 띄웁니다.
   - 창(`WBP_Trade`, ZOrder 125, 화면 왼쪽): 요청 화면(받은 요청 = 수락·거절, 보낸 요청 = 응답 대기·취소)과 거래 화면(양쪽 올린 칸·골드·상태 글자 "제시 중/잠금/확정", 잠금·확정·취소)을 한 위젯에 두고 상태에 따라 하나만 보입니다. 제시 단계에 들어가면 인벤토리 창도 함께 엽니다.
   - 올리기: 제시 단계에서 인벤토리 아이템 우클릭(이때는 장착·사용 대신 올리기) 또는 거래 창으로 끌어다 놓기 = 그 행 전부. 올린 칸을 골라 `EditCount`에 수량을 적고 Enter = 수량 변경(1 ~ 행 수량). 올린 칸 우클릭 = 내리기. 골드는 `EditGold`에 적고 Enter(가진 골드 안으로 맞춤).
   - `CS_TRADE_SET_OFFER`는 전체 교체라, 응답 전에 연달아 고칠 때는 마지막으로 보낸 제시를 바탕으로 다음 요청을 만듭니다(`Pending`). 거부(`SC_TRADE_RESULT`)가 오면 버리고 서버 값으로 돌아갑니다.
@@ -373,8 +373,8 @@
   - 결과 안내: **성공은 확인 창을 띄우지 않고** 창 아래 한 줄(`TxtStatus`) + 바뀐 목록 다시 요청, **거부·실패는 시스템 메시지 창**(`AuctionResultText`, `BUSY`·`TOO_FREQUENT`는 띄우지 않음). `IN_DUNGEON`·`DEAD`면 창을 닫고, 구매가 `SOLD`·`NO_LISTING`이면 목록을 다시 받습니다.
   - 조회가 서버의 요청 간격(100ms)에 걸려 `TOO_FREQUENT`로 버려지면 0.25초 뒤 다시 보냅니다(`RetryQueries` — 버려진 채 두면 목록이 낡은 채 남음. 예: 탭을 바꾼 직후 등록이 성공해 내 목록을 연달아 요청).
   - 닫히는 때(`UJMAuctionManager::UpdateFromPlayer`, 0.1초마다): 사망, 1:1 거래의 제시 단계 시작, 상점 열림, (NPC 모드) NPC에서 멀어짐·Room 이동. NPC 모드로 닫히면 함께 연 인벤토리 창도 닫습니다. 경매 창을 열면 열려 있던 상점은 닫습니다.
-  - 개발용 콘솔 명령(`UJMCheatManager`, CC7 전에는 `AJMPlayerController`): `AuctionOpen [0|1]`·`AuctionSearch [slot] [page]`·`AuctionMy`·`AuctionRegister <itemId> <count> <price>`·`AuctionBuy [listingId]`·`AuctionCancel [listingId]`·`MailClaim [mailId]`(0 = 목록의 첫 것)·`AuctionTab <0~3>`·`AuctionShow`(목록을 로그로)·`AuctionClose` — `pie_exec`로 보낼 수 있습니다.
-  - **구현하면서 정한 것(바꾸려면 알려 주세요)**: ① 목록은 줄을 고르고 아래 버튼으로 확정(줄마다 버튼을 두지 않음 — 잘못 누르는 것을 막음). ② 다른 사람이 산 뒤에도 내 검색 목록은 [새로 고침]이나 탭 전환 전까지 그대로입니다(서버가 밀어 주지 않음 — 사려고 하면 `SOLD`가 오고 그때 목록을 다시 받음). ③ 수령함에 받을 것이 있다는 표시는 창을 열어야 보입니다(판매 알림과 함께 콘텐츠 다듬기에서).
+  - 개발용 콘솔 명령(`UJMCheatManager`, CC7 전에는 `AJMPlayerController`): 경매 명령(`AuctionOpen`·`AuctionSearch`·`AuctionRegister` 등) — 지금 인자는 [CLIENT_INTERNALS](CLIENT_INTERNALS.md) §4. `pie_exec`로 보낼 수 있습니다.
+  - **구현하면서 정한 것(바꾸려면 알려 주세요)**: ① 목록은 줄을 고르고 아래 버튼으로 확정(줄마다 버튼을 두지 않음 — 잘못 누르는 것을 막음). ② 다른 사람이 산 뒤에도 내 검색 목록은 [새로 고침]이나 탭 전환 전까지 그대로입니다(서버가 밀어 주지 않음 — 사려고 하면 `SOLD`가 오고 그때 목록을 다시 받음). ③ 수령함에 받을 것이 있다는 표시는 창을 열어야 보입니다(→ 이후 D-262·D-265로 판매·만료 알림과 HUD 표시를 넣음, 아래 "수령함 알림 구현 메모").
 - 거부·실패·성사 안내는 모두 시스템 메시지 창(D-050)입니다(경매의 성공 안내만 창 안 한 줄 — A6.3b).
 
 ## Q1 구현 메모 (퀘스트)
@@ -443,7 +443,7 @@
 - 줍기·장착·물약이 모두 DB 왕복을 기다립니다. 부하 단계(A5.4)에서 병목이면 골드 줍기 묶음 처리 등을 그때 검토합니다.
 - 버리기로 거래 절차 없이 아이템을 넘길 수 있습니다(소유권 없는 드랍). 도배는 요청 간격과 `MaxDropsPerRoom`으로만 막습니다.
 - 인벤토리에서 스택을 합칠 수 없어, 거래·수령으로 받은 물약은 덜 찬 스택이 여러 칸으로 남을 수 있습니다(사용·액티브 칸 수량은 종류 합계라 쓰는 데는 지장 없음).
-- 팔렸다는 알림 패킷이 없습니다. 판매자는 경매 창을 다시 열어야 수령함에서 대금을 봅니다 — 콘텐츠 다듬기에서 시스템 메시지 + UI 표시로 넣을 예정입니다(D-234, 붙일 자리는 `AuctionService::OnOpDone`의 구매 성공 분기).
+- ~~팔렸다는 알림 패킷이 없습니다~~ → D-262에서 `SC_MAIL_NOTICE`로 넣음("수령함 알림 구현 메모").
 - 수령함에는 상한이 없습니다(받지 않으면 계속 쌓임). 경매 검색은 정렬 색인(전체용·아이템별)에서 꺼내므로 요청마다 정렬하지 않습니다(AU2, D-281). 만료 검사는 아직 목록 전체를 훑으므로 등록이 아주 많아지면 A5.4에서 만료 시각순 색인을 검토합니다.
 - 로그인 보정이나 거래로 인벤토리가 칸 상한을 넘은 상태가 생길 수 있고, 그동안은 새로 들어오는 것만 막습니다.
 - 레벨업이 A2.3b라 `RequiredLevel` 거부는 CSV 값을 올린 원시 소켓 시험으로만 확인합니다.

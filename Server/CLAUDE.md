@@ -106,6 +106,7 @@ Server/
 
 - `Room`(과 부품)의 내부 상태는 절대 `PushJob`/`ReserveJob` 밖에서 직접 변경하지 마세요 — 여러 IOCP 워커 스레드가 동시에 접근하는 객체이므로 레이스 컨디션이 발생합니다.
 - **플레이어의 DB 작업(새 저장 종류·아이템 작업)이나 방을 떠나는 경로를 추가하면 함께 맞춥니다**(방을 떠나는 경로는 ③의 `NotifyClosedIfDone`만, ①②④는 DB 작업일 때): ① `Player::HasUnfinishedWork()`에 넣고(지금 `itemOp`·`progressSave`·`quickSlotSave`·`questSave`) ② 시작하는 곳에서 `roomMove.Active()`를 보고 ③ 결과 처리 끝에서 `RoomTransfer::TryAdvanceMove`와 `RoomSaves::NotifyClosedIfDone`을 부르고 ④ 종료 대기 조건(원자 지표)에 진행 수를 넣거나 명부가 끝날 때까지 남게 합니다. 빠지면 Room 이동이 멈추거나, 다음 로그인이 `LoginCloseForceSec`(30초)까지 막히거나, 정상 종료가 그 작업을 기다리지 않습니다. 종료 전용 저장 코드는 없습니다.
+- **플레이어를 방에서 빼는 새 기능(운영자 추방 등)은 새 경로를 만들지 않고 둘 중 하나를 탑니다**: 접속을 끊으면 `Session::ForceClose` → `Room::PlayerLeaveRoom`(이동 취소·시야 떠나기·명부에서 빼기·거래 취소 `CancelTradeOf`·조준 해제·저장 3종·`NotifyClosedIfDone`을 모두 함), 접속은 두고 다른 Room으로 보내면 `RoomTransfer::EjectPlayer`(거래 취소 `MOVED`는 `BeginMove`가 함). 둘을 거치지 않는 경로를 만들면 `PlayerLeaveRoom`의 처리를 모두 함께 넣어야 합니다.
 - 플레이어 이동은 `Room::PlayerMove`가 검증합니다(서버 권위 이동, S1 — [Docs/DESIGN_CONTROL_CAMERA.md](../Docs/DESIGN_CONTROL_CAMERA.md)). 검증 허용치는 `MovementTable`의 `Server*` 열, 속도는 스탯 `MoveSpeed`입니다. 이동 높이 z는 클라이언트 값을 그대로 저장합니다(3m 넘게 어긋난 z를 받으면 이후 이동이 모두 거부됨 — 백로그). 결과는 `[metrics]`의 `move(total ok/speed/nav/bad/stale/rate)`로 봅니다.
 - 지표에는 "접속이 모두 끝난 뒤 0(또는 서로 같아야) 정상"인 칸이 많습니다(`roomMove`의 뒤 셋, `roomsAlive` = `rooms`, `dungeon now`, `party` 앞 셋, `auction dbInFlight`, `quest inflight`, `login forced`). 어긋나면 정리 경로가 빠진 것입니다 — 각 칸의 뜻은 해당 구현 메모.
 

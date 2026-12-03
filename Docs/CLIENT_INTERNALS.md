@@ -17,7 +17,7 @@
 
 ## 4. 개발용 콘솔 명령·콘솔 변수 (CC7, D-328 · CP1, D-211~D-214)
 
-- 개발용 콘솔 명령(`Debug/JMCheatManager`의 `UJMCheatManager` — `AJMPlayerController`의 `CheatClass`, 엔진이 출시(Shipping) 빌드에서는 CheatManager를 만들지 않으므로 출시 빌드에 없음(CC7, D-328) — `Give`·`Equip`·`Shop*`·`Portal`·`Party*`·`Auction*`·`MailClaim`·`Quest*`·`NetMoveStats`·`AutoAttack`·`AttackStats`, D-160 — 지우지 않음): 인자는 코드 참고, `Give`는 서버 `[Debug] DevCommands=true`가 필요합니다. `Portal [id]`는 포털 사용 요청(생략하면 가장 가까운 포털 — 서버가 거리를 검사하므로 포털 반경 안에 있어야 함). `PartyInvite <이름>`·`PartyRespond <0|1>`·`PartyLeave`·`PartyShow`(내 파티를 로그로)는 파티 창·플레이어 메뉴가 보내는 것과 같은 요청입니다. `AuctionOpen [0|1]`(0 = 조회 모드, 1 = 시야 안 경매 NPC)·`AuctionSearch [검색어] [정렬 0~2] [내림 0|1]`·`AuctionSort <정렬> [내림]`·`AuctionPage <쪽>`·`AuctionMy`·`AuctionRegister <itemId> <수량> <1개당 가격>`·`AuctionBuy <id> [수량]`·`AuctionCancel`·`MailClaim`(id 0 = 목록의 첫 것)·`AuctionTab <0~3>`·`AuctionShow`(목록을 로그로)·`AuctionClose`는 경매 창이 보내는 것과 같은 요청입니다. `QuestTalk`(시야 안 퀘스트 NPC의 대화 창)·`QuestRequest <questId>`·`QuestLog`·`QuestShow`(내 퀘스트를 로그로)·`QuestClose`는 퀘스트 창·F·L 키와 같은 요청입니다. `CursorMode <0|1>`·`FreeLook <0|1>`·`RClick [x y]`·`LClick [x y]`(뷰포트 픽셀, 생략하면 화면 가운데)·`RClickObject <id> [portal 0|1]`·`PlayerMenu <trade|party|close>`·`InteractShow`(커서·자동 걷기 상태와 화면 안 대상의 id·화면 좌표)는 UI6 커서 모드 조작과 같은 처리입니다(고정 카메라 `pie_view`에서 `InteractShow`로 좌표를 얻어 `RClick`). `Interact`(F 키와 같음 — 줍기·NPC·포털)·`QuickSlotSet <칸 1~5> <itemId>`(HUD 칸에 끌어 놓기)·`QuickSlot <칸>`(숫자 키)·`TradeOffer <itemId> [수량]`(거래 제시 단계의 인벤토리 우클릭)은 A7.4 시연 자동 플레이(D-311)용 — 아이템 요청은 서버의 최소 간격(`ItemMinIntervalMs`) 때문에 같은 프레임에 둘을 보내면 뒤의 것이 거부됩니다. `Give`·`Equip`·`Shop*`·`Portal`·`Party*`·`Auction*`·`MailClaim`·`Quest*`·`NetMoveStats`·`AutoAttack`·`AttackStats`와 `jm.` 콘솔 변수(CP1)는 `WorldTools.world_step`의 `pie_exec`로도 보낼 수 있습니다(Claude가 PIE에서 마우스 없이 확인할 때 — 명령을 추가하면 `jm_kit/world.py`의 `_PIE_EXEC_EXACT`에도 넣음).
+- 개발용 콘솔 명령(`Debug/JMCheatManager`의 `UJMCheatManager` — `AJMPlayerController`의 `CheatClass`, 엔진이 출시(Shipping) 빌드에서는 CheatManager를 만들지 않으므로 출시 빌드에 없음(CC7, D-328) — `Give`·`Equip`·`Shop*`·`Portal`·`Party*`·`Auction*`·`MailClaim`·`Quest*`·`NetMoveStats`·`AutoAttack`·`AttackStats`, D-160 — 지우지 않음): 인자는 코드 참고, `Give`는 서버 `[Debug] DevCommands=true`가 필요합니다. `Portal [id]`는 포털 사용 요청(생략하면 가장 가까운 포털 — 서버가 거리를 검사하므로 포털 반경 안에 있어야 함). `PartyInvite <이름>`·`PartyRespond <0|1>`·`PartyLeave`·`PartyShow`(내 파티를 로그로)는 파티 창·플레이어 메뉴가 보내는 것과 같은 요청입니다. `AuctionOpen [0|1]`(0 = 조회 모드, 1 = 시야 안 경매 NPC)·`AuctionSearch [검색어] [정렬 0~2] [내림 0|1]`·`AuctionSort <정렬> [내림]`·`AuctionPage <쪽>`·`AuctionMy`·`AuctionRegister <itemId> <수량> <1개당 가격>`·`AuctionBuy <id> [수량]`·`AuctionCancel [id]`(0이면 내 첫 등록)·`MailClaim`(id 0 = 목록의 첫 것)·`AuctionTab <0~3>`·`AuctionShow`(목록을 로그로)·`AuctionClose`는 경매 창이 보내는 것과 같은 요청입니다. `QuestTalk`(시야 안 퀘스트 NPC의 대화 창)·`QuestRequest <questId>`·`QuestLog`·`QuestShow`(내 퀘스트를 로그로)·`QuestClose`는 퀘스트 창·F·L 키와 같은 요청입니다. `CursorMode <0|1>`·`FreeLook <0|1>`·`RClick [x y]`·`LClick [x y]`(뷰포트 픽셀, 생략하면 화면 가운데)·`RClickObject <id> [portal 0|1]`·`PlayerMenu <trade|party|close>`·`InteractShow`(커서·자동 걷기 상태와 화면 안 대상의 id·화면 좌표)는 UI6 커서 모드 조작과 같은 처리입니다(고정 카메라 `pie_view`에서 `InteractShow`로 좌표를 얻어 `RClick`). `Interact`(F 키와 같음 — 줍기·NPC·포털)·`QuickSlotSet <칸 1~5> <itemId>`(HUD 칸에 끌어 놓기)·`QuickSlot <칸>`(숫자 키)·`TradeOffer <itemId> [수량]`(거래 제시 단계의 인벤토리 우클릭)은 A7.4 시연 자동 플레이(D-311)용 — 아이템 요청은 서버의 최소 간격(`ItemMinIntervalMs`) 때문에 같은 프레임에 둘을 보내면 뒤의 것이 거부됩니다. `Give`·`Equip`·`Shop*`·`Portal`·`Party*`·`Auction*`·`MailClaim`·`Quest*`·`NetMoveStats`·`AutoAttack`·`AttackStats`와 `jm.` 콘솔 변수(CP1)는 `WorldTools.world_step`의 `pie_exec`로도 보낼 수 있습니다(Claude가 PIE에서 마우스 없이 확인할 때 — 명령을 추가하면 `jm_kit/world.py`의 `_PIE_EXEC_EXACT`에도 넣음).
 - 스킬·공격 선반영(CP1, D-211~D-213) 개발용(출시 빌드 제외): 콘솔 변수 `jm.NetLagMs`(왕복 지연)·`jm.NetLagJitterMs`(± 흔들림) — `FNetworkSession`이 게임 스레드에서 송신·수신을 절반씩 늦춤(같은 프로세스의 PIE 창 전부에 적용), 콘솔 명령 `AutoAttack <횟수> [칸]`(시전할 수 있게 되는 첫 프레임마다 시전)·`AttackStats [reset 0/1]`(보낸·확정·거부·사유별 수를 로그로). PIE 측정 때는 에디터가 뒤에 있으면 초당 3~4프레임으로 떨어져 결과가 틀리므로 `bThrottleCPUWhenNotForeground`를 끄고 잽니다([UEClient/JM/CLAUDE.md](../UEClient/JM/CLAUDE.md) "알려진 함정"의 백그라운드 스로틀, 끝나면 되돌림).
 
 ## 5. UI 확인 도구 (UI1·UI3·UI7)
@@ -29,3 +29,27 @@
 ## 6. 위젯 블루프린트 C++ 조작 (커맨드렛, UE 5.6에서 확인)
 
 - **위젯 블루프린트 C++ 조작**(커맨드렛, UE 5.6에서 확인): 새 위젯은 변수 여부와 관계없이 **모두** `WidgetBP->OnVariableAdded(Name)`로 GUID를 등록해야 컴파일 ensure가 나지 않습니다. 삭제는 `WidgetTree->RemoveWidget` → `Rename(nullptr, GetTransientPackage())` → `OnVariableRemoved` 순서. WBP 생성은 `FKismetEditorUtilities::CreateBlueprint(Parent, Package, Name, BPTYPE_Normal, UWidgetBlueprint::StaticClass(), UWidgetBlueprintGeneratedClass::StaticClass())`, 텍스처 가져오기는 `UAssetImportTask` + AssetTools(`Build.cs`에 `AssetTools`, 위젯이면 `UMG`·`UMGEditor`·`Slate`·`SlateCore` 임시 추가).
+
+## 7. 키 배치 (2026-12-03 기준)
+
+키 이름은 입력 매핑 에셋 `Content/Input/IMC_Default`에 있고(에디터에서 확인), 받는 함수는 C++입니다. 새 키를 쓰기 전에 이 표와 `IMC_Default`를 함께 봅니다. 키를 바꾸거나 더하면 이 표도 고칩니다.
+
+| 키 | 입력 | 받는 곳 | 하는 일 |
+|---|---|---|---|
+| W·A·S·D | `IA_Move` | `AJMMyPlayer::Move` | 이동(자동 걷기를 멈춤) |
+| 마우스 이동 | `IA_MouseLook`·`IA_Look` | `AJMMyPlayer::Look` | 카메라 회전 |
+| 좌클릭 | `IA_Attack` | `AJMMyPlayer::OnAttackInput` | 기본 공격(커서 모드에서는 공격 없음) |
+| 우클릭 | `IA_CancelAim` | `AJMMyPlayer::OnRightClickInput` | 조준 취소, 커서 모드면 NPC·포털 자동 걷기·플레이어 메뉴(UI6) |
+| 1~5 | `IA_Skill1`·`IA_QuickSlot2`~`5` | `AJMMyPlayer::OnQuickSlotInput` | 액티브 칸(스킬·소비 아이템) |
+| F | `IA_Interact` | `AJMMyPlayer::OnInteractInput` | 줍기·NPC·포털 |
+| I | `IA_Inventory` | `AJMMyPlayer::OnInventoryInput` | 인벤토리 창 |
+| P | `IA_Party` | `AJMMyPlayer::OnPartyInput` | 파티 창 |
+| K | `IA_Auction` | `AJMMyPlayer::OnAuctionInput` | 경매 창 조회 모드 |
+| L | `IA_Quest` | `AJMMyPlayer::OnQuestInput` | 퀘스트 목록 |
+| 왼쪽 Ctrl | (BindKey) | `AJMPlayerController::OnCursorModeToggle` | 커서 모드 켜고 끄기(D-274) |
+| 왼쪽 Alt(누르는 동안) | (BindKey) | `AJMPlayerController::OnFreeLookPressed`·`Released` | 둘러보기 |
+| Esc | (BindKey) | `AJMPlayerController::OnEscapePressed` | 플레이어 메뉴·시스템 메뉴 닫기 |
+
+- `IA_Trade`·`IA_PartyInvite` 에셋은 남아 있지만 C++가 바인딩하지 않습니다(T·G 키는 D-274에서 없앰 — 거래·파티 초대는 플레이어 메뉴).
+- 시험 캐릭터 `ATestPlayer`는 `IA_Skill1`·`IA_QuickSlot2`를 스킬 1·2로 따로 받습니다.
+

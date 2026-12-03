@@ -31,7 +31,7 @@
 | 활 | 3001 단일 타겟팅 투사체 18m | 3002 화살비(Zone, 조준 지점) | 3003 빛의 화살(Pierce 25m·초속 10m·폭 80) |
 - **근접 단일 타겟팅**: 크로스헤어 근처 사거리 안 몬스터를 대상으로 보낸다. 없으면 카메라 방향으로 **헛스윙**(대상 0 — 서버가 받아 동작·쿨타임·이동 잠금은 그대로, 피해 없음). 투사체 속도 0이라 `HitDelayMs` 뒤 바로 맞되, 그 순간 대상이 `CastRange × 1.5 + 몸 반경` 밖이면 빗나간다(`CombatProcessor`). 활 기본 공격은 대상이 없으면 보내지 않는다(지금처럼).
 - **시전 방식**: 근접 스킬(`AimMaxMs` 0)은 숫자키를 누르면 카메라 방향으로 바로 나간다. 활 스킬은 숫자키 = 당긴 자세로 조준(스킬1 = 떨어질 위치 원, 스킬2 = 날아갈 궤적 직사각형), 좌클릭 = 놓기, 우클릭 = 취소. 활 세 칸은 같은 당겨 쏘기 동작이다.
-- **`Pierce`(느린 관통 투사체, 3003)**: 판정 시각(`HitDelayMs`)에 시전자 위치에서 조준 방향으로 `ProjSpeed`로 `Range`까지 간다. 서버 틱(100ms)마다 그 틱에 지나간 구간 `[from, to]`에서 진행 방향 투영 거리가 구간 안이고 옆 거리 ≤ `Width`/2 + 몸 반경인 대상을 **한 번씩** 맞힌다(`RoomCombat::UpdateProjectiles`). 생성 때 내비메시 레이캐스트로 벽까지로 줄이고, 시전자가 Room을 떠나면(이동·접속 종료) 지운다(장판과 같은 규칙, `Room::Close`에서도 비움). 로더: NonTargeted이고 `Range`·`Width`·`ProjSpeed` > 0.
+- **`Pierce`(느린 관통 투사체, 3003)**: 판정 시각(`HitDelayMs`)에 시전자 위치에서 조준 방향으로 `ProjSpeed`로 `Range`까지 간다. 투사체 판정 주기(`RoomCombat::ProjectileTick`, 33ms — D-288)마다 그 주기에 지나간 구간 `[from, to]`에서 진행 방향 투영 거리가 구간 안이고 옆 거리 ≤ `Width`/2 + 몸 반경인 대상을 **한 번씩** 맞힌다(`RoomCombat::UpdateProjectiles`). 생성 때 내비메시 레이캐스트로 벽까지로 줄이고, 시전자가 Room을 떠나면(이동·접속 종료) 지운다(장판과 같은 규칙, `Room::Close`에서도 비움). 로더: NonTargeted이고 `Range`·`Width`·`ProjSpeed` > 0.
 - **연출**: 범위 표시는 바닥 데칼(`M_SkillIndicator` — 머티리얼이 월드 위치와 중심·Yaw·반쪽 크기로 원·부채꼴·직사각형을 계산), 조준 중 하늘색 테두리 → 시전 후 타격 순간까지 주황 채움, 내 시전에만 보인다(`UMyCastComponent::ShowSkillIndicator` — CC9 D-327 전에는 `AJMMyPlayer`). 빛의 화살은 `AProjectileFx`에 `SkillTable.ProjMesh`를 싣고 `ProjStartScale`(일반 화살 크기)에서 `ProjGrowMs`에 `ProjMeshScale`(3m·80cm)로 키운다.
 
 ### 피해 공식 (2026-11-04)

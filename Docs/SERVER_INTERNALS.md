@@ -30,6 +30,16 @@ Room 부품의 기본 구조(상속 없는 클래스·`Room& _room`·`unique_ptr
 
 부품 표(부품별로 맡는 일과 옛 `Room::` 함수)는 [Server/CLAUDE.md](../Server/CLAUDE.md) "Room 부품 지도"에 있습니다.
 
+부품 `RoomXxx`를 추가할 때 고칠 곳(`Room.h` 접근자 위 주석과 같음):
+1. `Room.h` 위의 전방 선언 `class RoomXxx;`
+2. 접근자 `RoomXxx& GetXxx() { return *_xxxPart; }`
+3. 멤버 `unique_ptr<RoomXxx> _xxxPart`
+4. `friend class RoomXxx;`(부품이 Room의 private 목록을 만짐)
+5. 클래스 아래의 `Part<RoomXxx>()` 특수화 — 빠지면 그 부품 함수를 `PushJob`·`ReserveJob`에 넣는 곳에서 링크 오류
+6. Room 생성자에서 부품 만들기(부품 생성자는 `Room&` 저장만 — Room이 만들어지는 중이라 `shared_from_this` 불가)
+7. 부품이 오브젝트 목록을 가지면 `Room::Close`에서 비우기(닫힌 Room에 오브젝트를 만드는 함수는 닫힘 검사 — Server/CLAUDE.md "월드·Room·던전")
+8. `GameServer.vcxproj`·`.filters`에 `.h`·`.cpp` 추가(같은 파일 이름을 두 프로젝트에 만들지 않음)
+
 ## 7. DB 연결·스키마·마이그레이션 (A2.5, D-150)
 
 - **영속성(Persistence)**: 연결 문자열은 `ServerConfig.ini`의 `[Database] ConnectionString`(기본 `Driver={ODBC Driver 17 for SQL Server};Server=.\SQLEXPRESS;Database=GameServer;Trusted_Connection=Yes;`)에서 읽습니다 — Windows 통합 인증이라 비밀번호는 없고, 비밀번호가 필요한 DB는 파일 대신 환경변수 `JH_DB_CONNECTION`으로 줍니다(아래 §11 "서버 설정"). 로컬에서 서버를 실행하려면 SQL Server Express(기본 인스턴스명 `SQLEXPRESS`)와 ODBC Driver 17이 설치돼 있고 `GameServer` DB가 있어야 합니다.

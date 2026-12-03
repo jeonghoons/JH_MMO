@@ -22,7 +22,7 @@
 
 ### 3-1. 폴더·코드 정리 + 필수 수정 (전부 필수)
 - [폐기] CC6 PerfData 정리 (CC4g로 흡수, D-319·D-322)
-- [확인 대기] CC10 CLAUDE.md 줄이기 (D-333, 2026-12-03 — 사용자가 두 CLAUDE.md를 읽어 보고 확인): `Server/CLAUDE.md` 62.3 → 23.3KB·`UEClient/JM/CLAUDE.md` 32.7 → 16.2KB(목표 16·12KB는 규칙 문장 길이를 적게 잡은 추정이라 넘음), 새 `Docs/SERVER_INTERNALS.md`·`CLIENT_INTERNALS.md` + 설계 문서 구현 메모 — 처음 계획: 규칙·함정만 남기고 기능별 상세는 설계 문서·스킬로, CC8·CC9의 바뀐 구조 반영. 완료: 깨진 링크 0 + 사용자 확인
+- [확인 대기] CC10 CLAUDE.md 줄이기 (D-333, 2026-12-03 — 사용자가 두 CLAUDE.md를 읽어 보고 확인): `Server/CLAUDE.md` 62.3 → 23.9KB·`UEClient/JM/CLAUDE.md` 32.7 → 16.7KB(목표 16·12KB는 규칙 문장 길이를 적게 잡은 추정이라 넘음, 재검토 보강 포함 — 더 줄이지 않기로 함), 새 `Docs/SERVER_INTERNALS.md`·`CLIENT_INTERNALS.md` + 설계 문서 구현 메모 — 처음 계획: 규칙·함정만 남기고 기능별 상세는 설계 문서·스킬로, CC8·CC9의 바뀐 구조 반영. 완료: 깨진 링크 0 + 사용자 확인
 - 선택(하지 않음): 명명 일괄 통일, `SourceArt` 101MB 축소, `Equipment/_Archive/OldPlate` 97MB, git 이력 정리. `_ThirdParty`는 D-314대로 둠
 
 ### 3-2. 게임성 — NPC·맵 (전부 필수, 몬스터 AI = FSM 유지 + 데이터 행동 프로필)
@@ -91,8 +91,7 @@
 - 레벨 전환 직전 파티 초대 창(CL1 리뷰 C3, 가능성): `SC_ROOM_CHANGE` 뒤 `OpenLevel`까지 Tick 1~2번 사이에 `SC_PARTY_INVITE`가 오면 옛 레벨 위젯에 창이 켜졌다 사라져, 새 레벨에서는 초대가 있는데 창이 숨겨져 있음(P 키로는 보임) — 새 HUD를 만들 때 `HasInvite`면 창을 엶
 - protobuf well-known types(`Timestamp`·`Any` 등 `import "google/protobuf/..."`)를 쓰게 되면 원본 `.proto`를 `Common/Protocol` 아래에 두고 `GanPackets.bat`에 `-I` 추가(CL1에서 `ProtobufCore/Include`의 원본 `.proto`를 지움 — 대응 헤더 `timestamp.pb.h` 등은 남김)
 - 소비 아이템 사용이 Room 이동 중인지 보지 않음(A4.4 점검 A1, 2026-11-24 사용자 "백로그에 적기만"): `Room::PlayerUseItem`이 `itemOp.inFlight`만 보고 `roomMove.Active()`를 보지 않음 — 이동 표시 뒤 결정 전에 물약을 쓰면 이동이 `abortBusy`로 취소됨(데이터 손실 없음). 고칠 때는 `CheckItemRequest`처럼 이동 중 `BUSY` 한 줄 (`AUDIT_2026-11-24_DB_PATHS.md`)
-- 소스 주석에 CC8 전 `Room::` 이름이 남음(2026-12-03 CC10 판독, D-333 — 문서는 고쳤고 주석은 백로그): `Room::OnItemOpDone` → `RoomItems`(`ServerData.h:45`, `DatabaseWorker.h:33·39`, `AuctionService.h:20·21·78`, `AuctionService.cpp:333`, `Inventory.h:18`, `Player.h:101`), `Room::NotifyClosedIfDone` → `RoomSaves`(`AuthLobby.h:34`), `Room::UpdateZones` → `RoomCombat`(`CombatProcessor.cpp:20`). 동작 변화 없음, 다음 서버 코드 항목 때 함께
-- 설계 문서의 낡은 줄(2026-12-03 CC10 판독): `DESIGN_ITEMS_TRADE` A6.3b 구현 메모의 개발 명령 인자(`AuctionSearch [slot] [page]`·`AuctionBuy [listingId]`·`AuctionRegister … <price>` — 지금은 `CLIENT_INTERNALS` §4의 인자), `DESIGN_UI`·`DESIGN_CONTROL_CAMERA` "미정"에 남은 커서 모드 전환 키(이미 Ctrl, D-274). `pie-check` 스킬에 자동 로그인이 배포 빌드 제외(D-188)라는 말이 없음
+- 소스 주석에 CC8 전 `Room::` 이름이 남음(2026-12-03 CC10 판독, D-333 — 문서는 고쳤고 주석은 백로그): `Room::OnItemOpDone` → `RoomItems`(`ServerData.h:45`, `DatabaseWorker.h:33·39`, `AuctionService.h:20·21·78`, `AuctionService.cpp:333`, `Inventory.h:18`, `Player.h:101`), `Room::NotifyClosedIfDone` → `RoomSaves`(`AuthLobby.h:34`), `Room::UpdateZones` → `RoomCombat`(`CombatProcessor.cpp:20`). 동작 변화 없음, 다음 서버 코드 항목 때 함께 재검토(2026-12-03)에서 더 찾음: `CombatProcessor.cpp:27`, `RoomCombat.h:26`, `Player.h:110`, `AuctionService.h:19`(옛 `Room::UpdateProjectiles`·`StartItemOp`·`CastSkill` 등). 클라이언트 `UI/InventoryWidget.h:67` 주석 "무기는 등에 멘 Idle"은 실제로 손에 든 Idle(`SetAlwaysDrawn(true)`).
 
 ### 끝난 항목이 남긴 것 (2026-12-01 CC5 — 옛 마일스톤 1·①~④ 구획의 "남긴 것"에서 아직 열린 것만 옮김, 원문은 git 이력)
 - 맵·마을(L2d·L2e·L5): 정거장 승강장은 회색, 넓은 광장은 비어 보임, 모닥불 불꽃 이펙트 없음, 닫힌 문에 포털 이펙트 없음(F 안내 글자로만), 벽 가까운 나무 꼭대기가 마을 안에서 보일 수 있음. 정거장 포털 110은 승강장 위라 걷는 영역에서 1.35m 떨어짐(트리거 반경 안 — 쓰게 되면 위치 조정). 얇은 나무 줄기(반지름 14~25cm)는 서버 이동 검증이 막지 못함(정직한 클라이언트는 UE 충돌로 막힘)

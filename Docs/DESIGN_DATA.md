@@ -1,11 +1,11 @@
 # DESIGN_DATA
 
-Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 문서입니다. 목표 아키텍처이며, 서버 쪽 CSV 로더는 아직 없습니다.
+Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 문서입니다. 서버·클라이언트 모두 이 규약대로 CSV를 읽습니다(서버 로더는 아래 "서버 로더").
 
 ## 원칙
 - 스탯, 장비/무기 애셋, 스킬(쿨타임/시전시간/판정 방식), 이동 수치, UI 정의는 모두 DataTable로 관리하고 코드에 수치를 하드코딩하지 않습니다.
 - **서버와 UE는 `Common/DataTable/*.csv`를 읽어서 사용합니다.** CSV가 공용 기준(허브)입니다.
-- 서버의 `ServerData.h`(`_skillTable`/`_characterTable` 하드코딩)는 이 CSV를 읽는 로더로 교체되는 것이 목표입니다. **수치의 권위는 서버**이고, 클라이언트 DataTable은 연출·UI·애셋 참조용입니다. 서버와 클라이언트가 같은 CSV를 읽으므로 두 쪽이 어긋나지 않습니다.
+- 서버는 이 CSV를 `DataManager`로 읽습니다(처음의 `ServerData.h` 하드코딩 표를 바꿈, 아래 "서버 로더"). **수치의 권위는 서버**이고, 클라이언트 DataTable은 연출·UI·애셋 참조용입니다. 서버와 클라이언트가 같은 CSV를 읽으므로 두 쪽이 어긋나지 않습니다.
 - 편집은 **xlsx** 또는 **UE DataTable 에디터**에서 하고, 어느 쪽에서 고쳐도 **항상 CSV와 일치**시킵니다.
 
 ## 파일 위치
@@ -60,6 +60,13 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 - 데이터 폴더는 환경변수 `JH_DATA_DIR`, 없으면 서버 설정 `[Paths] DataTable`(기본 `../Common/DataTable`, Server 루트 = exe 폴더의 두 단계 위 기준 — 작업 폴더와 무관, CC4d·D-320)에서 찾습니다.
 - **형식 오류·중복 키·존재하지 않는 참조는 서버 시작을 중단**합니다(줄 번호 포함 메시지). 데이터 버그를 조용히 넘기지 않기 위함입니다.
 - 수치 변경은 CSV 수정 후 **서버 재시작**으로 반영됩니다(핫 리로드 없음).
+
+### 새 표를 추가할 때
+1. `Common/DataTable/<이름>Table.csv` — 위 "CSV 규약"(첫 열 `Name` = 정수 ID 1001~, 열 이름 PascalCase·단위 접미사, 빈 숫자 칸 금지)
+2. 서버가 읽으면: `DataManager::Init()`에 같은 방식으로 추가하고 검증(형식·범위·다른 표 참조)을 넣습니다. 다른 표를 참조하면 그 표 뒤에 읽습니다. 조회 함수 `Get<이름>Data`.
+3. UE가 읽으면: Row 구조체 `Source/JM/Data/<이름>TableRow.h`(`F<이름>TableRow`, `Id` 필드 없음) → `create_from_csv`로 `DT_<이름>Table` → `UJMDataSettings`에 경로(`DefaultGame.ini`) → 조회는 `UJMDataManager`. [UEClient/JM/CLAUDE.md](../UEClient/JM/CLAUDE.md)의 DataTable 표 목록에도 넣습니다(CSV를 고치면 `reimport_csv`).
+4. 봇(`DummyClient`)은 `Tools/DummyClient/Data/BotData.cpp`가 `SkillTable`·`NpcTable`·`EconomyTable`만 직접 읽습니다 — 봇 행동에 그 표가 필요할 때만 넣습니다.
+5. 이 문서의 "테이블 목록"과 표별 절을 추가합니다. 수치는 `Tools/Balance/balance.py`가 만드는 표면 그 스크립트에서 고칩니다([DESIGN_BALANCE.md](DESIGN_BALANCE.md)).
 
 ### PlayerStatTable (서버 구현됨, 2026-11-07 MC3.1b — 옛 StatTable)
 플레이어 **레벨별** 기본 스탯이며 **체형 공용**입니다(MALE/FEMALE은 외형만 다름). `Name`(ID, 1001~), `Level`(서버 조회 키, 1 이상·중복 불가), `MaxHp`, `AttackDamage`, `AttackSpeed`, `MoveSpeed`. 현재 행: 1001 = Level 1(MaxHp 500, AttackDamage 0, AttackSpeed 1.0, MoveSpeed 500). 시작 레벨(`PLAYER_START_LEVEL` = 1) 행이 없으면 서버 시작을 중단합니다.

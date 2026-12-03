@@ -15,7 +15,7 @@
 - 폴더(CC9, D-327): `Managers/` = 서버 사본을 들고 있는 GameInstanceSubsystem 매니저, `Game/` = 게임 모드·GameInstance·드랍·투사체 액터, `Player/Components/` = 내 캐릭터 부품. **내 캐릭터 `AJMMyPlayer`는 입력·카메라·외부 호출 창구만 두고 일은 부품(`UMyMoveSyncComponent`·`UMyCastComponent`·`UMyInteractionComponent`)이 합니다.** BP에 값이 든 입력 UPROPERTY·카메라·범위 표시 데칼은 액터에 둡니다(옮기면 `BP_MyPlayer` 값이 사라짐). 밖에서 부르는 함수는 액터의 래퍼를 씁니다.
 - HUD·채팅 갱신(CC9): 패킷 처리·매니저·부품은 HUD·채팅 위젯을 직접 찾지 않습니다. **HUD에 새 표시를 넣으면 같은 방식(매니저 델리게이트 + 위젯이 `NativeConstruct`에서 구독)으로 넣습니다.** 한 곳에서만 쓰는 1:1 창은 `GetWidget`으로 찾습니다.
 - `UI/` — 창은 매니저가 가진 서버 사본을 그리기만 하고, 요청만 보낸 뒤 화면은 `SC_INVENTORY_UPDATE` 등 서버 응답이 와야 바뀝니다. `JMUIManager`가 보이게 하는 위젯은 `SelfHitTestInvisible`임(화면 전체를 덮는 위젯 자체가 클릭을 받으면 위 창이 아래 창을 막음 — 창 안의 패널은 `Visible`로 둘 것).
-- 공용 UI 스타일(UI1~UI3): **프로젝트 UI 위젯은 `UJMUserWidget`을 부모로 둡니다.** C++로 글자(`UTextBlock` 등)를 새로 만들면 `JMUIStyle::ApplyFont`를 부릅니다. **WBP의 창 바탕 Border는 `Panel`, 칸 바탕은 `SlotBg`, 버튼은 `Btn`으로 시작하는 이름**이어야 공용 브러시가 입혀집니다. 하드웨어 커서 설정은 에디터 재시작 때 읽습니다. 상세 [DESIGN_UI "구현 메모"](../../Docs/DESIGN_UI.md).
+- 공용 UI 스타일(UI1~UI3): **프로젝트 UI 위젯은 `UJMUserWidget`을 부모로 둡니다.** C++로 글자(`UTextBlock` 등)를 새로 만들면 `JMUIStyle::ApplyFont`를 부릅니다. **WBP의 창 바탕 Border 이름은 정확히 `Panel`, 칸 바탕은 정확히 `SlotBg`, 버튼은 `Btn`으로 시작하는 이름**이어야 공용 브러시가 입혀집니다. 하드웨어 커서 설정은 에디터 재시작 때 읽습니다. 상세 [DESIGN_UI "구현 메모"](../../Docs/DESIGN_UI.md).
 
 **네트워크·Room 이동** (상세 [CLIENT_INTERNALS §3](../../Docs/CLIENT_INTERNALS.md), [DESIGN_PARTY_DUNGEON §4-4a](../../Docs/DESIGN_PARTY_DUNGEON.md))
 - 인게임 레벨은 서버가 정합니다(로그인 응답 `map_name`, 클라이언트에 레벨 이름을 적지 않음 — [DESIGN_WORLD §11-7](../../Docs/DESIGN_WORLD.md)).
@@ -28,8 +28,9 @@
 **기능별 규칙과 상세 위치**
 - 스킬·공격 선반영(CP1): **내 시전에 먼저 보이는 것을 추가하면 `UndoPendingCast`에 되돌리는 코드를 함께 넣습니다.** 상세 [DESIGN_COMBAT_SKILL](../../Docs/DESIGN_COMBAT_SKILL.md), 지연 시험 콘솔 변수는 [CLIENT_INTERNALS §4](../../Docs/CLIENT_INTERNALS.md).
 - 공격 중 이동 잠금(CB1): 몽타주의 `UAnimNotify_SwingEnd`를 옮기면 `ExportSkillTiming.bat` → `reimport_csv` → 서버 재시작([DESIGN_COMBAT_SKILL](../../Docs/DESIGN_COMBAT_SKILL.md) "공격 중 이동 잠금").
-- 몬스터 외형(MN1): 서버가 주는 z는 지면 높이라 `AJMCharacterBase::GetServerZOffset`(반높이)를 더합니다 — 더하지 않으면 서 있는 몬스터가 떱니다([DESIGN_DATA](../../Docs/DESIGN_DATA.md) MonsterTable).
+- 몬스터 외형(MN1): 서버가 주는 z는 지면 높이라 `AJMCharacterBase::GetServerZOffset`(기본 0, `ANpcCharacter`가 반높이로 덮어씀)를 더합니다 — 더하지 않으면 서 있는 몬스터가 떱니다([DESIGN_DATA](../../Docs/DESIGN_DATA.md) MonsterTable).
 - 조작(UI6): 커서를 보이게 하는 코드는 `ShowCursorCentered`를 씁니다. **자동 걷기를 멈춰야 하는 새 상태를 추가하면 `StopAutoWalk`(`UMyInteractionComponent`)를 부릅니다.** 상세 [DESIGN_CONTROL_CAMERA "구현 메모 (UI6)"](../../Docs/DESIGN_CONTROL_CAMERA.md).
+- 창 등록: 인게임 창은 `AIngameGameModeBase`가 `UJMUIManager::RegisterWidget(…, bIsWindow = true, ZOrder)`로 등록하고 키로 `ToggleWidget`합니다. ZOrder는 지금 창 120~129(크로스헤어 100 위, 부활 150·시스템 메시지 200 아래)라 새 창은 겹치지 않는 번호를 씁니다. 쓰는 키는 [CLIENT_INTERNALS §7](../../Docs/CLIENT_INTERNALS.md) 키 배치에서 확인합니다.
 - HUD 메뉴 버튼 줄(UI8): **단축키로 여는 창을 추가하면 HUD 버튼과 `AJMMyPlayer::Toggle*Window`도 함께 넣습니다.** 로그인 화면(UI7)·인벤토리 캐릭터 그림(UI5)은 [DESIGN_UI "구현 메모"](../../Docs/DESIGN_UI.md).
 - 경매장(A6.3b·AU2b): **경매 요청을 보내는 코드를 추가하면 매니저(`UJMAuctionManager`)의 함수를 거치게 하고, 버튼은 `CanSearch`·`CanAct`로 끕니다**(요청 간격은 매니저가 지킴). 인벤토리에서 아이템을 고르는 창을 추가하면 `UInventoryWidget::OnSlotRightClicked`의 분기에 넣고 다른 창과 함께 열리지 않게 합니다. 상세 [DESIGN_ITEMS_TRADE](../../Docs/DESIGN_ITEMS_TRADE.md) "클라이언트 UI (A6.1·…·A6.3b)"·AU2b 구현 메모·수령함 알림 구현 메모.
 - 퀘스트(Q1): 확인이 필요 없는 안내는 `UJMUIManager::ShowNotice`, 확인 버튼이 있는 `ShowSystemMessage`는 거부·오류에만 씁니다. **위젯 컴포넌트가 만든 위젯은 `NativeOnInitialized`가 불리지 않으므로 `Initialize`에서 만듭니다.** 상세 [DESIGN_ITEMS_TRADE "Q1 구현 메모"](../../Docs/DESIGN_ITEMS_TRADE.md).
