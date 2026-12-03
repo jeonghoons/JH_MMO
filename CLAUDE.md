@@ -23,8 +23,9 @@ JH_MMO는 자체 제작 MMORPG 게임 프로젝트이며, 서로 동기화 상�
 1. [Docs/ROADMAP.md](Docs/ROADMAP.md) — **현재 위치와 다음 작업**, 완료 기준 (맨 아래 "완료 이력"은 필요할 때만)
 2. 해당 작업의 설계 문서 (아래 "설계 문서" 목록, 데이터 규약은 [Docs/DESIGN_DATA.md](Docs/DESIGN_DATA.md))
 3. [Docs/DECISIONS_CURRENT.md](Docs/DECISIONS_CURRENT.md) — **지금 유효한 결정**만 주제별 한 줄(`D-NNN`). 경위·번복 이력이 필요할 때만 원본 로그 [Docs/DECISIONS.md](Docs/DECISIONS.md)를 날짜·ID로 찾아 읽습니다(원본은 지우지 않고 추가만 함).
-4. 외부 에셋 설치는 [Docs/ExternalAssets.md](Docs/ExternalAssets.md)
-5. 검증 기록 [Docs/TESTING.md](Docs/TESTING.md)는 통째로 읽지 않고, 맨 위 "읽는 법"대로 필요한 행만 찾아 읽습니다.
+4. 이름을 지을 때는 [Docs/CODING_STYLE.md](Docs/CODING_STYLE.md) — 서버·클라이언트·에셋·Python 명명 규약(CC11, D-331), 쓰지 않는 코드는 지움
+5. 외부 에셋 설치는 [Docs/ExternalAssets.md](Docs/ExternalAssets.md)
+6. 검증 기록 [Docs/TESTING.md](Docs/TESTING.md)는 통째로 읽지 않고, 맨 위 "읽는 법"대로 필요한 행만 찾아 읽습니다.
 
 ## 작업 절차 규칙
 
