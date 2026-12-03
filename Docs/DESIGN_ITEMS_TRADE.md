@@ -322,7 +322,7 @@
 
 ### L4 구현 메모 (2026-11-19)
 - **데이터**: `ShopTable.csv` 9행(`ShopId` 1), `NpcTable.csv` 1행(1001 "잡화 상인"), `ItemTable.SellPrice`, `EconomyTable.ShopRangeCm` 400. 로더(`DataManager::Init`, Spawn 뒤)는 `GetShopItems`·`FindShopItem`·`GetNpcData`를 제공하고, `BuyPrice` < `SellPrice`를 포함한 오류에서 시작을 멈춥니다.
-- **NPC**: `TownNpc`(`Game/Object/TownNpc.h`, `StaticObject`) — `Room::SpawnTownNpcs`(InitRoom)가 마커 위치를 내비메시 위로 맞춰 `Room::_npcs`에 둡니다. id는 `NPC_ID_BEGIN`(900,000,000)부터 마커 순서. 시야는 `Room::UpdateNpcView`(`Player::npcView`, 거리 판정)이고 **`UpdateDropView`를 부르는 세 곳에서 함께 부릅니다.** 이름이 비슷한 `Room::NpcEnterRoom`·`NPCMove`는 몬스터용입니다.
+- **NPC**: `TownNpc`(`Game/Object/TownNpc.h`, `StaticObject`) — `Room::SpawnTownNpcs`(InitRoom)가 마커 위치를 내비메시 위로 맞춰 `Room::_npcs`에 둡니다. id는 `NPC_ID_BEGIN`(900,000,000)부터 마커 순서. 시야는 `Room::UpdateNpcView`(`Player::npcView`, 거리 판정)이고 **`UpdateDropView`를 부르는 세 곳에서 함께 부릅니다.** 이름이 비슷한 `Room::NpcEnterRoom`·`NpcMove`는 몬스터용입니다.
 - **요청**: `Room::CheckShopRequest`(공통 검증) → `PlayerShopOpen`·`PlayerShopBuy`·`PlayerShopSell`. 열기는 진행 중인 작업(`BUSY`)을 보지 않고 요청 간격만 봅니다.
 - **쿼리**: 구매(`ItemOpKind::ShopBuy`)는 줍기와 같은 계획·쿼리(`ItemPickup`, 스택 둘 이상·새 행 둘 이상이면 `BuildItemGive`)에 `goldDelta` = -총액을 넣습니다 — `Gold + @Gold BETWEEN 0 AND @GoldMax` 조건이 잔액 부족을 막습니다. 판매(`ItemOpKind::ShopSell`)는 새 고정 쿼리 `ItemShopSell`(전량이면 DELETE, 일부면 수량 감소 + 골드 증액, 잔액 반환).
 - **클라이언트**: NPC는 새 액터 클래스 없이 플레이어 액터 클래스(`BP_Player`)로 만들어 서버가 준 체형·장비 외형을 입히고 `UJMObjectManager::Npcs`에 따로 둡니다(`Objects`의 거래·전투 대상 탐색에서 빠짐). 서버 높이는 지면이라 캡슐 반높이만큼 올려 놓습니다. `UJMShopManager`(상태·열고 닫기) + `UShopWidget`/`WBP_Shop`(`BP_GameMode.ShopWidgetClass`, ZOrder 126, 거래 창과 같은 자리). 품목 칸은 `UItemSlotWidget`을 쓰고 칸의 숫자 자리에 1개 값을 보입니다. 안내는 이용 거리보다 30cm 안쪽에서 띄우고, 창은 이용 거리를 벗어나거나 죽거나 거래가 시작되면 닫습니다(`UMyInteractionComponent::UpdateInteractPrompt`(CC9 D-327 전에는 `AJMMyPlayer`) → `UJMShopManager::UpdateFromPlayer`, 0.1초마다). 열린 상태에서 F를 다시 누르면 닫습니다. 상점 창이 닫히면(닫기 버튼·F·멀어짐·사망·거래 시작) 함께 연 인벤토리 창도 닫습니다(사용자 PIE 의견, 2026-11-19). 같은 기준으로 1:1 거래도 제시 단계까지 갔다가 끝나면(성사·취소·거리 이탈·시간 초과) 인벤토리 창을 함께 닫습니다(`UJMTradeManager::HandleEnd`).
@@ -393,7 +393,7 @@
 | DB·타이머 스레드의 Send | 결과는 항상 Room·서비스·로비 잡을 거쳐 전송 |
 | Room 간 통신 없음 | 경매 결과는 요청자의 Room으로만 돌아가고, 상대에게 줄 것은 수령함(DB)에 둠 |
 | 퇴장 저장이 덮어쓰는 문제 | 아이템·골드는 스냅숏 저장 대상에서 빠짐. 접속 목록이 마지막 저장 뒤에 풀려 재접속이 옛 값을 읽지 않음 |
-| DB 작업 비동기(A4.4) | 새 DB 경로 전부 `PushDBJob` → 잡 복귀. 지연 주입 시험 대상 |
+| DB 작업 비동기(A4.4) | 새 DB 경로 전부 `PushDbJob` → 잡 복귀. 지연 주입 시험 대상 |
 
 ## 시험 항목 (ROADMAP 완료 기준 대응)
 - **A3.2**: DropTable·EconomyTable·ItemTable 새 열의 형식 오류·범위·없는 참조·중복에서 시작 중단, `DropRate`를 바꾸면 드랍 빈도가 바뀜.

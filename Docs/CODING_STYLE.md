@@ -4,7 +4,7 @@
 
 공통
 - 주석은 그 파일의 언어(대부분 한국어)를 따릅니다. 한글이 든 C++ 파일은 UTF-8 BOM을 유지합니다.
-- 줄임말은 널리 쓰는 것만 쓰고(`Id`·`Db`·`Hp`·`Mp`·`Aoi`), 같은 뜻의 이름이 이미 있으면 그 표기를 따릅니다.
+- 줄임말은 널리 쓰는 것만 쓰고 첫 글자만 대문자로 씁니다(`Id`·`Db`·`Npc`·`Hp`·`Mp`·`Aoi` — `DbConnection`, `NpcMove`). 같은 뜻의 이름이 이미 있으면 그 표기를 따릅니다. 예외: `DB_` 구조체(아래), SQL·DB 객체 이름.
 
 ## 1. 서버 (C++ — `Server/ServerCore`·`GameServer`·`Tools`)
 
@@ -17,10 +17,11 @@
 | 값을 꺼내는 함수 | `GetX()`, bool은 `IsX`·`HasX`·`CanX` | `GetCombat()`, `IsTcpNoDelay()` |
 | 비공개 멤버 변수 | `_camelCase` | `_players`, `_closed` |
 | static 멤버 변수 | `_camelCase`(인스턴스 멤버와 같음) | `_alive`, `_skillTable` |
-| 데이터 구조체의 필드·공개 필드 | 접두 없는 camelCase | `ServerConfig::workerThreads`, `Player::partyId` |
+| 데이터 구조체의 필드·공개 필드 | 접두 없는 camelCase — 객체의 내부 상태는 public에 두지 않음(private + `_`) | `ServerConfig::workerThreads`, `Player::partyId` |
 | 지역 변수·매개변수 | camelCase | `targetId`, `nowMs` |
 | 함수 안의 static 상수 표 | `kPascal` | `kEquipColumns` |
 | 전역 변수 | `GPascal`(파일 전용 익명 네임스페이스 포함) | `GRoomManager`, `GReporterMutex` |
+| 스레드 전용(`thread_local`) 변수 | `LPascal` | `LCurrentJobQueue`, `LCurrentJob` |
 | `constexpr` 상수·매크로 | UPPER_SNAKE | `MAX_PACKET_SIZE`, `LOG_INFO` |
 | 열거형 | `enum class` + PascalCase 값 | `MonsterState::Trace`, `RoomKind::Town` |
 | 네임스페이스 | PascalCase | `Metrics`, `ServerPaths` |
@@ -30,8 +31,9 @@
 - 두 프로젝트(ServerCore·GameServer)에 같은 파일 이름을 만들지 않습니다(include 경로가 겹침).
 - 허용 예외(이유가 있어 그대로 둠)
   - `DB_` 접두 구조체(`DB_PlayerInfo`, `DB_ItemOp` 등): DB 행·DB 작업과 1:1인 구조체임을 표시합니다.
-  - `ITEM_LOC_*`처럼 DB 값과 맞춘 상수, protobuf 생성 이름(`Protocol::…`, UPPER 열거값), `pch.h`.
-  - 버퍼·컨테이너·파일 래퍼의 짧은 접근 함수는 명사형도 씁니다(`ReadPos`·`DataSize`·`FreeSize`·`Path`·`Rows`·`Items`·`NumPlayers` 등 — 사용자 결정). 새로 만드는 접근 함수는 `GetX`로 짓습니다.
+  - `ITEM_LOC_*`처럼 DB 값과 맞춘 상수, protobuf 생성 이름(`Protocol::…`, UPPER 열거값), `pch.h`, 진입점 `main.cpp`(DummyClient).
+  - 이미 있는 짧은 명사형 접근 함수는 그대로 둡니다(사용자 결정). 전체 목록: 버퍼 `ReadPos`·`WritePos`·`DataSize`·`FreeSize`·`Buffer`, 파일 래퍼 `Path`·`Rows`·`Line`, 컨테이너·계수 `Items`·`Entries`·`Count`·`NumPlayers`·`UsedSlots`·`NodeCount`·`MaxDepth`·`LoadingCount`·`StartCount`, 상태 `Active`·`BossAlive`·`LeveledUp`·`CurrentWorldData`, 시각 `LastRecvMs`·`LastFlushMs`·`RemainMs`. 이 목록 밖의 새 접근 함수는 `GetX`·`IsX`로 짓습니다.
+  - 지표 계수기: `Metrics`·`NetStats` 네임스페이스 안의 `inline atomic` 계수기(`Metrics::ItemOpSent` 등 120여 개)는 `G` 없이 PascalCase로 둡니다 — 네임스페이스 이름이 전역임을 드러냅니다(사용자 결정).
   - `operator<<`가 내는 로그 문자열은 이름과 별개입니다(`MonsterState::Trace` → `"TRACE"`).
 
 ## 2. 클라이언트 (UE C++ — `UEClient/JM/Source`)
@@ -45,7 +47,8 @@
 - 패킷 핸들러는 `Handle_SC_<패킷>`(`FPacketHandler`), 매니저의 처리 함수는 `HandleX`.
 - 로그는 `JMLog.h`의 카테고리, 개발 콘솔 명령은 `UJMCheatManager`(`UEClient/JM/CLAUDE.md` "구조 규칙").
 - 클래스 이름을 바꾸면 `Config/DefaultEngine.ini` `[CoreRedirects]`에 `+ClassRedirects`를 넣고, 그 클래스의 ini 구역(`[/Script/JM.<이름>]`)도 함께 바꿉니다.
-- 허용 예외: `Network/SendBuffer`의 `_buffer`·`_writePos`(서버 코드와 같은 꼴로 옮겨 온 버퍼).
+- UObject가 아닌 클래스도 `F`를 붙입니다(`FNetworkSession`·`FSendBuffer`·`FRecvWorker`·`FSendWorker`·`FPacketHandler`, D-332). 파일 이름은 접두를 뺀 것(`PacketHandler.h`)이고, 엔진에 같은 이름의 헤더가 있으면 폴더를 붙여 include합니다(`#include "Network/PacketHandler.h"`).
+- 허용 예외: `Network/SendBuffer`(`FSendBuffer`)의 `_buffer`·`_writePos`(서버 코드와 같은 꼴로 옮겨 온 버퍼).
 
 ## 3. 에셋 (`UEClient/JM/Content`)
 
@@ -61,11 +64,19 @@
 | 데이터 테이블 | `DT_<Name>Table` — C++ `F<Name>TableRow`와 짝 | `DT_ItemTable` |
 | 파티클 | `P_` | |
 | 입력 액션 / 매핑 컨텍스트 | `IA_` / `IMC_` | `IA_Attack` |
+| 스켈레탈 메시(UE 템플릿·리타깃 원본) | `SKM_` | `SKM_Manny_Simple`, `SKM_YBot` |
+| Mixamo 원본 애니메이션 | `MX_`(D-132) | |
+| UE 템플릿 애니메이션 | `MM_`(남)·`MF_`(여) | |
+| IK 리그 / 리타기터 / 컨트롤 리그 | `IK_` / `RTG_`(D-129) / `CR_` | |
+| 물리 에셋 | `PA_` | |
+| 랜드스케이프 레이어 정보 / 조명 프리셋 | `LI_` / `LGT_` | |
+| 글꼴 / 글꼴 페이스 | `F_` / `FF_` | |
 | **맵(레벨)** | **접두 없음**, PascalCase(사용자 결정, D-331) | `Continent01`, `TestLevel`, `GearGallery` |
 
+- 블루프린트 이름은 C++ 부모 이름과 꼭 같지 않아도 됩니다(사용자 결정) — 이름만 보고 부모 클래스를 알 수 있으면 됩니다(`BP_MyPlayer` → `AJMMyPlayer`, `BP_GameMode` → `AIngameGameModeBase`).
 - 무기 애셋 이름은 D-030·D-072(`AS_`·`AM_`·`BS_<무기 애셋명>_<동작>`, 공용 `AM_Common_<동작>`), 장비 폴더·키는 D-241(`kit-gear` 스킬).
 - 위젯 안의 요소 이름은 공용 스타일 규칙을 따릅니다: 창 바탕 `Panel…`, 칸 바탕 `SlotBg…`, 버튼 `Btn…`, 글자 `Txt…`, 제목 `TxtTitle…`(`UEClient/JM/CLAUDE.md` "공용 UI 스타일").
-- 외부 팩(`_ThirdParty`·`Paragon*`·`CoreC`)은 원래 이름을 그대로 둡니다.
+- 외부 팩과 템플릿 원본(`_ThirdParty`·`Paragon*`·`CoreC`·`Character/Mannequin`·`Character/Rampage`)은 원래 이름을 그대로 둡니다(예: `HitReact_Front1`).
 
 ## 4. Python (`Content/Python/jm_kit`·`jm_mcp`, `Tools/`, 시험 스크립트)
 

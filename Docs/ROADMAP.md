@@ -22,7 +22,7 @@
 
 ### 3-1. 폴더·코드 정리 + 필수 수정 (전부 필수)
 - [폐기] CC6 PerfData 정리 (CC4g로 흡수, D-319·D-322)
-- [확인 대기] CC11 명명 규약 (사용자가 `Docs/CODING_STYLE.md`를 읽고 확인, D-331): 규칙 문서 + 범위 확대(사용자 결정) — 규칙에서 벗어난 이름 즉시 수정(DB·protobuf 대응은 예외), 쓰지 않는 코드 삭제(서버·클라이언트, 외부 라이브러리 제외), 클라이언트 `JM` 접두는 역할 기준, 맵 접두 없음. 커밋 `24feb005` 서버·`99f5970b` 클라이언트. 검증: Debug·Release·UE 빌드, 회귀 62/62 + `shutdown` 4/4, 200명 램프, 2인 PIE(`TESTING.md`). 완료: 사용자 확인
+- [확인 대기] CC11 명명 규약 (사용자가 `Docs/CODING_STYLE.md`를 읽고 확인, D-331): 규칙 문서 + 범위 확대(사용자 결정) — 규칙에서 벗어난 이름 즉시 수정(DB·protobuf 대응은 예외), 쓰지 않는 코드 삭제(서버·클라이언트, 외부 라이브러리 제외), 클라이언트 `JM` 접두는 역할 기준, 맵 접두 없음. 커밋 `24feb005` 서버·`99f5970b` 클라이언트. 남은 이름 정리(D-332 — `Db` 통일·public 상태 private·클라이언트 네트워크 클래스 `F`·bool `b` 등)는 다음 커밋. 검증: Debug·Release·UE 빌드, 회귀 62/62 + `shutdown` 4/4, 200명 램프, 2인 PIE(`TESTING.md`, 두 번 모두). 완료: 사용자 확인
 - [예정] CC10 CLAUDE.md 줄이기: `Server/CLAUDE.md`(53.8KB)·`UEClient/JM/CLAUDE.md`(28KB)는 규칙·함정만 남기고 기능별 상세는 설계 문서·스킬로, CC8·CC9의 바뀐 구조 반영. 완료: 깨진 링크 0 + 사용자 확인
 - 선택(하지 않음): 명명 일괄 통일, `SourceArt` 101MB 축소, `Equipment/_Archive/OldPlate` 97MB, git 이력 정리. `_ThirdParty`는 D-314대로 둠
 

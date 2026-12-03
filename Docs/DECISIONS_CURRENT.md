@@ -44,6 +44,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-329** (2026-12-02) CC8: Room 기능은 상속 없는 부품 11개(`Room*` — Combat·Drops·Npcs·Growth·Saves·Items·Trade·Shop·Auction·Quest·Transfer, `unique_ptr`, 모두 Room 스레드), 진입은 `room->PushJob(&RoomX::Fn, ...)`(별칭 `shared_ptr`, Room 위임 함수 없음), 멤버 `_` 접두 유지, 성능은 같은 PC A/B 2,500명. `RoomTypes.h`는 pch 때문에 생략. 지도는 `Server/CLAUDE.md` "Room 부품 지도"
 - **D-330** (2026-12-03) CC3 정상 종료: Ctrl+C·Ctrl+Break·콘솔 `quit`(시험 스크립트) → 리슨 소켓 닫기 → 전원 사유 없는 `SC_KICK`(송신 완료 최대 1초 대기 뒤 끊기) → 기존 접속 해제 = 마지막 저장 경로가 끝나기를 원자 지표로 대기(`[Network] ShutdownWaitSec` 30초, 넘으면 ERROR) → 지표·Timer·DB·IOCP 워커 정지·join → `return 0`. 창 닫기는 약 5초 최선, 두 번째 Ctrl+C는 즉시 종료, 시험은 `taskkill /F` 대신 `quit`
 - **D-331** (2026-12-03) CC11 명명 규약 = `Docs/CODING_STYLE.md`: 서버 멤버·static 모두 `_camelCase`·전역 `GPascal`·열거값 PascalCase·getter `GetX`(버퍼·컨테이너 명사형 접근 함수는 허용), 클라이언트 `JM`은 역할 기준(뼈대·매니저·공용 부모에만), 맵 에셋 접두 없음, 어긋난 이름은 고침(DB·protobuf 대응 이름은 예외), 쓰지 않는 코드는 지움(외부 라이브러리 제외)
+- **D-332** (2026-12-03) CC11 남은 이름 정리: `Metrics`·`NetStats` 계수기는 G 없이 PascalCase(예외), 줄임말 첫 글자만 대문자(`Db…`·`NpcMove`, 폴더 `Db/`), 객체 내부 상태는 private(접근 함수 `GetViewList`·`GetRecvBuffer`, 데이터 구조체 필드는 접두 없음), UObject 아닌 클라이언트 클래스도 `F`(`FNetworkSession` 등, 파일 `PacketHandler.h`), bool `b`, `thread_local`은 `LPascal`, BP 이름은 지금대로
 - **D-290** (2026-11-24) CL1 범위: DG3b·DG2·DG3c-1·DG3c-2·DG4 코드 점검(수정은 사용자 결정) + `ParagonSample` 맵·`World/Dep` 리디렉터·로컬 `KiteDemo`·`StarterContent` 정리(기본값 → `Continent01`, `ParagonProps`·`ParagonRampage`·`_ThirdParty`는 남김) + `ProtobufCore/Include` 헤더만. M3 Paragon Move 폐기 — Rampage는 팩 경로(git 제외) 참조 유지(D-227)
 - **D-284** (2026-11-24) 관통 투사체(3003): 서버가 끝점(내비메시에 막히는 곳)을 `SC_ATTACK` `aim_x`·`aim_y`에 싣고, 클라이언트 화살은 그 끝점에서 멈추며 서버 판정선에서 출발해 지면 높이를 따라감, 범위 데칼 깊이 확대(FP1). 판정 높이 무시·피격 이펙트 = 마지막 스킬은 그대로
 - **D-288** (2026-11-24) 3003 2차: 판정 폭 150, 화살 앞끝 = 판정점·굵기 = 판정 폭, 출발 = 중심 + `SkillTable.ProjStartFwdCm`(서버·클라 공용), 서버 투사체 판정 33ms 주기, 이동 중 시전 시 멈춘 위치를 공격보다 먼저 보냄
@@ -107,7 +108,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 ## 서버 기반
 
 - **D-016** (2026-10-20) DB는 SQL Server Express(ODBC) 유지, 설정 외부화·README 설치 절차로 재현성 보완
-- **D-150** (2026-11-16) DB 스키마 = `Schema_Version` + `migrations/NNNN_*.sql`(한 트랜잭션·재실행 안전·자기 버전 행 INSERT) + `migrate.ps1`(백업 후 순번대로) + 서버 시작 검사(`DB_SCHEMA_VERSION`과 다르면 시작 거부, 서버는 마이그레이션을 실행하지 않음). SQL은 저장 프로시저 없이 인라인, 문자열은 `Server/GameServer/DB/DbQueries.h`에만. 스키마를 바꾸면 마이그레이션 + `schema.sql` + `DB_SCHEMA_VERSION`을 함께
+- **D-150** (2026-11-16) DB 스키마 = `Schema_Version` + `migrations/NNNN_*.sql`(한 트랜잭션·재실행 안전·자기 버전 행 INSERT) + `migrate.ps1`(백업 후 순번대로) + 서버 시작 검사(`DB_SCHEMA_VERSION`과 다르면 시작 거부, 서버는 마이그레이션을 실행하지 않음). SQL은 저장 프로시저 없이 인라인, 문자열은 `Server/GameServer/Db/DbQueries.h`에만. 스키마를 바꾸면 마이그레이션 + `schema.sql` + `DB_SCHEMA_VERSION`을 함께
 - **D-151** (2026-11-16) 진행 상황(레벨·경험치·HP·골드 — 골드는 A3.3부터 제외, D-152) 저장 = `DB_PlayerProgress` 스냅숏이 DB 값과 다를 때만, 주기(`ServerConfig` `PlayerSaveIntervalSec` 60초, id로 분산) + 퇴장, 플레이어당 동시 1건(`Player::SaveState`), 더미 봇 제외. 로그인: DB 레벨로 `PlayerStatTable` 조회(없으면 `SERVER_ERROR`), HP = DB 값을 최대치 안으로(저장 이력 없으면 최대치, 0 이하면 부활 규칙 값). 죽은 채 끊으면 HP = 최대 × `ReviveHpPercent`로 저장. 중복 접속 차단은 A2.7, 위치 저장 없음
 - **D-048** (2026-10-30) `Server/ServerCore` 정적 lib(Network/Job/DB/Utils) + GameServer 도메인 폴더. Core는 Protocol·게임 헤더 금지, 가상 훅·`SessionFactory`로 연결, 같은 파일명 금지, `#include`는 프로젝트 루트 기준 (일부: 봇의 Core 재사용은 D-051로 대체)
 - **D-044** (2026-10-28) (일부: D-319로 하나의 DummyClient — 기본 창 없음, `--view` 창) DummyClient 유지 = LoadTest와 같은 봇 엔진의 부하 테스트 시각화 프런트엔드 — 검증은 콘솔 LoadTest, 시연은 DummyClient
@@ -146,7 +147,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-057** (2026-10-31) 시야 정확도 검증은 보여야 하는 경우(≤R)와 보이면 안 되는 경우(>R+H) 모두 — 서버 감사 + 경계 시나리오. 측정은 실제 이동 빈도(200ms)
 - **D-058** (2026-10-31) CPU 70%는 전체 코어 기준(`server_cpu_pct` ÷ 논리 코어), 핫존은 `[Debug] DummySpawnZone`으로 서버가 더미 봇 배치 + 봇 `--zone`, 중심 (3150, −1130) 반경 10m
 - **D-059** (2026-10-31) 시야 R 50m·H 5m(`WorldTable` 5000·500), 감사 대상 = 플레이어가 보는 모든 캐릭터, `DummySpawnZone`은 여러 구역 — 기본 카메라에서 50m ≈ 33px가 식별 한계
-- **D-060** (2026-10-31) `AoiIndex`(셀 50m, 노드 8명 초과 4분할, 최소 5m, 절반 이하 병합), 몬스터 배회 `MonsterTable.WanderRadiusCm`(500, 행동트리 때 재검토 — 배회 중심은 홈, D-193), `NPCMove`는 이동 후 호출
+- **D-060** (2026-10-31) `AoiIndex`(셀 50m, 노드 8명 초과 4분할, 최소 5m, 절반 이하 병합), 몬스터 배회 `MonsterTable.WanderRadiusCm`(500, 행동트리 때 재검토 — 배회 중심은 홈, D-193), `NpcMove`는 이동 후 호출
 - **D-061** (2026-10-31) 성능 개선 P1 송신 묶기 → P2 이동 패킷 묶기 → P3 거리별 빈도 → P4 몬스터 깨우기 범위 분리, 각각 같은 매트릭스로 재측정. 측정은 같은 PC (일부: P1 세부는 D-100)
 - **D-100** (2026-11-06) P0 유령 플레이어를 먼저 분리, P1 = P1a 송신 지표 → P1b 송신 묶기(잡 N개·시간 상한마다), `WorkerThreads` 기본 유지 — 정확성·성능 수정을 섞지 않음
 - **D-205** (2026-11-19) 송신 지표는 `WSASend` 호출 수·WSABUF 수를 직접 셈(`sendCalls/s`·`bufsPerSend`). `metrics.csv`는 한 파일 이어쓰기 + `run_id` 열(= 로그 파일 시작 시각) + p99 열, 옛 열 구성 파일은 `metrics_old_<run_id>.csv`로 옮김. 수치를 문서에 적는 부하 측정은 원자료를 남김 — 위치·커밋 여부는 D-322로 바뀜(커밋하지 않고 `Server/PerfResults/` → Release zip, 규칙 `TESTING.md` "부하 테스트 하니스"). P1b 비교 기준 = `Server/PerfArchive/2026-11-19_P1a_baseline/`(핫존 100 워커 6 호출당 1.00 / 워커 1 11.5~16.0)
