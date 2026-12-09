@@ -10,7 +10,7 @@
 - 검증 게이트(D-147): 서버 기능 항목은 각 항목의 완료 기준에 **더해** 오류 테스트(비정상 입력, 중간 접속 해제, 중복·상태 불일치 요청) + **200명 짧은 부하 램프**를 통과하고 `TESTING.md`에 기록해야 `[완료]`입니다. 완료 기준에 "부하 테스트"라고만 적힌 것은 200명 램프를 뜻합니다. 설계 문서·UI·산출물 항목은 해당 없음.
 
 ## 현재 위치 (2026-12-10)
-- **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약·CC10 CLAUDE.md 줄이기 끝(2026-12-03, D-331~D-333) — 1단계(CC) 끝. 2단계 게임성(GP) 시작: 순서 GP2 → GP3 → GP1 → GP5 → GP4. GP2 몬스터 AI 유형은 구현·커밋까지 하고 **보류**(2026-12-10, 다른 작업을 위해 중단).
+- **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약·CC10 CLAUDE.md 줄이기 끝(2026-12-03, D-331~D-333) — 1단계(CC) 끝. 2단계 게임성(GP) 시작: 순서 GP2 → GP3 → GP1 → GP5 → GP4. GP2 몬스터 AI 유형은 구현·커밋까지 하고 **보류**(2026-12-10, 다른 작업을 위해 중단). 지금은 **CC12 코드 구조 정리**(2026-12-10, D-340 — SOLID 점검 뒤 구조 규칙 `CODING_STYLE.md` §6), 그 뒤 GP3.
 - **다음 작업을 시작하기 전에**: 아래 GP2 항목의 "보류 상태 — 결과와 제한 사항"을 사용자에게 먼저 보여 주고, 그 제한이 새 작업에 영향을 주는지(특히 회귀 `growth_main`이 가끔 실패함) 함께 확인합니다. GP2를 다시 열거나 끝내면 이 줄을 지웁니다.
 - 브랜치: 개발은 `Jeonghoon` 하나, `main`은 마일스톤 끝에 병합(+태그)하는 안정판, 시험은 짧은 `exp/…` 브랜치(`DECISIONS.md` 2026-11-12).
 - 참고: 동시성 감사 F1~F10은 [AUDIT_2026-11-06_CONCURRENCY.md](AUDIT_2026-11-06_CONCURRENCY.md), DB 작업 경로 점검은 [AUDIT_2026-11-24_DB_PATHS.md](AUDIT_2026-11-24_DB_PATHS.md) — 코드가 바뀌었을 수 있으니 함수명으로 찾아 다시 확인. 성능 기준·재측정 방법은 [BENCHMARK.md](BENCHMARK.md)(§7 다시 재기).
@@ -23,6 +23,7 @@
 
 ### 3-1. 폴더·코드 정리 + 필수 수정 (전부 필수)
 - [폐기] CC6 PerfData 정리 (CC4g로 흡수, D-319·D-322)
+- [확인 대기] CC12 코드 구조 정리 (사용자 PIE — 다음 플레이 때 다른 플레이어 시점 이펙트·원거리 몬스터 1006 돌 투사체 멈춤 확인, 나머지는 Claude 시험 통과 `TESTING.md` 2026-12-10) (2026-12-10, D-340 — SOLID 점검 뒤 `CODING_STYLE.md` §6 구조 규칙, GP2 보류 뒤 GP3 앞에 끼움): 서버 C4062 오류화(열거형 switch 빠진 case = 컴파일 오류)·`DataManager::Init` 표별 `LoadXxxTable` 분리, 클라이언트 FX → 새 `UJMFxManager`·`UJMObjectManager` 사본 private + const 조회. 완료: 서버 공통(회귀는 GP2의 `growth_main` 간헐 실패를 알려진 실패로 구분 — D-340) + 시작 로그 표별 행 수 전후 동일 + 클라이언트 공통(FX·피격·투사체 멈춤·상호작용·거래·Room 이동)
 - 선택(하지 않음): 명명 일괄 통일, `SourceArt` 101MB 축소, `Equipment/_Archive/OldPlate` 97MB, git 이력 정리. `_ThirdParty`는 D-314대로 둠
 
 ### 3-2. 게임성 — NPC·맵 (전부 필수, 몬스터 AI = FSM 유지 + 데이터 행동 프로필)
@@ -98,6 +99,9 @@
 - protobuf well-known types(`Timestamp`·`Any` 등 `import "google/protobuf/..."`)를 쓰게 되면 원본 `.proto`를 `Common/Protocol` 아래에 두고 `GanPackets.bat`에 `-I` 추가(CL1에서 `ProtobufCore/Include`의 원본 `.proto`를 지움 — 대응 헤더 `timestamp.pb.h` 등은 남김)
 - 소비 아이템 사용이 Room 이동 중인지 보지 않음(A4.4 점검 A1, 2026-11-24 사용자 "백로그에 적기만"): `Room::PlayerUseItem`이 `itemOp.inFlight`만 보고 `roomMove.Active()`를 보지 않음 — 이동 표시 뒤 결정 전에 물약을 쓰면 이동이 `abortBusy`로 취소됨(데이터 손실 없음). 고칠 때는 `CheckItemRequest`처럼 이동 중 `BUSY` 한 줄 (`AUDIT_2026-11-24_DB_PATHS.md`)
 - 소스 주석에 CC8 전 `Room::` 이름이 남음(2026-12-03 CC10 판독, D-333 — 문서는 고쳤고 주석은 백로그): `Room::OnItemOpDone` → `RoomItems`(`ServerData.h:45`, `DatabaseWorker.h:33·39`, `AuctionService.h:20·21·78`, `AuctionService.cpp:333`, `Inventory.h:18`, `Player.h:101`), `Room::NotifyClosedIfDone` → `RoomSaves`(`AuthLobby.h:34`), `Room::UpdateZones` → `RoomCombat`(`CombatProcessor.cpp:20`). 동작 변화 없음, 다음 서버 코드 항목 때 함께 재검토(2026-12-03)에서 더 찾음: `CombatProcessor.cpp:27`, `RoomCombat.h:26`, `Player.h:110·213`, `AuctionService.h:19·76`, `AuctionService.cpp:293`, `WorldService.h:21`(옛 `Room::UpdateProjectiles`·`StartItemOp`·`CastSkill`·`EjectPlayer`·`PlayerAuctionMy` 등). 클라이언트 `UI/InventoryWidget.h:67` 주석 "무기는 등에 멘 Idle"은 실제로 손에 든 Idle(`SetAlwaysDrawn(true)`).
+- 서버 `DB_ItemOp`를 종류별 구조체(`std::variant`)로 — 지금은 16종류 필드를 한 구조체에 모아 잘못된 종류의 필드를 읽어도 컴파일러가 못 잡음(2026-12-10 SOLID 점검, D-340 — C4062 오류화로 빠진 case는 막았으므로 미룸)
+- 클라이언트 창 배타 검사(상점·경매·거래가 함께 열리지 않게)가 `JMAuctionManager`·`JMShopManager`·`JMObjectManager`에 흩어짐, 인벤토리·HUD 위젯은 패킷을 매니저 없이 직접 보냄(2026-12-10 SOLID 점검, D-340 — 창이 늘어나면 `UJMUIManager`에 배타 그룹으로 모으기)
+- 서버 Room 부품의 DB 의존(`GDbWorker` 직접 호출)을 좁은 인터페이스로 주입 — DB 없이 `ApplyItemOpResult`·저장 규칙을 단위 시험해야 할 때만(2026-12-10 SOLID 점검, D-340 — SV2 대상은 DB가 필요 없어 하지 않음)
 
 ### 끝난 항목이 남긴 것 (2026-12-01 CC5 — 옛 마일스톤 1·①~④ 구획의 "남긴 것"에서 아직 열린 것만 옮김, 원문은 git 이력)
 - 맵·마을(L2d·L2e·L5): 정거장 승강장은 회색, 넓은 광장은 비어 보임, 모닥불 불꽃 이펙트 없음, 닫힌 문에 포털 이펙트 없음(F 안내 글자로만), 벽 가까운 나무 꼭대기가 마을 안에서 보일 수 있음. 정거장 포털 110은 승강장 위라 걷는 영역에서 1.35m 떨어짐(트리거 반경 안 — 쓰게 되면 위치 조정). 얇은 나무 줄기(반지름 14~25cm)는 서버 이동 검증이 막지 못함(정직한 클라이언트는 UE 충돌로 막힘)

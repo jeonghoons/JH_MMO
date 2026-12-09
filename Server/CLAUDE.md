@@ -126,4 +126,4 @@ Server/
 
 ## 데이터 테이블 (CSV 로더)
 
-서버는 시작할 때 `Common/DataTable/*.csv`를 읽습니다(규약·컬럼·폴더 찾는 순서: [Docs/DESIGN_DATA.md](../Docs/DESIGN_DATA.md)). 애셋 참조 컬럼은 서버가 무시합니다. 새 테이블은 `DataManager::Init()`에 같은 방식으로 추가합니다.
+서버는 시작할 때 `Common/DataTable/*.csv`를 읽습니다(규약·컬럼·폴더 찾는 순서: [Docs/DESIGN_DATA.md](../Docs/DESIGN_DATA.md)). 애셋 참조 컬럼은 서버가 무시합니다. 새 테이블은 `ServerData.cpp`에 `DataManager::LoadXxxTable(dir)`(private static, 표 하나 = 함수 하나)을 만들고 `DataManager::Init()`에서 앞 표 뒤 순서로 부릅니다. 앞 표를 참조하면 함수 위 주석에 그 표를 적습니다(CC12, D-340). 열거형 switch는 빠진 case가 컴파일 오류(C4062)이므로 `default`를 두지 않습니다.

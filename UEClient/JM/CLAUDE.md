@@ -12,7 +12,7 @@
 ## UE 클라이언트 아키텍처 (`UEClient/JM/Source/JM/`)
 
 **구조** (상세 [CLIENT_INTERNALS §1~§3](../../Docs/CLIENT_INTERNALS.md))
-- 폴더(CC9, D-327): `Managers/` = 서버 사본을 들고 있는 GameInstanceSubsystem 매니저, `Game/` = 게임 모드·GameInstance·드랍·투사체 액터, `Player/Components/` = 내 캐릭터 부품. **내 캐릭터 `AJMMyPlayer`는 입력·카메라·외부 호출 창구만 두고 일은 부품(`UMyMoveSyncComponent`·`UMyCastComponent`·`UMyInteractionComponent`)이 합니다.** BP에 값이 든 입력 UPROPERTY·카메라·범위 표시 데칼은 액터에 둡니다(옮기면 `BP_MyPlayer` 값이 사라짐). 밖에서 부르는 함수는 액터의 래퍼를 씁니다.
+- 폴더(CC9, D-327): `Managers/` = 서버 사본을 들고 있는 GameInstanceSubsystem 매니저(+ 전투 연출 `UJMFxManager`, CC12). **매니저의 서버 사본은 private + const 조회 함수로만 내보냅니다**(`UJMObjectManager::GetMyPlayer`·`FindObject`·`GetObjects`·`GetNpcs`·`GetPortals`·`FindPortal` — 값은 그 매니저의 패킷 처리 함수만 바꿈, `Docs/CODING_STYLE.md` §6). 스킬·피격 이펙트는 `UJMObjectManager`가 아니라 `UJMFxManager`에 넣습니다. `Game/` = 게임 모드·GameInstance·드랍·투사체 액터, `Player/Components/` = 내 캐릭터 부품. **내 캐릭터 `AJMMyPlayer`는 입력·카메라·외부 호출 창구만 두고 일은 부품(`UMyMoveSyncComponent`·`UMyCastComponent`·`UMyInteractionComponent`)이 합니다.** BP에 값이 든 입력 UPROPERTY·카메라·범위 표시 데칼은 액터에 둡니다(옮기면 `BP_MyPlayer` 값이 사라짐). 밖에서 부르는 함수는 액터의 래퍼를 씁니다.
 - HUD·채팅 갱신(CC9): 패킷 처리·매니저·부품은 HUD·채팅 위젯을 직접 찾지 않습니다. **HUD에 새 표시를 넣으면 같은 방식(매니저 델리게이트 + 위젯이 `NativeConstruct`에서 구독)으로 넣습니다.** 한 곳에서만 쓰는 1:1 창은 `GetWidget`으로 찾습니다.
 - `UI/` — 창은 매니저가 가진 서버 사본을 그리기만 하고, 요청만 보낸 뒤 화면은 `SC_INVENTORY_UPDATE` 등 서버 응답이 와야 바뀝니다. `JMUIManager`가 보이게 하는 위젯은 `SelfHitTestInvisible`임(화면 전체를 덮는 위젯 자체가 클릭을 받으면 위 창이 아래 창을 막음 — 창 안의 패널은 `Visible`로 둘 것).
 - 공용 UI 스타일(UI1~UI3): **프로젝트 UI 위젯은 `UJMUserWidget`을 부모로 둡니다.** C++로 글자(`UTextBlock` 등)를 새로 만들면 `JMUIStyle::ApplyFont`를 부릅니다. **WBP의 창 바탕 Border 이름은 정확히 `Panel`, 칸 바탕은 정확히 `SlotBg`, 버튼은 `Btn`으로 시작하는 이름**이어야 공용 브러시가 입혀집니다. 하드웨어 커서 설정은 에디터 재시작 때 읽습니다. 상세 [DESIGN_UI "구현 메모"](../../Docs/DESIGN_UI.md).
@@ -21,7 +21,7 @@
 - 인게임 레벨은 서버가 정합니다(로그인 응답 `map_name`, 클라이언트에 레벨 이름을 적지 않음 — [DESIGN_WORLD §11-7](../../Docs/DESIGN_WORLD.md)).
 - 서버 접속(CC2): **연결되지 않은 동안 로그인 화면은 아무 요청도 보내지 않습니다 — 로그인 화면에 서버 요청을 추가하면 `ULoginWidget::GetConnectedNetManager`를 거칩니다.**
 - 하트비트는 송신 워커 스레드가 보냅니다. 송신 큐는 생산자 하나·소비자 하나이므로 **워커에서 큐에 넣지 않고 소켓으로 직접** 보냅니다.
-- Room 변경(DG3b): 같은 레벨의 Room 변경은 레벨을 다시 열지 않습니다. **Room에 딸린 클라이언트 상태를 추가하면 `UJMObjectManager::HandleRoomChange`(오브젝트)·`AJMMyPlayer::ResetForRoomChange`가 부르는 부품의 정리 함수에 정리 코드를 넣습니다.**
+- Room 변경(DG3b): 같은 레벨의 Room 변경은 레벨을 다시 열지 않습니다. **Room에 딸린 클라이언트 상태를 추가하면 `UJMObjectManager::HandleRoomChange`(오브젝트, 전투 연출 기록은 거기서 부르는 `UJMFxManager::Clear`)·`AJMMyPlayer::ResetForRoomChange`가 부르는 부품의 정리 함수에 정리 코드를 넣습니다.**
 - 레벨이 바뀌는 Room 변경(DG3c-2): **레벨 전환 너머로 이어져야 하는 값은 `UJMObjectManager::FRoomTravelCarry`에 담았다가 `HandleSpawn`이 새 액터에 넣습니다(`AJMMyPlayer::GetTravelState`·`ApplyTravelState`) — 그런 상태를 추가하면 이 세 곳에 함께 넣습니다.** 서버는 보정 순번을 0으로 되돌리지 않으므로 빠뜨리면 이동이 전부 버려집니다.
 - **파티·퀘스트 사본은 Room 이동·레벨 전환에 비우지 않고 `UJMNetworkManager::ReturnToLogin`에서만 비웁니다**(서버가 다시 보내지 않음). 인벤토리 사본도 비우지 않습니다.
 
