@@ -66,10 +66,10 @@ void UJMTradeManager::HandleState(const Protocol::SC_TRADE_STATE_PACKET& Pkt)
 {
 	UGameInstance* GameInstance = GetGameInstance();
 	const UJMObjectManager* ObjectManager = GameInstance ? GameInstance->GetSubsystem<UJMObjectManager>() : nullptr;
-	if (ObjectManager == nullptr || ObjectManager->MyPlayer == nullptr || Pkt.offers_size() != 2) return;
+	if (ObjectManager == nullptr || ObjectManager->GetMyPlayer() == nullptr || Pkt.offers_size() != 2) return;
 
 	// offers[0] = 요청한 쪽, offers[1] = 받은 쪽
-	const int32 MyId = ObjectManager->MyPlayer->GetObjectInfo().id();
+	const int32 MyId = ObjectManager->GetMyPlayer()->GetObjectInfo().id();
 	const int32 MyIndex = Pkt.offers(0).object_id() == MyId ? 0 : (Pkt.offers(1).object_id() == MyId ? 1 : -1);
 	if (MyIndex < 0) return;
 
@@ -92,8 +92,8 @@ void UJMTradeManager::HandleState(const Protocol::SC_TRADE_STATE_PACKET& Pkt)
 		// 내가 요청한 쪽이면 상대 이름은 화면에 있는 캐릭터에서 읽는다(받은 쪽은 SC_TRADE_REQUEST가 알려 줬다).
 		if (MyIndex == 0)
 		{
-			const TObjectPtr<AJMCharacterBase>* Partner = ObjectManager->Objects.Find(Theirs.ObjectId);
-			PartnerName = (Partner && *Partner) ? FString(UTF8_TO_TCHAR((*Partner)->GetObjectInfo().name().c_str())) : FString();
+			const AJMCharacterBase* Partner = ObjectManager->FindObject(Theirs.ObjectId);
+			PartnerName = Partner ? FString(UTF8_TO_TCHAR(Partner->GetObjectInfo().name().c_str())) : FString();
 		}
 	}
 

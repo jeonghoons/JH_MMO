@@ -48,9 +48,9 @@ void UCombatHudWidget::NativeConstruct()
 		DungeonStateHandle = ObjectManager->OnDungeonStateChanged.AddUObject(this, &UCombatHudWidget::SetDungeonState);
 		InteractPromptHandle = ObjectManager->OnInteractPromptChanged.AddUObject(this, &UCombatHudWidget::SetInteractPrompt);
 	}
-	if (ObjectManager && ObjectManager->MyPlayer)
+	if (ObjectManager && ObjectManager->GetMyPlayer())
 	{
-		AJMMyPlayer* MyPlayer = ObjectManager->MyPlayer;
+		AJMMyPlayer* MyPlayer = ObjectManager->GetMyPlayer();
 		const Protocol::ObjectInfo& Info = MyPlayer->GetObjectInfo();
 		SetIdentity(UTF8_TO_TCHAR(Info.name().c_str()), Info.level());
 		SetQuickSlots(MyPlayer->GetQuickSlots(), MyPlayer->GetWeaponType());
@@ -173,7 +173,7 @@ namespace
 	AJMMyPlayer* FindMyPlayer(const UUserWidget* Widget)
 	{
 		const UJMObjectManager* ObjectManager = Widget->GetGameInstance() ? Widget->GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr;
-		return ObjectManager ? ObjectManager->MyPlayer.Get() : nullptr;
+		return ObjectManager ? ObjectManager->GetMyPlayer() : nullptr;
 	}
 }
 
@@ -313,7 +313,7 @@ void UCombatHudWidget::OnMyCooldown(const FJMCooldownEvent& Event)
 void UCombatHudWidget::OnInventoryChanged()
 {
 	UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr;
-	AJMMyPlayer* MyPlayer = ObjectManager ? ObjectManager->MyPlayer.Get() : nullptr;
+	AJMMyPlayer* MyPlayer = ObjectManager ? ObjectManager->GetMyPlayer() : nullptr;
 	if (MyPlayer == nullptr) return;
 	MyPlayer->RebuildQuickSlots();
 	SetQuickSlots(MyPlayer->GetQuickSlots(), MyPlayer->GetWeaponType());

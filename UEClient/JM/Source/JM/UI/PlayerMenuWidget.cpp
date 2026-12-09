@@ -27,8 +27,7 @@ const AJMPlayer* UPlayerMenuWidget::FindTarget() const
 	const UGameInstance* GameInstance = GetGameInstance();
 	const UJMObjectManager* ObjectManager = GameInstance ? GameInstance->GetSubsystem<UJMObjectManager>() : nullptr;
 	if (ObjectManager == nullptr || TargetId == 0) return nullptr;
-	const TObjectPtr<AJMCharacterBase>* Found = ObjectManager->Objects.Find(TargetId);
-	return Found ? Cast<AJMPlayer>(Found->Get()) : nullptr;
+	return Cast<AJMPlayer>(ObjectManager->FindObject(TargetId));
 }
 
 void UPlayerMenuWidget::OpenFor(int32 PlayerId)

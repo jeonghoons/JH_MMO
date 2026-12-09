@@ -134,17 +134,27 @@ public:
 	// OutKind = 그 포털의 종류(Protocol::PortalKind — 일반·던전 입구·던전 출구, 안내 문구용)
 	int32 FindNearestPortal(const FVector& From, float& OutDistSq, int32* OutKind = nullptr) const;
 
-	// SkillTable의 Fx를 HitShape에 맞춰 재생한다. 장판은 조준 지점에 DurationMs 동안, 부채꼴·직선은 타격 시점에 시전자 발밑에서 1회,
-	// 투사체는 타격 시점(HitDelayMs = 시위를 놓는 순간)에 화살 연출(AProjectileFx)을 TargetId 쪽으로 ProjSpeed로 날린다(D-254 — 판정은 서버).
-	// OutComp·OutTimer(CP1): 내 캐릭터가 먼저 시작한 이펙트를 거부 때 지울 수 있게 장판 컴포넌트와 타이머(장판 끄기 또는 타격 시점 대기)를 돌려준다.
-	// 느린 관통 투사체(Pierce, SK2 D-278)는 대상 없이 AimYaw 방향으로 Range까지 날리고 ProjMesh가 있으면 함께 싣는다.
-	// OutProjectile: 타격 시점에 만든 투사체 연출 액터를 담는다(거부 때 지움 — 타이머가 이미 돈 뒤의 거부 대비).
-	void SpawnSkillFx(AJMCharacterBase* Attacker, const struct FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY,
-		TWeakObjectPtr<class UParticleSystemComponent>* OutComp = nullptr, FTimerHandle* OutTimer = nullptr,
-		TSharedPtr<TWeakObjectPtr<class AActor>> OutProjectile = nullptr);
+	// 서버가 알려 준 포털(SC_PORTAL_LIST, L5). 클라이언트는 위치·반경만 알고 도착지는 서버가 정한다.
+	struct FPortalEntry
+	{
+		int32 Id = 0;
+		FVector Location = FVector::ZeroVector;
+		float RadiusCm = 0.f;
+		int32 Kind = 0;   // Protocol::PortalKind
+	};
 
+	// ---- 서버 사본 읽기(CC12, D-340) ----
+	// 사본은 패킷 처리 함수(HandleX)만 바꾼다. 밖에서는 아래 함수로 읽기만 한다.
+	AJMMyPlayer* GetMyPlayer() const { return MyPlayer; }
+	// 시야 안의 캐릭터(플레이어·몬스터, 내 캐릭터 포함). 없으면 nullptr
+	AJMCharacterBase* FindObject(int32 ObjectId) const;
+	const TMap<int32, TObjectPtr<AJMCharacterBase>>& GetObjects() const { return Objects; }
+	const TMap<int32, TObjectPtr<AJMCharacterBase>>& GetNpcs() const { return Npcs; }
+	const TArray<FPortalEntry>& GetPortals() const { return Portals; }
+	// 그 id의 포털. 없으면 nullptr
+	const FPortalEntry* FindPortal(int32 PortalId) const;
 
-public:
+private:
 	UPROPERTY()
 	TObjectPtr<AJMMyPlayer> MyPlayer;
 	UPROPERTY()
@@ -156,37 +166,14 @@ public:
 	// Objects(전투·거래 대상 탐색에 쓰는 캐릭터 목록)에는 넣지 않는다 — NPC는 공격·거래 대상이 아니다.
 	UPROPERTY()
 	TMap<int32, TObjectPtr<AJMCharacterBase>> Npcs;
-
-	// 서버가 알려 준 포털(SC_PORTAL_LIST, L5). 클라이언트는 위치·반경만 알고 도착지는 서버가 정한다.
-	struct FPortalEntry
-	{
-		int32 Id = 0;
-		FVector Location = FVector::ZeroVector;
-		float RadiusCm = 0.f;
-		int32 Kind = 0;   // Protocol::PortalKind
-	};
 	TArray<FPortalEntry> Portals;
 
-private:
+	class UJMFxManager* GetFxManager() const;
 	void ClearDungeonState();
 
-	// SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 공통: 시전 방향·몽타주·이펙트를 재생한다. 시전자가 없거나 내 시전을 확정만 했으면 nullptr.
+	// SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 공통: 시전 방향·몽타주를 반영하고 연출은 UJMFxManager에 알린다. 시전자가 없거나 내 시전을 확정만 했으면 nullptr.
 	// OutSkill = 찾은 스킬 행(몬스터 스킬은 없을 수 있음)
 	class AJMCharacterBase* PlayAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq, const struct FSkillTableRow*& OutSkill);
-
-	// 피격 이펙트(D-254): SC_DAMAGE에는 스킬 ID가 없어 공격자별 마지막 SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 스킬을 적어 둔다(공격자 id → 스킬 id).
-	// 몬스터 스킬(9xxx)은 SkillTable에 없을 수 있어 그때는 재생하지 않는다. Room이 바뀌면 비운다.
-	TMap<int32, int32> LastAttackSkill;
-
-	// 맞힐 수가 정해진 관통 투사체(SkillTable.MaxTargets > 0, 몬스터 돌 던지기 — D-334)의 연출: 공격자 id → (연출 액터, 남은 명중 수).
-	// 서버 판정은 앞사람에서 멈추지만 연출은 끝점까지 날아가므로, 그 공격자의 SC_DAMAGE가 올 때마다 세어 다 채우면 멈춘다. Room이 바뀌면 비운다.
-	struct FStopOnHitProjectile
-	{
-		TSharedPtr<TWeakObjectPtr<class AActor>> Actor;
-		int32 RemainHits = 0;
-	};
-	TMap<int32, FStopOnHitProjectile> StopOnHitProjectiles;
-	void SpawnHitFx(int32 AttackerId, AJMCharacterBase* Target);
 
 	// 오브젝트 id가 나 또는 내 파티원인가(몬스터 HP바 표시, FP1 D-286). 0은 아님
 	bool IsAllyId(int32 ObjectId) const;

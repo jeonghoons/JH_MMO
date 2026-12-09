@@ -12,9 +12,6 @@
 #include "Kismet/GameplayStatics.h"
 #include "Managers/JMDataManager.h"
 #include "Components/CapsuleComponent.h"
-#include "DrawDebugHelpers.h"
-#include "Particles/ParticleSystemComponent.h"
-#include "TimerManager.h"
 #include "UI/JMUIManager.h"
 #include "UI/WidgetNames.h"
 #include "UI/CombatHudWidget.h"
@@ -23,7 +20,7 @@
 #include "Managers/JMShopManager.h"
 #include "Managers/JMAuctionManager.h"
 #include "Managers/JMPartyManager.h"
-#include "Game/ProjectileFx.h"
+#include "Managers/JMFxManager.h"
 #include "Components/WidgetComponent.h"
 #include "UI/NameplateWidget.h"
 
@@ -33,13 +30,29 @@ void UJMObjectManager::ClearObjects()
 	Drops.Empty();
 	Npcs.Empty();
 	Portals.Empty();
-	LastAttackSkill.Empty();
-	StopOnHitProjectiles.Empty();
+	// 옛 공격자의 마지막 스킬·투사체 기록(전투 연출)도 함께 버린다.
+	if (UJMFxManager* Fx = GetFxManager()) Fx->Clear();
 	// 사망 기록의 시각은 월드 시간이라 새 레벨(0부터 다시 셈)에서는 지워지지 않는다(CL1 리뷰 C4).
 	RecentMonsterDeaths.Empty();
 	MyPlayer = nullptr;
 	// 던전 상태는 Room에 딸린 값이다. 레벨 전환 너머로 넘길 값(TravelCarry·MyReviveReadySec)은 여기서 지우지 않는다(ResetRoomTravel).
 	ClearDungeonState();
+}
+
+UJMFxManager* UJMObjectManager::GetFxManager() const
+{
+	return GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMFxManager>() : nullptr;
+}
+
+AJMCharacterBase* UJMObjectManager::FindObject(int32 ObjectId) const
+{
+	const TObjectPtr<AJMCharacterBase>* Found = Objects.Find(ObjectId);
+	return Found ? Found->Get() : nullptr;
+}
+
+const UJMObjectManager::FPortalEntry* UJMObjectManager::FindPortal(int32 PortalId) const
+{
+	return Portals.FindByPredicate([PortalId](const FPortalEntry& Entry) { return Entry.Id == PortalId; });
 }
 
 void UJMObjectManager::ResetRoomTravel()
@@ -457,10 +470,9 @@ void UJMObjectManager::HandleMonsterAttack(int32 AttackerId, int32 SkillId, int3
 AJMCharacterBase* UJMObjectManager::PlayAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq, const FSkillTableRow*& OutSkill)
 {
 	OutSkill = nullptr;
-	// 피격 이펙트용(D-254). 내 시전도 SC_PLAYER_ATTACK이 오므로 아래의 확정 return보다 먼저 적는다.
-	LastAttackSkill.Add(AttackerId, SkillId);
-	// 같은 공격자의 다음 시전이 오면 앞 투사체는 더 세지 않는다(그 뒤 SC_DAMAGE는 새 시전의 것)
-	StopOnHitProjectiles.Remove(AttackerId);
+	// 전투 연출에 시전을 알린다(피격 이펙트용 스킬 기록). 내 시전도 SC_PLAYER_ATTACK이 오므로 아래의 확정 return보다 먼저 알린다.
+	UJMFxManager* Fx = GetFxManager();
+	if (Fx) Fx->NoteAttack(AttackerId, SkillId);
 
 	TObjectPtr<AJMCharacterBase>* FoundActor = Objects.Find(AttackerId);
 	AJMCharacterBase* Attacker = FoundActor ? FoundActor->Get() : nullptr;
@@ -491,151 +503,11 @@ AJMCharacterBase* UJMObjectManager::PlayAttack(int32 AttackerId, int32 SkillId, 
 
 	Attacker->OnAttack(Skill);
 
-	if (Skill && Skill->HitShape == ESkillHitShape::Pierce && Skill->MaxTargets > 0)
-	{
-		// 연출 액터는 타격 시점에 만들어지므로 담을 자리를 먼저 넘긴다
-		FStopOnHitProjectile& Entry = StopOnHitProjectiles.FindOrAdd(AttackerId);
-		Entry.Actor = MakeShared<TWeakObjectPtr<AActor>>();
-		Entry.RemainHits = Skill->MaxTargets;
-		SpawnSkillFx(Attacker, *Skill, TargetId, AimYaw, AimX, AimY, nullptr, nullptr, Entry.Actor);
-	}
-	else if (Skill)
-	{
-		SpawnSkillFx(Attacker, *Skill, TargetId, AimYaw, AimX, AimY);
-	}
+	// 이펙트·투사체 연출은 방향을 돌리고 몽타주를 건 뒤에 재생한다(투사체 출발점이 손 소켓 위치를 따른다).
+	if (Fx && Skill) Fx->PlayAttackFx(Attacker, AttackerId, *Skill, TargetId, AimYaw, AimX, AimY);
 
 	OutSkill = Skill;
 	return Attacker;
-}
-
-void UJMObjectManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY,
-	TWeakObjectPtr<UParticleSystemComponent>* OutComp, FTimerHandle* OutTimer, TSharedPtr<TWeakObjectPtr<AActor>> OutProjectile)
-{
-	UWorld* World = GetWorld();
-	if (World == nullptr || Attacker == nullptr) return;
-
-	UParticleSystem* Fx = Skill.Fx.IsNull() ? nullptr : Skill.Fx.LoadSynchronous();
-	if (Fx == nullptr && !Skill.Fx.IsNull())
-	{
-		UE_LOG(LogJMGame, Warning, TEXT("SpawnSkillFx: Fx load failed (%s)"), *Skill.Fx.ToString());
-	}
-	// 이펙트 크기는 스킬 범위(Radius) 기준이다. 서버 판정·조준 인디케이터와 같은 값을 쓴다.
-	const float FxScale = Skill.FxBaseRadius > 0.f ? Skill.Radius / Skill.FxBaseRadius : 1.f;
-	const float FeetZOffset = -Attacker->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 5.f;
-
-	// 지면 장판: 서버가 사거리로 보정한 지점에 지속시간 동안 재생한다. 이펙트가 없으면 디버그 원으로 표시한다.
-	if (Skill.HitShape == ESkillHitShape::Zone)
-	{
-		if (Skill.DurationMs <= 0) return;
-		const FVector Center(AimX, AimY, Attacker->GetActorLocation().Z + FeetZOffset);
-		const float DurationSec = Skill.DurationMs / 1000.f;
-
-		UParticleSystemComponent* FxComp = Fx ? UGameplayStatics::SpawnEmitterAtLocation(World, Fx, Center, FRotator::ZeroRotator, FVector(FxScale)) : nullptr;
-		if (FxComp)
-		{
-			// 반복 재생 이펙트도 지속시간이 끝나면 멈춘다. 비활성화 후 남은 파티클이 사라지면 자동 삭제된다.
-			FTimerHandle Handle;
-			World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(FxComp, [FxComp]() { FxComp->Deactivate(); }), DurationSec, false);
-			if (OutComp) *OutComp = FxComp;
-			if (OutTimer) *OutTimer = Handle;
-		}
-		else
-		{
-			DrawDebugCircle(World, Center, Skill.Radius, 48, FColor(255, 80, 80), false, DurationSec, 0, 4.f, FVector(1, 0, 0), FVector(0, 1, 0), false);
-		}
-		return;
-	}
-
-	// 투사체(D-254): 타격 시점(= 시위를 놓는 순간)에 화살 연출을 대상 쪽으로 날린다. 판정·피해는 서버가 따로 계산한다(SC_DAMAGE).
-	// 느린 관통 투사체(Pierce, D-278): 대상 없이 조준 방향으로 사거리(Range)까지 곧게 날리고, ProjMesh(빛의 화살)가 있으면 싣는다.
-	if (Skill.HitShape == ESkillHitShape::Pierce)
-	{
-		UStaticMesh* Mesh = Skill.ProjMesh.IsNull() ? nullptr : Skill.ProjMesh.LoadSynchronous();
-		if ((Fx == nullptr && Mesh == nullptr) || Skill.ProjSpeed <= 0.f) return;
-
-		TWeakObjectPtr<AJMCharacterBase> WeakAttacker = Attacker;
-		TWeakObjectPtr<UParticleSystem> WeakFx = Fx;
-		TWeakObjectPtr<UStaticMesh> WeakMesh = Mesh;
-		const float Speed = Skill.ProjSpeed;
-		const float MaxRange = Skill.Range;
-		const float StartScale = Skill.ProjStartScale, EndScale = Skill.ProjMeshScale, GrowSec = Skill.ProjGrowMs / 1000.f;
-		const float StartFwd = Skill.ProjStartFwdCm, WidthCm = Skill.Width;
-		auto Launch = [WeakAttacker, WeakFx, WeakMesh, AimYaw, Speed, MaxRange, StartScale, EndScale, GrowSec, StartFwd, WidthCm, OutProjectile]()
-			{
-				if (!WeakAttacker.IsValid()) return;
-				AProjectileFx* Proj = AProjectileFx::Launch(WeakAttacker.Get(), nullptr, WeakFx.Get(), AimYaw, Speed, MaxRange, StartFwd);
-				if (Proj && WeakMesh.IsValid()) Proj->AttachMesh(WeakMesh.Get(), StartScale, EndScale, GrowSec, WidthCm);
-				if (Proj && OutProjectile.IsValid()) *OutProjectile = Proj;
-			};
-		if (Skill.HitDelayMs > 0)
-		{
-			FTimerHandle Handle;
-			World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(Attacker, Launch), Skill.HitDelayMs / 1000.f / Attacker->GetAttackPlayRate(&Skill), false);
-			if (OutTimer) *OutTimer = Handle;
-		}
-		else
-		{
-			Launch();
-		}
-		return;
-	}
-
-	if (Skill.HitShape == ESkillHitShape::Projectile)
-	{
-		if (Fx == nullptr || Skill.ProjSpeed <= 0.f) return;
-
-		TWeakObjectPtr<AJMCharacterBase> WeakAttacker = Attacker;
-		TWeakObjectPtr<AJMCharacterBase> WeakTarget;
-		if (TargetId != 0)
-		{
-			if (TObjectPtr<AJMCharacterBase>* FoundTarget = Objects.Find(TargetId)) WeakTarget = *FoundTarget;
-		}
-		TWeakObjectPtr<UParticleSystem> WeakFx = Fx;
-		const float Speed = Skill.ProjSpeed;
-		const float MaxRange = FMath::Max(Skill.Range, Skill.CastRange) * 1.2f + 100.f;
-		auto Launch = [WeakAttacker, WeakTarget, WeakFx, AimYaw, Speed, MaxRange, OutProjectile]()
-			{
-				if (!WeakAttacker.IsValid() || !WeakFx.IsValid()) return;
-				AProjectileFx* Proj = AProjectileFx::Launch(WeakAttacker.Get(), WeakTarget.Get(), WeakFx.Get(), AimYaw, Speed, MaxRange);
-				if (Proj && OutProjectile.IsValid()) *OutProjectile = Proj;
-			};
-
-		if (Skill.HitDelayMs > 0)
-		{
-			FTimerHandle Handle;
-			World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(Attacker, Launch), Skill.HitDelayMs / 1000.f / Attacker->GetAttackPlayRate(&Skill), false);
-			if (OutTimer) *OutTimer = Handle;
-		}
-		else
-		{
-			Launch();
-		}
-		return;
-	}
-
-	// 부채꼴·직선: 타격 시점(HitDelayMs)에 시전자 발밑에서 시전 방향으로 한 번 재생한다. 이펙트가 없으면 표시하지 않는다.
-	if (Fx == nullptr || (Skill.HitShape != ESkillHitShape::Sector && Skill.HitShape != ESkillHitShape::Line)) return;
-
-	TWeakObjectPtr<AJMCharacterBase> WeakAttacker = Attacker;
-	TWeakObjectPtr<UParticleSystem> WeakFx = Fx;
-	auto Play = [WeakAttacker, WeakFx, AimYaw, FxScale, FeetZOffset]()
-		{
-			if (!WeakAttacker.IsValid() || !WeakFx.IsValid()) return;
-			const FVector Location = WeakAttacker->GetActorLocation() + FVector(0.f, 0.f, FeetZOffset);
-			UGameplayStatics::SpawnEmitterAtLocation(WeakAttacker->GetWorld(), WeakFx.Get(), Location, FRotator(0.f, AimYaw, 0.f), FVector(FxScale));
-		};
-
-	if (Skill.HitDelayMs > 0)
-	{
-		// 서버 판정 시점과 같게 재생 배율(기본 공격은 AttackSpeed)로 나눈다.
-		FTimerHandle Handle;
-		World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(Attacker, Play), Skill.HitDelayMs / 1000.f / Attacker->GetAttackPlayRate(&Skill), false);
-			if (OutTimer) *OutTimer = Handle;
-	}
-	else
-	{
-		Play();
-	}
 }
 
 void UJMObjectManager::HandleUseItem(int32 ObjectId, int32 ItemId, int32 Hp, int32 CooldownMs)
@@ -708,15 +580,8 @@ void UJMObjectManager::HandleDamage(int32 AttackerId, int32 TargetId, int32 Dama
 		if (*FoundActor == nullptr) return;
 
 		(*FoundActor)->OnDamaged(Damage, RemainHp);
-		SpawnHitFx(AttackerId, *FoundActor);
-		if (FStopOnHitProjectile* Stop = StopOnHitProjectiles.Find(AttackerId))
-		{
-			if (--Stop->RemainHits <= 0)
-			{
-				if (AProjectileFx* Proj = Stop->Actor.IsValid() ? Cast<AProjectileFx>(Stop->Actor->Get()) : nullptr) Proj->StopNow();
-				StopOnHitProjectiles.Remove(AttackerId);
-			}
-		}
+		// 피격 이펙트와 투사체 멈춤은 전투 연출이 맡는다
+		if (UJMFxManager* Fx = GetFxManager()) Fx->OnHit(AttackerId, *FoundActor);
 		if (ANpcCharacter* Monster = Cast<ANpcCharacter>(*FoundActor); Monster && IsAllyId(AttackerId))
 			Monster->OnHitByAlly();
 
@@ -726,29 +591,6 @@ void UJMObjectManager::HandleDamage(int32 AttackerId, int32 TargetId, int32 Dama
 		}
 	}
 }
-
-void UJMObjectManager::SpawnHitFx(int32 AttackerId, AJMCharacterBase* Target)
-{
-	if (Target == nullptr) return;
-	const int32* SkillId = LastAttackSkill.Find(AttackerId);
-	if (SkillId == nullptr) return;
-
-	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
-	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(*SkillId) : nullptr;
-	if (Skill == nullptr || Skill->HitFx.IsNull()) return;
-
-	UParticleSystem* HitFx = Skill->HitFx.LoadSynchronous();   // 미리 로드됨(UJMDataManager) — 보통 바로 돌아온다
-	if (HitFx == nullptr) return;
-
-	// 몸 가운데(캡슐 중심)에서 공격자 쪽을 보게 재생한다.
-	FRotator Facing = Target->GetActorRotation();
-	if (TObjectPtr<AJMCharacterBase>* FoundAttacker = Objects.Find(AttackerId))
-	{
-		if (*FoundAttacker) Facing = (FoundAttacker->Get()->GetActorLocation() - Target->GetActorLocation()).GetSafeNormal2D().Rotation();
-	}
-	UGameplayStatics::SpawnEmitterAtLocation(Target->GetWorld(), HitFx, Target->GetActorLocation(), Facing);
-}
-
 
 void UJMObjectManager::HandleChangeEquip(int32 ObjectId, Protocol::EquipPart Part, int32 ItemId, const Protocol::StatInfo& Stat)
 {
@@ -836,9 +678,8 @@ void UJMObjectManager::HandleRoomChange(const Protocol::SC_ROOM_CHANGE_PACKET& P
 
 	// 던전 상태는 옛 Room의 것이다. 나갈 때 해제 패킷이 없으므로 여기서 지운다(새 Room이 던전이면 SC_DUNGEON_STATE가 다시 온다).
 	ClearDungeonState();
-	// 옛 Room 공격자의 마지막 스킬(피격 이펙트용)과 몬스터 사망 기록(드랍 낙하 높이용)도 버린다.
-	LastAttackSkill.Empty();
-	StopOnHitProjectiles.Empty();
+	// 옛 Room 공격자의 마지막 스킬·투사체 기록(전투 연출)과 몬스터 사망 기록(드랍 낙하 높이용)도 버린다.
+	if (UJMFxManager* Fx = GetFxManager()) Fx->Clear();
 	RecentMonsterDeaths.Empty();
 
 	// 레벨 이름은 PIE 접두사를 뺀 짧은 이름으로 비교한다. 레벨 전환이 걸려 있으면(아직 옛 레벨이 열려 있음) 가는 중인 레벨이 기준이다.

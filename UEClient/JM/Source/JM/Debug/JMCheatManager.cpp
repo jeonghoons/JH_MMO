@@ -466,18 +466,18 @@ void UJMCheatManager::RClickObject(int32 ObjectId, int32 bPortal)
 	bool bFound = false;
 	if (bPortal != 0)
 	{
-		for (const UJMObjectManager::FPortalEntry& Portal : ObjectManager->Portals)
+		if (const UJMObjectManager::FPortalEntry* Portal = ObjectManager->FindPortal(ObjectId))
 		{
-			if (Portal.Id == ObjectId) { World = Portal.Location + FVector(0.f, 0.f, 100.f); bFound = true; break; }
+			World = Portal->Location + FVector(0.f, 0.f, 100.f); bFound = true;
 		}
 	}
-	else if (const TObjectPtr<AJMCharacterBase>* Npc = ObjectManager->Npcs.Find(ObjectId); Npc && *Npc)
+	else if (ObjectManager->GetNpcLocation(ObjectId, World))
 	{
-		World = (*Npc)->GetActorLocation(); bFound = true;
+		bFound = true;
 	}
-	else if (const TObjectPtr<AJMCharacterBase>* Obj = ObjectManager->Objects.Find(ObjectId); Obj && *Obj)
+	else if (const AJMCharacterBase* Obj = ObjectManager->FindObject(ObjectId))
 	{
-		World = (*Obj)->GetActorLocation(); bFound = true;
+		World = Obj->GetActorLocation(); bFound = true;
 	}
 	FVector2D Screen;
 	AJMPlayerController* PC = GetJMController();

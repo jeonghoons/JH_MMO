@@ -257,7 +257,7 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 	};
 
 	// NPC: 하는 일이 있는 것만(F 안내와 같은 기준)
-	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->Npcs)
+	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->GetNpcs())
 	{
 		if (Pair.Value == nullptr || ObjectManager->GetNpcKind(Pair.Key) == static_cast<int32>(Protocol::NPC_KIND_NONE)) continue;
 		FVector Bottom, Top;
@@ -265,7 +265,7 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 		Consider(EPickKind::Npc, Pair.Key, Bottom, Top);
 	}
 	// 다른 플레이어(살아 있는). 몬스터는 고르지 않는다(D-274)
-	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->Objects)
+	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->GetObjects())
 	{
 		const AJMPlayer* Other = Cast<AJMPlayer>(Pair.Value.Get());
 		if (Other == nullptr || Other == Me || Other->IsDeadActor()) continue;
@@ -274,7 +274,7 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 		Consider(EPickKind::Player, Pair.Key, Bottom, Top);
 	}
 	// 포털: 서버가 준 위치(지면)에서 2m 위까지
-	for (const UJMObjectManager::FPortalEntry& Portal : ObjectManager->Portals)
+	for (const UJMObjectManager::FPortalEntry& Portal : ObjectManager->GetPortals())
 	{
 		Consider(EPickKind::Portal, Portal.Id, Portal.Location, Portal.Location + FVector(0.f, 0.f, 200.f));
 	}
@@ -374,8 +374,7 @@ void UMyInteractionComponent::TickAutoWalk()
 	}
 	else
 	{
-		const UJMObjectManager::FPortalEntry* Portal = ObjectManager->Portals.FindByPredicate(
-			[this](const UJMObjectManager::FPortalEntry& Entry) { return Entry.Id == AutoWalk.Id; });
+		const UJMObjectManager::FPortalEntry* Portal = ObjectManager->FindPortal(AutoWalk.Id);
 		if (Portal == nullptr)
 		{
 			StopAutoWalk(TEXT("대상이 보이지 않아 멈췄습니다."));
@@ -461,11 +460,11 @@ FString UMyInteractionComponent::DevInteractState() const
 			if (!PC->ProjectWorldLocationToScreen(World, Screen, true)) return;
 			Candidates += FString::Printf(TEXT(" %s:%d@(%.0f,%.0f)%.0fm"), Kind, Id, Screen.X, Screen.Y, FVector::Dist(Me->GetActorLocation(), World) / 100.f);
 		};
-		for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->Npcs)
+		for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->GetNpcs())
 			if (Pair.Value) Add(TEXT("Npc"), Pair.Key, Pair.Value->GetActorLocation());
-		for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->Objects)
+		for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->GetObjects())
 			if (Cast<AJMPlayer>(Pair.Value.Get()) && Pair.Value.Get() != Me) Add(TEXT("Player"), Pair.Key, Pair.Value->GetActorLocation());
-		for (const UJMObjectManager::FPortalEntry& Portal : ObjectManager->Portals)
+		for (const UJMObjectManager::FPortalEntry& Portal : ObjectManager->GetPortals())
 			Add(TEXT("Portal"), Portal.Id, Portal.Location + FVector(0.f, 0.f, 100.f));
 	}
 	const FVector2D DesiredInput = Me->MoveSync->GetDesiredInput();

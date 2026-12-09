@@ -6,6 +6,7 @@
 #include "Data/SkillTableRow.h"
 #include "Managers/JMDataManager.h"
 #include "Managers/JMObjectManager.h"
+#include "Managers/JMFxManager.h"
 #include "Game/ProjectileFx.h"
 #include "Character/NpcCharacter.h"
 #include "Network/JMNetworkManager.h"
@@ -386,10 +387,10 @@ void UMyCastComponent::CastSkillSlot(int32 Slot)
 		PendingCast.Montage = AnimInst->GetCurrentActiveMontage();
 
 	// 이펙트(장판은 내가 조준한 지점 — 서버도 같은 식으로 사거리 보정을 한다)
-	if (UJMObjectManager* ObjectManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr)
+	if (UJMFxManager* Fx = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMFxManager>() : nullptr)
 	{
 		PendingCast.Projectile = MakeShared<TWeakObjectPtr<AActor>>();
-		ObjectManager->SpawnSkillFx(Me, *Skill, Aim.TargetId, Aim.Yaw, Aim.Point.X, Aim.Point.Y, &PendingCast.FxComp, &PendingCast.FxTimer, PendingCast.Projectile);
+		Fx->SpawnSkillFx(Me, *Skill, Aim.TargetId, Aim.Yaw, Aim.Point.X, Aim.Point.Y, &PendingCast.FxComp, &PendingCast.FxTimer, PendingCast.Projectile);
 	}
 
 	// 쿨타임 표시(길이는 SkillTable 값 = 서버가 적용하는 값)

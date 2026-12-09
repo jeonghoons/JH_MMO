@@ -183,7 +183,7 @@ void UInventoryWidget::UpdatePreview()
 {
 	if (ImgCharacter == nullptr) return;
 	const UJMObjectManager* Objects = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr;
-	const AJMMyPlayer* Me = Objects ? Objects->MyPlayer.Get() : nullptr;
+	const AJMMyPlayer* Me = Objects ? Objects->GetMyPlayer() : nullptr;
 	if (Me == nullptr || !EnsurePreview()) return;
 
 	// 외형은 내 캐릭터의 서버 값(체형·장착 목록)을 그대로 — 장착이 바뀌면 다시 넣는다
