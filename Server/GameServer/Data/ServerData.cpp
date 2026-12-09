@@ -117,6 +117,16 @@ namespace
 		if (text == "Epic") { out = ItemGrade::Epic; return true; }
 		return false;
 	}
+
+	// 키 -> 행 목록 표(DropTable·SpawnTable 등)의 전체 행 수 — 로드 완료 로그용
+	template <typename Table>
+	size_t CountRows(const Table& table)
+	{
+		size_t rows = 0;
+		for (const auto& [key, list] : table)
+			rows += list.size();
+		return rows;
+	}
 }
 
 bool DataManager::Init()
@@ -142,6 +152,32 @@ bool DataManager::Init()
 	}
 	LOG_INFO("Data", "DataTable 경로: {}", dir.string());
 
+	// 뒤 표의 검증이 앞 표를 참조하므로 순서를 바꾸지 않는다(의존은 각 Load 함수 위 주석).
+	if (!LoadPlayerStatTable(dir)) return false;
+	if (!LoadSkillTable(dir)) return false;
+	if (!LoadMonsterTable(dir)) return false;
+	if (!LoadMonsterSkillTable(dir)) return false;
+	if (!LoadItemTable(dir)) return false;
+	if (!LoadMovementTable(dir)) return false;
+	if (!LoadWorldTable(dir)) return false;
+	if (!LoadEconomyTable(dir)) return false;
+	if (!LoadDropTable(dir)) return false;
+	if (!LoadSpawnTable(dir)) return false;
+	if (!ValidateItemSellPrices(dir)) return false;
+	if (!LoadShopTable(dir)) return false;
+	if (!LoadNpcTable(dir)) return false;
+	LOG_INFO("Data", "상점·NPC 로드 완료 (ShopTable {}행·상점 {}곳, NpcTable {}행, 상점 이용 거리 {}cm)", CountRows(_shopTable), _shopTable.size(), _npcTable.size(), _economy.shopRangeCm);
+	if (!LoadQuestTable(dir)) return false;
+	LOG_INFO("Data", "퀘스트 로드 완료 (QuestTable {}행)", _questTable.size());
+
+	LOG_INFO("Data", "로드 완료 (PlayerStatTable {}행, SkillTable {}행, MonsterTable {}행, MonsterSkillTable {}행, ItemTable {}행, MovementTable {}행, WorldTable {}행, DropTable {}행, SpawnTable {}행, EconomyTable: 인벤토리 {}칸·골드 상한 {}·드랍 소유 {}초/소멸 {}초)",
+		_playerStatTable.size(), _skillTable.size(), _monsterTable.size(), CountRows(_monsterSkillTable), _itemTable.size(), _movementTable.size(), _worldTable.size(), CountRows(_dropTable), CountRows(_spawnTable),
+		_economy.inventorySlots, _economy.goldMax, _economy.dropOwnerSec, _economy.dropLifeSec);
+	return true;
+}
+
+bool DataManager::LoadPlayerStatTable(const fs::path& dir)
+{
 	std::string err;
 
 	// PlayerStatTable: Name, Level, MaxHp, AttackDamage, AttackSpeed, MoveSpeed, MaxMp, ExpToNext (체형 공용, 조회 키 = Level)
@@ -197,6 +233,12 @@ bool DataManager::Init()
 			return false;
 		}
 	}
+	return true;
+}
+
+bool DataManager::LoadSkillTable(const fs::path& dir)
+{
+	std::string err;
 
 	// SkillTable: Name(=skillId), WeaponType, Slot, TargetingType, HitShape, HitDelayMs, CooldownMs, AnimMs, CastRange,
 	//             Radius, Angle, Range, Width, BaseDamage, ProjSpeed, DurationMs, TickMs, AimMoveSpeedMul, AimMaxMs, MpCost, AttackScale
@@ -318,6 +360,14 @@ bool DataManager::Init()
 		LOG_ERROR("Data", "{}: 맨손(Unarmed) 기본 공격(Slot 0) 행이 없습니다", skill.Path());
 		return false;
 	}
+	return true;
+}
+
+// 앞 표 의존: SkillTable(기본 공격 SkillId·사거리 검사)
+bool DataManager::LoadMonsterTable(const fs::path& dir)
+{
+	std::string err;
+
 	// MonsterTable: Name(=monsterTemplateId, 1001~), SkillId, MaxHp, AttackDamage, AttackSpeed, MoveSpeed,
 	//               RespawnSec, DeathRemoveDelaySec, HitStunMs, WanderRadiusCm, AggroRangeCm, LeashRangeCm, ReturnMode, Scale, BodyRadiusCm, Level, Exp,
 	//               CallRadiusCm, KeepRangeCm
@@ -403,6 +453,13 @@ bool DataManager::Init()
 		d.wanderRadiusCm = wanderRadiusCm;
 		_monsterTable[d.templateId] = d;
 	}
+	return true;
+}
+
+// 앞 표 의존: MonsterTable(MonsterId), SkillTable(패턴 스킬 SkillId)
+bool DataManager::LoadMonsterSkillTable(const fs::path& dir)
+{
+	std::string err;
 
 	// MonsterSkillTable(서버 전용, D-336): Name(=행 번호), MonsterId, Phase, SkillId, Weight, MinRangeCm, MaxRangeCm, CooldownMs, Aim, TargetCount, Repeat, RepeatGapMs
 	// 단계 표(MonsterPhaseTable)는 보스 전투에서 붙인다 — 그 전에는 모든 몬스터가 1단계라 Phase는 0 또는 1만 받는다.
@@ -410,7 +467,6 @@ bool DataManager::Init()
 	if (!monsterSkill.Load((dir / "MonsterSkillTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
 
 	std::unordered_set<int> monsterSkillIds;
-	int monsterSkillRows = 0;
 	for (const CsvRow& row : monsterSkill.Rows())
 	{
 		MonsterSkillData d{};
@@ -457,10 +513,15 @@ bool DataManager::Init()
 			return false;
 		}
 		_monsterSkillTable[d.monsterId].push_back(d);
-		++monsterSkillRows;
 	}
 	for (auto& [monsterId, rows] : _monsterSkillTable)
 		std::sort(rows.begin(), rows.end(), [](const MonsterSkillData& a, const MonsterSkillData& b) { return a.id < b.id; });
+	return true;
+}
+
+bool DataManager::LoadItemTable(const fs::path& dir)
+{
+	std::string err;
 
 	// ItemTable: Name(=itemId), Slot, Grade, Tier, WeaponType, BonusAttackDamage, BonusMaxHp, Starter,
 	//            RequiredLevel, MaxStack, UseEffect, UseValue, UseCooldownMs, SellPrice
@@ -623,6 +684,12 @@ bool DataManager::Init()
 		for (const auto& [slotNo, itemId] : starterBySlot)
 			_starterItems.push_back(&_itemTable.at(itemId));
 	}
+	return true;
+}
+
+bool DataManager::LoadMovementTable(const fs::path& dir)
+{
+	std::string err;
 
 	// MovementTable: Name(=movementId), ServerSpeedTolerance, ServerMoveBudgetMs, ServerMoveSlackCm, ServerMinMoveIntervalMs, ServerNavToleranceCm,
 	// ServerWeaponSwapLockMs, ServerEquipMinIntervalMs, ServerAimMinIntervalMs, ServerMoveLockSlackCm
@@ -662,6 +729,12 @@ bool DataManager::Init()
 		LOG_ERROR("Data", "{}: 플레이어 기본 행 {} 이 없습니다", movement.Path(), PLAYER_MOVEMENT_ID);
 		return false;
 	}
+	return true;
+}
+
+bool DataManager::LoadWorldTable(const fs::path& dir)
+{
+	std::string err;
 
 	// WorldTable: Name(=worldId), MapName, CellSizeCm, QuadSplitCount, QuadMinSizeCm, ViewRadiusCm, ViewHysteresisCm, ReviveDelaySec, ReviveHpPercent, ChannelCapacity, PortalCooldownMs, LevelKind, DungeonClearExitSec
 	CsvFile world;
@@ -720,6 +793,12 @@ bool DataManager::Init()
 		}
 		_worldTable[d.mapName] = d;
 	}
+	return true;
+}
+
+bool DataManager::LoadEconomyTable(const fs::path& dir)
+{
+	std::string err;
 
 	// EconomyTable(서버 전용): 행 1001 하나. 열과 허용 범위는 아래 표 (Docs/DESIGN_ITEMS_TRADE.md "EconomyTable")
 	CsvFile economy;
@@ -784,12 +863,18 @@ bool DataManager::Init()
 			return false;
 		}
 	}
+	return true;
+}
+
+// 앞 표 의존: MonsterTable(MonsterId), ItemTable(ItemId·MaxStack), EconomyTable(GoldMax)
+bool DataManager::LoadDropTable(const fs::path& dir)
+{
+	std::string err;
 
 	// DropTable(서버 전용): Name(=행 ID, 1001~), MonsterId, ItemId(0 = 골드), DropRate(만분율), MinCount, MaxCount
 	CsvFile drop;
 	if (!drop.Load((dir / "DropTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
 
-	size_t dropRows = 0;
 	{
 		std::unordered_set<int> dropIds;
 		std::set<std::pair<int, int>> dropPairs;   // (MonsterId, ItemId)
@@ -839,15 +924,20 @@ bool DataManager::Init()
 				return false;
 			}
 			_dropTable[d.monsterId].push_back(d);
-			++dropRows;
 		}
 	}
+	return true;
+}
+
+// 앞 표 의존: WorldTable(MapName), MonsterTable(MonsterTemplateId·DeathRemoveDelaySec)
+bool DataManager::LoadSpawnTable(const fs::path& dir)
+{
+	std::string err;
 
 	// SpawnTable(서버 전용): Name(=행 ID, 1001~), MapName, Zone, MonsterTemplateId, CountPerSpawn, RespawnSec(0 = MonsterTable 값)
 	CsvFile spawn;
 	if (!spawn.Load((dir / "SpawnTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
 
-	size_t spawnRows = 0;
 	{
 		std::unordered_set<int> spawnIds;
 		std::set<std::pair<std::string, int>> spawnKeys;   // (MapName/Zone, MonsterTemplateId)
@@ -900,26 +990,36 @@ bool DataManager::Init()
 			}
 			d.respawnMs = respawnSec < 0 ? -1 : respawnSec * 1000;
 			_spawnTable[key].push_back(d);
-			++spawnRows;
 		}
 	}
+	return true;
+}
+
+// 두 표를 함께 보는 검사: ItemTable.SellPrice <= EconomyTable.GoldMax (EconomyTable을 ItemTable 뒤에 읽으므로 둘 다 읽은 뒤에 본다)
+bool DataManager::ValidateItemSellPrices(const fs::path& dir)
+{
+	const std::string itemPath = (dir / "ItemTable.csv").string();
+	for (const auto& [itemId, itemData] : _itemTable)
+	{
+		if (itemData.sellPrice > _economy.goldMax)
+		{
+			LOG_ERROR("Data", "{}: 아이템 {} 의 SellPrice {} 가 EconomyTable.GoldMax {} 를 넘습니다", itemPath, itemId, itemData.sellPrice, _economy.goldMax);
+			return false;
+		}
+	}
+	return true;
+}
+
+// 앞 표 의존: ItemTable(ItemId·SellPrice), EconomyTable(GoldMax)
+bool DataManager::LoadShopTable(const fs::path& dir)
+{
+	std::string err;
 
 	// ShopTable(서버 전용, L4·D-201): Name(=행 ID, 1001~), ShopId, ItemId, BuyPrice
 	CsvFile shop;
 	if (!shop.Load((dir / "ShopTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
 
-	size_t shopRows = 0;
 	{
-		// 판매가는 골드 상한을 넘을 수 없다(EconomyTable을 ItemTable 뒤에 읽으므로 여기서 본다).
-		for (const auto& [itemId, itemData] : _itemTable)
-		{
-			if (itemData.sellPrice > _economy.goldMax)
-			{
-				LOG_ERROR("Data", "{}: 아이템 {} 의 SellPrice {} 가 EconomyTable.GoldMax {} 를 넘습니다", item.Path(), itemId, itemData.sellPrice, _economy.goldMax);
-				return false;
-			}
-		}
-
 		std::unordered_set<int> shopIds;
 		std::set<std::pair<int, int>> shopPairs;   // (ShopId, ItemId)
 		for (const CsvRow& row : shop.Rows())
@@ -962,9 +1062,15 @@ bool DataManager::Init()
 				return false;
 			}
 			_shopTable[d.shopId].push_back(d);
-			++shopRows;
 		}
 	}
+	return true;
+}
+
+// 앞 표 의존: ShopTable(ShopId), ItemTable(장착 외형 itemId·슬롯)
+bool DataManager::LoadNpcTable(const fs::path& dir)
+{
+	std::string err;
 
 	// NpcTable(서버 전용, L4·D-202): Name(=npcTemplateId, 1001~), DisplayName, ShopId(0 = 상점 없음), Auction(1 = 경매 관리인, A4.3·D-234), Body(Male/Female),
 	//                               Head, Top, Bottom, Gloves, Boots, Weapon, Offhand (장착 외형 itemId, 0 = 없음)
@@ -1027,8 +1133,13 @@ bool DataManager::Init()
 			_npcTable[d.templateId] = d;
 		}
 	}
+	return true;
+}
 
-	LOG_INFO("Data", "상점·NPC 로드 완료 (ShopTable {}행·상점 {}곳, NpcTable {}행, 상점 이용 거리 {}cm)", shopRows, _shopTable.size(), _npcTable.size(), _economy.shopRangeCm);
+// 앞 표 의존: NpcTable(NpcId, hasQuest를 켬), MonsterTable·ItemTable(TargetId·보상), EconomyTable(GoldMax·InventorySlots), PlayerStatTable(최대 레벨)
+bool DataManager::LoadQuestTable(const fs::path& dir)
+{
+	std::string err;
 
 	// QuestTable(서버·UE 공용, Q1 — D-259·D-261): Name(=QuestId, 1~), DisplayName, NpcId, Kind(Kill/Collect), TargetId, Count, RecommendLevel,
 	//                                              RewardExp, RewardGold, RewardItemId, RewardItemCount, Description(클라이언트 전용 — 읽지 않는다)
@@ -1142,13 +1253,9 @@ bool DataManager::Init()
 			_questTable[d.questId] = d;
 		}
 	}
-	LOG_INFO("Data", "퀘스트 로드 완료 (QuestTable {}행)", _questTable.size());
-
-	LOG_INFO("Data", "로드 완료 (PlayerStatTable {}행, SkillTable {}행, MonsterTable {}행, MonsterSkillTable {}행, ItemTable {}행, MovementTable {}행, WorldTable {}행, DropTable {}행, SpawnTable {}행, EconomyTable: 인벤토리 {}칸·골드 상한 {}·드랍 소유 {}초/소멸 {}초)",
-		_playerStatTable.size(), _skillTable.size(), _monsterTable.size(), monsterSkillRows, _itemTable.size(), _movementTable.size(), _worldTable.size(), dropRows, spawnRows,
-		_economy.inventorySlots, _economy.goldMax, _economy.dropOwnerSec, _economy.dropLifeSec);
 	return true;
 }
+
 
 std::wstring DataManager::NormalizeSearchText(const std::wstring& text)
 {

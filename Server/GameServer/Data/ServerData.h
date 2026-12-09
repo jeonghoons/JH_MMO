@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include <unordered_map>
 #include <array>
+#include <filesystem>
 
 struct DB_PlayerInfo {
 	int64_t playerUID;
@@ -706,6 +707,23 @@ public:
 	}
 
 private:
+	// Init이 아래 순서대로 부르는 표별 로더(dir = Common/DataTable). 실패하면 오류 로그를 남기고 false.
+	// 뒤 표의 검증이 앞 표를 참조하므로 순서를 바꾸지 않는다(의존은 ServerData.cpp의 각 함수 위 주석).
+	static bool LoadPlayerStatTable(const std::filesystem::path& dir);
+	static bool LoadSkillTable(const std::filesystem::path& dir);
+	static bool LoadMonsterTable(const std::filesystem::path& dir);
+	static bool LoadMonsterSkillTable(const std::filesystem::path& dir);
+	static bool LoadItemTable(const std::filesystem::path& dir);
+	static bool LoadMovementTable(const std::filesystem::path& dir);
+	static bool LoadWorldTable(const std::filesystem::path& dir);
+	static bool LoadEconomyTable(const std::filesystem::path& dir);
+	static bool LoadDropTable(const std::filesystem::path& dir);
+	static bool LoadSpawnTable(const std::filesystem::path& dir);
+	static bool ValidateItemSellPrices(const std::filesystem::path& dir);
+	static bool LoadShopTable(const std::filesystem::path& dir);
+	static bool LoadNpcTable(const std::filesystem::path& dir);
+	static bool LoadQuestTable(const std::filesystem::path& dir);
+
 	static inline std::unordered_map<int, SkillData> _skillTable;
 	static inline std::unordered_map<int, StatData> _playerStatTable; // key = Level
 	static inline int _playerMaxLevel = PLAYER_START_LEVEL;
