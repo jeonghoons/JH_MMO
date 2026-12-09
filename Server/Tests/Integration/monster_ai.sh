@@ -1,0 +1,43 @@
+#!/bin/bash
+# 몬스터 AI 유형(D-334~337) 원시 소켓 시험 — scenarios/monster_ai_test.py를 포트 8896 서버로 돌린다.
+# Test 계정을 사냥터 지정 위치에 바로 넣는다: BotAccountPrefix=Test(이름이 Test로 시작하는 캐릭터 = 배치만 봇처럼)·DummyRoom=field·
+# DummySpawnZone = 입장 순서대로 ① 숲(Test1) ② 초원 북(Test3) ③ 초원 북 다른 지점(Test2·Test4) ④ 숲 다른 지점(Test3 재입장).
+# 숲 구역은 1006만 두는 데이터 사본(SpawnTable 1004 행 삭제)을 써서 근접 1002의 피해가 섞이지 않게 한다.
+# 시험 계정은 시작 전·끝난 뒤 고정 상태(sql/restore_accounts.sql)로 맞춘다 — 돌리기 전에 조회해 둘 것.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+source "$HERE/../env.sh"
+OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_monster_ai}"
+RUN="$OUT"; mkdir -p "$RUN"
+PORT=8896
+
+sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "FAIL 계정 복원 실패"; exit 1; }
+cp -r "$DATATABLE_DIR" "$RUN/data"
+python -I -X utf8 - "$RUN/data/SpawnTable.csv" <<'PY'
+import sys
+p = sys.argv[1]
+lines = open(p, encoding="utf-8").read().splitlines()
+open(p, "w", encoding="utf-8", newline="\n").write("\n".join(l for l in lines if not l.startswith("1004,")) + "\n")
+PY
+export JH_DATA_DIR="$(cygpath -w "$RUN/data")"
+ZONES="8409,1285,150,1;-213,1274,150,1;3994,1965,150,2;12877,6504,150,1"
+sed -e "s/^Port=.*/Port=$PORT/" -e "s/^DevCommands=.*/DevCommands=false/" -e "s/^Level=.*/Level=Debug/" \
+    -e "s#^Dir=.*#Dir=$(winpath "$RUN/logs")#" -e "s/^BotAccountPrefix=.*/BotAccountPrefix=Test/" -e "s/^DummyRoom=.*/DummyRoom=field/" \
+    -e "s/^DummySpawnZone=.*/DummySpawnZone=$ZONES/" "$CONFIG_SRC" > "$RUN/ServerConfig.ini"
+
+cd "$SERVER_CWD"
+CTL="$RUN/server_ctl.txt"; : > "$CTL"
+tail -f "$CTL" | "$SERVER_EXE_DEBUG" --config "$(cygpath -w "$RUN/ServerConfig.ini")" > "$RUN/server_console.txt" 2>&1 &
+SPID=$!
+sleep 1
+WPID="$(server_pid_for "$(basename "$OUT")*")"
+wait_port $PORT
+sleep 7
+(cd "$HERE/scenarios" && python -I -X utf8 monster_ai_test.py $PORT) 2>&1 | tee "$RUN/test_out.txt"
+sleep 3
+if [ -n "$WPID" ]; then stop_server_quit "$WPID" "$CTL" 40; else taskkill //IM GameServer.exe //F > /dev/null 2>&1; fi
+wait $SPID 2>/dev/null
+unset JH_DATA_DIR
+sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_after.txt" 2>&1 || echo "계정 복원 실패(끝난 뒤)"
+grep -c "^PASS" "$RUN/test_out.txt" | xargs echo "PASS 수:"
+echo "결과: $RUN"

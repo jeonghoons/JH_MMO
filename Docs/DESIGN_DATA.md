@@ -43,6 +43,7 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 | EconomyTable | (2026-11-16 A3.2 서버 구현) 인벤토리 칸 수, 드랍 소유·소멸 시간, 줍기·거래 거리, 거래 시간 제한, 경매 기간·등록 수·가격 범위, 파티 정원·초대 응답 시간(2026-11-20 DG2). 서버 전용. 열은 [DESIGN_ITEMS_TRADE.md](DESIGN_ITEMS_TRADE.md) |
 | SkillTable | `WeaponType`(무기 타입 종속), 슬롯, 쿨타임, 판정 Shape, 타겟팅 타입, 범위, 데미지, 몽타주 경로(클라 전용) |
 | MonsterTable | 몬스터 종류별 스탯·스킬·리스폰 + 행동(배회·인식·추격 제한·복귀 방식, 2026-11-18 L3) + 크기·몸 반경·메시(2026-11-18 MN1, 메시는 클라 전용) (ID = `ObjectInfo.template_id`) |
+| MonsterSkillTable | (2026-12-06 몬스터 AI 유형, D-336) 몬스터가 기본 공격 말고 언제 어떤 스킬을 쓰나(단계·거리·가중치·쿨타임·조준·반복) — 서버 전용, `balance.py --write`가 생성. 열은 [DESIGN_MONSTER_AI.md](DESIGN_MONSTER_AI.md) §2-3 |
 | SpawnTable | (2026-11-18 L3 서버 구현) 맵·구역별 스폰 몬스터 종류·스폰 지점당 수·리스폰 — 서버 전용 |
 | ShopTable | (2026-11-18 L4) 상점별 판매 품목·구매가 — 서버 전용. 열은 [DESIGN_ITEMS_TRADE.md](DESIGN_ITEMS_TRADE.md) "상점 NPC" |
 | NpcTable | (2026-11-18 L4) NPC 종류별 이름·상점·체형·장착 외형 (ID = 마커 `npcTemplateId` = `ObjectInfo.template_id`) — 서버 전용 |
@@ -87,6 +88,7 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 - 플레이어의 현재 무기 타입: MC3.1에서는 장착 시스템이 없어 항상 `Unarmed`(서버 `Player::GetWeaponType`, 클라 `AJMPlayer::GetWeaponType`) — MC3.2에서 장착 무기의 `ItemTable.WeaponType`으로 바꿉니다.
 - (2026-11-22 WT1, 2일차 서버) 무기 종류 `TwoHandSword`(ID 첫째 자리 4)가 추가됐습니다. 현재 행: 4001 양손검 기본 공격(BaseDamage 60, AnimMs 1267 = `AM_TwoHandSword_Attack` 길이), 4002 양손검 스킬1(BaseDamage 100, AnimMs 1867 = `AM_TwoHandSword_Skill1`, CooldownMs 6000, MpCost 30). **`HitDelayMs`·`MoveLockMs`(760·700, 1100·1160)는 임시값**이고 `ExportSkillTiming.bat`을 에디터에서 다시 돌려 확정합니다. 피해 값은 `balance.py`가 만든 것이며 DPS 비율 결정이 남아 있습니다(`DESIGN_BALANCE.md` §5, 보고 참고).
 - (2026-11-23 SK2, D-278) 무기마다 슬롯 2 스킬: 2003·3003·4003 추가, 2002는 Attack3 앞 부채꼴로 바뀜(옛 도약 내려찍기는 2003). 기본 공격 1001·2001·4001은 `Targeted`(`CastRange` 200·250·350 — 근접은 대상 0 = 헛스윙). `HitShape`에 **`Pierce`**(느린 관통 투사체 — `Range`·`Width`·`ProjSpeed` 사용, NonTargeted 필수). 클라이언트 전용 열 `ProjMesh`(투사체 메시)·`ProjMeshScale`·`ProjStartScale`·`ProjGrowMs`(맨 끝 — 서버 로더는 읽지 않음). 그 뒤 `ProjStartFwdCm`(2026-11-24 D-288 — 관통 투사체 출발점 = 시전자 중심 + 앞으로 이만큼, **서버와 클라이언트가 함께 읽음**). 구조 칸(TargetingType·HitShape·사거리·외형)은 `balance.py` `SKILL_SHAPE`가 쓰고, 판정 시각은 `ExportSkillTiming.bat`이 씁니다.
+- (2026-12-06 몬스터 AI 유형, D-334) 맨 끝 `MaxTargets`(0~100, 0 = 제한 없음 — 0이 아니면 `HitShape`가 `Pierce`여야 함): 관통 투사체가 앞에 있는 대상부터 이만큼 맞히면 멈춥니다. 서버·UE가 함께 읽고, 클라이언트는 그 공격자의 `SC_DAMAGE`를 세어 연출을 멈춥니다. 몬스터 기본 공격(`MonsterTable.SkillId`)은 `Slot` 0, 패턴 스킬(`MonsterSkillTable`)은 `Slot` 1이어야 합니다. 새 행 9006(1006 돌 던지기, Pierce·`MaxTargets` 1)·9106(유도 마법, Targeted Projectile).
 
 ### MonsterTable (서버 구현됨)
 `Name`(몬스터 종류 ID, 1001~ = 스폰 마커의 `monsterTemplateId` = `ObjectInfo.template_id`), `SkillId`, `MaxHp`·`AttackDamage`·`AttackSpeed`·`MoveSpeed`(몬스터 고정 스탯 — 2026-11-07 MC3.1b에 StatTable에서 옮김, 범위는 PlayerStatTable과 같음), `RespawnSec`(사망 후 리스폰까지), `DeathRemoveDelaySec`(시체를 남기는 시간, `<= RespawnSec`), `HitStunMs`(피격 후 행동이 막히는 시간, 0~10000 — 피격 모션 길이에 맞춘다), `WanderRadiusCm`(대기 중 배회: 홈(스폰된 자리)에서 이 반경 안 임의 지점, 0~10000 — 2026-10-31 A1.3c에서 AOI 셀과 분리한 임시값, 행동트리 개선 때 재검토). 사망 연출 길이에 맞춰 `DeathRemoveDelaySec`를 조절합니다. 스폰 위치·반경은 맵 JSON(`spawnRadius`), 종류·수·리스폰은 마커에 구역 이름(`zoneName`)이 있으면 SpawnTable을 따릅니다(구역 이름이 없는 옛 맵 마커는 `monsterTemplateId`/`maxCount`). 보상(경험치/골드) 컬럼은 A2.3에서 추가합니다.
@@ -98,6 +100,8 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 - 1001의 유래(2026-11-07 MC3.1b): 1001(Rampage, 옛 ID 3) — SkillId 9001, MaxHp 150, AttackDamage 20, AttackSpeed 1.0, MoveSpeed 400. 몬스터 피해는 스킬 `BaseDamage`(9001 = 40) + 고정 공격력 20 = 60입니다. 몬스터 세기는 이 공격력으로 조절합니다.
 - 1001 미만 ID는 서버 시작을 중단합니다(옛 PlayerType 값을 막기 위함). 맵 로직 JSON의 `monsterTemplateId`가 이 테이블에 없으면 서버는 그 마커를 스폰하지 않고 ERROR를 남깁니다(방은 실행 중에도 만들어지므로 중단하지 않음). `ParagonSample_Logic.json`은 레벨에 `ALevelMarker`가 없어 손으로 관리합니다.
 - 클라이언트는 몬스터를 `object_type`으로 판별하고, 종류별 외형은 `template_id`로 이 테이블의 행을 찾아 정합니다(2026-11-18 MN1): UE `FMonsterTableRow`(`Source/JM/Data/MonsterTableRow.h`, CSV 열 1:1), `DT_MonsterTable`(`UJMDataSettings.MonsterTable`), 조회 `UJMDataManager::FindMonster(TemplateId)`, `UJMDataManager::PreloadGameAssets`가 몬스터 메시도 미리 로드. `ANpcCharacter::ApplyMonsterAppearance`가 스폰 때 한 번 메시를 바꾸고(`SetSkeletalMeshAsset`) `SetActorScale3D(Scale)` — 행이 없으면 경고 로그 후 `BP_Npc` 기본 외형. **`MonsterTable.csv`·`SkillTable.csv`를 고치면 `DataTableReimportTools.reimport_csv`로 `DT_MonsterTable`·`DT_SkillTable`을 다시 채워야 클라이언트에 반영됩니다.** A2.3 보상(경험치·골드)과 A3 `DropTable`은 이 ID를 참조합니다.
+- (2026-12-06 몬스터 AI 유형, D-334) `Exp` 뒤에 `CallRadiusCm`(무리 호출 반경 0~5000, 0 = 부르지 않음)·`KeepRangeCm`(원거리형이 유지하는 최소 거리, 0 = 근접형, 기본 공격이 닿는 거리보다 작아야 함). 기본 공격 `SkillId`는 `Slot` 0이어야 합니다. 동작은 [DESIGN_MONSTER_AI.md](DESIGN_MONSTER_AI.md) §3. 행 1006 숲 원거리(임시 외형 `SK_Rampage_Ranged` — Elemental 복사본 + 푸른 머티리얼, D-339).
+- SpawnTable(2026-12-06, D-339): `forest_n`은 1004 행 = 1002 × 2, 새 1009 행 = 1006 × 1(지점마다 3마리 그대로).
 - 서버가 주는 몬스터 z는 지면(내비메시) 높이이므로 클라이언트가 캡슐 반높이(크기 배율 반영)를 더해 따라간다(`AJMCharacterBase::GetServerZOffset` — `ANpcCharacter`가 반높이, D-283. 더하지 않으면 원격 보간과 이동 컴포넌트가 높이를 두고 다퉈 서 있는 몬스터가 떨었음).
 
 ### ItemTable (2026-11-07 MC3.1 확정, 서버 구현됨)
@@ -162,6 +166,7 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 
 ### WorldTable (서버 전용, 2026-10-31 A1.3)
 `Name`(worldId, 1001~), `MapName`(맵 리소스 파일 이름 = `GameMap::LoadMapData` 인자, 중복 불가), `CellSizeCm`(AOI 큰 셀 한 변 — 셀마다 쿼드트리, 100~100000), `QuadSplitCount`(쿼드트리 노드가 이 수를 넘으면 4분할, 1~1000), `QuadMinSizeCm`(이보다 작은 노드로는 나누지 않음, 100~CellSizeCm), `ViewRadiusCm`(목표 시야 반경 R — 이 안의 캐릭터는 반드시 보임, 100~100000), `ViewHysteresisCm`(H — 나갈 때는 R+H를 넘어야 사라짐, 0~R), `ReviveDelaySec`(플레이어가 죽은 뒤 부활 요청 `CS_REVIVE`를 받기까지의 초, 0~3600 — 클라이언트에는 `SC_DEAD.revive_delay_ms`로 전달, A2.4), `ReviveHpPercent`(부활 HP = 최대 HP × 이 값 ÷ 100, 1~100), `ChannelCapacity`(채널 하나의 정원 = 그 채널의 모든 Room 인원 합 — 로그인 때 인원이 이 값 미만인 가장 낮은 채널에 배정하고 모두 찼으면 새 채널을 만듦, Room별 정원은 없음, 1~10000, 2026-11-19 D-215·DG3a. 옛 이름 `RoomCapacity`), `PortalCooldownMs`(포털을 쓴 뒤 다시 쓸 수 있을 때까지의 ms, 0~60000 — L5, D-203). 서버가 쓰는 레벨(`ServerConfig` `[World] MapName`) 행이 없으면 시작을 중단합니다. 현재 행: 1001 ParagonSample(셀 5000, 분할 8, 최소 노드 500, R 5000, H 500 — R·H는 A1.3b 스크린샷으로 결정, 부활 대기 5초·HP 100%, 채널 정원 500), 1002 Continent01(시야 수치는 1001과 같음, 채널 정원 500 — `DESIGN_PARTY_DUNGEON.md` §2-2). UE는 이 테이블을 임포트하지 않습니다.
+- (2026-12-06 몬스터 AI 유형, D-335) 맨 끝 `AiDecisionMs`(몬스터가 대상·스킬을 고르는 주기, 50~5000, 지금 200 — 추격 제한은 이와 따로 방 틱마다)·`AggroSwitchPct`(어그로 교체 기준 %, 100~1000, 지금 110).
 
 ## 조회
 - UE 쪽 조회는 `UJMDataManager`(GameInstanceSubsystem)를 통해서만 합니다. DataTable 애셋 경로는 코드에 쓰지 않고 `UDeveloperSettings`(`DefaultGame.ini`)에서 지정합니다. 테이블별 `Find<Table>Row(int32 Id)`가 행 포인터 또는 nullptr를 반환합니다.

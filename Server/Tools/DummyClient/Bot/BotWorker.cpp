@@ -290,7 +290,7 @@ void WorkerMain(int workerIndex, int workerCount)
 					}
 					if (canAct && IsHunter(b) && !looting && now >= b.nextAttackUs && b.monsters.size() > b.deadMonsters.size() && !(GConfig.dungeon && b.roomKind != static_cast<int>(Protocol::ROOM_KIND_DUNGEON)))   // --dungeon: outside the dungeon, do not attack (the portal request is dropped while casting)
 				{
-					// 다음 공격 시각은 내 SC_ATTACK(받아들여진 시전)이 스킬 동작 시간으로 다시 정한다(A5.2). 응답이 없을 때의 기본값
+					// 다음 공격 시각은 내 SC_PLAYER_ATTACK(받아들여진 시전)이 스킬 동작 시간으로 다시 정한다(A5.2). 응답이 없을 때의 기본값
 					b.nextAttackUs = now + (BotData::Loaded() ? 1500 : 700) * 1000LL;
 
 					// 시야 안에서 가장 가까운 몬스터를 고른다. 서버가 허용하는 속도만큼 몬스터 앞으로 다가간 뒤 그 방향을 보고 공격한다.
@@ -383,7 +383,7 @@ void WorkerMain(int workerIndex, int workerCount)
 						b.lastTargetId = targetId;
 						GStat.attackSent.fetch_add(1);
 						SendPacket(b, Protocol::CS_ATTACK, atk);
-						// 응답 전 임시 이동 잠금(A5.2): 시전이 받아들여지면 SC_ATTACK이 스킬 시간으로 확정하고, 거부면 푼다
+						// 응답 전 임시 이동 잠금(A5.2): 시전이 받아들여지면 SC_PLAYER_ATTACK이 스킬 시간으로 확정하고, 거부면 푼다
 						if (BotData::Loaded()) { b.moveLockUntilUs = max(b.moveLockUntilUs, now + 300 * 1000LL); b.lockProvisional = true; }
 					}
 				}

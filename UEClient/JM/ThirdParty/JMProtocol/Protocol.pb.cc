@@ -117,7 +117,11 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
         // ::Protocol::SC_MOVE_PACKET
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
-        // ::Protocol::SC_ATTACK_PACKET
+        // ::Protocol::SC_PLAYER_ATTACK_PACKET
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
+        // ::Protocol::SC_MONSTER_ATTACK_PACKET
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
+        // ::Protocol::SC_BOSS_PHASE_PACKET
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
         // ::Protocol::SC_ATTACK_RESULT_PACKET
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
@@ -299,7 +303,7 @@ constexpr auto ShopItem::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[69],
+      &file_reflection_data[71],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -460,7 +464,7 @@ constexpr auto SC_USE_ITEM_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[59],
+      &file_reflection_data[61],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -607,7 +611,7 @@ constexpr auto SC_TRADE_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[79],
+      &file_reflection_data[81],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -767,7 +771,7 @@ constexpr auto SC_TRADE_REQUEST_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[76],
+      &file_reflection_data[78],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -907,7 +911,7 @@ constexpr auto SC_TRADE_END_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[78],
+      &file_reflection_data[80],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1068,7 +1072,7 @@ constexpr auto SC_SKILL_AIM_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[74],
+      &file_reflection_data[76],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1503,7 +1507,7 @@ constexpr auto SC_QUEST_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[66],
+      &file_reflection_data[68],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1643,7 +1647,7 @@ constexpr auto SC_PONG_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[75],
+      &file_reflection_data[77],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1690,6 +1694,195 @@ const ::_pbi::ClassData* SC_PONG_PACKET_get_class_data() {
   return SC_PONG_PACKET_globals_.GetClassData();
 #else
   return SC_PONG_PACKET_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class SC_PLAYER_ATTACK_PACKET::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<SC_PLAYER_ATTACK_PACKET>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_._has_bits_);
+};
+
+constexpr SC_PLAYER_ATTACK_PACKET::ParseTableT_ SC_PLAYER_ATTACK_PACKET::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_._has_bits_),
+      0, // no _extensions_
+      8, 56,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967040,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      8,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::Protocol::SC_PLAYER_ATTACK_PACKET>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // uint32 seq = 8;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_PLAYER_ATTACK_PACKET, _impl_.seq_), 7>(),
+       {64, 7, 0,
+        PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.seq_)}},
+      // int32 attacker_id = 1;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_PLAYER_ATTACK_PACKET, _impl_.attacker_id_), 0>(),
+       {8, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.attacker_id_)}},
+      // int32 skill_id = 2;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_PLAYER_ATTACK_PACKET, _impl_.skill_id_), 1>(),
+       {16, 1, 0,
+        PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.skill_id_)}},
+      // int32 target_id = 3;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_PLAYER_ATTACK_PACKET, _impl_.target_id_), 2>(),
+       {24, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.target_id_)}},
+      // float aim_yaw = 4;
+      {::_pbi::TcParser::FastF32S1,
+       {37, 3, 0,
+        PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.aim_yaw_)}},
+      // float aim_x = 5;
+      {::_pbi::TcParser::FastF32S1,
+       {45, 4, 0,
+        PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.aim_x_)}},
+      // float aim_y = 6;
+      {::_pbi::TcParser::FastF32S1,
+       {53, 5, 0,
+        PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.aim_y_)}},
+      // int32 cooldown_ms = 7;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_PLAYER_ATTACK_PACKET, _impl_.cooldown_ms_), 6>(),
+       {56, 6, 0,
+        PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.cooldown_ms_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // int32 attacker_id = 1;
+      {PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.attacker_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // int32 skill_id = 2;
+      {PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.skill_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // int32 target_id = 3;
+      {PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.target_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // float aim_yaw = 4;
+      {PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.aim_yaw_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // float aim_x = 5;
+      {PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.aim_x_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // float aim_y = 6;
+      {PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.aim_y_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // int32 cooldown_ms = 7;
+      {PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.cooldown_ms_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // uint32 seq = 8;
+      {PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.seq_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr SC_PLAYER_ATTACK_PACKET::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : attacker_id_{0},
+        skill_id_{0},
+        target_id_{0},
+        aim_yaw_{0},
+        aim_x_{0},
+        aim_y_{0},
+        cooldown_ms_{0},
+        seq_{0u} {}
+
+template <typename>
+constexpr SC_PLAYER_ATTACK_PACKET::SC_PLAYER_ATTACK_PACKET(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : Super_(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL SC_PLAYER_ATTACK_PACKET::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) SC_PLAYER_ATTACK_PACKET(arena);
+}
+constexpr auto SC_PLAYER_ATTACK_PACKET::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(SC_PLAYER_ATTACK_PACKET), alignof(SC_PLAYER_ATTACK_PACKET));
+}
+constexpr auto SC_PLAYER_ATTACK_PACKET::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &SC_PLAYER_ATTACK_PACKET::MergeImpl,
+          Super_::GetNewImpl<SC_PLAYER_ATTACK_PACKET>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &SC_PLAYER_ATTACK_PACKET::SharedDtor,
+          Super_::GetClearImpl<SC_PLAYER_ATTACK_PACKET>(), &SC_PLAYER_ATTACK_PACKET::ByteSizeLong,
+              &SC_PLAYER_ATTACK_PACKET::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[44],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_Protocol_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct SC_PLAYER_ATTACK_PACKETGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr SC_PLAYER_ATTACK_PACKETGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 SC_PLAYER_ATTACK_PACKET_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(SC_PLAYER_ATTACK_PACKET::InternalGenerateClassData_(
+            _default, &SC_PLAYER_ATTACK_PACKET_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<SC_PLAYER_ATTACK_PACKET>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~SC_PLAYER_ATTACK_PACKETGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) SC_PLAYER_ATTACK_PACKET _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<SC_PLAYER_ATTACK_PACKET>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKETGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SC_PLAYER_ATTACK_PACKETGlobalsTypeInternal SC_PLAYER_ATTACK_PACKET_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* SC_PLAYER_ATTACK_PACKET_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return SC_PLAYER_ATTACK_PACKET_globals_.GetClassData();
+#else
+  return SC_PLAYER_ATTACK_PACKET_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -1790,7 +1983,7 @@ constexpr auto SC_PARTY_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[83],
+      &file_reflection_data[85],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1950,7 +2143,7 @@ constexpr auto SC_PARTY_INVITE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[80],
+      &file_reflection_data[82],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2090,7 +2283,7 @@ constexpr auto SC_MOVE_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[54],
+      &file_reflection_data[56],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2261,7 +2454,7 @@ constexpr auto SC_MAIL_NOTICE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[67],
+      &file_reflection_data[69],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2401,7 +2594,7 @@ constexpr auto SC_KICK_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[84],
+      &file_reflection_data[86],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2548,7 +2741,7 @@ constexpr auto SC_ITEM_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[68],
+      &file_reflection_data[70],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2695,7 +2888,7 @@ constexpr auto SC_GAIN_EXP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[61],
+      &file_reflection_data[63],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2842,7 +3035,7 @@ constexpr auto SC_DUNGEON_STATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[51],
+      &file_reflection_data[53],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2989,7 +3182,7 @@ constexpr auto SC_DEAD_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[47],
+      &file_reflection_data[49],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3150,7 +3343,7 @@ constexpr auto SC_DAMAGE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[46],
+      &file_reflection_data[48],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3453,7 +3646,7 @@ constexpr auto SC_CHANGE_MP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[63],
+      &file_reflection_data[65],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3600,7 +3793,7 @@ constexpr auto SC_CHANGE_HP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[60],
+      &file_reflection_data[62],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3761,7 +3954,7 @@ constexpr auto SC_CHANGE_EQUIP_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[56],
+      &file_reflection_data[58],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3808,6 +4001,161 @@ const ::_pbi::ClassData* SC_CHANGE_EQUIP_RESULT_PACKET_get_class_data() {
   return SC_CHANGE_EQUIP_RESULT_PACKET_globals_.GetClassData();
 #else
   return SC_CHANGE_EQUIP_RESULT_PACKET_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class SC_BOSS_PHASE_PACKET::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<SC_BOSS_PHASE_PACKET>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_._has_bits_);
+};
+
+constexpr SC_BOSS_PHASE_PACKET::ParseTableT_ SC_BOSS_PHASE_PACKET::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_._has_bits_),
+      0, // no _extensions_
+      3, 24,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967288,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      3,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::Protocol::SC_BOSS_PHASE_PACKET>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // int32 boss_id = 1;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_BOSS_PHASE_PACKET, _impl_.boss_id_), 0>(),
+       {8, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_.boss_id_)}},
+      // int32 phase = 2;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_BOSS_PHASE_PACKET, _impl_.phase_), 1>(),
+       {16, 1, 0,
+        PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_.phase_)}},
+      // int32 phase_row_id = 3;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_BOSS_PHASE_PACKET, _impl_.phase_row_id_), 2>(),
+       {24, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_.phase_row_id_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // int32 boss_id = 1;
+      {PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_.boss_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // int32 phase = 2;
+      {PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_.phase_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // int32 phase_row_id = 3;
+      {PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_.phase_row_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr SC_BOSS_PHASE_PACKET::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : boss_id_{0},
+        phase_{0},
+        phase_row_id_{0} {}
+
+template <typename>
+constexpr SC_BOSS_PHASE_PACKET::SC_BOSS_PHASE_PACKET(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : Super_(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL SC_BOSS_PHASE_PACKET::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) SC_BOSS_PHASE_PACKET(arena);
+}
+constexpr auto SC_BOSS_PHASE_PACKET::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(SC_BOSS_PHASE_PACKET), alignof(SC_BOSS_PHASE_PACKET));
+}
+constexpr auto SC_BOSS_PHASE_PACKET::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &SC_BOSS_PHASE_PACKET::MergeImpl,
+          Super_::GetNewImpl<SC_BOSS_PHASE_PACKET>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &SC_BOSS_PHASE_PACKET::SharedDtor,
+          Super_::GetClearImpl<SC_BOSS_PHASE_PACKET>(), &SC_BOSS_PHASE_PACKET::ByteSizeLong,
+              &SC_BOSS_PHASE_PACKET::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[46],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_Protocol_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct SC_BOSS_PHASE_PACKETGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr SC_BOSS_PHASE_PACKETGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 SC_BOSS_PHASE_PACKET_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(SC_BOSS_PHASE_PACKET::InternalGenerateClassData_(
+            _default, &SC_BOSS_PHASE_PACKET_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<SC_BOSS_PHASE_PACKET>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~SC_BOSS_PHASE_PACKETGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) SC_BOSS_PHASE_PACKET _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<SC_BOSS_PHASE_PACKET>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKETGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SC_BOSS_PHASE_PACKETGlobalsTypeInternal SC_BOSS_PHASE_PACKET_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* SC_BOSS_PHASE_PACKET_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return SC_BOSS_PHASE_PACKET_globals_.GetClassData();
+#else
+  return SC_BOSS_PHASE_PACKET_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -3922,7 +4270,7 @@ constexpr auto SC_AUCTION_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[73],
+      &file_reflection_data[75],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -4083,7 +4431,7 @@ constexpr auto SC_ATTACK_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[45],
+      &file_reflection_data[47],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -4130,195 +4478,6 @@ const ::_pbi::ClassData* SC_ATTACK_RESULT_PACKET_get_class_data() {
   return SC_ATTACK_RESULT_PACKET_globals_.GetClassData();
 #else
   return SC_ATTACK_RESULT_PACKET_class_data_.base();
-#endif  // PROTOBUF_MESSAGE_GLOBALS
-}
-}  // namespace
-#endif  // PROTOBUF_CUSTOM_VTABLE
-class SC_ATTACK_PACKET::_Internal {
- public:
-  using HasBits = decltype(::std::declval<SC_ATTACK_PACKET>()._impl_._has_bits_);
-  static constexpr ::int32_t kHasBitsOffset =
-      8 * PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_._has_bits_);
-};
-
-constexpr SC_ATTACK_PACKET::ParseTableT_ SC_ATTACK_PACKET::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
-  return ParseTableT_{
-    {
-      PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_._has_bits_),
-      0, // no _extensions_
-      8, 56,  // max_field_number, fast_idx_mask
-      offsetof(ParseTableT_, field_lookup_table),
-      4294967040,  // skipmap
-      offsetof(ParseTableT_, field_entries),
-      8,  // num_field_entries
-      0,  // num_aux_entries
-      offsetof(ParseTableT_, field_names),  // no aux_entries
-      class_data,
-      nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
-      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
-      ::_pbi::TcParser::GetTable<::Protocol::SC_ATTACK_PACKET>(),  // to_prefetch
-      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
-    }, {{
-      // uint32 seq = 8;
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_ATTACK_PACKET, _impl_.seq_), 7>(),
-       {64, 7, 0,
-        PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.seq_)}},
-      // int32 attacker_id = 1;
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_ATTACK_PACKET, _impl_.attacker_id_), 0>(),
-       {8, 0, 0,
-        PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.attacker_id_)}},
-      // int32 skill_id = 2;
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_ATTACK_PACKET, _impl_.skill_id_), 1>(),
-       {16, 1, 0,
-        PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.skill_id_)}},
-      // int32 target_id = 3;
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_ATTACK_PACKET, _impl_.target_id_), 2>(),
-       {24, 2, 0,
-        PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.target_id_)}},
-      // float aim_yaw = 4;
-      {::_pbi::TcParser::FastF32S1,
-       {37, 3, 0,
-        PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.aim_yaw_)}},
-      // float aim_x = 5;
-      {::_pbi::TcParser::FastF32S1,
-       {45, 4, 0,
-        PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.aim_x_)}},
-      // float aim_y = 6;
-      {::_pbi::TcParser::FastF32S1,
-       {53, 5, 0,
-        PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.aim_y_)}},
-      // int32 cooldown_ms = 7;
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_ATTACK_PACKET, _impl_.cooldown_ms_), 6>(),
-       {56, 6, 0,
-        PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.cooldown_ms_)}},
-    }}, {{
-      65535, 65535
-    }}, {{
-      // int32 attacker_id = 1;
-      {PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.attacker_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
-      // int32 skill_id = 2;
-      {PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.skill_id_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
-      // int32 target_id = 3;
-      {PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.target_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
-      // float aim_yaw = 4;
-      {PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.aim_yaw_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
-      // float aim_x = 5;
-      {PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.aim_x_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
-      // float aim_y = 6;
-      {PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.aim_y_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
-      // int32 cooldown_ms = 7;
-      {PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.cooldown_ms_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
-      // uint32 seq = 8;
-      {PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.seq_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
-    }},
-    // no aux_entries
-    {{
-    }},
-  };
-}
-
-
-inline constexpr SC_ATTACK_PACKET::Impl_::Impl_(
-    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
-    ::_pbi::ConstantInitialized) noexcept
-      : attacker_id_{0},
-        skill_id_{0},
-        target_id_{0},
-        aim_yaw_{0},
-        aim_x_{0},
-        aim_y_{0},
-        cooldown_ms_{0},
-        seq_{0u} {}
-
-template <typename>
-constexpr SC_ATTACK_PACKET::SC_ATTACK_PACKET(::_pbi::ConstantInitialized,
-                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
-    : Super_(
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-          class_data
-#endif  // PROTOBUF_CUSTOM_VTABLE
-          ),
-      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
-}
-inline void* PROTOBUF_NONNULL SC_ATTACK_PACKET::PlacementNew_(
-    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
-    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
-  return ::new (mem) SC_ATTACK_PACKET(arena);
-}
-constexpr auto SC_ATTACK_PACKET::InternalNewImpl_() {
-  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(SC_ATTACK_PACKET), alignof(SC_ATTACK_PACKET));
-}
-constexpr auto SC_ATTACK_PACKET::InternalGenerateClassData_(
-    const MessageLite& prototype,
-    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
-  return ::google::protobuf::internal::ClassDataFull{
-      ::google::protobuf::internal::ClassData{
-          &prototype,
-#ifndef PROTOBUF_MESSAGE_GLOBALS
-          &_table_.header,
-#else
-          tc_table,
-#endif
-          nullptr,  // IsInitialized
-          &SC_ATTACK_PACKET::MergeImpl,
-          Super_::GetNewImpl<SC_ATTACK_PACKET>(),
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-          &SC_ATTACK_PACKET::SharedDtor,
-          Super_::GetClearImpl<SC_ATTACK_PACKET>(), &SC_ATTACK_PACKET::ByteSizeLong,
-              &SC_ATTACK_PACKET::_InternalSerialize,
-#endif  // PROTOBUF_CUSTOM_VTABLE
-          PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_._cached_size_),
-          false,
-      },
-#ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[44],
-#else   // !PROTOBUF_MESSAGE_GLOBALS
-      &::_pbi::kDescriptorMethods,
-      &descriptor_table_Protocol_2eproto,
-      nullptr,  // tracker
-#endif  // PROTOBUF_MESSAGE_GLOBALS
-  };
-}
-struct SC_ATTACK_PACKETGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
-  constexpr SC_ATTACK_PACKETGlobalsTypeInternal()
-      :
-#ifndef PROTOBUF_MESSAGE_GLOBALS
-        _default(::_pbi::ConstantInitialized{},
-                 SC_ATTACK_PACKET_class_data_.base())
-#else   // !PROTOBUF_MESSAGE_GLOBALS
-        MessageGlobalsBase(SC_ATTACK_PACKET::InternalGenerateClassData_(
-            _default, &SC_ATTACK_PACKET_globals_._table.header)),
-        _default(::_pbi::ConstantInitialized{}, GetClassData()),
-        _table(::_pbi::PrivateAccess::GenerateParseTable<SC_ATTACK_PACKET>(
-            GetClassData()))
-#endif  // PROTOBUF_MESSAGE_GLOBALS
-  {
-  }
-  ~SC_ATTACK_PACKETGlobalsTypeInternal() {}
-  union {
-    alignas(::_pbi::kMaxMessageAlignment) SC_ATTACK_PACKET _default;
-  };
-#ifdef PROTOBUF_MESSAGE_GLOBALS
-  decltype(::_pbi::PrivateAccess::GenerateParseTable<SC_ATTACK_PACKET>(
-      ::std::declval<const ::_pbi::ClassData*>())) _table;
-#endif
-};
-#ifdef PROTOBUF_MESSAGE_GLOBALS
-static_assert(PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKETGlobalsTypeInternal, _default) ==
-              ::_pbi::MessageGlobalsBase::OffsetToDefault());
-#endif  // PROTOBUF_MESSAGE_GLOBALS
-
-PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
-    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SC_ATTACK_PACKETGlobalsTypeInternal SC_ATTACK_PACKET_globals_
-        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-namespace {
-const ::_pbi::ClassData* SC_ATTACK_PACKET_get_class_data() {
-#ifdef PROTOBUF_MESSAGE_GLOBALS
-  return SC_ATTACK_PACKET_globals_.GetClassData();
-#else
-  return SC_ATTACK_PACKET_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -4449,7 +4608,7 @@ constexpr auto PortalInfo::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[50],
+      &file_reflection_data[52],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -4615,7 +4774,7 @@ constexpr auto PartyMember::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[81],
+      &file_reflection_data[83],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -9743,7 +9902,7 @@ constexpr auto SC_TELEPORT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[49],
+      &file_reflection_data[51],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -9900,7 +10059,7 @@ constexpr auto SC_SHOP_OPEN_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[70],
+      &file_reflection_data[72],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10082,7 +10241,7 @@ constexpr auto SC_ROOM_CHANGE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[53],
+      &file_reflection_data[55],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10249,7 +10408,7 @@ constexpr auto SC_REVIVE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[48],
+      &file_reflection_data[50],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10395,7 +10554,7 @@ constexpr auto SC_QUEST_UPDATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[65],
+      &file_reflection_data[67],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10545,7 +10704,7 @@ constexpr auto SC_QUEST_LIST_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[64],
+      &file_reflection_data[66],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10695,7 +10854,7 @@ constexpr auto SC_PORTAL_LIST_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[52],
+      &file_reflection_data[54],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10860,7 +11019,7 @@ constexpr auto SC_PARTY_STATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[82],
+      &file_reflection_data[84],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10907,6 +11066,248 @@ const ::_pbi::ClassData* SC_PARTY_STATE_PACKET_get_class_data() {
   return SC_PARTY_STATE_PACKET_globals_.GetClassData();
 #else
   return SC_PARTY_STATE_PACKET_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class SC_MONSTER_ATTACK_PACKET::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<SC_MONSTER_ATTACK_PACKET>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_._has_bits_);
+};
+
+constexpr SC_MONSTER_ATTACK_PACKET::ParseTableT_ SC_MONSTER_ATTACK_PACKET::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_._has_bits_),
+      0, // no _extensions_
+      13, 120,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294959104,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      13,  // num_field_entries
+      2,  // num_aux_entries
+      offsetof(ParseTableT_, aux_entries),
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::Protocol::SC_MONSTER_ATTACK_PACKET>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      {::_pbi::TcParser::MiniParse, {}},
+      // int32 attacker_id = 1;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_MONSTER_ATTACK_PACKET, _impl_.attacker_id_), 2>(),
+       {8, 2, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.attacker_id_)}},
+      // int32 skill_id = 2;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_MONSTER_ATTACK_PACKET, _impl_.skill_id_), 3>(),
+       {16, 3, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.skill_id_)}},
+      // int32 target_id = 3;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_MONSTER_ATTACK_PACKET, _impl_.target_id_), 4>(),
+       {24, 4, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.target_id_)}},
+      // float aim_yaw = 4;
+      {::_pbi::TcParser::FastF32S1,
+       {37, 5, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.aim_yaw_)}},
+      // float aim_x = 5;
+      {::_pbi::TcParser::FastF32S1,
+       {45, 6, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.aim_x_)}},
+      // float aim_y = 6;
+      {::_pbi::TcParser::FastF32S1,
+       {53, 7, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.aim_y_)}},
+      // int32 telegraph_ms = 7;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_ms_), 8>(),
+       {56, 8, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_ms_)}},
+      // .Protocol.TelegraphShape telegraph_shape = 8;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_shape_), 9>(),
+       {64, 9, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_shape_)}},
+      // float telegraph_radius = 9;
+      {::_pbi::TcParser::FastF32S1,
+       {77, 10, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_radius_)}},
+      // float telegraph_width = 10;
+      {::_pbi::TcParser::FastF32S1,
+       {85, 11, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_width_)}},
+      // repeated .Protocol.GroundPoint points = 11;
+      {::_pbi::TcParser::FastMtR1,
+       {90, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.points_)}},
+      // .Protocol.GroundPoint dash_end = 12;
+      {::_pbi::TcParser::FastMtS1,
+       {98, 1, 1,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.dash_end_)}},
+      // int32 dash_ms = 13;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_MONSTER_ATTACK_PACKET, _impl_.dash_ms_), 12>(),
+       {104, 12, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.dash_ms_)}},
+      {::_pbi::TcParser::MiniParse, {}},
+      {::_pbi::TcParser::MiniParse, {}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // int32 attacker_id = 1;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.attacker_id_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // int32 skill_id = 2;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.skill_id_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // int32 target_id = 3;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.target_id_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // float aim_yaw = 4;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.aim_yaw_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // float aim_x = 5;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.aim_x_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // float aim_y = 6;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.aim_y_), _Internal::kHasBitsOffset + 7, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // int32 telegraph_ms = 7;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_ms_), _Internal::kHasBitsOffset + 8, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+      // .Protocol.TelegraphShape telegraph_shape = 8;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_shape_), _Internal::kHasBitsOffset + 9, 0, (0 | ::_fl::kFcOptional | ::_fl::kOpenEnum)},
+      // float telegraph_radius = 9;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_radius_), _Internal::kHasBitsOffset + 10, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // float telegraph_width = 10;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_width_), _Internal::kHasBitsOffset + 11, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // repeated .Protocol.GroundPoint points = 11;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.points_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcRepeated | ::_fl::kMessage | ::_fl::kTvTable)},
+      // .Protocol.GroundPoint dash_end = 12;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.dash_end_), _Internal::kHasBitsOffset + 1, 1, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+      // int32 dash_ms = 13;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.dash_ms_), _Internal::kHasBitsOffset + 12, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+    }},
+    {{
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::Protocol::GroundPoint>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::Protocol::GroundPoint_globals_},
+        #endif
+        #ifndef PROTOBUF_MESSAGE_GLOBALS
+        {::_pbi::TcParser::GetTable<::Protocol::GroundPoint>()},
+        #else
+        {::_pbi::FieldAuxMessageGlobals(), &::Protocol::GroundPoint_globals_},
+        #endif
+    }},
+    {{
+    }},
+  };
+}
+
+
+inline constexpr SC_MONSTER_ATTACK_PACKET::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : points_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::Protocol::SC_MONSTER_ATTACK_PACKET,
+            PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.points_)>()
+         }
+        ,
+        dash_end_{nullptr},
+        attacker_id_{0},
+        skill_id_{0},
+        target_id_{0},
+        aim_yaw_{0},
+        aim_x_{0},
+        aim_y_{0},
+        telegraph_ms_{0},
+        telegraph_shape_{static_cast< ::Protocol::TelegraphShape >(0)},
+        telegraph_radius_{0},
+        telegraph_width_{0},
+        dash_ms_{0} {}
+
+template <typename>
+constexpr SC_MONSTER_ATTACK_PACKET::SC_MONSTER_ATTACK_PACKET(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : Super_(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL SC_MONSTER_ATTACK_PACKET::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) SC_MONSTER_ATTACK_PACKET(arena);
+}
+constexpr auto SC_MONSTER_ATTACK_PACKET::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::CopyInit(sizeof(SC_MONSTER_ATTACK_PACKET), alignof(SC_MONSTER_ATTACK_PACKET));
+}
+constexpr auto SC_MONSTER_ATTACK_PACKET::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &SC_MONSTER_ATTACK_PACKET::MergeImpl,
+          Super_::GetNewImpl<SC_MONSTER_ATTACK_PACKET>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &SC_MONSTER_ATTACK_PACKET::SharedDtor,
+          Super_::GetClearImpl<SC_MONSTER_ATTACK_PACKET>(), &SC_MONSTER_ATTACK_PACKET::ByteSizeLong,
+              &SC_MONSTER_ATTACK_PACKET::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[45],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_Protocol_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct SC_MONSTER_ATTACK_PACKETGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr SC_MONSTER_ATTACK_PACKETGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 SC_MONSTER_ATTACK_PACKET_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(SC_MONSTER_ATTACK_PACKET::InternalGenerateClassData_(
+            _default, &SC_MONSTER_ATTACK_PACKET_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<SC_MONSTER_ATTACK_PACKET>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~SC_MONSTER_ATTACK_PACKETGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) SC_MONSTER_ATTACK_PACKET _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<SC_MONSTER_ATTACK_PACKET>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKETGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SC_MONSTER_ATTACK_PACKETGlobalsTypeInternal SC_MONSTER_ATTACK_PACKET_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* SC_MONSTER_ATTACK_PACKET_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return SC_MONSTER_ATTACK_PACKET_globals_.GetClassData();
+#else
+  return SC_MONSTER_ATTACK_PACKET_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -11021,7 +11422,7 @@ constexpr auto SC_LEVEL_UP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[62],
+      &file_reflection_data[64],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11200,7 +11601,7 @@ constexpr auto SC_INVENTORY_UPDATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[58],
+      &file_reflection_data[60],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11397,7 +11798,7 @@ constexpr auto SC_INVENTORY_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[57],
+      &file_reflection_data[59],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11564,7 +11965,7 @@ constexpr auto SC_CHANGE_EQUIP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[55],
+      &file_reflection_data[57],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11760,7 +12161,7 @@ constexpr auto SC_AUCTION_MY_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[72],
+      &file_reflection_data[74],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -12000,7 +12401,7 @@ constexpr auto SC_AUCTION_LIST_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[71],
+      &file_reflection_data[73],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -12642,7 +13043,7 @@ constexpr auto SC_TRADE_STATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[77],
+      &file_reflection_data[79],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -13619,16 +14020,16 @@ const ::uint32_t
         1,
         2,
         0x081, // bitmap
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_._has_bits_),
         11, // hasbit index offset
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_.attacker_id_),
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_.skill_id_),
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_.target_id_),
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_.aim_yaw_),
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_.aim_x_),
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_.aim_y_),
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_.cooldown_ms_),
-        PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_PACKET, _impl_.seq_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_.attacker_id_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_.skill_id_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_.target_id_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_.aim_yaw_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_.aim_x_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_.aim_y_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_.cooldown_ms_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_PLAYER_ATTACK_PACKET, _impl_.seq_),
         0,
         1,
         2,
@@ -13637,6 +14038,44 @@ const ::uint32_t
         5,
         6,
         7,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_._has_bits_),
+        16, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.attacker_id_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.skill_id_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.target_id_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.aim_yaw_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.aim_x_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.aim_y_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_ms_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_shape_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_radius_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.telegraph_width_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.points_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.dash_end_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.dash_ms_),
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        0,
+        1,
+        12,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_BOSS_PHASE_PACKET, _impl_._has_bits_),
+        6, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_BOSS_PHASE_PACKET, _impl_.boss_id_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_BOSS_PHASE_PACKET, _impl_.phase_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_BOSS_PHASE_PACKET, _impl_.phase_row_id_),
+        0,
+        1,
+        2,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::Protocol::SC_ATTACK_RESULT_PACKET, _impl_._has_bits_),
         7, // hasbit index offset
@@ -14059,47 +14498,49 @@ static const ::_pbi::MigrationSchema
         {269, sizeof(::Protocol::MoveEntry)},
         {280, sizeof(::Protocol::SC_MOVE_BATCH_PACKET)},
         {285, sizeof(::Protocol::SC_MOVE_PACKET)},
-        {294, sizeof(::Protocol::SC_ATTACK_PACKET)},
-        {313, sizeof(::Protocol::SC_ATTACK_RESULT_PACKET)},
-        {324, sizeof(::Protocol::SC_DAMAGE_PACKET)},
-        {335, sizeof(::Protocol::SC_DEAD_PACKET)},
-        {342, sizeof(::Protocol::SC_REVIVE_PACKET)},
-        {353, sizeof(::Protocol::SC_TELEPORT_PACKET)},
-        {362, sizeof(::Protocol::PortalInfo)},
-        {377, sizeof(::Protocol::SC_DUNGEON_STATE_PACKET)},
-        {384, sizeof(::Protocol::SC_PORTAL_LIST_PACKET)},
-        {389, sizeof(::Protocol::SC_ROOM_CHANGE_PACKET)},
-        {402, sizeof(::Protocol::SC_MOVE_RESULT_PACKET)},
-        {407, sizeof(::Protocol::SC_CHANGE_EQUIP_PACKET)},
-        {418, sizeof(::Protocol::SC_CHANGE_EQUIP_RESULT_PACKET)},
-        {429, sizeof(::Protocol::SC_INVENTORY_PACKET)},
-        {446, sizeof(::Protocol::SC_INVENTORY_UPDATE_PACKET)},
-        {457, sizeof(::Protocol::SC_USE_ITEM_PACKET)},
-        {468, sizeof(::Protocol::SC_CHANGE_HP_PACKET)},
-        {475, sizeof(::Protocol::SC_GAIN_EXP_PACKET)},
-        {482, sizeof(::Protocol::SC_LEVEL_UP_PACKET)},
-        {491, sizeof(::Protocol::SC_CHANGE_MP_PACKET)},
-        {496, sizeof(::Protocol::SC_QUEST_LIST_PACKET)},
-        {501, sizeof(::Protocol::SC_QUEST_UPDATE_PACKET)},
-        {506, sizeof(::Protocol::SC_QUEST_RESULT_PACKET)},
-        {515, sizeof(::Protocol::SC_MAIL_NOTICE_PACKET)},
-        {528, sizeof(::Protocol::SC_ITEM_RESULT_PACKET)},
-        {535, sizeof(::Protocol::ShopItem)},
-        {542, sizeof(::Protocol::SC_SHOP_OPEN_PACKET)},
-        {549, sizeof(::Protocol::SC_AUCTION_LIST_PACKET)},
-        {576, sizeof(::Protocol::SC_AUCTION_MY_PACKET)},
-        {591, sizeof(::Protocol::SC_AUCTION_RESULT_PACKET)},
-        {602, sizeof(::Protocol::SC_SKILL_AIM_PACKET)},
-        {613, sizeof(::Protocol::SC_PONG_PACKET)},
-        {618, sizeof(::Protocol::SC_TRADE_REQUEST_PACKET)},
-        {627, sizeof(::Protocol::SC_TRADE_STATE_PACKET)},
-        {634, sizeof(::Protocol::SC_TRADE_END_PACKET)},
-        {639, sizeof(::Protocol::SC_TRADE_RESULT_PACKET)},
-        {646, sizeof(::Protocol::SC_PARTY_INVITE_PACKET)},
-        {655, sizeof(::Protocol::PartyMember)},
-        {666, sizeof(::Protocol::SC_PARTY_STATE_PACKET)},
-        {675, sizeof(::Protocol::SC_PARTY_RESULT_PACKET)},
-        {682, sizeof(::Protocol::SC_KICK_PACKET)},
+        {294, sizeof(::Protocol::SC_PLAYER_ATTACK_PACKET)},
+        {313, sizeof(::Protocol::SC_MONSTER_ATTACK_PACKET)},
+        {342, sizeof(::Protocol::SC_BOSS_PHASE_PACKET)},
+        {351, sizeof(::Protocol::SC_ATTACK_RESULT_PACKET)},
+        {362, sizeof(::Protocol::SC_DAMAGE_PACKET)},
+        {373, sizeof(::Protocol::SC_DEAD_PACKET)},
+        {380, sizeof(::Protocol::SC_REVIVE_PACKET)},
+        {391, sizeof(::Protocol::SC_TELEPORT_PACKET)},
+        {400, sizeof(::Protocol::PortalInfo)},
+        {415, sizeof(::Protocol::SC_DUNGEON_STATE_PACKET)},
+        {422, sizeof(::Protocol::SC_PORTAL_LIST_PACKET)},
+        {427, sizeof(::Protocol::SC_ROOM_CHANGE_PACKET)},
+        {440, sizeof(::Protocol::SC_MOVE_RESULT_PACKET)},
+        {445, sizeof(::Protocol::SC_CHANGE_EQUIP_PACKET)},
+        {456, sizeof(::Protocol::SC_CHANGE_EQUIP_RESULT_PACKET)},
+        {467, sizeof(::Protocol::SC_INVENTORY_PACKET)},
+        {484, sizeof(::Protocol::SC_INVENTORY_UPDATE_PACKET)},
+        {495, sizeof(::Protocol::SC_USE_ITEM_PACKET)},
+        {506, sizeof(::Protocol::SC_CHANGE_HP_PACKET)},
+        {513, sizeof(::Protocol::SC_GAIN_EXP_PACKET)},
+        {520, sizeof(::Protocol::SC_LEVEL_UP_PACKET)},
+        {529, sizeof(::Protocol::SC_CHANGE_MP_PACKET)},
+        {534, sizeof(::Protocol::SC_QUEST_LIST_PACKET)},
+        {539, sizeof(::Protocol::SC_QUEST_UPDATE_PACKET)},
+        {544, sizeof(::Protocol::SC_QUEST_RESULT_PACKET)},
+        {553, sizeof(::Protocol::SC_MAIL_NOTICE_PACKET)},
+        {566, sizeof(::Protocol::SC_ITEM_RESULT_PACKET)},
+        {573, sizeof(::Protocol::ShopItem)},
+        {580, sizeof(::Protocol::SC_SHOP_OPEN_PACKET)},
+        {587, sizeof(::Protocol::SC_AUCTION_LIST_PACKET)},
+        {614, sizeof(::Protocol::SC_AUCTION_MY_PACKET)},
+        {629, sizeof(::Protocol::SC_AUCTION_RESULT_PACKET)},
+        {640, sizeof(::Protocol::SC_SKILL_AIM_PACKET)},
+        {651, sizeof(::Protocol::SC_PONG_PACKET)},
+        {656, sizeof(::Protocol::SC_TRADE_REQUEST_PACKET)},
+        {665, sizeof(::Protocol::SC_TRADE_STATE_PACKET)},
+        {672, sizeof(::Protocol::SC_TRADE_END_PACKET)},
+        {677, sizeof(::Protocol::SC_TRADE_RESULT_PACKET)},
+        {684, sizeof(::Protocol::SC_PARTY_INVITE_PACKET)},
+        {693, sizeof(::Protocol::PartyMember)},
+        {704, sizeof(::Protocol::SC_PARTY_STATE_PACKET)},
+        {713, sizeof(::Protocol::SC_PARTY_RESULT_PACKET)},
+        {720, sizeof(::Protocol::SC_KICK_PACKET)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -14147,7 +14588,9 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::Protocol::MoveEntry_globals_,
         &::Protocol::SC_MOVE_BATCH_PACKET_globals_,
         &::Protocol::SC_MOVE_PACKET_globals_,
-        &::Protocol::SC_ATTACK_PACKET_globals_,
+        &::Protocol::SC_PLAYER_ATTACK_PACKET_globals_,
+        &::Protocol::SC_MONSTER_ATTACK_PACKET_globals_,
+        &::Protocol::SC_BOSS_PHASE_PACKET_globals_,
         &::Protocol::SC_ATTACK_RESULT_PACKET_globals_,
         &::Protocol::SC_DAMAGE_PACKET_globals_,
         &::Protocol::SC_DEAD_PACKET_globals_,
@@ -14262,11 +14705,22 @@ const char descriptor_table_protodef_Protocol_2eproto[] ABSL_ATTRIBUTE_SECTION_V
     "CH_PACKET\022\"\n\005moves\030\001 \003(\0132\023.Protocol.Move"
     "Entry\"f\n\016SC_MOVE_PACKET\022)\n\013object_info\030\001"
     " \001(\0132\024.Protocol.ObjectInfo\022\021\n\tmove_time\030"
-    "\002 \001(\r\022\026\n\016correction_seq\030\003 \001(\r\"\235\001\n\020SC_ATT"
-    "ACK_PACKET\022\023\n\013attacker_id\030\001 \001(\005\022\020\n\010skill"
-    "_id\030\002 \001(\005\022\021\n\ttarget_id\030\003 \001(\005\022\017\n\007aim_yaw\030"
-    "\004 \001(\002\022\r\n\005aim_x\030\005 \001(\002\022\r\n\005aim_y\030\006 \001(\002\022\023\n\013c"
-    "ooldown_ms\030\007 \001(\005\022\013\n\003seq\030\010 \001(\r\"u\n\027SC_ATTA"
+    "\002 \001(\r\022\026\n\016correction_seq\030\003 \001(\r\"\244\001\n\027SC_PLA"
+    "YER_ATTACK_PACKET\022\023\n\013attacker_id\030\001 \001(\005\022\020"
+    "\n\010skill_id\030\002 \001(\005\022\021\n\ttarget_id\030\003 \001(\005\022\017\n\007a"
+    "im_yaw\030\004 \001(\002\022\r\n\005aim_x\030\005 \001(\002\022\r\n\005aim_y\030\006 \001"
+    "(\002\022\023\n\013cooldown_ms\030\007 \001(\005\022\013\n\003seq\030\010 \001(\r\"\340\002\n"
+    "\030SC_MONSTER_ATTACK_PACKET\022\023\n\013attacker_id"
+    "\030\001 \001(\005\022\020\n\010skill_id\030\002 \001(\005\022\021\n\ttarget_id\030\003 "
+    "\001(\005\022\017\n\007aim_yaw\030\004 \001(\002\022\r\n\005aim_x\030\005 \001(\002\022\r\n\005a"
+    "im_y\030\006 \001(\002\022\024\n\014telegraph_ms\030\007 \001(\005\0221\n\017tele"
+    "graph_shape\030\010 \001(\0162\030.Protocol.TelegraphSh"
+    "ape\022\030\n\020telegraph_radius\030\t \001(\002\022\027\n\017telegra"
+    "ph_width\030\n \001(\002\022%\n\006points\030\013 \003(\0132\025.Protoco"
+    "l.GroundPoint\022\'\n\010dash_end\030\014 \001(\0132\025.Protoc"
+    "ol.GroundPoint\022\017\n\007dash_ms\030\r \001(\005\"L\n\024SC_BO"
+    "SS_PHASE_PACKET\022\017\n\007boss_id\030\001 \001(\005\022\r\n\005phas"
+    "e\030\002 \001(\005\022\024\n\014phase_row_id\030\003 \001(\005\"u\n\027SC_ATTA"
     "CK_RESULT_PACKET\022&\n\006result\030\001 \001(\0162\026.Proto"
     "col.AttackResult\022\013\n\003seq\030\002 \001(\r\022\022\n\nskill_s"
     "lot\030\003 \001(\005\022\021\n\tremain_ms\030\004 \001(\005\"]\n\020SC_DAMAG"
@@ -14379,13 +14833,13 @@ static ::absl::once_flag descriptor_table_Protocol_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_Protocol_2eproto = {
     false,
     false,
-    7098,
+    7538,
     descriptor_table_protodef_Protocol_2eproto,
     "Protocol.proto",
     &descriptor_table_Protocol_2eproto_once,
     descriptor_table_Protocol_2eproto_deps,
     2,
-    85,
+    87,
     schemas,
     file_message_globals,
     TableStruct_Protocol_2eproto::offsets,
@@ -23768,19 +24222,19 @@ void SC_MOVE_PACKET::InternalSwap(SC_MOVE_PACKET* PROTOBUF_RESTRICT PROTOBUF_NON
 }
 // ===================================================================
 
-SC_ATTACK_PACKET::SC_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+SC_PLAYER_ATTACK_PACKET::SC_PLAYER_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
-    : Super_(arena, SC_ATTACK_PACKET_get_class_data()) {
+    : Super_(arena, SC_PLAYER_ATTACK_PACKET_get_class_data()) {
 #else   // PROTOBUF_CUSTOM_VTABLE
     : Super_(arena) {
 #endif  // PROTOBUF_CUSTOM_VTABLE
   SharedCtor(arena);
-  // @@protoc_insertion_point(arena_constructor:Protocol.SC_ATTACK_PACKET)
+  // @@protoc_insertion_point(arena_constructor:Protocol.SC_PLAYER_ATTACK_PACKET)
 }
-SC_ATTACK_PACKET::SC_ATTACK_PACKET(
-    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SC_ATTACK_PACKET& from)
+SC_PLAYER_ATTACK_PACKET::SC_PLAYER_ATTACK_PACKET(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SC_PLAYER_ATTACK_PACKET& from)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
-    : Super_(arena, SC_ATTACK_PACKET_get_class_data()),
+    : Super_(arena, SC_PLAYER_ATTACK_PACKET_get_class_data()),
 #else   // PROTOBUF_CUSTOM_VTABLE
     : Super_(arena),
 #endif  // PROTOBUF_CUSTOM_VTABLE
@@ -23788,12 +24242,12 @@ SC_ATTACK_PACKET::SC_ATTACK_PACKET(
   _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
       from._internal_metadata_);
 }
-PROTOBUF_NDEBUG_INLINE SC_ATTACK_PACKET::Impl_::Impl_(
+PROTOBUF_NDEBUG_INLINE SC_PLAYER_ATTACK_PACKET::Impl_::Impl_(
     [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
     [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
      {}
 
-inline void SC_ATTACK_PACKET::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+inline void SC_PLAYER_ATTACK_PACKET::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
   ::memset(reinterpret_cast<char*>(&_impl_) +
                offsetof(Impl_, attacker_id_),
@@ -23802,12 +24256,12 @@ inline void SC_ATTACK_PACKET::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) 
                offsetof(Impl_, attacker_id_) +
                sizeof(Impl_::seq_));
 }
-SC_ATTACK_PACKET::~SC_ATTACK_PACKET() {
-  // @@protoc_insertion_point(destructor:Protocol.SC_ATTACK_PACKET)
+SC_PLAYER_ATTACK_PACKET::~SC_PLAYER_ATTACK_PACKET() {
+  // @@protoc_insertion_point(destructor:Protocol.SC_PLAYER_ATTACK_PACKET)
   SharedDtor(*this);
 }
-inline void SC_ATTACK_PACKET::SharedDtor(MessageLite& self) {
-  SC_ATTACK_PACKET& this_ = static_cast<SC_ATTACK_PACKET&>(self);
+inline void SC_PLAYER_ATTACK_PACKET::SharedDtor(MessageLite& self) {
+  SC_PLAYER_ATTACK_PACKET& this_ = static_cast<SC_PLAYER_ATTACK_PACKET&>(self);
   if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
     this_.CheckHasBitConsistency();
   }
@@ -23818,33 +24272,33 @@ inline void SC_ATTACK_PACKET::SharedDtor(MessageLite& self) {
 
 #ifndef PROTOBUF_MESSAGE_GLOBALS
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
-    ::google::protobuf::internal::ClassDataFull SC_ATTACK_PACKET_class_data_ =
-        SC_ATTACK_PACKET::InternalGenerateClassData_(SC_ATTACK_PACKET_globals_._default);
+    ::google::protobuf::internal::ClassDataFull SC_PLAYER_ATTACK_PACKET_class_data_ =
+        SC_PLAYER_ATTACK_PACKET::InternalGenerateClassData_(SC_PLAYER_ATTACK_PACKET_globals_._default);
 
 PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
-SC_ATTACK_PACKET::GetClassData() const {
-  ::google::protobuf::internal::PrefetchToLocalCache(&SC_ATTACK_PACKET_class_data_);
-  ::google::protobuf::internal::PrefetchToLocalCache(SC_ATTACK_PACKET_class_data_.tc_table);
-  return SC_ATTACK_PACKET_class_data_.base();
+SC_PLAYER_ATTACK_PACKET::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SC_PLAYER_ATTACK_PACKET_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(SC_PLAYER_ATTACK_PACKET_class_data_.tc_table);
+  return SC_PLAYER_ATTACK_PACKET_class_data_.base();
 }
 #else
 PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
-SC_ATTACK_PACKET::GetClassData() const {
-  ::google::protobuf::internal::PrefetchToLocalCache(&SC_ATTACK_PACKET_globals_);
+SC_PLAYER_ATTACK_PACKET::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SC_PLAYER_ATTACK_PACKET_globals_);
   ::google::protobuf::internal::PrefetchToLocalCache(
-      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SC_ATTACK_PACKET_globals_));
-  return SC_ATTACK_PACKET_globals_.GetClassData();
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SC_PLAYER_ATTACK_PACKET_globals_));
+  return SC_PLAYER_ATTACK_PACKET_globals_.GetClassData();
 }
 #endif  // !PROTOBUF_MESSAGE_GLOBALS
 #ifndef PROTOBUF_MESSAGE_GLOBALS
 PROTOBUF_CONSTINIT
-PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SC_ATTACK_PACKET::ParseTableT_
-    SC_ATTACK_PACKET::_table_ =
-        SC_ATTACK_PACKET::InternalGenerateParseTable_(SC_ATTACK_PACKET_class_data_.base());
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SC_PLAYER_ATTACK_PACKET::ParseTableT_
+    SC_PLAYER_ATTACK_PACKET::_table_ =
+        SC_PLAYER_ATTACK_PACKET::InternalGenerateParseTable_(SC_PLAYER_ATTACK_PACKET_class_data_.base());
 #endif  // !PROTOBUF_MESSAGE_GLOBALS
-PROTOBUF_NOINLINE void SC_ATTACK_PACKET::Clear() {
+PROTOBUF_NOINLINE void SC_PLAYER_ATTACK_PACKET::Clear() {
   auto& this_ [[maybe_unused]] = *this;
-  // @@protoc_insertion_point(message_clear_start:Protocol.SC_ATTACK_PACKET)
+  // @@protoc_insertion_point(message_clear_start:Protocol.SC_PLAYER_ATTACK_PACKET)
   ::google::protobuf::internal::TSanWrite(&_impl_);
   ::uint32_t cached_has_bits [[maybe_unused]] = 0;
 
@@ -23861,20 +24315,20 @@ PROTOBUF_NOINLINE void SC_ATTACK_PACKET::Clear() {
 }
 
 #if defined(PROTOBUF_CUSTOM_VTABLE)
-::uint8_t* PROTOBUF_NONNULL SC_ATTACK_PACKET::_InternalSerialize(
+::uint8_t* PROTOBUF_NONNULL SC_PLAYER_ATTACK_PACKET::_InternalSerialize(
     const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
     ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
-  const SC_ATTACK_PACKET& this_ = static_cast<const SC_ATTACK_PACKET&>(base);
+  const SC_PLAYER_ATTACK_PACKET& this_ = static_cast<const SC_PLAYER_ATTACK_PACKET&>(base);
 #else   // PROTOBUF_CUSTOM_VTABLE
-::uint8_t* PROTOBUF_NONNULL SC_ATTACK_PACKET::_InternalSerialize(
+::uint8_t* PROTOBUF_NONNULL SC_PLAYER_ATTACK_PACKET::_InternalSerialize(
     ::uint8_t* PROTOBUF_NONNULL target,
     ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
-  const SC_ATTACK_PACKET& this_ = *this;
+  const SC_PLAYER_ATTACK_PACKET& this_ = *this;
 #endif  // PROTOBUF_CUSTOM_VTABLE
   if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
     this_.CheckHasBitConsistency();
   }
-  // @@protoc_insertion_point(serialize_to_array_start:Protocol.SC_ATTACK_PACKET)
+  // @@protoc_insertion_point(serialize_to_array_start:Protocol.SC_PLAYER_ATTACK_PACKET)
   ::uint32_t cached_has_bits = 0;
   (void)cached_has_bits;
 
@@ -23956,18 +24410,18 @@ PROTOBUF_NOINLINE void SC_ATTACK_PACKET::Clear() {
         ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
             this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
   }
-  // @@protoc_insertion_point(serialize_to_array_end:Protocol.SC_ATTACK_PACKET)
+  // @@protoc_insertion_point(serialize_to_array_end:Protocol.SC_PLAYER_ATTACK_PACKET)
   return target;
 }
 
 #if defined(PROTOBUF_CUSTOM_VTABLE)
-::size_t SC_ATTACK_PACKET::ByteSizeLong(const MessageLite& base) {
-  const SC_ATTACK_PACKET& this_ = static_cast<const SC_ATTACK_PACKET&>(base);
+::size_t SC_PLAYER_ATTACK_PACKET::ByteSizeLong(const MessageLite& base) {
+  const SC_PLAYER_ATTACK_PACKET& this_ = static_cast<const SC_PLAYER_ATTACK_PACKET&>(base);
 #else   // PROTOBUF_CUSTOM_VTABLE
-::size_t SC_ATTACK_PACKET::ByteSizeLong() const {
-  const SC_ATTACK_PACKET& this_ = *this;
+::size_t SC_PLAYER_ATTACK_PACKET::ByteSizeLong() const {
+  const SC_PLAYER_ATTACK_PACKET& this_ = *this;
 #endif  // PROTOBUF_CUSTOM_VTABLE
-  // @@protoc_insertion_point(message_byte_size_start:Protocol.SC_ATTACK_PACKET)
+  // @@protoc_insertion_point(message_byte_size_start:Protocol.SC_PLAYER_ATTACK_PACKET)
   ::size_t total_size = 0;
 
   ::uint32_t cached_has_bits [[maybe_unused]] = 0;
@@ -24033,14 +24487,14 @@ PROTOBUF_NOINLINE void SC_ATTACK_PACKET::Clear() {
                                              &this_._impl_._cached_size_);
 }
 
-void SC_ATTACK_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
+void SC_PLAYER_ATTACK_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
                       const ::google::protobuf::MessageLite& from_msg) {
-   auto* const _this = static_cast<SC_ATTACK_PACKET*>(&to_msg);
-  auto& from = static_cast<const SC_ATTACK_PACKET&>(from_msg);
+   auto* const _this = static_cast<SC_PLAYER_ATTACK_PACKET*>(&to_msg);
+  auto& from = static_cast<const SC_PLAYER_ATTACK_PACKET&>(from_msg);
   if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
     from.CheckHasBitConsistency();
   }
-  // @@protoc_insertion_point(class_specific_merge_from_start:Protocol.SC_ATTACK_PACKET)
+  // @@protoc_insertion_point(class_specific_merge_from_start:Protocol.SC_PLAYER_ATTACK_PACKET)
   ABSL_DCHECK_NE(&from, _this);
   ::uint32_t cached_has_bits = 0;
   (void)cached_has_bits;
@@ -24093,27 +24547,797 @@ void SC_ATTACK_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
       from._internal_metadata_);
 }
 
-void SC_ATTACK_PACKET::CopyFrom(const SC_ATTACK_PACKET& from) {
-  // @@protoc_insertion_point(class_specific_copy_from_start:Protocol.SC_ATTACK_PACKET)
+void SC_PLAYER_ATTACK_PACKET::CopyFrom(const SC_PLAYER_ATTACK_PACKET& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:Protocol.SC_PLAYER_ATTACK_PACKET)
   if (&from == this) return;
   Clear();
   MergeFrom(from);
 }
 
 
-void SC_ATTACK_PACKET::InternalSwap(SC_ATTACK_PACKET* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+void SC_PLAYER_ATTACK_PACKET::InternalSwap(SC_PLAYER_ATTACK_PACKET* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
   using ::std::swap;
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.seq_)
-      + sizeof(SC_ATTACK_PACKET::_impl_.seq_)
-      - PROTOBUF_FIELD_OFFSET(SC_ATTACK_PACKET, _impl_.attacker_id_)>(
+      PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.seq_)
+      + sizeof(SC_PLAYER_ATTACK_PACKET::_impl_.seq_)
+      - PROTOBUF_FIELD_OFFSET(SC_PLAYER_ATTACK_PACKET, _impl_.attacker_id_)>(
           reinterpret_cast<char*>(&_impl_.attacker_id_),
           reinterpret_cast<char*>(&other->_impl_.attacker_id_));
 }
 
-::google::protobuf::Metadata SC_ATTACK_PACKET::GetMetadata() const {
+::google::protobuf::Metadata SC_PLAYER_ATTACK_PACKET::GetMetadata() const {
+  return Super_::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+void SC_MONSTER_ATTACK_PACKET::clear_points() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.points_.Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+void SC_MONSTER_ATTACK_PACKET::clear_dash_end() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.dash_end_ != nullptr) _impl_.dash_end_->Clear();
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+SC_MONSTER_ATTACK_PACKET::SC_MONSTER_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, SC_MONSTER_ATTACK_PACKET_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:Protocol.SC_MONSTER_ATTACK_PACKET)
+}
+PROTOBUF_NDEBUG_INLINE SC_MONSTER_ATTACK_PACKET::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+    [[maybe_unused]] const ::Protocol::SC_MONSTER_ATTACK_PACKET& from_msg)
+      : _has_bits_{from._has_bits_},
+        points_ {
+          visibility, ::_pbi::InternalMetadataOffset::Build<
+              ::Protocol::SC_MONSTER_ATTACK_PACKET,
+              PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.points_)>()
+          , arena, from.points_
+        }
+     {}
+
+SC_MONSTER_ATTACK_PACKET::SC_MONSTER_ATTACK_PACKET(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena,
+    const SC_MONSTER_ATTACK_PACKET& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, SC_MONSTER_ATTACK_PACKET_get_class_data()) {
+
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SC_MONSTER_ATTACK_PACKET* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.dash_end_ = (CheckHasBit(cached_has_bits, 0x00000002U))
+                 ? Super_::CopyConstruct(arena, *from._impl_.dash_end_)
+                 : nullptr;
+  ::memcpy(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, attacker_id_),
+           reinterpret_cast<const char*>(&from._impl_) +
+               offsetof(Impl_, attacker_id_),
+           offsetof(Impl_, dash_ms_) -
+               offsetof(Impl_, attacker_id_) +
+               sizeof(Impl_::dash_ms_));
+
+  // @@protoc_insertion_point(copy_constructor:Protocol.SC_MONSTER_ATTACK_PACKET)
+}
+PROTOBUF_NDEBUG_INLINE SC_MONSTER_ATTACK_PACKET::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : points_ { visibility, ::_pbi::InternalMetadataOffset::Build<
+            ::Protocol::SC_MONSTER_ATTACK_PACKET,
+            PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_PACKET, _impl_.points_)>()
+         }
+     {}
+
+inline void SC_MONSTER_ATTACK_PACKET::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, dash_end_),
+           0,
+           offsetof(Impl_, dash_ms_) -
+               offsetof(Impl_, dash_end_) +
+               sizeof(Impl_::dash_ms_));
+}
+SC_MONSTER_ATTACK_PACKET::~SC_MONSTER_ATTACK_PACKET() {
+  // @@protoc_insertion_point(destructor:Protocol.SC_MONSTER_ATTACK_PACKET)
+  SharedDtor(*this);
+}
+inline void SC_MONSTER_ATTACK_PACKET::SharedDtor(MessageLite& self) {
+  SC_MONSTER_ATTACK_PACKET& this_ = static_cast<SC_MONSTER_ATTACK_PACKET&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.dash_end_;
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull SC_MONSTER_ATTACK_PACKET_class_data_ =
+        SC_MONSTER_ATTACK_PACKET::InternalGenerateClassData_(SC_MONSTER_ATTACK_PACKET_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SC_MONSTER_ATTACK_PACKET::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SC_MONSTER_ATTACK_PACKET_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(SC_MONSTER_ATTACK_PACKET_class_data_.tc_table);
+  return SC_MONSTER_ATTACK_PACKET_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SC_MONSTER_ATTACK_PACKET::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SC_MONSTER_ATTACK_PACKET_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SC_MONSTER_ATTACK_PACKET_globals_));
+  return SC_MONSTER_ATTACK_PACKET_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SC_MONSTER_ATTACK_PACKET::ParseTableT_
+    SC_MONSTER_ATTACK_PACKET::_table_ =
+        SC_MONSTER_ATTACK_PACKET::InternalGenerateParseTable_(SC_MONSTER_ATTACK_PACKET_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void SC_MONSTER_ATTACK_PACKET::Clear() {
+  auto& this_ [[maybe_unused]] = *this;
+  // @@protoc_insertion_point(message_clear_start:Protocol.SC_MONSTER_ATTACK_PACKET)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _impl_.points_.Clear();
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      ABSL_DCHECK(this_._impl_.dash_end_ != nullptr);
+      this_._impl_.dash_end_->Clear();
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x000000fcU)) {
+    ::memset(&this_._impl_.attacker_id_, 0,
+             static_cast<::size_t>(
+                 reinterpret_cast<char*>(&this_._impl_.aim_y_) -
+                 reinterpret_cast<char*>(&this_._impl_.attacker_id_)) +
+                 sizeof(_impl_.aim_y_));
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00001f00U)) {
+    ::memset(&this_._impl_.telegraph_ms_, 0,
+             static_cast<::size_t>(
+                 reinterpret_cast<char*>(&this_._impl_.dash_ms_) -
+                 reinterpret_cast<char*>(&this_._impl_.telegraph_ms_)) +
+                 sizeof(_impl_.dash_ms_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL SC_MONSTER_ATTACK_PACKET::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const SC_MONSTER_ATTACK_PACKET& this_ = static_cast<const SC_MONSTER_ATTACK_PACKET&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL SC_MONSTER_ATTACK_PACKET::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const SC_MONSTER_ATTACK_PACKET& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:Protocol.SC_MONSTER_ATTACK_PACKET)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // int32 attacker_id = 1;
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (this_._internal_attacker_id() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<1>(
+              stream, this_._internal_attacker_id(), target);
+    }
+  }
+
+  // int32 skill_id = 2;
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (this_._internal_skill_id() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<2>(
+              stream, this_._internal_skill_id(), target);
+    }
+  }
+
+  // int32 target_id = 3;
+  if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+    if (this_._internal_target_id() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<3>(
+              stream, this_._internal_target_id(), target);
+    }
+  }
+
+  // float aim_yaw = 4;
+  if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+    if (::absl::bit_cast<::uint32_t>(this_._internal_aim_yaw()) != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteFloatToArray(
+          4, this_._internal_aim_yaw(), target);
+    }
+  }
+
+  // float aim_x = 5;
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (::absl::bit_cast<::uint32_t>(this_._internal_aim_x()) != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteFloatToArray(
+          5, this_._internal_aim_x(), target);
+    }
+  }
+
+  // float aim_y = 6;
+  if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+    if (::absl::bit_cast<::uint32_t>(this_._internal_aim_y()) != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteFloatToArray(
+          6, this_._internal_aim_y(), target);
+    }
+  }
+
+  // int32 telegraph_ms = 7;
+  if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+    if (this_._internal_telegraph_ms() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<7>(
+              stream, this_._internal_telegraph_ms(), target);
+    }
+  }
+
+  // .Protocol.TelegraphShape telegraph_shape = 8;
+  if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+    if (this_._internal_telegraph_shape() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteEnumToArray(
+          8, this_._internal_telegraph_shape(), target);
+    }
+  }
+
+  // float telegraph_radius = 9;
+  if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+    if (::absl::bit_cast<::uint32_t>(this_._internal_telegraph_radius()) != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteFloatToArray(
+          9, this_._internal_telegraph_radius(), target);
+    }
+  }
+
+  // float telegraph_width = 10;
+  if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+    if (::absl::bit_cast<::uint32_t>(this_._internal_telegraph_width()) != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteFloatToArray(
+          10, this_._internal_telegraph_width(), target);
+    }
+  }
+
+  // repeated .Protocol.GroundPoint points = 11;
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    for (unsigned i = 0, n = static_cast<unsigned>(
+                             this_._internal_points_size());
+         i < n; i++) {
+      const auto& repfield = this_._internal_points().Get(i);
+      target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+          11, repfield, repfield.GetCachedSize(), target,
+          stream);
+    }
+  }
+
+  // .Protocol.GroundPoint dash_end = 12;
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+        12, *this_._impl_.dash_end_, this_._impl_.dash_end_->GetCachedSize(), target,
+        stream);
+  }
+
+  // int32 dash_ms = 13;
+  if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+    if (this_._internal_dash_ms() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<13>(
+              stream, this_._internal_dash_ms(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:Protocol.SC_MONSTER_ATTACK_PACKET)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t SC_MONSTER_ATTACK_PACKET::ByteSizeLong(const MessageLite& base) {
+  const SC_MONSTER_ATTACK_PACKET& this_ = static_cast<const SC_MONSTER_ATTACK_PACKET&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t SC_MONSTER_ATTACK_PACKET::ByteSizeLong() const {
+  const SC_MONSTER_ATTACK_PACKET& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:Protocol.SC_MONSTER_ATTACK_PACKET)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    // repeated .Protocol.GroundPoint points = 11;
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      total_size += 1UL * this_._internal_points_size();
+      for (const auto& msg : this_._internal_points()) {
+        total_size += ::google::protobuf::internal::WireFormatLite::MessageSize(msg);
+      }
+    }
+    // .Protocol.GroundPoint dash_end = 12;
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      total_size += 1 +
+                    ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.dash_end_);
+    }
+    // int32 attacker_id = 1;
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (this_._internal_attacker_id() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_attacker_id());
+      }
+    }
+    // int32 skill_id = 2;
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (this_._internal_skill_id() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_skill_id());
+      }
+    }
+    // int32 target_id = 3;
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (this_._internal_target_id() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_target_id());
+      }
+    }
+    // float aim_yaw = 4;
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (::absl::bit_cast<::uint32_t>(this_._internal_aim_yaw()) != 0) {
+        total_size += 5;
+      }
+    }
+    // float aim_x = 5;
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (::absl::bit_cast<::uint32_t>(this_._internal_aim_x()) != 0) {
+        total_size += 5;
+      }
+    }
+    // float aim_y = 6;
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      if (::absl::bit_cast<::uint32_t>(this_._internal_aim_y()) != 0) {
+        total_size += 5;
+      }
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00001f00U)) {
+    // int32 telegraph_ms = 7;
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      if (this_._internal_telegraph_ms() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_telegraph_ms());
+      }
+    }
+    // .Protocol.TelegraphShape telegraph_shape = 8;
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (this_._internal_telegraph_shape() != 0) {
+        total_size += 1 +
+                      ::_pbi::WireFormatLite::EnumSize(this_._internal_telegraph_shape());
+      }
+    }
+    // float telegraph_radius = 9;
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+      if (::absl::bit_cast<::uint32_t>(this_._internal_telegraph_radius()) != 0) {
+        total_size += 5;
+      }
+    }
+    // float telegraph_width = 10;
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      if (::absl::bit_cast<::uint32_t>(this_._internal_telegraph_width()) != 0) {
+        total_size += 5;
+      }
+    }
+    // int32 dash_ms = 13;
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+      if (this_._internal_dash_ms() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_dash_ms());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void SC_MONSTER_ATTACK_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<SC_MONSTER_ATTACK_PACKET*>(&to_msg);
+  auto& from = static_cast<const SC_MONSTER_ATTACK_PACKET&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:Protocol.SC_MONSTER_ATTACK_PACKET)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x000000ffU)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      _this->_internal_mutable_points()->InternalMergeFromWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), arena,
+          from._internal_points());
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      ABSL_DCHECK(from._impl_.dash_end_ != nullptr);
+      if (_this->_impl_.dash_end_ == nullptr) {
+        _this->_impl_.dash_end_ = Super_::CopyConstruct(arena, *from._impl_.dash_end_);
+      } else {
+        _this->_impl_.dash_end_->MergeFrom(*from._impl_.dash_end_);
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (from._internal_attacker_id() != 0) {
+        _this->_impl_.attacker_id_ = from._impl_.attacker_id_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (from._internal_skill_id() != 0) {
+        _this->_impl_.skill_id_ = from._impl_.skill_id_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000010U)) {
+      if (from._internal_target_id() != 0) {
+        _this->_impl_.target_id_ = from._impl_.target_id_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000020U)) {
+      if (::absl::bit_cast<::uint32_t>(from._internal_aim_yaw()) != 0) {
+        _this->_impl_.aim_yaw_ = from._impl_.aim_yaw_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (::absl::bit_cast<::uint32_t>(from._internal_aim_x()) != 0) {
+        _this->_impl_.aim_x_ = from._impl_.aim_x_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000080U)) {
+      if (::absl::bit_cast<::uint32_t>(from._internal_aim_y()) != 0) {
+        _this->_impl_.aim_y_ = from._impl_.aim_y_;
+      }
+    }
+  }
+  if (BatchCheckHasBit(cached_has_bits, 0x00001f00U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000100U)) {
+      if (from._internal_telegraph_ms() != 0) {
+        _this->_impl_.telegraph_ms_ = from._impl_.telegraph_ms_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000200U)) {
+      if (from._internal_telegraph_shape() != 0) {
+        _this->_impl_.telegraph_shape_ = from._impl_.telegraph_shape_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000400U)) {
+      if (::absl::bit_cast<::uint32_t>(from._internal_telegraph_radius()) != 0) {
+        _this->_impl_.telegraph_radius_ = from._impl_.telegraph_radius_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000800U)) {
+      if (::absl::bit_cast<::uint32_t>(from._internal_telegraph_width()) != 0) {
+        _this->_impl_.telegraph_width_ = from._impl_.telegraph_width_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00001000U)) {
+      if (from._internal_dash_ms() != 0) {
+        _this->_impl_.dash_ms_ = from._impl_.dash_ms_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void SC_MONSTER_ATTACK_PACKET::CopyFrom(const SC_MONSTER_ATTACK_PACKET& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:Protocol.SC_MONSTER_ATTACK_PACKET)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SC_MONSTER_ATTACK_PACKET::InternalSwap(SC_MONSTER_ATTACK_PACKET* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  _impl_.points_.InternalSwap(&other->_impl_.points_);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.dash_ms_)
+      + sizeof(SC_MONSTER_ATTACK_PACKET::_impl_.dash_ms_)
+      - PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_PACKET, _impl_.dash_end_)>(
+          reinterpret_cast<char*>(&_impl_.dash_end_),
+          reinterpret_cast<char*>(&other->_impl_.dash_end_));
+}
+
+::google::protobuf::Metadata SC_MONSTER_ATTACK_PACKET::GetMetadata() const {
+  return Super_::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+SC_BOSS_PHASE_PACKET::SC_BOSS_PHASE_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, SC_BOSS_PHASE_PACKET_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:Protocol.SC_BOSS_PHASE_PACKET)
+}
+SC_BOSS_PHASE_PACKET::SC_BOSS_PHASE_PACKET(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SC_BOSS_PHASE_PACKET& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, SC_BOSS_PHASE_PACKET_get_class_data()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(from._impl_) {
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+PROTOBUF_NDEBUG_INLINE SC_BOSS_PHASE_PACKET::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+     {}
+
+inline void SC_BOSS_PHASE_PACKET::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, boss_id_),
+           0,
+           offsetof(Impl_, phase_row_id_) -
+               offsetof(Impl_, boss_id_) +
+               sizeof(Impl_::phase_row_id_));
+}
+SC_BOSS_PHASE_PACKET::~SC_BOSS_PHASE_PACKET() {
+  // @@protoc_insertion_point(destructor:Protocol.SC_BOSS_PHASE_PACKET)
+  SharedDtor(*this);
+}
+inline void SC_BOSS_PHASE_PACKET::SharedDtor(MessageLite& self) {
+  SC_BOSS_PHASE_PACKET& this_ = static_cast<SC_BOSS_PHASE_PACKET&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull SC_BOSS_PHASE_PACKET_class_data_ =
+        SC_BOSS_PHASE_PACKET::InternalGenerateClassData_(SC_BOSS_PHASE_PACKET_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SC_BOSS_PHASE_PACKET::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SC_BOSS_PHASE_PACKET_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(SC_BOSS_PHASE_PACKET_class_data_.tc_table);
+  return SC_BOSS_PHASE_PACKET_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SC_BOSS_PHASE_PACKET::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SC_BOSS_PHASE_PACKET_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SC_BOSS_PHASE_PACKET_globals_));
+  return SC_BOSS_PHASE_PACKET_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SC_BOSS_PHASE_PACKET::ParseTableT_
+    SC_BOSS_PHASE_PACKET::_table_ =
+        SC_BOSS_PHASE_PACKET::InternalGenerateParseTable_(SC_BOSS_PHASE_PACKET_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void SC_BOSS_PHASE_PACKET::Clear() {
+  auto& this_ [[maybe_unused]] = *this;
+  // @@protoc_insertion_point(message_clear_start:Protocol.SC_BOSS_PHASE_PACKET)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    ::memset(&this_._impl_.boss_id_, 0,
+             static_cast<::size_t>(
+                 reinterpret_cast<char*>(&this_._impl_.phase_row_id_) -
+                 reinterpret_cast<char*>(&this_._impl_.boss_id_)) +
+                 sizeof(_impl_.phase_row_id_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL SC_BOSS_PHASE_PACKET::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const SC_BOSS_PHASE_PACKET& this_ = static_cast<const SC_BOSS_PHASE_PACKET&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL SC_BOSS_PHASE_PACKET::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const SC_BOSS_PHASE_PACKET& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:Protocol.SC_BOSS_PHASE_PACKET)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // int32 boss_id = 1;
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (this_._internal_boss_id() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<1>(
+              stream, this_._internal_boss_id(), target);
+    }
+  }
+
+  // int32 phase = 2;
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (this_._internal_phase() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<2>(
+              stream, this_._internal_phase(), target);
+    }
+  }
+
+  // int32 phase_row_id = 3;
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (this_._internal_phase_row_id() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<3>(
+              stream, this_._internal_phase_row_id(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:Protocol.SC_BOSS_PHASE_PACKET)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t SC_BOSS_PHASE_PACKET::ByteSizeLong(const MessageLite& base) {
+  const SC_BOSS_PHASE_PACKET& this_ = static_cast<const SC_BOSS_PHASE_PACKET&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t SC_BOSS_PHASE_PACKET::ByteSizeLong() const {
+  const SC_BOSS_PHASE_PACKET& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:Protocol.SC_BOSS_PHASE_PACKET)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    // int32 boss_id = 1;
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (this_._internal_boss_id() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_boss_id());
+      }
+    }
+    // int32 phase = 2;
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (this_._internal_phase() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_phase());
+      }
+    }
+    // int32 phase_row_id = 3;
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (this_._internal_phase_row_id() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_phase_row_id());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void SC_BOSS_PHASE_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<SC_BOSS_PHASE_PACKET*>(&to_msg);
+  auto& from = static_cast<const SC_BOSS_PHASE_PACKET&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:Protocol.SC_BOSS_PHASE_PACKET)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (from._internal_boss_id() != 0) {
+        _this->_impl_.boss_id_ = from._impl_.boss_id_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (from._internal_phase() != 0) {
+        _this->_impl_.phase_ = from._impl_.phase_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (from._internal_phase_row_id() != 0) {
+        _this->_impl_.phase_row_id_ = from._impl_.phase_row_id_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void SC_BOSS_PHASE_PACKET::CopyFrom(const SC_BOSS_PHASE_PACKET& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:Protocol.SC_BOSS_PHASE_PACKET)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SC_BOSS_PHASE_PACKET::InternalSwap(SC_BOSS_PHASE_PACKET* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_.phase_row_id_)
+      + sizeof(SC_BOSS_PHASE_PACKET::_impl_.phase_row_id_)
+      - PROTOBUF_FIELD_OFFSET(SC_BOSS_PHASE_PACKET, _impl_.boss_id_)>(
+          reinterpret_cast<char*>(&_impl_.boss_id_),
+          reinterpret_cast<char*>(&other->_impl_.boss_id_));
+}
+
+::google::protobuf::Metadata SC_BOSS_PHASE_PACKET::GetMetadata() const {
   return Super_::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================

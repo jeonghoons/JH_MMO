@@ -29,8 +29,11 @@ public:
 	// WidthCm > 0이면 굵기(Y·Z)를 판정 폭에 맞추고(길이와 따로), 메시 앞끝(+X)이 액터 위치(= 판정점)에 오게 뒤로 붙인다(FP1 D-288).
 	void AttachMesh(UStaticMesh* Mesh, float StartScale, float EndScale, float GrowSec, float WidthCm = 0.f);
 
-	// 서버가 알려 준 끝점(관통 투사체가 벽·지형에 막혀 멈추는 곳, SC_ATTACK aim 지점)에서 멈추게 남은 거리를 고친다(FP1).
+	// 서버가 알려 준 끝점(관통 투사체가 벽·지형에 막혀 멈추는 곳, SC_PLAYER_ATTACK·SC_MONSTER_ATTACK aim 지점)에서 멈추게 남은 거리를 고친다(FP1).
 	void SetEndPoint(const FVector2D& End);
+
+	// 서버가 첫 명중을 알렸을 때(맞힐 수가 정해진 관통 투사체 — SkillTable.MaxTargets, D-334) 그 자리에서 멈추고 사라진다.
+	void StopNow() { Finish(); }
 
 	virtual void Tick(float DeltaSeconds) override;
 

@@ -87,6 +87,8 @@ enum QuestState : int;
 extern const uint32_t QuestState_internal_data_[];
 enum RoomKind : int;
 extern const uint32_t RoomKind_internal_data_[];
+enum TelegraphShape : int;
+extern const uint32_t TelegraphShape_internal_data_[];
 enum TradePhase : int;
 extern const uint32_t TradePhase_internal_data_[];
 enum TradeResult : int;
@@ -161,6 +163,9 @@ template <>
 internal::EnumTraitsT<::Protocol::RoomKind_internal_data_>
     internal::EnumTraitsImpl::value<::Protocol::RoomKind>;
 template <>
+internal::EnumTraitsT<::Protocol::TelegraphShape_internal_data_>
+    internal::EnumTraitsImpl::value<::Protocol::TelegraphShape>;
+template <>
 internal::EnumTraitsT<::Protocol::TradePhase_internal_data_>
     internal::EnumTraitsImpl::value<::Protocol::TradePhase>;
 template <>
@@ -214,7 +219,7 @@ enum PacketId : int {
   SC_REMOVE_OBJECT = 2004,
   SC_CHAT = 2005,
   SC_MOVE_OBJECT = 2006,
-  SC_ATTACK = 2008,
+  SC_PLAYER_ATTACK = 2008,
   SC_DAMAGE = 2009,
   SC_DEAD = 2010,
   SC_CHANGE_EQUIP = 2011,
@@ -253,6 +258,8 @@ enum PacketId : int {
   SC_QUEST_RESULT = 2044,
   SC_MAIL_NOTICE = 2045,
   SC_MOVE_BATCH = 2046,
+  SC_MONSTER_ATTACK = 2047,
+  SC_BOSS_PHASE = 2048,
   PacketId_INT_MIN_SENTINEL_DO_NOT_USE_ =
       ::std::numeric_limits<::int32_t>::min(),
   PacketId_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -263,11 +270,11 @@ extern const uint32_t PacketId_internal_data_[];
 inline constexpr PacketId PacketId_MIN =
     static_cast<PacketId>(0);
 inline constexpr PacketId PacketId_MAX =
-    static_cast<PacketId>(2046);
+    static_cast<PacketId>(2048);
 [[nodiscard]] inline bool PacketId_IsValid(int value) {
   return ::google::protobuf::internal::ValidateEnum(value, PacketId_internal_data_);
 }
-inline constexpr int PacketId_ARRAYSIZE = 2046 + 1;
+inline constexpr int PacketId_ARRAYSIZE = 2048 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 PacketId_descriptor();
 [[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(PacketId) {
@@ -1311,6 +1318,47 @@ template <>
   return ::google::protobuf::internal::ParseNamedEnum<LoginResult>(LoginResult_descriptor(), name,
                                            value);
 }
+enum TelegraphShape : int {
+  TELEGRAPH_SHAPE_NONE = 0,
+  TELEGRAPH_SHAPE_CIRCLE = 1,
+  TELEGRAPH_SHAPE_RECT = 2,
+  TelegraphShape_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::min(),
+  TelegraphShape_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      ::std::numeric_limits<::int32_t>::max(),
+};
+
+extern const uint32_t TelegraphShape_internal_data_[];
+inline constexpr TelegraphShape TelegraphShape_MIN =
+    static_cast<TelegraphShape>(0);
+inline constexpr TelegraphShape TelegraphShape_MAX =
+    static_cast<TelegraphShape>(2);
+[[nodiscard]] inline bool TelegraphShape_IsValid(int value) {
+  return 0 <= value && value <= 2;
+}
+inline constexpr int TelegraphShape_ARRAYSIZE = 2 + 1;
+[[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
+TelegraphShape_descriptor();
+[[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(TelegraphShape) {
+  return TelegraphShape_descriptor();
+}
+template <typename T>
+[[nodiscard]] const ::std::string& TelegraphShape_Name(T value) {
+  static_assert(::std::is_same<T, TelegraphShape>::value ||
+                    ::std::is_integral<T>::value,
+                "Incorrect type passed to TelegraphShape_Name().");
+  return TelegraphShape_Name(static_cast<TelegraphShape>(value));
+}
+template <>
+[[nodiscard]] inline const ::std::string& TelegraphShape_Name(TelegraphShape value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<TelegraphShape_descriptor, 0, 2>(
+      static_cast<int>(value));
+}
+[[nodiscard]] inline bool TelegraphShape_Parse(
+    ::absl::string_view name, TelegraphShape* PROTOBUF_NONNULL value) {
+  return ::google::protobuf::internal::ParseNamedEnum<TelegraphShape>(TelegraphShape_descriptor(), name,
+                                           value);
+}
 enum KickReason : int {
   KICK_REASON_NONE = 0,
   KICK_REASON_DUPLICATE_LOGIN = 1,
@@ -1518,6 +1566,12 @@ struct is_proto_enum<::Protocol::LoginResult> : std::true_type {};
 template <>
 inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::Protocol::LoginResult>() {
   return ::Protocol::LoginResult_descriptor();
+}
+template <>
+struct is_proto_enum<::Protocol::TelegraphShape> : std::true_type {};
+template <>
+inline const EnumDescriptor* PROTOBUF_NONNULL GetEnumDescriptor<::Protocol::TelegraphShape>() {
+  return ::Protocol::TelegraphShape_descriptor();
 }
 template <>
 struct is_proto_enum<::Protocol::KickReason> : std::true_type {};

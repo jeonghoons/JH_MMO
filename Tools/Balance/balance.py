@@ -132,6 +132,14 @@ SKILL_ASSET_FILL = {
     4002: {"Fx": "/Game/FX/AoE/P_AoE_Slam_Fire.P_AoE_Slam_Fire",          # 양손 무기 강타(1~2초) — Spin_Loop는 5.8초라 회전 뒤에 남아 탈락
            # FxBaseRadius 400(원본 범위 800 / 2)은 칸이 0이라 빈 칸 채우기가 안 되므로 CSV에 직접 씀
            "HitFx": "/Game/FX/Hit/P_Hit_Slash_Heavy.P_Hit_Slash_Heavy"},
+    # 몬스터 AI 유형(D-334, 임시 — PIE에서 교체 요청 받음): 1006 돌 던지기 = 연기 꼬리 + 바위 메시, 유도 마법 = 팩의 얼음 바위(1006의 푸른 색에 맞춤)
+    9006: {"Montage": "/Game/Character/Rampage/AM_Rampage_RockToss.AM_Rampage_RockToss",
+           "Fx": "/Game/FX/Proj/P_Proj_Rock.P_Proj_Rock",
+           "ProjMesh": "/Game/ParagonRampage/Characters/Heroes/Rampage/Meshes/Rocks/SM_Rock_To_Hold.SM_Rock_To_Hold",
+           "HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},
+    9106: {"Montage": "/Game/Character/Rampage/AM_Rampage_Cast.AM_Rampage_Cast",
+           "Fx": "/Game/ParagonRampage/FX/Particles/Rampage_v001_IceBlue/FX/P_Rampage_Ice_Rock_Flying.P_Rampage_Ice_Rock_Flying",
+           "HitFx": "/Game/FX/Hit/P_Hit_Arrow_Light.P_Hit_Arrow_Light"},
 }
 MONSTERS = {
     # id: (이름, 표시 레벨, 경험치, 기준 레벨, 기준 등급, 처치 시간 기준(초), 맞아 죽는 시간 기준(초), 우두머리)
@@ -140,7 +148,38 @@ MONSTERS = {
     1003: ("숲 우두머리", 20, 3000, 20, 1, 40.0, 30.0, True),
     1004: ("던전 일반", 25, 1000, 25, 2, 5.5, 20.0, False),
     1005: ("던전 우두머리", 30, 5000, 28, 2, 75.0, 30.0, True),
+    1006: ("숲 원거리", 15, 300, 15, 1, 5.0, 20.0, False),   # 몬스터 AI 유형(D-334): 숲 중급과 같은 급·경험치·드랍
 }
+# 몬스터 AI 유형(D-334): MonsterTable의 AI 성향 열(없는 몬스터는 0 = 무리 호출 없음·근접형)
+MONSTER_AI = {
+    1001: {"CallRadiusCm": 600},     # 초원 하급: 맞으면 가까운 1~2마리를 부름(스폰 반경 1200, 한 지점 5마리)
+    1004: {"CallRadiusCm": 800},     # 던전 일반: 같은 지점 2마리를 함께(스폰 반경 250)
+    1006: {"KeepRangeCm": 500},      # 원거리: 대상이 5m 안이면 물러남(기본 공격 사거리 10m)
+}
+# 원거리 몬스터(D-334): 기본 공격 = 돌 던지기(직선, 피할 수 있음), 쿨타임 스킬 = 유도 마법(못 피함).
+# 공격력은 "돌 + 마법을 합친 초당 피해"가 같은 급 근접(1002)과 같아지게 거꾸로 계산한다(맞아 죽는 시간 기준을 같게).
+RANGED = {1006: dict(basic=9006, magic=9106, magicCdMs=6000)}
+# 몬스터 스킬 동작 길이(초) — 몽타주 길이(ExportSkillTiming이 AnimMs로 씀). 기본 공격은 MonsterTable.AttackSpeed로 나뉜다
+MONSTER_SKILL_ANIM_SEC = {9006: 2.0, 9106: 0.967}   # 9006 = RipNToss_Rip 1.133 + Toss 0.867, 9106 = Cast 0.967
+# 새 몬스터 스킬 행(SkillTable). 동작 시각(HitDelayMs·MoveLockMs·AnimMs)은 몽타주를 만든 뒤 ExportSkillTiming이 덮는다
+MONSTER_NEW_SKILLS = {
+    9006: dict(WeaponType="Monster", Slot=0, TargetingType="NonTargeted", HitShape="Pierce", CastRange=0, Radius=0, Angle=0,
+               Range=1000, Width=60, ProjSpeed=1500, ProjStartFwdCm=50, MaxTargets=1, ProjMeshScale="0.15", BaseDamage=10, AttackScale=100, CooldownMs=0),
+    9106: dict(WeaponType="Monster", Slot=1, TargetingType="Targeted", HitShape="Projectile", CastRange=1000, Radius=0, Angle=0,
+               Range=1000, Width=0, ProjSpeed=1200, ProjStartFwdCm=0, MaxTargets=0, BaseDamage=10, AttackScale=100, CooldownMs=0),
+}
+# MonsterSkillTable(D-336): Name, MonsterId, Phase, SkillId, Weight, MinRangeCm, MaxRangeCm, CooldownMs, Aim, TargetCount, Repeat, RepeatGapMs
+MONSTER_SKILL_HEADER = ["Name", "MonsterId", "Phase", "SkillId", "Weight", "MinRangeCm", "MaxRangeCm", "CooldownMs", "Aim", "TargetCount", "Repeat", "RepeatGapMs"]
+MONSTER_SKILL_ROWS = [
+    [1, 1006, 0, 9106, 1, 0, 1000, RANGED[1006]["magicCdMs"], "Target", 1, 1, 0],   # 1006 유도 마법: 사거리 안이면 쿨타임마다
+]
+# 1006 MonsterTable 행(새 행 — 수치 열은 build_monsters가 채움). 외형은 Elemental 메시에 푸른 돌·발광 머티리얼을 입힌 복사본(임시, D-334 — Tough 스킨은 뼈 2개짜리 시험 메시라 못 씀)
+MONSTER_NEW_ROWS = {
+    1006: dict(SkillId=9006, MoveSpeed=400, RespawnSec=15, DeathRemoveDelaySec=3, WanderRadiusCm=500, AggroRangeCm=1200,
+               LeashRangeCm=3000, ReturnMode=1, Scale=1.0, BodyRadiusCm=42,
+               Mesh="/Game/Character/Rampage/Ranged/SK_Rampage_Ranged.SK_Rampage_Ranged"),
+}
+LOOT_SHARE = {1006: 1002}   # 전리품을 다른 몬스터와 같이 떨어뜨림(1006은 숲 중급의 뒤틀린 뿔)
 BAND_MONSTER = {"A": 1001, "B": 1002, "C": 1004}  # A = 1~9 초원, B = 10~19 숲, C = 20~29 던전
 DUNGEON_NORMALS = 10                     # room1 4 + room2 6 (D-230)
 BIG_HP_POTION = 600
@@ -172,6 +211,9 @@ GEAR_DROP = {
 }
 GOLD_DROP = {1001: (10, 30), 1002: (30, 60), 1003: (300, 600), 1004: (50, 100), 1005: (1000, 2000)}
 LOOT_DROP = {1001: (4000, 1, 1), 1002: (4000, 1, 2), 1003: (10000, 2, 3), 1004: (5000, 1, 2), 1005: (10000, 2, 4)}
+# 1006은 숲 중급(1002)과 같은 드랍(D-334)
+for _d in (GEAR_DROP, GOLD_DROP, LOOT_DROP):
+    _d[1006] = _d[1002]
 POTION_DROP = {  # 몬스터: [(아이템, 만분율, 최소, 최대)]
     1001: [(8001, 1500, 1, 1), (8002, 1000, 1, 1)],
     1002: [(8001, 1500, 1, 2), (8002, 1000, 1, 1)],
@@ -179,6 +221,7 @@ POTION_DROP = {  # 몬스터: [(아이템, 만분율, 최소, 최대)]
     1004: [(8003, 1000, 1, 1), (8004, 1000, 1, 1)],
     1005: [(8003, 10000, 3, 5), (8004, 10000, 2, 3)],
 }
+POTION_DROP[1006] = POTION_DROP[1002]
 
 QUEST_NPC = 1003   # 경비대장(NpcTable) — 세 퀘스트 모두 이 NPC에게서 받고 완료한다 (Q1, D-259)
 QUESTS = [
@@ -269,15 +312,35 @@ def dps(p, sec=DPS_SIM_SEC):
     return dmg / t
 
 
+def _mon_dps(hit, every, magic, mid):
+    """몬스터 초당 피해(맞는 쪽이 피하지 않을 때). 원거리는 마법을 쿨타임마다 더한다"""
+    if magic is None:
+        return hit / every
+    r = RANGED[mid]
+    cd = max(r["magicCdMs"] / 1000, every + MONSTER_SKILL_ANIM_SEC[r["magic"]])
+    return hit / every + magic / cd
+
+
 def build_monsters():
     out = {}
     for mid, (name, show_lv, exp, ref_lv, ref_g, ttk, ttd, boss) in MONSTERS.items():
         p = player(ref_lv, ref_g)
         sim = max(DPS_SIM_SEC, ttk)
         speed = MONSTER_ATTACK_SPEED[boss]
-        every = MONSTER_ANIM_SEC / speed
         mhp = simple(dps(p, sim) * ttk, 50)
-        atk = simple(p["hp"] / ttd * every - MONSTER_BASE_DAMAGE, 10)
+        r = RANGED.get(mid)
+        if r is None:
+            every = MONSTER_ANIM_SEC / speed
+            atk = simple(p["hp"] / ttd * every - MONSTER_BASE_DAMAGE, 10)
+            magic = None
+        else:
+            # 초당 피해 = 돌(공격력 + 10) ÷ 돌 간격 + 마법(10 + 공격력 × 배율) ÷ max(쿨타임, 돌 간격 + 마법 동작)
+            every = MONSTER_SKILL_ANIM_SEC[r["basic"]] / speed
+            m = MONSTER_NEW_SKILLS[r["magic"]]
+            cd = max(r["magicCdMs"] / 1000, every + MONSTER_SKILL_ANIM_SEC[r["magic"]])
+            want = p["hp"] / ttd
+            atk = simple((want - MONSTER_BASE_DAMAGE / every - m["BaseDamage"] / cd) / (1 / every + m["AttackScale"] / 100 / cd), 10)
+            magic = m["BaseDamage"] + atk * m["AttackScale"] // 100
         hit = atk + MONSTER_BASE_DAMAGE
         bow, th = player(ref_lv, ref_g, "Bow"), player(ref_lv, ref_g, "TwoHandSword")
         t_sw = mhp / dps(p, sim)
@@ -285,8 +348,8 @@ def build_monsters():
         out[mid] = dict(id=mid, name=name, level=show_lv, boss=boss, hp=mhp, attack=atk, hit=hit, attackSpeed=speed, exp=exp,
                         refLevel=ref_lv, refGrade=f"{ref_g:02d}",
                         ttkSword=round(t_sw, 1), ttkBow=round(mhp / dps(bow, sim), 1), ttkTwoHand=round(mhp / dps(th, sim), 1),
-                        ttdSword=round(p["hp"] / hit * every, 1), ttdTwoHand=round(th["hp"] / hit * every, 1),
-                        bigPotions=pots)
+                        ttdSword=round(p["hp"] / _mon_dps(hit, every, magic, mid), 1), ttdTwoHand=round(th["hp"] / _mon_dps(hit, every, magic, mid), 1),
+                        bigPotions=pots, magicHit=magic)
     return out
 
 
@@ -369,7 +432,7 @@ def drop_rows():
         rows.append([n, mid, 0, 10000, g0, g1]); n += 1
         for it, rate, c0, c1 in POTION_DROP[mid]:
             rows.append([n, mid, it, rate, c0, c1]); n += 1
-        loot = next(l for l in LOOT if l[2] == mid)
+        loot = next(l for l in LOOT if l[2] == LOOT_SHARE.get(mid, mid))
         r, c0, c1 = LOOT_DROP[mid]
         rows.append([n, mid, loot[0], r, c0, c1]); n += 1
         for g, rate in GEAR_DROP[mid].items():
@@ -509,8 +572,12 @@ def datatable_plan():
     plans.append(merge_table("PlayerStatTable.csv", [("MaxMp", "MoveSpeed", "0"), ("ExpToNext", "MaxMp", "0")], {}, add_rows=stat_rows))
     # MonsterTable: 표시 레벨·경험치(새 열), HP·공격력·공격 속도·경직
     mon = {mid: {"Level": m["level"], "Exp": m["exp"], "MaxHp": m["hp"], "AttackDamage": m["attack"], "AttackSpeed": float(m["attackSpeed"]),
-                 "HitStunMs": MONSTER_HIT_STUN_MS[m["boss"]]} for mid, m in MONS.items()}
-    plans.append(merge_table("MonsterTable.csv", [("Level", "BodyRadiusCm", "1"), ("Exp", "Level", "0")], mon))
+                 "HitStunMs": MONSTER_HIT_STUN_MS[m["boss"]], "CallRadiusCm": 0, "KeepRangeCm": 0, **MONSTER_AI.get(mid, {})} for mid, m in MONS.items()}
+    with open(os.path.join(DATA, "MonsterTable.csv"), encoding="utf-8", newline="") as f:
+        mon_existing = {r[0] for r in list(csv.reader(f))[1:] if r}
+    mon_new = {mid: {**MONSTER_NEW_ROWS[mid], **mon.pop(mid)} for mid in list(mon) if str(mid) not in mon_existing}
+    plans.append(merge_table("MonsterTable.csv", [("Level", "BodyRadiusCm", "1"), ("Exp", "Level", "0"), ("CallRadiusCm", "Exp", "0"),
+                                                ("KeepRangeCm", "CallRadiusCm", "0")], mon, add_rows=mon_new))
     # SkillTable: MpCost·AttackScale(새 열, 기본 0·100), BaseDamage. 아직 CSV에 없는 스킬(양손검 4001·4002 — WT1)은 건너뛴다
     with open(os.path.join(DATA, "SkillTable.csv"), encoding="utf-8", newline="") as f:
         existing = {r[0] for r in list(csv.reader(f))[1:] if r}
@@ -536,9 +603,19 @@ def datatable_plan():
             sk[sid] = dict(shape)
     for sid in MONSTER_SKILL_IDS:
         sk[sid] = {"BaseDamage": MONSTER_BASE_DAMAGE}
+    # 몬스터 AI 유형(D-334): 새 몬스터 스킬 행. 처음 만들 때만 시각 임시값(AnimMs = 동작 길이)과 빈 외형을 넣는다
+    for sid, cols in MONSTER_NEW_SKILLS.items():
+        if str(sid) in existing:
+            sk[sid] = dict(cols)
+        else:
+            anim = int(MONSTER_SKILL_ANIM_SEC[sid] * 1000)
+            sk_new[sid] = {"HitDelayMs": 0, "AnimMs": anim, "MoveLockMs": 0, "DurationMs": 0, "TickMs": 0, "AimMoveSpeedMul": "1.0",
+                           "AimMaxMs": 0, "MpCost": 0, "Fx": "", "FxBaseRadius": 0, "HitFx": "", "Montage": "", "Icon": "", "ProjMesh": "",
+                           "ProjMeshScale": "1.0", "ProjStartScale": "1.0", "ProjGrowMs": 0, **cols}
     plans.append(merge_table("SkillTable.csv", [("MpCost", "AimMaxMs", "0"), ("AttackScale", "MpCost", "100"), ("HitFx", "FxBaseRadius", ""),
-                                              ("ProjStartFwdCm", "ProjGrowMs", "0")],
+                                              ("ProjStartFwdCm", "ProjGrowMs", "0"), ("MaxTargets", "ProjStartFwdCm", "0")],
                              sk, fill_if_empty=SKILL_ASSET_FILL, add_rows=sk_new))
+    plans.append(full_table("MonsterSkillTable.csv", MONSTER_SKILL_HEADER, MONSTER_SKILL_ROWS))
     plans.extend(item_shop_drop_plans())
     return plans
 
@@ -580,7 +657,7 @@ def item_shop_drop_plans():
         if it["grade"] == 0:
             shop.append([1001 + len(shop), 1, it["id"], SHOP_GEAR_BUY])
     plans.append(full_table("ShopTable.csv", ["Name", "ShopId", "ItemId", "BuyPrice"], shop))
-    # DropTable: 몬스터별 전부 다시 씀 (IT3)
+    # DropTable: 몬스터별 전부 다시 씀 (IT3). 1006은 1002와 같은 행을 맨 뒤에 덧붙인다(기존 행 번호 그대로)
     plans.append(full_table("DropTable.csv", ["Name", "MonsterId", "ItemId", "DropRate", "MinCount", "MaxCount"], drop_rows()))
     # QuestTable: 전체 다시 씀 (Q1 — 서버·UE 공용, Description은 클라이언트 전용)
     plans.append(full_table("QuestTable.csv", QUEST_HEADER, [list(q) for q in QUESTS]))

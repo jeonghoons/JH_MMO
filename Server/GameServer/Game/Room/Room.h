@@ -224,6 +224,8 @@ public:
 	const GameMap& GetGameMap() const { return _gameMap; }
 	shared_ptr<Player> Id2Player(int pId);
 	shared_ptr<Monster> Id2Monster(int mId);
+	// 이 Room의 몬스터 전부(무리 호출이 같은 스폰 지점의 몬스터를 찾는다 — 몬스터끼리는 시야 목록에 없음, D-334)
+	const unordered_map<int, shared_ptr<Monster>>& GetMonsters() const { return _monsters; }
 
 	// 방 안의 플레이어 수(지표 리포터 스레드가 읽는다). 정원 판단에는 쓰지 않는다.
 	int NumPlayers() const { return _playerCount.load(); }

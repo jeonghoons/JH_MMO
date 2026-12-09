@@ -73,13 +73,13 @@ public:
 	void OnServerAimOff(uint32 Seq);
 	// 내 무기가 바뀌면 조준을 끈다. 서버에도 끄기를 보낸다(서버가 이미 해제했으면 무시).
 	void CancelLocalAim();
-	// 서버가 적용한 스킬 쿨타임(SC_ATTACK.cooldown_ms)을 기록한다. 쿨타임 중에는 조준에 들어가지 않는다.
+	// 서버가 적용한 스킬 쿨타임(SC_PLAYER_ATTACK.cooldown_ms)을 기록한다. 쿨타임 중에는 조준에 들어가지 않는다.
 	void NoteSkillCooldown(int32 SkillId, int32 CooldownMs);
 	virtual void OnDead() override;
 
 	// 아래 시전·조준 함수는 UMyCastComponent(CastComp)로 넘긴다(CC9, D-327 — 부르는 쪽을 바꾸지 않으려고 액터에 남김).
 	// 선반영(CP1, D-211·D-212): 내 스킬·공격은 CastSkillSlot이 입력 즉시 몽타주·이펙트·쿨타임을 시작하고 요청 순번을 붙여 보낸다.
-	// ConfirmCast = 내 SC_ATTACK. true면 먼저 시작한 시전이므로 다시 재생하지 않는다. false = 순번 0이거나 서버가 다른 스킬로 확정(먼저 시작한 것은 되돌림).
+	// ConfirmCast = 내 SC_PLAYER_ATTACK. true면 먼저 시작한 시전이므로 다시 재생하지 않는다. false = 순번 0이거나 서버가 다른 스킬로 확정(먼저 시작한 것은 되돌림).
 	bool ConfirmCast(uint32 Seq, int32 SkillId, float AimX, float AimY);
 	// RollbackCast = SC_ATTACK_RESULT(거부). 순번이 응답을 기다리는 시전과 같을 때만 몽타주·이펙트·쿨타임·잠금을 되돌린다.
 	// Result = Protocol::AttackResult, RemainMs = ACTING·COOLDOWN일 때 서버 기준 남은 시간(로컬 시각을 거기에 맞춘다).

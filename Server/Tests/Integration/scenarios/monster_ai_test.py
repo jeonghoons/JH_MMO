@@ -1,0 +1,296 @@
+# 몬스터 AI 유형(D-334~337) 원시 소켓 시험. monster_ai.sh가 서버를 띄운다 — BotAccountPrefix=Test·DummyRoom=field·DummySpawnZone으로
+# Test 계정을 사냥터 지정 위치에 바로 넣고(입장 순서 = 구역 순서), 숲 구역은 1006만 두는 데이터 사본(JH_DATA_DIR)을 쓴다.
+# 사용: python -I -X utf8 monster_ai_test.py <포트>
+import math, os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "lib"))
+import rawsock as rs
+import movekit as mk
+
+SC_DAMAGE, SC_MONSTER_ATTACK = 2009, 2047
+STONE, MAGIC = 9006, 9106
+STONE_HIT_S, STONE_SPEED, CALL_RADIUS = 1.8, 1500.0, 600.0
+T0 = time.time()
+RESULTS = []
+
+
+def log(msg):
+    print(f"[{time.time() - T0:7.2f}] {msg}", flush=True)
+
+
+def check(name, ok, detail=""):
+    RESULTS.append((name, ok))
+    print(f"{'PASS' if ok else 'FAIL'} {name} {detail}", flush=True)
+
+
+class AiClient(mk.Client):
+    def __init__(self, account, port, **kw):
+        orig = rs.connect
+        rs.connect = lambda *a, **k: orig(port=port)
+        try:
+            super().__init__(account, **kw)
+        finally:
+            rs.connect = orig
+        self.templates = {}      # id -> template_id
+        self.attacks = []        # (t, attacker, skill, target)
+        self.damages = []        # (t, attacker, target, damage, remain)
+        self.moves = {}          # id -> 마지막 이동 시각
+        self.deaths = []         # (t, id)
+
+    def handle(self, pid, body):
+        now = time.time()
+        if pid == mk.SC_ADD_OBJECT:
+            info = mk.decode(mk.first(mk.decode(body), 1, b""))
+            self.templates[mk.first(info, 1)] = mk.first(info, 6)
+        elif pid == SC_MONSTER_ATTACK:
+            m = mk.decode(body)
+            o = self.objects.get(mk.first(m, 1))
+            d = math.hypot(o[1] - self.x, o[2] - self.y) if o else 0.0
+            self.attacks.append((now, mk.first(m, 1), mk.first(m, 2), mk.first(m, 3), d))
+        elif pid == SC_DAMAGE:
+            m = mk.decode(body)
+            self.damages.append((now, mk.first(m, 1), mk.first(m, 2), mk.first(m, 3), mk.first(m, 4)))
+        elif pid == mk.SC_MOVE_BATCH:
+            for entry in mk.decode(body).get(1, []):
+                self.moves[mk.first(mk.decode(entry), 1)] = now
+        elif pid == mk.SC_MOVE_OBJECT:
+            self.moves[mk.first(mk.decode(mk.first(mk.decode(body), 1, b"")), 1)] = now
+        elif pid == mk.SC_DEAD:
+            self.deaths.append((now, mk.first(mk.decode(body), 1)))
+        super().handle(pid, body)
+
+    def of_template(self, tid):
+        return {i: o for i, o in self.monsters().items() if self.templates.get(i) == tid}
+
+    def dist_to(self, oid):
+        o = self.objects.get(oid)
+        return math.hypot(o[1] - self.x, o[2] - self.y) if o else 1e9
+
+
+def approach(c, oid, others=()):
+    """배회하는 몬스터에게 붙는다 — 배회 속도(400)가 걷기(380)보다 빨라 한 번에 걸어가면 놓치므로 0.4초씩 끊어 다시 겨눈다."""
+    end = time.time() + 20
+    while time.time() < end:
+        for x in others:
+            x.pump(0.02)
+        c.pump(0.05)
+        o = c.objects.get(oid)
+        if o is None:
+            return False
+        if math.hypot(o[1] - c.x, o[2] - c.y) <= 140:
+            return True
+        c.walk_to(o[1], o[2], stop_cm=80, limit_s=0.4)
+    return False
+
+
+def hit(c, oid, others=(), tries=6):
+    """붙어서 때리고, 내 SC_DAMAGE가 올 때까지 다시 시도한다(그 사이 몬스터가 움직이면 TOO_FAR로 거부됨)."""
+    for _ in range(tries):
+        if not approach(c, oid, others):
+            return False
+        n = len(c.damages)
+        o = c.objects[oid]
+        c.attack(oid, o[1], o[2])
+        end = time.time() + 1.5
+        while time.time() < end:
+            for x in others:
+                x.pump(0.02)
+            c.pump(0.05)
+            if any(d[1] == c.id and d[2] == oid for d in c.damages[n:]):
+                return True
+    return False
+
+
+def stone_hits(c, rid, stone, magics):
+    """돌 시전 하나에 대한 내 피해(판정 1.8초 + 비행 시간 근처, 마법 명중으로 설명되는 피해는 뺌)."""
+    t, d = stone[0], stone[4]
+    lo, hi = t + STONE_HIT_S - 0.2, t + STONE_HIT_S + d / STONE_SPEED + 0.35
+    return [x for x in c.damages if x[1] == rid and x[2] == c.id and lo <= x[0] <= hi
+            and not any(m[0] + 0.3 <= x[0] <= m[0] + 1.6 for m in magics)]
+
+
+def nearest(c, mons):
+    return min(mons, key=lambda i: math.hypot(mons[i][1] - c.x, mons[i][2] - c.y)) if mons else None
+
+
+# ---- ① 숲 원거리 1006: 두 스킬·사거리·유도 명중·옆걸음 회피·후퇴 ----
+def t_ranged(port):
+    c = AiClient("Test1", port).enter()
+    log(f"Test1 입장 ({c.x:.0f},{c.y:.0f})")
+    c.pump(1.0)
+    rid = nearest(c, c.of_template(1006))
+    if rid is None:
+        check("ranged-found", False, f"1006 없음 objects={len(c.objects)}"); c.close(); return
+    log(f"1006 id={rid} 거리 {c.dist_to(rid):.0f}")
+    # 가만히 서서 두 스킬을 다 볼 때까지(마법 쿨타임 6초)
+    end = time.time() + 20
+    while time.time() < end and not {STONE, MAGIC} <= {a[2] for a in c.attacks if a[1] == rid}:
+        c.pump(0.2)
+    mine = [a for a in c.attacks if a[1] == rid]
+    check("ranged-both-skills", {STONE, MAGIC} <= {a[2] for a in mine}, f"skills={sorted({a[2] for a in mine})}")
+    check("ranged-other-skill-none", all(a[2] in (STONE, MAGIC) for a in mine), f"{[a[2] for a in mine]}")
+    c.pump(3.0)   # 마지막 공격의 피해까지
+    stones = [a for a in c.attacks if a[1] == rid and a[2] == STONE]
+    magics = [a for a in c.attacks if a[1] == rid and a[2] == MAGIC]
+    dmg = [d for d in c.damages if d[1] == rid and d[2] == c.id]
+    # 유도 마법: 시전마다 1.5초 안에 피해(못 피함)
+    hit_m = [m for m in magics if any(m[0] + 0.3 <= d[0] <= m[0] + 1.6 for d in dmg)]
+    check("magic-homing-hits", magics and len(hit_m) == len(magics), f"magic {len(magics)} hit {len(hit_m)}")
+    # 가만히 선 채 돌: 판정 시각 + 비행 시간 근처에 피해
+    hit_s = [s for s in stones if stone_hits(c, rid, s, magics)]
+    check("stone-standing-hits", len(hit_s) >= 1, f"stone {len(stones)} hit {len(hit_s)}")
+
+    # 옆걸음 회피: 돌 시전을 보고 0.6초 뒤 몬스터-나 선과 직각으로 350cm 걷는다 → 그 돌의 피해 없음
+    dodged, tries = 0, 0
+    end = time.time() + 20
+    while tries < 2 and time.time() < end:
+        n0 = len(c.attacks)
+        c.pump_until(lambda: any(a[1] == rid and a[2] == STONE for a in c.attacks[n0:]), 8.0, "돌 시전")
+        cast = [a for a in c.attacks[n0:] if a[1] == rid and a[2] == STONE][0]
+        t_cast = cast[0]
+        c.pump(0.6)
+        o = c.objects[rid]
+        dx, dy = c.x - o[1], c.y - o[2]
+        d = math.hypot(dx, dy) or 1.0
+        px, py = -dy / d, dx / d
+        c.walk_to(c.x + px * 350, c.y + py * 350, stop_cm=5, limit_s=2.0)
+        c.pump(max(0.0, t_cast + 3.0 - time.time()))
+        got = stone_hits(c, rid, cast, [a for a in c.attacks if a[1] == rid and a[2] == MAGIC])
+        tries += 1
+        dodged += 0 if got else 1
+        log(f"회피 {tries}: 피해 {len(got)}")
+    check("stone-sidestep-dodge", tries == 2 and dodged == 2, f"tries {tries} dodged {dodged}")
+
+    # 후퇴: 200cm 안까지 다가가면 1006이 멀어진다(경로가 있을 때)
+    o = c.objects[rid]
+    c.walk_to(o[1], o[2], stop_cm=200, limit_s=6.0)
+    close_d = c.dist_to(rid)
+    p0 = c.objects[rid][1:3]
+    best = 0.0
+    end = time.time() + 5.0
+    while time.time() < end:
+        c.pump(0.2)
+        o = c.objects.get(rid)
+        if o:
+            best = max(best, math.hypot(o[1] - p0[0], o[2] - p0[1]))
+    far_d = c.dist_to(rid)
+    check("ranged-retreat", best >= 150 and far_d > close_d + 100, f"가까이 {close_d:.0f} → {far_d:.0f}, 1006 이동 {best:.0f}")
+    log(f"Test1 HP 피해 합계 {sum(d[3] for d in c.damages if d[2] == c.id)}")
+    c.close(rst=False)
+    c.pump(0.5)
+
+
+# ---- ② 무리 호출: 같은 스폰 지점·600 안만 합류, 불려 온 몬스터는 다시 부르지 않음 ----
+def t_pack(port):
+    c = AiClient("Test3", port).enter()
+    c.pump(1.5)
+    mons = c.of_template(1001)
+    def friends(i):
+        mons = c.of_template(1001)
+        if i not in mons:
+            return -1
+        return sum(1 for j in mons if j != i and math.hypot(mons[j][1] - mons[i][1], mons[j][2] - mons[i][2]) <= CALL_RADIUS - 100)
+    vid = max(mons, key=friends) if mons else None
+    if vid is None:
+        check("pack-found", False, "1001 없음"); c.close(); return
+    log(f"맞힐 몬스터 {vid}: 500 안 동료 {friends(vid)}")
+    for _ in range(4):
+        approach(c, vid)
+        mons = c.of_template(1001)
+        near = [i for i in mons if math.hypot(mons[i][1] - c.x, mons[i][2] - c.y) <= 250 and friends(i) >= 1]
+        if near:
+            vid = max(near, key=friends)
+            break
+        vid = max(mons, key=friends)
+    snap = {i: (x, y) for i, (_, x, y, _) in c.of_template(1001).items()}
+    log(f"맞힐 몬스터 {vid}: 500 안 동료 {friends(vid)}, 거리 {c.dist_to(vid):.0f}")
+    vx, vy = snap[vid]
+    t_hit = time.time()
+    check("pack-hit", hit(c, vid), "")
+    vx, vy = c.objects[vid][1:3]
+    snap = {i: (x, y) for i, (_, x, y, _) in c.of_template(1001).items()}
+    c.pump(5.0)
+    me = (c.x, c.y)
+    engaged, idle = set(), set()
+    for i, (x, y) in snap.items():
+        if i == vid:
+            continue
+        now = c.objects.get(i)
+        attacked = any(a[1] == i and a[3] == c.id for a in c.attacks if a[0] >= t_hit)
+        (engaged if attacked else idle).add(i)
+    dist_v = {i: math.hypot(x - vx, y - vy) for i, (x, y) in snap.items() if i != vid}
+    inside = {i for i, d in dist_v.items() if d <= CALL_RADIUS - 30}   # 맞힌 순간의 위치라 경계 ±30은 판정하지 않음
+    outside = {i for i, d in dist_v.items() if d >= CALL_RADIUS + 30}
+    log("거리(맞은 몬스터 기준): " + ", ".join(f"{i}:{dist_v[i]:.0f}{'*' if i in engaged else ''}" for i in sorted(dist_v)))
+    check("pack-call-inside", inside <= engaged, f"inside {sorted(inside)} engaged {sorted(engaged)}")
+    check("pack-no-call-outside", not (outside & engaged), f"outside {sorted(outside)} engaged {sorted(engaged)}")
+    check("pack-called-someone", len(engaged) >= 1 and all(dist_v[i] < CALL_RADIUS + 30 for i in engaged), f"합류 {len(engaged)}마리")
+    c.close(rst=False)
+    c.pump(0.5)
+
+
+# ---- ③ 어그로 교체: 지금 대상보다 110% 이상 피해를 준 플레이어로 바꿈 ----
+def t_aggro(port):
+    a = AiClient("Test2", port).enter()
+    b = AiClient("Test4", port).enter()
+    both = [a, b]
+    def pump(s):
+        end = time.time() + s
+        while time.time() < end:
+            for x in both:
+                x.pump(0.05)
+    pump(1.5)
+    vid = nearest(a, a.of_template(1001))
+    if vid is None:
+        check("aggro-found", False, "1001 없음"); [x.close() for x in both]; return
+    check("aggro-a-hit", hit(a, vid, [b]), "")
+    pump(1.2)
+    t1 = [t for t in a.attacks if t[1] == vid]
+    check("aggro-first-target", bool(t1) and t1[-1][3] == a.id, f"targets {[t[3] for t in t1]} a={a.id}")
+    for _ in range(2):
+        hit(b, vid, [a])
+    pump(1.5)
+    da = sum(d[3] for d in a.damages if d[1] == a.id and d[2] == vid)
+    db = sum(d[3] for d in a.damages if d[1] == b.id and d[2] == vid)
+    t2 = [t for t in a.attacks if t[1] == vid]
+    check("aggro-switch-110", db * 100 >= da * 110 and bool(t2) and t2[-1][3] == b.id,
+          f"피해 a {da} b {db}, 마지막 대상 {t2[-1][3] if t2 else None} (b={b.id})")
+    for x in both:
+        x.close(rst=False)
+    pump(0.5)
+
+
+# ---- ④ 죽은 플레이어만 시야에 있으면 공격을 멈추고 복귀한 뒤 잠든다 ----
+def t_dead(port):
+    c = AiClient("Test3", port).enter()
+    log(f"Test3 입장 ({c.x:.0f},{c.y:.0f})")
+    try:
+        c.pump_until(lambda: c.dead, 60.0, "사망")
+    except TimeoutError as e:
+        check("dead-died", False, str(e)); c.close(); return
+    t_dead_ = time.time()
+    attackers = {a[1] for a in c.attacks if a[3] == c.id}
+    c.pump(10.0)
+    late = [a for a in c.attacks if a[0] > t_dead_ + 0.5 and a[3] == c.id]
+    check("dead-no-attacks", not late, f"사망 뒤 공격 {len(late)}")
+    still = [i for i in attackers if c.moves.get(i, 0) > time.time() - 2.0]
+    check("dead-monsters-settle", not still, f"공격자 {sorted(attackers)} 최근 2초 이동 {still}")
+    c.close(rst=False)
+    c.pump(0.5)
+
+
+def main():
+    port = int(sys.argv[1])
+    for f in (t_ranged, t_pack, t_aggro, t_dead):
+        log(f"== {f.__name__}")
+        try:
+            f(port)
+        except Exception as e:
+            check(f"{f.__name__}-error", False, repr(e))
+    n_ok = sum(1 for _, ok in RESULTS if ok)
+    print(f"합계 PASS {n_ok} / FAIL {len(RESULTS) - n_ok}", flush=True)
+    sys.exit(0 if n_ok == len(RESULTS) else 1)
+
+
+if __name__ == "__main__":
+    main()

@@ -187,6 +187,14 @@ void RoomTransfer::PlayerRevive(shared_ptr<Player> player)
 	if (!result.entered.empty() || !result.leaved.empty())
 		_room.UpdateView(player, result);
 
+	// 시체만 보여 잠든 몬스터(D-334)는 시야에 새로 들어올 때만 깨므로, 부활한 자리에서 계속 보이던 몬스터를 여기서 깨운다
+	for (int objectId : player->GetViewList())
+	{
+		shared_ptr<GameObject> obj = _room.GetGameObject(objectId);
+		if (obj && obj->GetType() == Protocol::ObjectType::OBJECT_TYPE_MONSTER)
+			static_pointer_cast<Monster>(obj)->WakeUpByPlayer(player);
+	}
+
 	_room.GetDrops().UpdateDropView(player);
 	_room.GetNpcs().UpdateNpcView(player);
 }

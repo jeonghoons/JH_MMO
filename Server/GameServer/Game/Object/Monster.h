@@ -48,7 +48,12 @@ public:
 public:
 	
 	void WakeUpByPlayer(std::shared_ptr<Player> player);
+	// 시야에 살아 있는 플레이어가 없으면 잠든다(시체만 보여도 잠듦)
 	void SleepIfNoPlayer();
+
+	// 무리 호출(D-334): 같은 스폰 지점의 다른 몬스터가 부른다. 살아 있고 대상이 없고 복귀 중이 아니며 target을 대상으로 삼을 수 있을 때만 응한다.
+	// 응하면 그 대상을 쫓고, 불려 온 몬스터는 복귀할 때까지 다시 부르지 않는다.
+	bool AnswerCall(const std::shared_ptr<Player>& target);
 
 	// FSM
 	void UpdateAI();
@@ -90,6 +95,22 @@ private:
 	bool IsInSafeZone() const;
 	// 홈에 도착했을 때: ReturnMode 1이면 HP를 가득 채워 알리고, 배회로 돌아간다.
 	void ArriveHome();
+	// 시야 목록에 살아 있는 플레이어가 있는가
+	bool HasLivePlayerInView() const;
+	// 방 틱마다(판단 주기와 따로, D-335): 추격·공격 중 홈에서 추격 제한을 넘었거나 안전 구역에 닿았으면 복귀한다
+	void CheckLeash();
+	// 어그로로 대상을 고른다(D-335): 지금 대상을 다른 플레이어의 누적 피해가 AggroSwitchPct% 이상 넘으면 바꾸고,
+	// 지금 대상을 잃었으면 남은 어그로 중 최고(대상으로 삼을 수 있는 사람)로 넘어간다. 아무도 없으면 nullptr
+	std::shared_ptr<Player> PickTarget();
+	// 무리 호출(D-334): CallRadiusCm > 0이고 내가 불려 온 몬스터가 아니면 같은 스폰 지점·반경 안의 몬스터를 부른다
+	void CallPack(const std::shared_ptr<Player>& target);
+	// 패턴 스킬(MonsterSkillTable, D-336): 단계·거리·행 쿨타임이 맞는 행을 가중치로 하나 골라 시전한다. 시전했으면 true
+	bool TryPatternSkill(const std::shared_ptr<Player>& target, float dist);
+	// 원거리 후퇴(D-334): 대상이 KeepRangeCm보다 가까우면 반대쪽으로 길을 찾아 물러난다. 한 번 물러나면 다음 공격 전까지는 다시 물러나지 않는다.
+	// 물러날 자리가 추격 제한 밖이거나 길이 없으면 false(그 자리에서 공격)
+	bool TryRetreat(const std::shared_ptr<Player>& target, float dist);
+	// 대상 쪽으로 돌아서 slot의 스킬을 시전한다(aim 지점 = 대상 위치). 받아들여졌으면 true
+	bool CastAtTarget(int slot, const std::shared_ptr<Player>& target);
 
 
 private:
@@ -97,6 +118,13 @@ private:
 	bool _wakeUp = false;
 
 	std::weak_ptr<Player> _targetPlayer;
+	// 어그로(D-335): 플레이어 id → 받은 피해 누적. 복귀·잠들면 비운다
+	std::unordered_map<int, long long> _aggro;
+	bool _called = false;                 // 무리 호출로 불려 왔다(복귀할 때까지 다시 부르지 않음)
+	bool _attackedSinceRetreat = true;    // 마지막 후퇴 뒤 한 번이라도 공격했다
+	int _phase = 1;                       // 보스 단계(MonsterPhaseTable — 보스 전투). 지금은 모두 1
+	int _patternSkillId = 0;              // 시전 중인 패턴 스킬(GetSlotSkill(1)이 돌려준다 — 시전 호출 동안만)
+	std::unordered_map<int, Cooldown> _patternCooldowns;   // key = MonsterSkillTable 행 번호
 
 private:
 	Cooldown _aiDecisionTimer;
@@ -122,11 +150,18 @@ private:
 	float _leashRange = 2500.f;       // LeashRangeCm: 홈에서 이만큼 멀어지면 추격을 끊는다
 	int _returnMode = 0;              // ReturnMode: MONSTER_RETURN_WALK / MONSTER_RETURN_EVADE
 	float _bodyRadius = 0.f;          // BodyRadiusCm
-	float _attackRange = 0.f;
+	float _attackRange = 0.f;         // 기본 공격이 닿는 거리(GetSkillReachCm — 판정 종류별, D-334)
+	float _callRadius = 0.f;          // CallRadiusCm: 무리 호출 반경(0 = 부르지 않음)
+	float _keepRange = 0.f;           // KeepRangeCm: 원거리형이 유지하려는 최소 거리(0 = 근접형)
 	int _skillId = 0;          // 기본 공격 = MonsterTable.SkillId
 
 protected:
-	// 몬스터는 기본 공격(슬롯 0)만 있다.
-	virtual const SkillData* GetSlotSkill(int slot) const override { return slot == 0 ? DataManager::GetSkillData(_skillId) : nullptr; }
+	// 슬롯 0 = 기본 공격, 슬롯 1 = 지금 시전하는 패턴 스킬(TryPatternSkill이 시전 호출 동안만 정함 — D-336)
+	virtual const SkillData* GetSlotSkill(int slot) const override
+	{
+		if (slot == 0) return DataManager::GetSkillData(_skillId);
+		if (slot == 1 && _patternSkillId != 0) return DataManager::GetSkillData(_patternSkillId);
+		return nullptr;
+	}
 };
 

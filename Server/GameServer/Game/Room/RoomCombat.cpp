@@ -84,7 +84,7 @@ void RoomCombat::CastSkill(shared_ptr<Character> caster, int slot, int targetId,
 	const bool casterIsPlayer = (caster->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER);
 
 	// 스킬 조준 중이었다면 공격 요청을 받는 순간(검증 전) 해제한다(MC4.2d-1, DECISIONS 2026-11-09).
-	// 본인 클라이언트는 공격을 보내면서 이미 껐다. 시전이 확정되면 SC_ATTACK이 다른 사람에게 해제를 뜻하고,
+	// 본인 클라이언트는 공격을 보내면서 이미 껐다. 시전이 확정되면 SC_PLAYER_ATTACK이 다른 사람에게 해제를 뜻하고,
 	// 아래 검증에서 실패해 돌아가면 소멸자가 다른 사람에게 false를 보낸다(조준 자세가 남지 않게).
 	struct AimClearNotice
 	{
@@ -193,14 +193,21 @@ void RoomCombat::CastSkill(shared_ptr<Character> caster, int slot, int targetId,
 			session->Send(PacketSerializer::MAKE_SC_CHANGE_MP(stat.GetMp()));
 	}
 
-	// 여기부터 시전이 확정된다. 조준 해제는 SC_ATTACK이 알린다.
+	// 여기부터 시전이 확정된다. 조준 해제는 SC_PLAYER_ATTACK이 알린다.
 	aimNotice.pending = false;
+	CommitCast(caster, *skill, check.actionCarryMs, check.cooldownCarryMs, targetId, yaw, ax, ay, seq);
+}
+
+void RoomCombat::CommitCast(shared_ptr<Character> caster, const SkillData& skillRef, long long actionCarryMs, long long cooldownCarryMs, int targetId, float yaw, float ax, float ay, uint32_t seq)
+{
+	const SkillData* skill = &skillRef;
+	const bool casterIsPlayer = (caster->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER);
 	caster->GetMutablePosition()->set_yaw(yaw);
-	const Character::CastTiming timing = caster->BeginCast(*skill, check.actionCarryMs, check.cooldownCarryMs);
+	const Character::CastTiming timing = caster->BeginCast(*skill, actionCarryMs, cooldownCarryMs);
 	if (casterIsPlayer)
 	{
 		Metrics::AttackAccepted.fetch_add(1);
-		if (check.actionCarryMs > 0 || check.cooldownCarryMs > 0) Metrics::AttackEarlyAccepted.fetch_add(1);
+		if (actionCarryMs > 0 || cooldownCarryMs > 0) Metrics::AttackEarlyAccepted.fetch_add(1);
 		// 이동 잠금(D-199): 휘두르기가 끝날 때까지 이동을 받지 않는다. 판정 원점(판정 시점의 시전자 위치)이 시전한 자리에 머문다.
 		if (const MovementData* rule = DataManager::GetMovementData(PLAYER_MOVEMENT_ID))
 			static_pointer_cast<Player>(caster)->BeginMoveLock(chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count(), timing.moveLockMs, *rule);
@@ -217,7 +224,11 @@ void RoomCombat::CastSkill(shared_ptr<Character> caster, int slot, int targetId,
 		ay = from.y() + std::sin(yawRad) * range;
 	}
 
-	_room.BroadcastAOI(caster, PacketSerializer::MAKE_SC_ATTACK(caster->GetId(), skill->skillId, targetId, yaw, ax, ay, static_cast<int>(timing.cooldownMs), seq), true);
+	// 플레이어와 몬스터는 패킷을 나눈다(D-337): 플레이어는 쿨타임·요청 순번, 몬스터는 경고 정보(보스 전투에서 채움)
+	if (casterIsPlayer)
+		_room.BroadcastAOI(caster, PacketSerializer::MAKE_SC_PLAYER_ATTACK(caster->GetId(), skill->skillId, targetId, yaw, ax, ay, static_cast<int>(timing.cooldownMs), seq), true);
+	else
+		_room.BroadcastAOI(caster, PacketSerializer::MAKE_SC_MONSTER_ATTACK(caster->GetId(), skill->skillId, targetId, yaw, ax, ay), true);
 
 	// 피해 = 스킬 BaseDamage + 시전자 공격력 × AttackScale ÷ 100 (D-112·D-253). 시전 순간에 확정해 즉시 판정·투사체·장판(틱마다 같은 값)에 쓴다
 	// (판정 전에 무기를 바꿔도 이미 나간 공격은 그대로 — DESIGN_COMBAT_SKILL.md). 방어력 감소는 나중(Character::OnDamaged).
@@ -345,6 +356,7 @@ void RoomCombat::CreatePierceProjectile(shared_ptr<Character> attacker, const Sk
 	proj.speed = skill.projSpeed;
 	proj.halfWidth = skill.width * 0.5f;
 	proj.damage = damage;
+	proj.maxHits = skill.maxTargets;
 	proj.lastTime = chrono::steady_clock::now();
 
 	const float maxDist = ComputePierceRange(start, yawDeg, skill) - skill.projStartFwdCm;
@@ -400,7 +412,10 @@ void RoomCombat::UpdateProjectiles()
 		const float to = min(proj.maxDist, from + proj.speed * dt);
 
 		// 이번 틱에 지나간 구간 [from, to] 안에서 폭 안에 있는 대상을 한 번씩 맞힌다. 몸 반경만큼 넓게 본다(MN1, D-198).
-		auto hitTargets = [&](auto& container)
+		// 맞힐 수가 정해져 있으면(MaxTargets, D-334) 앞에 있는 대상부터 맞히고 다 채우면 그 자리에서 멈춘다.
+		struct Candidate { float along; int id; shared_ptr<Character> target; };
+		vector<Candidate> candidates;
+		auto collect = [&](auto& container)
 		{
 			for (auto& [id, target] : container)
 			{
@@ -413,18 +428,30 @@ void RoomCombat::UpdateProjectiles()
 				const float body = target->GetBodyRadius();
 				if (along < from - body || along > to + body) continue;
 				if (side > proj.halfWidth + body) continue;
-
-				proj.hitIds.insert(id);
-				LOG_DEBUG("Combat", "Pierce 명중: 시전자 {} 대상 {} 진행 {:.0f} 옆 {:.0f} (구간 {:.0f}~{:.0f})", proj.attackerId, id, along, side, from, to);
-				target->OnDamaged(proj.damage, proj.attackerId, attacker);
+				candidates.push_back({ along, id, target });
 			}
 		};
 
-		if (attacker->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER) hitTargets(_room._monsters);
-		else hitTargets(_room._players);
+		if (attacker->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER) collect(_room._monsters);
+		else collect(_room._players);
+
+		bool stopped = false;
+		if (candidates.size() > 1)
+			std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) { return a.along < b.along; });
+		for (const Candidate& c : candidates)
+		{
+			proj.hitIds.insert(c.id);
+			LOG_DEBUG("Combat", "Pierce 명중: 시전자 {} 대상 {} 진행 {:.0f} (구간 {:.0f}~{:.0f})", proj.attackerId, c.id, c.along, from, to);
+			c.target->OnDamaged(proj.damage, proj.attackerId, attacker);
+			if (proj.maxHits > 0 && static_cast<int>(proj.hitIds.size()) >= proj.maxHits)
+			{
+				stopped = true;
+				break;
+			}
+		}
 
 		proj.traveled = to;
-		if (proj.traveled >= proj.maxDist)
+		if (stopped || proj.traveled >= proj.maxDist)
 		{
 			_projectiles[i] = std::move(_projectiles.back());
 			_projectiles.pop_back();

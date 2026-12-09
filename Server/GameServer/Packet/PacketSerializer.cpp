@@ -67,9 +67,9 @@ shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_MOVE_BATCH_RAW(const string& bo
 	return sendBuffer;
 }
 
-shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_ATTACK(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int cooldownMs, uint32_t seq)
+shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_PLAYER_ATTACK(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int cooldownMs, uint32_t seq)
 {
-	Protocol::SC_ATTACK_PACKET packet;
+	Protocol::SC_PLAYER_ATTACK_PACKET packet;
 	packet.set_attacker_id(attackerId);
 	packet.set_skill_id(skillId);
 	packet.set_target_id(targetId);
@@ -79,7 +79,19 @@ shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_ATTACK(int attackerId, int skil
 	packet.set_cooldown_ms(cooldownMs);
 	packet.set_seq(seq);
 
-	return MakeSendBuffer(packet, Protocol::SC_ATTACK);
+	return MakeSendBuffer(packet, Protocol::SC_PLAYER_ATTACK);
+}
+
+shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_MONSTER_ATTACK(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY)
+{
+	Protocol::SC_MONSTER_ATTACK_PACKET packet;
+	packet.set_attacker_id(attackerId);
+	packet.set_skill_id(skillId);
+	packet.set_target_id(targetId);
+	packet.set_aim_yaw(aimYaw);
+	packet.set_aim_x(aimX);
+	packet.set_aim_y(aimY);
+	return MakeSendBuffer(packet, Protocol::SC_MONSTER_ATTACK);
 }
 
 shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_ATTACK_RESULT(Protocol::AttackResult result, uint32_t seq, int skillSlot, int remainMs)

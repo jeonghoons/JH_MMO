@@ -23,7 +23,7 @@
 
 namespace
 {
-	// 응답(SC_ATTACK·SC_ATTACK_RESULT)이 이 시간 안에 오지 않으면 대기를 풀어 다음 시전을 보낼 수 있게 한다(되돌리지는 않음).
+	// 응답(SC_PLAYER_ATTACK·SC_ATTACK_RESULT)이 이 시간 안에 오지 않으면 대기를 풀어 다음 시전을 보낼 수 있게 한다(되돌리지는 않음).
 	constexpr double PendingCastTimeoutSec = 2.0;
 }
 
@@ -608,7 +608,7 @@ void UMyCastComponent::NoteSkillCooldown(int32 SkillId, int32 CooldownMs)
 
 void UMyCastComponent::ResetForRoomChange()
 {
-	// 응답을 기다리던 시전은 서버가 받지 않은 것이다(받았다면 SC_ATTACK이 먼저 와서 이미 확정됐다): 몽타주·이펙트·쿨타임·잠금을 되돌린다.
+	// 응답을 기다리던 시전은 서버가 받지 않은 것이다(받았다면 SC_PLAYER_ATTACK이 먼저 와서 이미 확정됐다): 몽타주·이펙트·쿨타임·잠금을 되돌린다.
 	UndoPendingCast();
 
 	// 조준은 서버가 이미 해제했으므로 끄기 패킷 없이 로컬에서만 끈다.

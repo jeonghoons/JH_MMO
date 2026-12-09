@@ -46,7 +46,8 @@ private:
     static void Handle_SC_REMOVE_OBJECT(TSharedPtr<FNetworkSession>& session, Protocol::SC_REMOVE_OBJECT_PACKET& pkt);
     static void Handle_SC_MOVE_OBJECT(TSharedPtr<FNetworkSession>& session, Protocol::SC_MOVE_PACKET& pkt);
     static void Handle_SC_MOVE_BATCH(TSharedPtr<FNetworkSession>& session, Protocol::SC_MOVE_BATCH_PACKET& pkt);
-    static void Handle_SC_ATTACK(TSharedPtr<FNetworkSession>& session, Protocol::SC_ATTACK_PACKET& pkt);
+    static void Handle_SC_PLAYER_ATTACK(TSharedPtr<FNetworkSession>& session, Protocol::SC_PLAYER_ATTACK_PACKET& pkt);
+    static void Handle_SC_MONSTER_ATTACK(TSharedPtr<FNetworkSession>& session, Protocol::SC_MONSTER_ATTACK_PACKET& pkt);
     static void Handle_SC_ATTACK_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_ATTACK_RESULT_PACKET& pkt);
     static void Handle_SC_DAMAGE(TSharedPtr<FNetworkSession>& session, Protocol::SC_DAMAGE_PACKET& pkt);
     static void Handle_SC_DEAD(TSharedPtr<FNetworkSession>& session, Protocol::SC_DEAD_PACKET& pkt);

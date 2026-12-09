@@ -20,9 +20,12 @@ Monster::Monster(int templateId) : Character(Protocol::ObjectType::OBJECT_TYPE_M
 	if (const MonsterData* monsterData = DataManager::GetMonsterData(templateId)) {
 		_statInfo.InitFromData(_objectInfo.mutable_stat(), monsterData->stat);
 		_skillId = monsterData->skillId;
+		// 기본 공격이 닿는 거리 = 판정 종류별(대상 지정 CastRange, 관통 투사체 Range, 그 밖 Radius — D-334)
 		if (const SkillData* skill = DataManager::GetSkillData(_skillId)) {
-			_attackRange = skill->radius;
+			_attackRange = GetSkillReachCm(*skill);
 		}
+		_callRadius = static_cast<float>(monsterData->callRadiusCm);
+		_keepRange = static_cast<float>(monsterData->keepRangeCm);
 		_wanderRadius = static_cast<float>(monsterData->wanderRadiusCm);
 		_aggroRange = static_cast<float>(monsterData->aggroRangeCm);
 		_leashRange = static_cast<float>(monsterData->leashRangeCm);
@@ -45,10 +48,15 @@ void Monster::Update(float deltaTime)
 
 	if (!_wakeUp) return;
 
+	// 추격 제한·안전 구역은 방 틱마다, 대상·스킬 고르기는 WorldTable.AiDecisionMs마다(D-335)
+	CheckLeash();
 	if (_aiDecisionTimer.IsReady())
 	{
-		_aiDecisionTimer.Reset(500);
+		auto room = GetCurrentRoom();
+		const WorldData* world = room ? room->GetWorldData() : nullptr;
+		_aiDecisionTimer.Reset(world ? world->aiDecisionMs : 200);
 		UpdateAI();
+		if (!_wakeUp) return;   // 판단 중에 잠들었다(시야에 살아 있는 플레이어 없음)
 	}
 
 	const float prevX = _objectInfo.position().x(), prevY = _objectInfo.position().y();
@@ -101,10 +109,15 @@ void Monster::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> a
 	// 복귀 중 피해 무시(ReturnMode 1)
 	if (_monsterState == MonsterState::Return && _returnMode == MONSTER_RETURN_EVADE) return;
 
+	const int hpBefore = _statInfo.GetHp();
 	Character::OnDamaged(damage, attackerId, attacker);
 
 	// 이 피해로 죽었으면 OnDead가 상태를 정리했다. 죽은 몬스터의 상태를 다시 바꾸지 않는다.
 	if (_statInfo.IsDead()) return;
+
+	// 어그로 = 실제로 깎인 HP 누적(D-335). 대상 교체는 판단 때(PickTarget) 한다
+	if (attackerPlayer)
+		_aggro[attackerPlayer->GetId()] += max(0, hpBefore - _statInfo.GetHp());
 
 	// 걸어서 복귀 중(ReturnMode 0): 나와 공격자가 모두 추격 제한 안일 때만 다시 쫓는다. 아니면 맞으면서 계속 돌아간다.
 	if (_monsterState == MonsterState::Return)
@@ -115,18 +128,61 @@ void Monster::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> a
 		{
 			_targetPlayer = attackerPlayer;
 			ChangeState(MonsterState::Trace);
+			CallPack(attackerPlayer);
 		}
+		return;
+	}
+
+	// 이미 쫓거나 싸우는 대상이 있으면 그대로 둔다(교체는 어그로로 판단 때 — D-335). 무리는 맞을 때마다 부른다(대상 없는 몬스터만 응함).
+	if ((_monsterState == MonsterState::Trace || _monsterState == MonsterState::Attack) && IsTargetable(_targetPlayer.lock()))
+	{
+		if (attackerPlayer && IsTargetable(attackerPlayer)) CallPack(attackerPlayer);
 		return;
 	}
 
 	ChangeState(MonsterState::Hit);
 
-	// 맞으면 선공·비선공 모두 공격자를 쫓는다(거리 무관 — 포기는 추격 제한이 정한다). 대상은 마지막으로 때린 사람.
+	// 대상이 없을 때 맞으면 선공·비선공 모두 공격자를 쫓는다(거리 무관 — 포기는 추격 제한이 정한다).
 	// 공격자가 사라졌거나 대상으로 삼을 수 없으면 HIT에 머물다 경직이 끝나면 배회로 돌아간다(UpdateHit).
 	if (attackerPlayer && IsTargetable(attackerPlayer)) {
 		_targetPlayer = attackerPlayer;
 		ChangeState(MonsterState::Trace);
+		CallPack(attackerPlayer);
 	}
+}
+
+bool Monster::AnswerCall(const std::shared_ptr<Player>& target)
+{
+	if (_statInfo.IsDead() || _monsterState == MonsterState::Return) return false;
+	if ((_monsterState == MonsterState::Trace || _monsterState == MonsterState::Attack || _monsterState == MonsterState::Hit) &&
+		IsTargetable(_targetPlayer.lock())) return false;
+	if (!IsTargetable(target)) return false;
+
+	_called = true;
+	_wakeUp = true;
+	_targetPlayer = target;
+	ChangeState(MonsterState::Trace);
+	return true;
+}
+
+void Monster::CallPack(const std::shared_ptr<Player>& target)
+{
+	if (_callRadius <= 0.f || _called || _spawnIndex < 0) return;
+	auto room = GetCurrentRoom();
+	if (room == nullptr) return;
+
+	const float radiusSq = _callRadius * _callRadius;
+	int answered = 0;
+	for (const auto& [id, other] : room->GetMonsters())
+	{
+		if (other.get() == this || other->GetSpawnIndex() != _spawnIndex) continue;
+		const float dx = other->GetPosition().x() - GetPosition().x();
+		const float dy = other->GetPosition().y() - GetPosition().y();
+		if (dx * dx + dy * dy > radiusSq) continue;
+		if (other->AnswerCall(target)) ++answered;
+	}
+	if (answered > 0)
+		LOG_DEBUG("Monster", "무리 호출 monster={} target={} 응답 {}마리", GetId(), target->GetId(), answered);
 }
 
 int Monster::GetHitStunMs() const
@@ -163,6 +219,18 @@ void Monster::OnDead(std::shared_ptr<Character> attacker)
 
 void Monster::UpdateAI()
 {
+	// 시야의 플레이어가 모두 죽었다: 싸우던 중이면 홈으로 돌아간 뒤, 아니면 바로 잠든다(시체만 보고 깨어 있지 않게 — 부활하면 RoomTransfer가 다시 깨운다)
+	if (!HasLivePlayerInView())
+	{
+		if (_monsterState == MonsterState::Trace || _monsterState == MonsterState::Attack || _monsterState == MonsterState::Hit)
+			ChangeState(MonsterState::Return);
+		else if (_monsterState == MonsterState::Return)
+			UpdateReturn();
+		else
+			SleepIfNoPlayer();
+		return;
+	}
+
 	switch (_monsterState)
 	{
 	case MonsterState::None:   UpdateNone();   break;
@@ -189,6 +257,9 @@ void Monster::ChangeState(MonsterState newState)
 	}
 	else if (_monsterState == MonsterState::Return) {
 		_targetPlayer.reset();
+		_aggro.clear();
+		_called = false;
+		_attackedSinceRetreat = true;
 		_pathSearchTimer.Reset(0);
 		// 홈까지 걷는 데 걸릴 시간의 두 배 + 5초 안에 닿지 못하면 홈으로 옮긴다(UpdateReturn).
 		const float distCm = sqrtf(DistSqToHome());
@@ -301,10 +372,10 @@ void Monster::UpdatePatrol()
 
 void Monster::UpdateTrace()
 {
-	// 추격 포기(L3, D-193): 대상을 잃음(사망·시야 이탈·방 퇴장·안전 구역 진입) / 내가 홈에서 추격 제한을 넘음 / 내가 안전 구역에 닿음 → 홈으로 복귀.
+	// 대상을 잃으면 남은 어그로로 넘어가고, 아무도 없을 때만 복귀한다(D-335). 추격 제한·안전 구역은 CheckLeash가 틱마다 본다.
 	// 대상과의 거리로는 포기하지 않는다(원거리 공격을 맞고도 쫓아가야 한다).
-	shared_ptr<Player> target = _targetPlayer.lock();
-	if (!IsTargetable(target) || DistSqToHome() > _leashRange * _leashRange || IsInSafeZone())
+	shared_ptr<Player> target = PickTarget();
+	if (target == nullptr)
 	{
 		ChangeState(MonsterState::Return);
 		return;
@@ -314,12 +385,19 @@ void Monster::UpdateTrace()
 	float diffY = target->GetPosition().y() - _objectInfo.position().y();
 	float distSq = diffX * diffX + diffY * diffY;
 
+	// 쫓는 중에도 패턴 스킬(사거리가 긴 마법 등)이 맞으면 멈춰서 쓴다
+	if (TryPatternSkill(target, sqrtf(distSq))) return;
+
 	if (distSq <= _attackRange * _attackRange)
 	{
 		ChangeState(MonsterState::Attack);
 		return;
 	}
-	float targetMovedDistSq = pow(target->GetPosition().x() - _lastTargetPos.x(), 2) + pow(target->GetPosition().y() - _lastTargetPos.y(), 2);
+	// 시전 동작 중에는 걷지 않는다(판정 원점이 시전한 자리에 머문다)
+	if (IsActing()) return;
+
+	const float movedX = target->GetPosition().x() - _lastTargetPos.x(), movedY = target->GetPosition().y() - _lastTargetPos.y();
+	const float targetMovedDistSq = movedX * movedX + movedY * movedY;
 
 	if ((!_hasPath || targetMovedDistSq > 10000.f) && _pathSearchTimer.IsReady())
 	{
@@ -343,9 +421,9 @@ void Monster::UpdateTrace()
 
 void Monster::UpdateAttack()
 {
-	// 포기 조건은 UpdateTrace와 같다.
-	auto target = _targetPlayer.lock();
-	if (!IsTargetable(target) || DistSqToHome() > _leashRange * _leashRange || IsInSafeZone())
+	// 대상 고르기·포기 조건은 UpdateTrace와 같다.
+	auto target = PickTarget();
+	if (target == nullptr)
 	{
 		ChangeState(MonsterState::Return);
 		return;
@@ -355,24 +433,170 @@ void Monster::UpdateAttack()
 	float diffY = target->GetPosition().y() - _objectInfo.position().y();
 	float distSq = diffX * diffX + diffY * diffY;
 
-	// 거리가 멀어지면 다시 추적
-	if (distSq > _attackRange * _attackRange)
+	// 거리가 멀어지면 다시 추적(후퇴 중이면 도착할 때까지 기다린다)
+	if (distSq > _attackRange * _attackRange && !_hasPath)
 	{
 		ChangeState(MonsterState::Trace);
 		return;
 	}
 
-	// 공격 간격은 공용 행동 잠금(Character::BeginCast, 애니메이션 1회 ÷ AttackSpeed)이 정한다.
-	if (!IsActing())
+	// 공격 간격은 공용 행동 잠금(Character::BeginCast, 애니메이션 1회 ÷ AttackSpeed)이 정한다. 물러나는 중에는 공격하지 않는다.
+	if (IsActing() || IsHit() || _hasPath) return;
+
+	const float dist = sqrtf(distSq);
+	if (TryRetreat(target, dist)) return;
+	if (TryPatternSkill(target, dist)) return;
+	if (CastAtTarget(0, target)) _attackedSinceRetreat = true;
+}
+
+bool Monster::CastAtTarget(int slot, const std::shared_ptr<Player>& target)
+{
+	shared_ptr<Room> room = GetCurrentRoom();
+	if (room == nullptr) return false;
+
+	const float tx = target->GetPosition().x(), ty = target->GetPosition().y();
+	_objectInfo.mutable_position()->set_yaw(XMConvertToDegrees(atan2f(ty - _objectInfo.position().y(), tx - _objectInfo.position().x())));
+	room->GetCombat().CastSkill(static_pointer_cast<Character>(shared_from_this()), slot, target->GetId(), _objectInfo.position().yaw(), tx, ty, 0u);
+	// 시전이 받아들여지면 행동 잠금이 걸린다(부르기 전에는 행동 중이 아니었다)
+	return IsActing();
+}
+
+bool Monster::TryPatternSkill(const std::shared_ptr<Player>& target, float dist)
+{
+	if (IsActing() || IsHit()) return false;
+	const std::vector<MonsterSkillData>& rows = DataManager::GetMonsterSkills(_objectInfo.template_id());
+	if (rows.empty()) return false;
+
+	// 단계·거리·행 쿨타임이 맞는 행 중 가중치로 하나
+	int totalWeight = 0;
+	for (const MonsterSkillData& row : rows)
 	{
-		_objectInfo.mutable_position()->set_yaw(XMConvertToDegrees(atan2f(diffY, diffX)));
-
-
-		if (shared_ptr<Room> room = GetCurrentRoom()) {
-			room->GetCombat().CastSkill(static_pointer_cast<Character>(shared_from_this()), 0, target->GetId(), _objectInfo.position().yaw(), 0.f, 0.f, 0u);
-		}
-
+		if (row.phase != 0 && row.phase != _phase) continue;
+		if (dist < row.minRangeCm || dist > row.maxRangeCm) continue;
+		auto it = _patternCooldowns.find(row.id);
+		if (it != _patternCooldowns.end() && !it->second.IsReady()) continue;
+		totalWeight += row.weight;
 	}
+	if (totalWeight <= 0) return false;
+
+	int pick = Utils::GetRandom(1, totalWeight);
+	const MonsterSkillData* chosen = nullptr;
+	for (const MonsterSkillData& row : rows)
+	{
+		if (row.phase != 0 && row.phase != _phase) continue;
+		if (dist < row.minRangeCm || dist > row.maxRangeCm) continue;
+		auto it = _patternCooldowns.find(row.id);
+		if (it != _patternCooldowns.end() && !it->second.IsReady()) continue;
+		pick -= row.weight;
+		if (pick <= 0) { chosen = &row; break; }
+	}
+	if (chosen == nullptr) return false;
+
+	// Aim: Target = 대상 위치. Self·Spread·Repeat는 보스 전투에서 붙인다(D-338) — 그 전에는 대상 위치로 한 번
+	StopMove();
+	_patternSkillId = chosen->skillId;
+	const bool cast = CastAtTarget(1, target);
+	_patternSkillId = 0;
+	if (!cast) return false;
+
+	_patternCooldowns[chosen->id].Reset(chosen->cooldownMs);
+	_attackedSinceRetreat = true;
+	return true;
+}
+
+bool Monster::TryRetreat(const std::shared_ptr<Player>& target, float dist)
+{
+	if (_keepRange <= 0.f || dist >= _keepRange || !_attackedSinceRetreat) return false;
+	auto room = GetCurrentRoom();
+	if (room == nullptr || room->GetNavManager() == nullptr) return false;
+
+	// 한 번 물러나면 다음 공격 전까지는 다시 물러나지 않는다(쫓아오는 근접 플레이어를 끝없이 피하지 않게)
+	_attackedSinceRetreat = false;
+
+	// 대상 반대쪽, 대상에서 (유지 거리 + 공격 거리) / 2 떨어진 지점
+	float dirX = _objectInfo.position().x() - target->GetPosition().x();
+	float dirY = _objectInfo.position().y() - target->GetPosition().y();
+	const float len = sqrtf(dirX * dirX + dirY * dirY);
+	if (len < 1.f)
+	{
+		const float yawRad = XMConvertToRadians(_objectInfo.position().yaw());
+		dirX = -cosf(yawRad);
+		dirY = -sinf(yawRad);
+	}
+	else
+	{
+		dirX /= len;
+		dirY /= len;
+	}
+	const float want = (_keepRange + _attackRange) * 0.5f;
+	Protocol::PositionInfo dest = _objectInfo.position();
+	dest.set_x(target->GetPosition().x() + dirX * want);
+	dest.set_y(target->GetPosition().y() + dirY * want);
+	if (DistSqFromHome(dest.x(), dest.y()) > _leashRange * _leashRange) return false;
+
+	std::vector<Protocol::PositionInfo> newPath;
+	if (!room->GetNavManager()->FindPath(GetPosition(), dest, newPath) || newPath.empty()) return false;
+	SetPath(newPath);
+	return true;
+}
+
+void Monster::CheckLeash()
+{
+	if (_monsterState != MonsterState::Trace && _monsterState != MonsterState::Attack) return;
+	if (DistSqToHome() > _leashRange * _leashRange || IsInSafeZone())
+		ChangeState(MonsterState::Return);
+}
+
+std::shared_ptr<Player> Monster::PickTarget()
+{
+	auto room = GetCurrentRoom();
+	if (room == nullptr) return nullptr;
+	const WorldData* world = room->GetWorldData();
+	const long long switchPct = world ? world->aggroSwitchPct : 110;
+
+	shared_ptr<Player> current = _targetPlayer.lock();
+	const bool currentOk = IsTargetable(current);
+	const long long currentAggro = currentOk ? (_aggro.count(current->GetId()) ? _aggro[current->GetId()] : 0) : 0;
+
+	// 지금 대상이 아닌 사람 중 어그로가 가장 높은, 대상으로 삼을 수 있는 플레이어
+	shared_ptr<Player> best;
+	long long bestAggro = 0;
+	for (const auto& [playerId, aggro] : _aggro)
+	{
+		if (aggro <= 0 || aggro <= bestAggro || (current && playerId == current->GetId())) continue;
+		auto obj = room->GetGameObject(playerId);
+		if (obj == nullptr || obj->GetType() != Protocol::ObjectType::OBJECT_TYPE_PLAYER) continue;
+		shared_ptr<Player> player = static_pointer_cast<Player>(obj);
+		if (!IsTargetable(player)) continue;
+		best = player;
+		bestAggro = aggro;
+	}
+
+	if (!currentOk)
+	{
+		_targetPlayer = best;   // 없으면 비운다
+		return best;
+	}
+	if (best && bestAggro * 100 >= currentAggro * switchPct)
+	{
+		LOG_DEBUG("Monster", "어그로 교체 monster={} {}({}) -> {}({})", GetId(), current->GetId(), currentAggro, best->GetId(), bestAggro);
+		_targetPlayer = best;
+		return best;
+	}
+	return current;
+}
+
+bool Monster::HasLivePlayerInView() const
+{
+	auto room = GetCurrentRoom();
+	if (room == nullptr) return false;
+	for (int objectId : _viewList)
+	{
+		auto obj = room->GetGameObject(objectId);
+		if (obj && obj->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER && !static_pointer_cast<Player>(obj)->GetStat().IsDead())
+			return true;
+	}
+	return false;
 }
 
 void Monster::UpdateHit()
@@ -476,11 +700,13 @@ void Monster::SleepIfNoPlayer()
 {
 	if (_statInfo.IsDead()) return;
 
-	// Room 로직에 의해 _viewList에는 오직 플레이어만 남으므로, 비어있으면 유저가 없다는 뜻
-	if (_viewList.empty())
+	// _viewList에는 플레이어만 들어 있다. 살아 있는 사람이 없으면(시체만 보여도) 잠든다
+	if (!HasLivePlayerInView())
 	{
 		_wakeUp = false;
 		_targetPlayer.reset();
+		_aggro.clear();
+		_called = false;
 		ChangeState(MonsterState::None);
 	}
 }

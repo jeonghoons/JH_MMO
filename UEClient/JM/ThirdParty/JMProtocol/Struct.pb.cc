@@ -31,6 +31,8 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
     file_reflection_data[] = {
         // ::Protocol::PositionInfo
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Struct_2eproto, /* tracker*/ nullptr,},
+        // ::Protocol::GroundPoint
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_Struct_2eproto, /* tracker*/ nullptr,},
         // ::Protocol::StatInfo
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Struct_2eproto, /* tracker*/ nullptr,},
         // ::Protocol::ObjectInfo
@@ -155,7 +157,7 @@ constexpr auto TradeOfferItem::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[3],
+      &file_reflection_data[4],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Struct_2eproto,
@@ -338,7 +340,7 @@ constexpr auto StatInfo::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[1],
+      &file_reflection_data[2],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Struct_2eproto,
@@ -493,7 +495,7 @@ constexpr auto QuestInfo::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[8],
+      &file_reflection_data[9],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Struct_2eproto,
@@ -859,7 +861,7 @@ constexpr auto MailInfo::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[7],
+      &file_reflection_data[8],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Struct_2eproto,
@@ -1030,7 +1032,7 @@ constexpr auto ItemInfo::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[5],
+      &file_reflection_data[6],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Struct_2eproto,
@@ -1077,6 +1079,153 @@ const ::_pbi::ClassData* ItemInfo_get_class_data() {
   return ItemInfo_globals_.GetClassData();
 #else
   return ItemInfo_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class GroundPoint::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<GroundPoint>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_._has_bits_);
+};
+
+constexpr GroundPoint::ParseTableT_ GroundPoint::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_._has_bits_),
+      0, // no _extensions_
+      2, 8,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967292,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      2,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::Protocol::GroundPoint>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // float y = 2;
+      {::_pbi::TcParser::FastF32S1,
+       {21, 1, 0,
+        PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_.y_)}},
+      // float x = 1;
+      {::_pbi::TcParser::FastF32S1,
+       {13, 0, 0,
+        PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_.x_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // float x = 1;
+      {PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_.x_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+      // float y = 2;
+      {PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_.y_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr GroundPoint::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : x_{0},
+        y_{0} {}
+
+template <typename>
+constexpr GroundPoint::GroundPoint(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : Super_(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL GroundPoint::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GroundPoint(arena);
+}
+constexpr auto GroundPoint::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GroundPoint), alignof(GroundPoint));
+}
+constexpr auto GroundPoint::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &GroundPoint::MergeImpl,
+          Super_::GetNewImpl<GroundPoint>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GroundPoint::SharedDtor,
+          Super_::GetClearImpl<GroundPoint>(), &GroundPoint::ByteSizeLong,
+              &GroundPoint::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[1],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_Struct_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct GroundPointGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr GroundPointGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 GroundPoint_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(GroundPoint::InternalGenerateClassData_(
+            _default, &GroundPoint_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<GroundPoint>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~GroundPointGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) GroundPoint _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<GroundPoint>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(GroundPointGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST GroundPointGlobalsTypeInternal GroundPoint_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* GroundPoint_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return GroundPoint_globals_.GetClassData();
+#else
+  return GroundPoint_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -1207,7 +1356,7 @@ constexpr auto AuctionListingInfo::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[6],
+      &file_reflection_data[7],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Struct_2eproto,
@@ -1388,7 +1537,7 @@ constexpr auto TradeOffer::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[4],
+      &file_reflection_data[5],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Struct_2eproto,
@@ -1641,7 +1790,7 @@ constexpr auto ObjectInfo::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[2],
+      &file_reflection_data[3],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Struct_2eproto,
@@ -1719,6 +1868,13 @@ const ::uint32_t
         5,
         6,
         7,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::Protocol::GroundPoint, _impl_._has_bits_),
+        5, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::Protocol::GroundPoint, _impl_.x_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::GroundPoint, _impl_.y_),
+        0,
+        1,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::Protocol::StatInfo, _impl_._has_bits_),
         10, // hasbit index offset
@@ -1846,18 +2002,20 @@ const ::uint32_t
 static const ::_pbi::MigrationSchema
     schemas[] ABSL_ATTRIBUTE_SECTION_VARIABLE(protodesc_cold) = {
         {0, sizeof(::Protocol::PositionInfo)},
-        {19, sizeof(::Protocol::StatInfo)},
-        {36, sizeof(::Protocol::ObjectInfo)},
-        {67, sizeof(::Protocol::TradeOfferItem)},
-        {76, sizeof(::Protocol::TradeOffer)},
-        {89, sizeof(::Protocol::ItemInfo)},
-        {102, sizeof(::Protocol::AuctionListingInfo)},
-        {117, sizeof(::Protocol::MailInfo)},
-        {132, sizeof(::Protocol::QuestInfo)},
+        {19, sizeof(::Protocol::GroundPoint)},
+        {26, sizeof(::Protocol::StatInfo)},
+        {43, sizeof(::Protocol::ObjectInfo)},
+        {74, sizeof(::Protocol::TradeOfferItem)},
+        {83, sizeof(::Protocol::TradeOffer)},
+        {96, sizeof(::Protocol::ItemInfo)},
+        {109, sizeof(::Protocol::AuctionListingInfo)},
+        {124, sizeof(::Protocol::MailInfo)},
+        {139, sizeof(::Protocol::QuestInfo)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
         &::Protocol::PositionInfo_globals_,
+        &::Protocol::GroundPoint_globals_,
         &::Protocol::StatInfo_globals_,
         &::Protocol::ObjectInfo_globals_,
         &::Protocol::TradeOfferItem_globals_,
@@ -1873,36 +2031,37 @@ const char descriptor_table_protodef_Struct_2eproto[] ABSL_ATTRIBUTE_SECTION_VAR
     "\014PositionInfo\022\t\n\001x\030\001 \001(\002\022\t\n\001y\030\002 \001(\002\022\t\n\001z"
     "\030\003 \001(\002\022\013\n\003yaw\030\004 \001(\002\022\013\n\003v_x\030\005 \001(\002\022\013\n\003v_y\030"
     "\006 \001(\002\022\013\n\003v_z\030\007 \001(\002\022\"\n\005state\030\010 \001(\0162\023.Prot"
-    "ocol.MoveState\"\203\001\n\010StatInfo\022\016\n\006max_hp\030\001 "
-    "\001(\005\022\n\n\002hp\030\002 \001(\005\022\025\n\rattack_damage\030\003 \001(\005\022\024"
-    "\n\014attack_speed\030\004 \001(\002\022\022\n\nmove_speed\030\005 \001(\002"
-    "\022\016\n\006max_mp\030\006 \001(\005\022\n\n\002mp\030\007 \001(\005\"\366\002\n\nObjectI"
-    "nfo\022\n\n\002id\030\001 \001(\005\022)\n\013object_type\030\002 \001(\0162\024.P"
-    "rotocol.ObjectType\022)\n\013player_type\030\003 \001(\0162"
-    "\024.Protocol.PlayerType\022(\n\010position\030\004 \001(\0132"
-    "\026.Protocol.PositionInfo\022 \n\004stat\030\005 \001(\0132\022."
-    "Protocol.StatInfo\022\023\n\013template_id\030\006 \001(\005\022\023"
-    "\n\013equip_items\030\010 \003(\005\022\024\n\014aim_skill_id\030\t \001("
-    "\005\022\014\n\004name\030\n \001(\t\022\r\n\005level\030\013 \001(\005\022\022\n\nitem_c"
-    "ount\030\014 \001(\003\022#\n\010npc_kind\030\r \001(\0162\021.Protocol."
-    "NpcKind\022\013\n\003exp\030\016 \001(\003\022\021\n\ttarget_id\030\017 \001(\005J"
-    "\004\010\007\020\010\"D\n\016TradeOfferItem\022\022\n\nitem_db_id\030\001 "
-    "\001(\003\022\017\n\007item_id\030\002 \001(\005\022\r\n\005count\030\003 \001(\003\"y\n\nT"
-    "radeOffer\022\021\n\tobject_id\030\001 \001(\005\022\'\n\005items\030\002 "
-    "\003(\0132\030.Protocol.TradeOfferItem\022\014\n\004gold\030\003 "
-    "\001(\003\022\016\n\006locked\030\004 \001(\010\022\021\n\tconfirmed\030\005 \001(\010\"u"
-    "\n\010ItemInfo\022\022\n\nitem_db_id\030\001 \001(\003\022\017\n\007item_i"
-    "d\030\002 \001(\005\022\r\n\005count\030\003 \001(\003\022\'\n\nequip_part\030\004 \001"
-    "(\0162\023.Protocol.EquipPart\022\014\n\004slot\030\005 \001(\005\"~\n"
-    "\022AuctionListingInfo\022\022\n\nlisting_id\030\001 \001(\003\022"
-    "\017\n\007item_id\030\002 \001(\005\022\r\n\005count\030\003 \001(\003\022\022\n\nunit_"
-    "price\030\004 \001(\003\022\022\n\nremain_sec\030\005 \001(\005\022\014\n\004mine\030"
-    "\006 \001(\010\"\177\n\010MailInfo\022\017\n\007mail_id\030\001 \001(\003\022 \n\004ki"
-    "nd\030\002 \001(\0162\022.Protocol.MailKind\022\014\n\004gold\030\003 \001"
-    "(\003\022\017\n\007item_id\030\004 \001(\005\022\r\n\005count\030\005 \001(\003\022\022\n\nli"
-    "sting_id\030\006 \001(\003\"T\n\tQuestInfo\022\020\n\010quest_id\030"
-    "\001 \001(\005\022#\n\005state\030\002 \001(\0162\024.Protocol.QuestSta"
-    "te\022\020\n\010progress\030\003 \001(\005b\006proto3"
+    "ocol.MoveState\"#\n\013GroundPoint\022\t\n\001x\030\001 \001(\002"
+    "\022\t\n\001y\030\002 \001(\002\"\203\001\n\010StatInfo\022\016\n\006max_hp\030\001 \001(\005"
+    "\022\n\n\002hp\030\002 \001(\005\022\025\n\rattack_damage\030\003 \001(\005\022\024\n\014a"
+    "ttack_speed\030\004 \001(\002\022\022\n\nmove_speed\030\005 \001(\002\022\016\n"
+    "\006max_mp\030\006 \001(\005\022\n\n\002mp\030\007 \001(\005\"\366\002\n\nObjectInfo"
+    "\022\n\n\002id\030\001 \001(\005\022)\n\013object_type\030\002 \001(\0162\024.Prot"
+    "ocol.ObjectType\022)\n\013player_type\030\003 \001(\0162\024.P"
+    "rotocol.PlayerType\022(\n\010position\030\004 \001(\0132\026.P"
+    "rotocol.PositionInfo\022 \n\004stat\030\005 \001(\0132\022.Pro"
+    "tocol.StatInfo\022\023\n\013template_id\030\006 \001(\005\022\023\n\013e"
+    "quip_items\030\010 \003(\005\022\024\n\014aim_skill_id\030\t \001(\005\022\014"
+    "\n\004name\030\n \001(\t\022\r\n\005level\030\013 \001(\005\022\022\n\nitem_coun"
+    "t\030\014 \001(\003\022#\n\010npc_kind\030\r \001(\0162\021.Protocol.Npc"
+    "Kind\022\013\n\003exp\030\016 \001(\003\022\021\n\ttarget_id\030\017 \001(\005J\004\010\007"
+    "\020\010\"D\n\016TradeOfferItem\022\022\n\nitem_db_id\030\001 \001(\003"
+    "\022\017\n\007item_id\030\002 \001(\005\022\r\n\005count\030\003 \001(\003\"y\n\nTrad"
+    "eOffer\022\021\n\tobject_id\030\001 \001(\005\022\'\n\005items\030\002 \003(\013"
+    "2\030.Protocol.TradeOfferItem\022\014\n\004gold\030\003 \001(\003"
+    "\022\016\n\006locked\030\004 \001(\010\022\021\n\tconfirmed\030\005 \001(\010\"u\n\010I"
+    "temInfo\022\022\n\nitem_db_id\030\001 \001(\003\022\017\n\007item_id\030\002"
+    " \001(\005\022\r\n\005count\030\003 \001(\003\022\'\n\nequip_part\030\004 \001(\0162"
+    "\023.Protocol.EquipPart\022\014\n\004slot\030\005 \001(\005\"~\n\022Au"
+    "ctionListingInfo\022\022\n\nlisting_id\030\001 \001(\003\022\017\n\007"
+    "item_id\030\002 \001(\005\022\r\n\005count\030\003 \001(\003\022\022\n\nunit_pri"
+    "ce\030\004 \001(\003\022\022\n\nremain_sec\030\005 \001(\005\022\014\n\004mine\030\006 \001"
+    "(\010\"\177\n\010MailInfo\022\017\n\007mail_id\030\001 \001(\003\022 \n\004kind\030"
+    "\002 \001(\0162\022.Protocol.MailKind\022\014\n\004gold\030\003 \001(\003\022"
+    "\017\n\007item_id\030\004 \001(\005\022\r\n\005count\030\005 \001(\003\022\022\n\nlisti"
+    "ng_id\030\006 \001(\003\"T\n\tQuestInfo\022\020\n\010quest_id\030\001 \001"
+    "(\005\022#\n\005state\030\002 \001(\0162\024.Protocol.QuestState\022"
+    "\020\n\010progress\030\003 \001(\005b\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_Struct_2eproto_deps[1] = {
@@ -1912,13 +2071,13 @@ static ::absl::once_flag descriptor_table_Struct_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_Struct_2eproto = {
     false,
     false,
-    1348,
+    1385,
     descriptor_table_protodef_Struct_2eproto,
     "Struct.proto",
     &descriptor_table_Struct_2eproto_once,
     descriptor_table_Struct_2eproto_deps,
     1,
-    9,
+    10,
     schemas,
     file_message_globals,
     TableStruct_Struct_2eproto::offsets,
@@ -2270,6 +2429,231 @@ void PositionInfo::InternalSwap(PositionInfo* PROTOBUF_RESTRICT PROTOBUF_NONNULL
 }
 
 ::google::protobuf::Metadata PositionInfo::GetMetadata() const {
+  return Super_::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+GroundPoint::GroundPoint(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, GroundPoint_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:Protocol.GroundPoint)
+}
+GroundPoint::GroundPoint(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const GroundPoint& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, GroundPoint_get_class_data()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(from._impl_) {
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+PROTOBUF_NDEBUG_INLINE GroundPoint::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+     {}
+
+inline void GroundPoint::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, x_),
+           0,
+           offsetof(Impl_, y_) -
+               offsetof(Impl_, x_) +
+               sizeof(Impl_::y_));
+}
+GroundPoint::~GroundPoint() {
+  // @@protoc_insertion_point(destructor:Protocol.GroundPoint)
+  SharedDtor(*this);
+}
+inline void GroundPoint::SharedDtor(MessageLite& self) {
+  GroundPoint& this_ = static_cast<GroundPoint&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GroundPoint_class_data_ =
+        GroundPoint::InternalGenerateClassData_(GroundPoint_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GroundPoint::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GroundPoint_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GroundPoint_class_data_.tc_table);
+  return GroundPoint_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GroundPoint::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GroundPoint_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&GroundPoint_globals_));
+  return GroundPoint_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const GroundPoint::ParseTableT_
+    GroundPoint::_table_ =
+        GroundPoint::InternalGenerateParseTable_(GroundPoint_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void GroundPoint::Clear() {
+  auto& this_ [[maybe_unused]] = *this;
+  // @@protoc_insertion_point(message_clear_start:Protocol.GroundPoint)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    ::memset(&this_._impl_.x_, 0,
+             static_cast<::size_t>(
+                 reinterpret_cast<char*>(&this_._impl_.y_) -
+                 reinterpret_cast<char*>(&this_._impl_.x_)) +
+                 sizeof(_impl_.y_));
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GroundPoint::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GroundPoint& this_ = static_cast<const GroundPoint&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GroundPoint::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GroundPoint& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:Protocol.GroundPoint)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // float x = 1;
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (::absl::bit_cast<::uint32_t>(this_._internal_x()) != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteFloatToArray(
+          1, this_._internal_x(), target);
+    }
+  }
+
+  // float y = 2;
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (::absl::bit_cast<::uint32_t>(this_._internal_y()) != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteFloatToArray(
+          2, this_._internal_y(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:Protocol.GroundPoint)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GroundPoint::ByteSizeLong(const MessageLite& base) {
+  const GroundPoint& this_ = static_cast<const GroundPoint&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GroundPoint::ByteSizeLong() const {
+  const GroundPoint& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:Protocol.GroundPoint)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    // float x = 1;
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (::absl::bit_cast<::uint32_t>(this_._internal_x()) != 0) {
+        total_size += 5;
+      }
+    }
+    // float y = 2;
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (::absl::bit_cast<::uint32_t>(this_._internal_y()) != 0) {
+        total_size += 5;
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GroundPoint::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<GroundPoint*>(&to_msg);
+  auto& from = static_cast<const GroundPoint&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:Protocol.GroundPoint)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (::absl::bit_cast<::uint32_t>(from._internal_x()) != 0) {
+        _this->_impl_.x_ = from._impl_.x_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (::absl::bit_cast<::uint32_t>(from._internal_y()) != 0) {
+        _this->_impl_.y_ = from._impl_.y_;
+      }
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void GroundPoint::CopyFrom(const GroundPoint& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:Protocol.GroundPoint)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GroundPoint::InternalSwap(GroundPoint* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_.y_)
+      + sizeof(GroundPoint::_impl_.y_)
+      - PROTOBUF_FIELD_OFFSET(GroundPoint, _impl_.x_)>(
+          reinterpret_cast<char*>(&_impl_.x_),
+          reinterpret_cast<char*>(&other->_impl_.x_));
+}
+
+::google::protobuf::Metadata GroundPoint::GetMetadata() const {
   return Super_::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================

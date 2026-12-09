@@ -14,6 +14,12 @@ message PositionInfo {
 	MoveState state = 8;
 }
 
+// 지면 위 한 점(높이는 클라이언트가 지면에 맞춤) — 경고 장판 중심 등 (D-338)
+message GroundPoint {
+	float x = 1;
+	float y = 2;
+}
+
 message StatInfo {
 	int32 max_hp = 1;
 	int32 hp = 2;

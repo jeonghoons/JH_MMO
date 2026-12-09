@@ -41,7 +41,7 @@ public:
 	// 몬스터 종류 ID(MonsterTable의 RowName = ObjectInfo.template_id)로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (MN1)
 	const FMonsterTableRow* FindMonster(int32 TemplateId) const;
 
-	// 스킬 ID(SkillTable의 RowName, SC_ATTACK.skill_id)로 찾는다. 없으면 nullptr
+	// 스킬 ID(SkillTable의 RowName, SC_PLAYER_ATTACK.skill_id)로 찾는다. 없으면 nullptr
 	const FSkillTableRow* FindSkillById(int32 SkillId) const;
 
 	// 그 레벨에서 다음 레벨까지 필요한 경험치(PlayerStatTable.ExpToNext — Level 열로 찾음). 최대 레벨·행 없음·테이블 미지정은 0 (A2.3b)

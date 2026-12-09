@@ -24,7 +24,8 @@ void FPacketHandler::Init()
 	RegisterHandler(Protocol::SC_REMOVE_OBJECT, &FPacketHandler::Handle_SC_REMOVE_OBJECT);
 	RegisterHandler(Protocol::SC_MOVE_OBJECT, &FPacketHandler::Handle_SC_MOVE_OBJECT);
 	RegisterHandler(Protocol::SC_MOVE_BATCH, &FPacketHandler::Handle_SC_MOVE_BATCH);
-	RegisterHandler(Protocol::SC_ATTACK, &FPacketHandler::Handle_SC_ATTACK);
+	RegisterHandler(Protocol::SC_PLAYER_ATTACK, &FPacketHandler::Handle_SC_PLAYER_ATTACK);
+	RegisterHandler(Protocol::SC_MONSTER_ATTACK, &FPacketHandler::Handle_SC_MONSTER_ATTACK);
 	RegisterHandler(Protocol::SC_ATTACK_RESULT, &FPacketHandler::Handle_SC_ATTACK_RESULT);
 	RegisterHandler(Protocol::SC_DAMAGE, &FPacketHandler::Handle_SC_DAMAGE);
 	RegisterHandler(Protocol::SC_DEAD, &FPacketHandler::Handle_SC_DEAD);
@@ -248,15 +249,21 @@ void FPacketHandler::Handle_SC_MOVE_BATCH(TSharedPtr<FNetworkSession>& session, 
 	}
 }
 
-void FPacketHandler::Handle_SC_ATTACK(TSharedPtr<FNetworkSession>& session, Protocol::SC_ATTACK_PACKET& pkt)
+void FPacketHandler::Handle_SC_PLAYER_ATTACK(TSharedPtr<FNetworkSession>& session, Protocol::SC_PLAYER_ATTACK_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
-		ObjectManager->HandleAttack(pkt.attacker_id(), pkt.skill_id(), pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), pkt.cooldown_ms(), pkt.seq());
+		ObjectManager->HandlePlayerAttack(pkt.attacker_id(), pkt.skill_id(), pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), pkt.cooldown_ms(), pkt.seq());
+}
+
+void FPacketHandler::Handle_SC_MONSTER_ATTACK(TSharedPtr<FNetworkSession>& session, Protocol::SC_MONSTER_ATTACK_PACKET& pkt)
+{
+	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
+		ObjectManager->HandleMonsterAttack(pkt.attacker_id(), pkt.skill_id(), pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y());
 }
 
 void FPacketHandler::Handle_SC_ATTACK_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_ATTACK_RESULT_PACKET& pkt)
 {
-	// 성공은 SC_ATTACK 방송으로 오므로 이 패킷은 거부일 때만 온다(CP1). 입력 때 먼저 시작한 내 시전을 되돌린다.
+	// 성공은 SC_PLAYER_ATTACK 방송으로 오므로 이 패킷은 거부일 때만 온다(CP1). 입력 때 먼저 시작한 내 시전을 되돌린다.
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
 		ObjectManager->HandleAttackResult(static_cast<int32>(pkt.result()), pkt.seq(), pkt.remain_ms());
 }

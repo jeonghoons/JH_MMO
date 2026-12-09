@@ -56,22 +56,35 @@ for W in $WHAT; do
     auction_*) sql_file "$HERE/sql/reset_db.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (경매 정리 실패)"; TOTAL_FAIL=1; continue; } ;;
     raw)       taskkill //IM GameServer.exe //F > /dev/null 2>&1 ;;
   esac
-  if [ "$W" = "growth_err" ]; then
-    # B2 run_tests.sh의 err 묶음과 같은 SkillTable 사본(2002 MpCost 100·CooldownMs 1)
+  case "$W" in
+  growth_*)
+    # 성장 시험은 "한 마리씩 잡는다"가 전제라 무리 호출(D-334)을 끈 사본(MonsterTable.CallRadiusCm 0)으로 돈다
+    # (2026-12-06 사용자 결정 — 무리 호출은 monster_ai.sh가 본다).
+    # growth_err는 B2 run_tests.sh의 err 묶음과 같은 SkillTable 사본(2002 MpCost 100·CooldownMs 1)도 더한다.
     cp -r "$DATATABLE_DIR" "$RUN/data"
-    python -I -X utf8 - "$RUN/data/SkillTable.csv" <<'EOF'
-import csv, io, sys
-p = sys.argv[1]
-rows = list(csv.reader(open(p, encoding="utf-8", newline="")))
-h = rows[0]
-for r in rows[1:]:
-    if r and r[0] == "2002":
+    python -I -X utf8 - "$RUN/data" "$W" <<'EOF'
+import csv, io, os, sys
+d, w = sys.argv[1], sys.argv[2]
+def edit(name, fn):
+    p = os.path.join(d, name)
+    rows = list(csv.reader(open(p, encoding="utf-8-sig", newline="")))
+    h = rows[0]
+    for r in rows[1:]:
+        if r:
+            fn(h, r)
+    out = io.StringIO(); csv.writer(out, lineterminator="\n").writerows(rows)
+    open(p, "w", encoding="utf-8", newline="").write(out.getvalue())
+def no_call(h, r):
+    r[h.index("CallRadiusCm")] = "0"
+def err(h, r):
+    if r[0] == "2002":
         r[h.index("MpCost")] = "100"; r[h.index("CooldownMs")] = "1"
-out = io.StringIO(); csv.writer(out, lineterminator="\n").writerows(rows)
-open(p, "w", encoding="utf-8", newline="").write(out.getvalue())
+edit("MonsterTable.csv", no_call)
+if w == "growth_err":
+    edit("SkillTable.csv", err)
 EOF
-    export JH_DATA_DIR="$(cygpath -w "$RUN/data")"
-  fi
+    export JH_DATA_DIR="$(cygpath -w "$RUN/data")" ;;
+  esac
 
   cd "$SERVER_CWD"
   CTL="$RUN/server_ctl.txt"; : > "$CTL"

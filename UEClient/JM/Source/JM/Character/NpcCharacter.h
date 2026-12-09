@@ -23,7 +23,7 @@ public:
 	// HP바 표시(FP1, D-286): 나 또는 파티원이 때렸을 때만 보이고, HP가 가득 차거나 대상이 우리 편에서 벗어나거나
 	// 마지막으로 때린 뒤 HpBarShowSec가 지나고 우리 편을 노리지 않으면 숨는다.
 	void OnHitByAlly();
-	// 서버가 알려 준 지금 대상(ObjectInfo.target_id·SC_ATTACK.target_id)이 나·파티원인가
+	// 서버가 알려 준 지금 대상(ObjectInfo.target_id·SC_MONSTER_ATTACK.target_id)이 나·파티원인가
 	void SetTargetIsAlly(bool bAlly);
 
 	// 마지막으로 우리 편이 때린 뒤 HP바를 유지하는 시간(대상이 우리 편이면 계속 보임)

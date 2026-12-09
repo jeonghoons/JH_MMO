@@ -15,8 +15,11 @@ public:
 	// 끄기 = 조준 중일 때만 해제하고 본인 제외 방송(본인 클라이언트는 이미 껐다).
 	void PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq);
 	// 슬롯(0 = 기본 공격)의 스킬을 시전한다. 사거리/대상/방향은 서버가 검증·보정하며, 실패하면 아무 일도 일어나지 않는다.
-	// seq: 플레이어가 보낸 CS_ATTACK.seq(몬스터는 0). SC_ATTACK·SC_ATTACK_RESULT에 그대로 싣는다 (CP1, D-211)
+	// seq: 플레이어가 보낸 CS_ATTACK.seq(몬스터는 0). SC_PLAYER_ATTACK·SC_ATTACK_RESULT에 그대로 싣는다 (CP1, D-211)
 	void CastSkill(shared_ptr<Character> caster, int slot, int targetId, float aimYaw, float aimX, float aimY, uint32_t seq);
+	// 검증을 마친 시전을 확정한다: 행동 잠금·쿨타임 시작, 시전 방송(플레이어 SC_PLAYER_ATTACK / 몬스터 SC_MONSTER_ATTACK, D-337), 판정 예약.
+	// yaw·ax·ay는 서버가 확정한 값이어야 한다. carry는 FindCastableSkill 결과(CastCheck)의 허용 오차로 일찍 받은 시간(몬스터는 0).
+	void CommitCast(shared_ptr<Character> caster, const SkillData& skill, long long actionCarryMs, long long cooldownCarryMs, int targetId, float yaw, float ax, float ay, uint32_t seq);
 	// damage: 시전 순간에 확정한 피해(BaseDamage + 시전자 공격력)
 	void ExecuteSkillHit(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage);
 	void ApplyDelayedDamage(int targetId, int attackerId, int damage);
@@ -34,7 +37,7 @@ public:
 
 private:
 	Room& _room;
-	// 관통 투사체가 벽·지형(내비메시)에 막혀 멈추는 거리(최대 skill.range). SC_ATTACK의 aim 지점(끝점)에도 쓴다(FP1)
+	// 관통 투사체가 벽·지형(내비메시)에 막혀 멈추는 거리(최대 skill.range). SC_PLAYER_ATTACK·SC_MONSTER_ATTACK의 aim 지점(끝점)에도 쓴다(FP1)
 	float ComputePierceRange(const Protocol::PositionInfo& start, float yawDeg, const SkillData& skill);
 	// 투사체 판정 예약 작업(ReserveJob)과 그 본문 — 부품 안에서만 부른다
 	void ProjectileTick();
@@ -62,6 +65,7 @@ private:
 		int damage = 0;
 		chrono::steady_clock::time_point lastTime;
 		unordered_set<int> hitIds;      // 이미 맞은 대상(한 번씩만)
+		int maxHits = 0;                // 이만큼 맞히면 멈춘다(SkillTable.MaxTargets, 0 = 관통 — D-334)
 	};
 	vector<SkillProjectile> _projectiles;
 	// 투사체 판정 주기(방 틱 100ms와 따로, FP1 D-288). 투사체가 있을 때만 ProjectileTick이 자기를 다시 예약한다

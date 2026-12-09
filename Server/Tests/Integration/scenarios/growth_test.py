@@ -14,7 +14,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8899
 _orig_connect = mk.rs.connect
 mk.rs.connect = lambda **kw: _orig_connect(port=PORT, **kw)
 
-SC_ATTACK, SC_DAMAGE, SC_CHANGE_HP, SC_ATTACK_RESULT = 2008, 2009, 2028, 2032
+SC_PLAYER_ATTACK, SC_DAMAGE, SC_CHANGE_HP, SC_ATTACK_RESULT = 2008, 2009, 2028, 2032
 SC_GAIN_EXP, SC_LEVEL_UP, SC_CHANGE_MP = 2039, 2040, 2041
 CS_CHANGE_EQUIP = 1009
 AR_ACTING, AR_COOLDOWN, AR_NO_SKILL, AR_NOT_ENOUGH_MP = 3, 4, 5, 11
@@ -117,7 +117,7 @@ class C(pt.Client):
             self.damages.append((now, mk.first(m, 1), mk.first(m, 2), mk.first(m, 3), mk.first(m, 4)))
             if mk.first(m, 2) == self.id:
                 self.stat["hp"] = mk.first(m, 4)
-        elif pid == SC_ATTACK:
+        elif pid == SC_PLAYER_ATTACK:
             m = mk.decode(body)
             self.attacks.append((now, mk.first(m, 1), mk.first(m, 2), mk.first(m, 8)))
         elif pid == SC_ATTACK_RESULT:
@@ -276,9 +276,9 @@ def t_main():
     mp0 = b.stat["mp"]
     n_att = len(b.attacks)
     seq = b.cast(1)
-    wait_all(cs, lambda: len(b.attacks) > n_att, 5.0, "Test2 2002 SC_ATTACK")
+    wait_all(cs, lambda: len(b.attacks) > n_att, 5.0, "Test2 2002 SC_PLAYER_ATTACK")
     check("mp-spend", b.mp_msgs and b.mp_msgs[0][1] == mp0 - cost, f"SC_CHANGE_MP {b.mp_msgs[:1]} 기대 {mp0 - cost}")
-    check("mp-before-attack", b.mp_msgs and b.mp_msgs[0][0] <= b.attacks[n_att][0], "SC_CHANGE_MP가 SC_ATTACK보다 늦음")
+    check("mp-before-attack", b.mp_msgs and b.mp_msgs[0][0] <= b.attacks[n_att][0], "SC_CHANGE_MP가 SC_PLAYER_ATTACK보다 늦음")
     wait_all(cs, lambda: b.stat["mp"] >= b.stat["max_mp"], 15.0, "Test2 MP 가득")
     pump_all(cs, 2.5)
     rg = b.mp_msgs[1:]

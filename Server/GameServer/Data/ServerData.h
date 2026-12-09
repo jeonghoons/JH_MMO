@@ -438,7 +438,17 @@ struct SkillData
 	int aimMaxMs;          // 스킬 조준 최대 유지 시간. 0 = 조준할 수 없는 스킬 (기본 공격은 항상 0)
 	int mpCost;            // 시전에 드는 MP(플레이어만 — 몬스터는 MP가 없어 무시). 0 이상 (A2.3b, D-253)
 	int attackScale;       // 공격력 반영(정수 %, 0~1000): 피해 = baseDamage + 시전자 공격력 × attackScale / 100 (D-112·D-253)
+	int maxTargets;        // Pierce: 이만큼 맞히면 투사체가 멈춘다. 0 = 제한 없음(관통) (몬스터 AI 유형, D-334)
 };
+
+// 스킬이 닿는 거리(시전자 중심 기준, 대상 몸 반경은 빼고): Targeted = CastRange, Pierce·Line·Projectile = Range, 그 밖 = Radius.
+// 몬스터가 "공격할 수 있는 거리"를 정할 때 쓴다 (D-334)
+inline float GetSkillReachCm(const SkillData& skill)
+{
+	if (skill.targeting == SkillTargeting::Targeted) return skill.castRange;
+	if (skill.hitShape == HitShape::Pierce || skill.hitShape == HitShape::Line || skill.hitShape == HitShape::Projectile) return skill.range;
+	return skill.radius;
+}
 
 // 피해 공식(D-112·D-253): 스킬 BaseDamage + 시전자 공격력 × AttackScale ÷ 100 (정수, 플레이어·몬스터 공통, 시전 순간 확정)
 inline int ComputeSkillDamage(const SkillData& skill, int attackDamage)
@@ -481,6 +491,33 @@ struct MonsterData
 	int bodyRadiusCm;         // 몸 반경: 이 몬스터를 맞히는 판정(부채꼴 반경·직선 폭·장판 반경·대상 지정 사거리)에 더한다. 기준 캡슐 반경 42cm × scale
 	int level;                // 표시 레벨(이름표용 — 서버 판정에는 쓰지 않는다, A2.3b). 1 이상
 	int exp;                  // 처치 경험치(막타 + 시야 안 파티원이 나눈다 — Room::GrantKillExp). 0 이상
+	int callRadiusCm;         // 무리 호출 반경: 맞거나 대상을 잡을 때 같은 스폰 지점의 이 반경 안 몬스터를 부른다. 0 = 부르지 않음 (D-334)
+	int keepRangeCm;          // 원거리형: 대상이 이보다 가까우면 물러난다. 0 = 근접형. 기본 공격 사거리보다 작아야 한다 (D-334)
+};
+
+// MonsterSkillTable.Aim — 패턴 스킬이 노리는 곳 (D-336)
+enum class MonsterSkillAim
+{
+	Target,   // 대상 발밑·대상 방향
+	Self,     // 시전자 중심
+	Spread    // 시야 안 대상 가능 플레이어 최대 targetCount명의 발밑(모자라면 대상 주변 지점)
+};
+
+// MonsterSkillTable(서버 전용): 몬스터가 기본 공격 말고 언제 어떤 스킬을 쓰나 (D-336, Docs/DESIGN_MONSTER_AI.md §2-3)
+struct MonsterSkillData
+{
+	int id;
+	int monsterId;
+	int phase;            // 0 = 모든 단계, 1부터 = 그 단계에서만
+	int skillId;          // SkillTable(WeaponType Monster, Slot 1)
+	int weight;           // 쓸 수 있는 행 중 고를 비율(> 0)
+	float minRangeCm;     // 대상까지 수평 거리(몸 반경 제외)가 이 범위 안일 때만
+	float maxRangeCm;
+	int cooldownMs;       // 이 행의 쿨타임(시전 순간부터)
+	MonsterSkillAim aim;
+	int targetCount;      // Spread: 노리는 사람 수. Target·Self는 1
+	int repeat;           // 같은 스킬을 다시 조준해 반복하는 횟수(1 = 한 번)
+	int repeatGapMs;      // 반복 사이 간격
 };
 
 // 몬스터 복귀 방식(MonsterTable.ReturnMode)
@@ -532,12 +569,14 @@ struct WorldData
 	int portalCooldownMs;  // 포털을 쓴 뒤 다시 쓸 수 있을 때까지의 시간 (L5, D-203)
 	bool isDungeon;        // LevelKind 열이 dungeon — 인스턴스로만 여는 레벨(DG3c, D-225). world = 채널마다 Room을 두는 레벨. 던전 행의 ChannelCapacity는 쓰지 않는다
 	int dungeonClearExitSec; // 던전: 우두머리를 잡은 뒤 이 시간이 지나면 안에 있는 사람을 마을로 내보낸다(D-218). world 행은 0
+	int aiDecisionMs;      // 몬스터 AI 판단 주기(대상·스킬 고르기). 추격 제한은 이와 따로 방 틱마다 본다 (D-335)
+	int aggroSwitchPct;    // 어그로 교체 기준: 다른 플레이어의 누적 피해가 지금 대상의 이 % 이상이면 바꾼다 (D-335)
 };
 
 class DataManager
 {
 public:
-	// Common/DataTable/PlayerStatTable.csv, SkillTable.csv, MonsterTable.csv, ItemTable.csv, MovementTable.csv, WorldTable.csv, EconomyTable.csv, DropTable.csv, SpawnTable.csv, ShopTable.csv, NpcTable.csv, QuestTable.csv 를 읽는다. 실패하면 false (서버 시작을 중단해야 한다).
+	// Common/DataTable/PlayerStatTable.csv, SkillTable.csv, MonsterTable.csv, MonsterSkillTable.csv, ItemTable.csv, MovementTable.csv, WorldTable.csv, EconomyTable.csv, DropTable.csv, SpawnTable.csv, ShopTable.csv, NpcTable.csv, QuestTable.csv 를 읽는다. 실패하면 false (서버 시작을 중단해야 한다).
 	static bool Init();
 
 	// 몬스터 한 종류의 DropTable 행들. 드랍이 없는 몬스터는 빈 목록
@@ -588,6 +627,14 @@ public:
 		auto it = _skillBySlot.find(static_cast<int>(weaponType) * 100 + slot);
 		if (it == _skillBySlot.end()) return nullptr;
 		return GetSkillData(it->second);
+	}
+
+	// 몬스터의 패턴 스킬 행(MonsterSkillTable, 행 번호 순). 없으면 빈 목록
+	static const std::vector<MonsterSkillData>& GetMonsterSkills(int monsterId)
+	{
+		static const std::vector<MonsterSkillData> kEmpty;
+		auto it = _monsterSkillTable.find(monsterId);
+		return it != _monsterSkillTable.end() ? it->second : kEmpty;
 	}
 
 	static const MonsterData* GetMonsterData(int templateId)
@@ -663,6 +710,7 @@ private:
 	static inline std::unordered_map<int, StatData> _playerStatTable; // key = Level
 	static inline int _playerMaxLevel = PLAYER_START_LEVEL;
 	static inline std::unordered_map<int, MonsterData> _monsterTable;
+	static inline std::unordered_map<int, std::vector<MonsterSkillData>> _monsterSkillTable; // key = monsterId
 	static inline std::unordered_map<int, MovementData> _movementTable;
 	static inline std::unordered_map<std::string, WorldData> _worldTable; // key = mapName
 	static inline std::unordered_map<int, ItemData> _itemTable;

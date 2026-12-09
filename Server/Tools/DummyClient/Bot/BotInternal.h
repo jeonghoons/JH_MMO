@@ -162,7 +162,7 @@ struct Bot
 	int retryCount = 0;
 	long long retryAtUs = 0;
 	bool loginFailed = false;      // SC_LOGIN 실패를 받았다 — 다음 루프에서 닫고 재시도를 예약한다(수신 처리 중에 소켓을 닫지 않으려고)
-	// 공격·이동 잠금(D-299): 내 SC_ATTACK(받아들여진 시전)의 스킬로 서버와 같은 시간을 계산한다
+	// 공격·이동 잠금(D-299): 내 SC_PLAYER_ATTACK(받아들여진 시전)의 스킬로 서버와 같은 시간을 계산한다
 	float attackSpeed = 1.f;
 	long long moveLockUntilUs = 0;   // 이 시각까지 이동을 보내지 않는다(공격 요청 직후 임시 잠금 → 응답으로 확정)
 	bool lockProvisional = false;    // 아직 응답 전의 임시 잠금

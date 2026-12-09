@@ -51,9 +51,7 @@ Room 부품의 기본 구조(상속 없는 클래스·`Room& _room`·`unique_ptr
 
 ## 9. 몬스터 AI·스폰·안전 구역 (L3, D-193~D-195)
 
-GP2에서 설계 문서가 생기면 이 절을 그 문서의 구현 메모로 옮깁니다.
-
-- **몬스터 AI·스폰·안전 구역 (L3, D-193~D-195)**: 행동 수치는 `MonsterTable`(`WanderRadiusCm`·`AggroRangeCm`·`LeashRangeCm`·`ReturnMode`)이고 어그로 테이블은 없습니다(마지막으로 때린 사람을 추격). 대상 판정은 `Monster::IsTargetable`(살아 있음 + 내 `_viewList`에 있음 + 안전 구역 밖). 몸 반경(MN1, D-198): 스킬 판정(`CombatProcessor::ProcessSkillHit`의 부채꼴·직선·투사체, 장판 `RoomCombat::UpdateZones`, 대상 지정 사거리 `RoomCombat::CastSkill`)은 대상의 `Character::GetBodyRadius()`(가상, 기본 0 = 플레이어는 중심점, `Monster`는 `MonsterTable.BodyRadiusCm`)를 범위에 더합니다 — 새 판정 경로를 추가하면 함께 더합니다. **몬스터가 대상을 잡거나 피해를 주고받는 경로를 추가하면 `IsTargetable`·안전 구역 검사를 넣습니다.**
+[DESIGN_MONSTER_AI.md](DESIGN_MONSTER_AI.md) "구현 메모"로 옮겼습니다(GP2, 2026-12-06).
 
 ## 10. 정상 종료 (CC3, D-330)
 

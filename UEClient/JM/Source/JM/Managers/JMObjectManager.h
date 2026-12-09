@@ -58,10 +58,12 @@ public:
 	void HandleMove(const Protocol::ObjectInfo& ObjInfo, uint32 CorrectionSeq);
 	// 다른 대상의 이동(SC_MOVE_OBJECT의 남의 이동, SC_MOVE_BATCH의 항목 — P2 D-307). 내 캐릭터 id면 무시한다(보정은 SC_MOVE_OBJECT로만 옴)
 	void HandleRemoteMove(int32 ObjectId, const Protocol::PositionInfo& Position, int32 TargetId);
-	// CooldownMs: 서버가 적용한 쿨타임(SC_ATTACK.cooldown_ms). 내 시전이면 HUD 슬롯에 표시한다.
-	// Seq: 시전자가 보낸 요청 순번(SC_ATTACK.seq). 내 시전은 입력 때 이미 시작했으므로(CP1) 순번이 있으면 다시 재생하지 않는다.
-	// TargetId: 대상 지정 스킬의 대상(SC_ATTACK.target_id). 투사체 연출이 이 대상을 향해 날아간다.
-	void HandleAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, int32 CooldownMs, uint32 Seq);
+	// SC_PLAYER_ATTACK. CooldownMs: 서버가 적용한 쿨타임. 내 시전이면 HUD 슬롯에 표시한다.
+	// Seq: 시전자가 보낸 요청 순번. 내 시전은 입력 때 이미 시작했으므로(CP1) 순번이 있으면 다시 재생하지 않는다.
+	// TargetId: 대상 지정 스킬의 대상. 투사체 연출이 이 대상을 향해 날아간다.
+	void HandlePlayerAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, int32 CooldownMs, uint32 Seq);
+	// SC_MONSTER_ATTACK(D-337). 경고 장판·돌진 정보는 보스 전투에서 받는다
+	void HandleMonsterAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY);
 	// SC_ATTACK_RESULT(CP1): 서버가 내 시전을 거부했다. Result = Protocol::AttackResult
 	void HandleAttackResult(int32 Result, uint32 Seq, int32 RemainMs);
 	void HandleDamage(int32 AttackerId, int32 TargetId, int32 Damage, int32 RemainHp);
@@ -168,9 +170,22 @@ public:
 private:
 	void ClearDungeonState();
 
-	// 피격 이펙트(D-254): SC_DAMAGE에는 스킬 ID가 없어 공격자별 마지막 SC_ATTACK 스킬을 적어 둔다(공격자 id → 스킬 id).
+	// SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 공통: 시전 방향·몽타주·이펙트를 재생한다. 시전자가 없거나 내 시전을 확정만 했으면 nullptr.
+	// OutSkill = 찾은 스킬 행(몬스터 스킬은 없을 수 있음)
+	class AJMCharacterBase* PlayAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq, const struct FSkillTableRow*& OutSkill);
+
+	// 피격 이펙트(D-254): SC_DAMAGE에는 스킬 ID가 없어 공격자별 마지막 SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 스킬을 적어 둔다(공격자 id → 스킬 id).
 	// 몬스터 스킬(9xxx)은 SkillTable에 없을 수 있어 그때는 재생하지 않는다. Room이 바뀌면 비운다.
 	TMap<int32, int32> LastAttackSkill;
+
+	// 맞힐 수가 정해진 관통 투사체(SkillTable.MaxTargets > 0, 몬스터 돌 던지기 — D-334)의 연출: 공격자 id → (연출 액터, 남은 명중 수).
+	// 서버 판정은 앞사람에서 멈추지만 연출은 끝점까지 날아가므로, 그 공격자의 SC_DAMAGE가 올 때마다 세어 다 채우면 멈춘다. Room이 바뀌면 비운다.
+	struct FStopOnHitProjectile
+	{
+		TSharedPtr<TWeakObjectPtr<class AActor>> Actor;
+		int32 RemainHits = 0;
+	};
+	TMap<int32, FStopOnHitProjectile> StopOnHitProjectiles;
 	void SpawnHitFx(int32 AttackerId, AJMCharacterBase* Target);
 
 	// 오브젝트 id가 나 또는 내 파티원인가(몬스터 HP바 표시, FP1 D-286). 0은 아님

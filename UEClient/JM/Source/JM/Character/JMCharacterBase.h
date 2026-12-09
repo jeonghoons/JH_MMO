@@ -23,7 +23,7 @@ protected:
 public:	
 	const Protocol::ObjectInfo& GetObjectInfo() const { return ObjectInfo; }
 	bool IsDeadActor() const { return bIsDead; }
-	// 서버가 확정한 시전 방향(SC_ATTACK.aim_yaw)으로 즉시 돌린다.
+	// 서버가 확정한 시전 방향(SC_PLAYER_ATTACK·SC_MONSTER_ATTACK의 aim_yaw)으로 즉시 돌린다.
 	void FaceYaw(float Yaw);
 	// 시전 직후 Seconds 동안 이동 방향 회전을 끄고 현재 방향을 유지한다. 이동하며 시전해도 조준 방향이 바로 풀리지 않게 한다.
 	void LockFacing(float Seconds);
@@ -67,7 +67,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Action")
 	void PlayAttackAnim(float PlayRate = 1.f);
 
-	// 스킬 조준 상태(MC4.2d-1). SkillId 0 = 끔. 원격 캐릭터는 SC_SKILL_AIM·스폰(ObjectInfo.aim_skill_id)·암묵 해제(SC_ATTACK·SC_DEAD·무기 교체)로,
+	// 스킬 조준 상태(MC4.2d-1). SkillId 0 = 끔. 원격 캐릭터는 SC_SKILL_AIM·스폰(ObjectInfo.aim_skill_id)·암묵 해제(SC_PLAYER_ATTACK·SC_DEAD·무기 교체)로,
 	// 내 캐릭터는 로컬 입력(AJMMyPlayer)으로 정한다. 이동 속도에 SkillTable.AimMoveSpeedMul을 곱한다(서버 이동 예산과 같은 배율).
 	virtual void SetSkillAiming(int32 SkillId);
 	bool IsSkillAiming() const { return AimSkillId != 0; }
@@ -82,7 +82,7 @@ public:
 	// 서버 위치 z에 더할 높이. 플레이어는 캡슐 중심을 주고받아 0, 서버가 지면 높이를 주는 몬스터는 캡슐 반높이(FP1)
 	virtual float GetServerZOffset() const { return 0.f; }
 
-	// 관통 투사체 끝점(FP1): SC_ATTACK의 aim 지점. 투사체 연출이 나갈 때 꺼내 쓴다(오래된 값은 버림)
+	// 관통 투사체 끝점(FP1): SC_PLAYER_ATTACK·SC_MONSTER_ATTACK의 aim 지점. 투사체 연출이 나갈 때 꺼내 쓴다(오래된 값은 버림)
 	void SetPierceEnd(const FVector2D& End);
 	bool ConsumePierceEnd(FVector2D& OutEnd);
 	// 장착 무기의 넣기 값(UEquipmentComponent가 로드 뒤 호출). bCanSheathe가 false면 무기를 항상 손에 든다.

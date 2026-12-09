@@ -405,11 +405,14 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 	case Protocol::SC_DAMAGE:
 		GStat.damageRecv.fetch_add(1);
 		break;
-	case Protocol::SC_ATTACK:
+	case Protocol::SC_MONSTER_ATTACK:
+		GStat.monsterAttackRecv.fetch_add(1);
+		break;
+	case Protocol::SC_PLAYER_ATTACK:
 	{
 		// 내 시전이 받아들여졌는지만 센다(사냥 프로필일 때만 파싱 — 이동 측정의 봇 비용을 늘리지 않게).
 		if (!IsHunter(b)) break;
-		Protocol::SC_ATTACK_PACKET pkt;
+		Protocol::SC_PLAYER_ATTACK_PACKET pkt;
 		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
 		if (pkt.attacker_id() == b.objectId && pkt.seq() != 0)
 		{

@@ -74,9 +74,11 @@ struct BotCounters
 	std::atomic<long long> loginOk{ 0 }, loginFail{ 0 }, unexpectedClose{ 0 }, protocolError{ 0 }, sendDropped{ 0 };
 	std::atomic<long long> pktSent{ 0 }, pktRecv{ 0 }, bytesRecv{ 0 }, pongRecv{ 0 }, moveCorrected{ 0 }, moveBatchRecv{ 0 };
 	std::atomic<long long> monsterDead{ 0 }, monsterRemoved{ 0 }, monsterAdded{ 0 }, damageRecv{ 0 }, objectAdded{ 0 };
+	// 받은 몬스터 시전 수(SC_MONSTER_ATTACK, D-337)
+	std::atomic<long long> monsterAttackRecv{ 0 };
 	std::atomic<long long> aimSent{ 0 }, aimRecv{ 0 }, aimOwnOff{ 0 };   // CS_SKILL_AIM / 받은 SC_SKILL_AIM / 내 조준의 거부·시간 초과
 	std::atomic<long long> equipSent{ 0 }, equipOk{ 0 }, equipRejected{ 0 };   // 장착 요청 / 내 SC_CHANGE_EQUIP / SC_CHANGE_EQUIP_RESULT
-	// 공격(CP1): CS_ATTACK 송신 / 내 SC_ATTACK(순번 일치) / SC_ATTACK_RESULT(거부), AttackResult 값별
+	// 공격(CP1): CS_ATTACK 송신 / 내 SC_PLAYER_ATTACK(순번 일치) / SC_ATTACK_RESULT(거부), AttackResult 값별
 	std::atomic<long long> attackSent{ 0 }, attackOk{ 0 }, attackRejected{ 0 };
 	std::atomic<long long> attackRejectedBy[16]{};                             // AttackResult 0~15 (A2.3b NOT_ENOUGH_MP = 11까지)
 	std::atomic<long long> equipRejectedBy[16]{};                              // SC_CHANGE_EQUIP_RESULT를 EquipResult 값별로

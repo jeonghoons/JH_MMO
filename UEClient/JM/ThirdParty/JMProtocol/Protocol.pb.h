@@ -368,14 +368,6 @@ extern const ::google::protobuf::internal::ClassDataFull SC_ADD_OBJECT_PACKET_cl
 #else
 extern const SC_ADD_OBJECT_PACKETGlobalsTypeInternal SC_ADD_OBJECT_PACKET_globals_;
 #endif  // PROTOBUF_MESSAGE_GLOBALS
-class SC_ATTACK_PACKET;
-struct SC_ATTACK_PACKETGlobalsTypeInternal;
-#ifndef PROTOBUF_MESSAGE_GLOBALS
-extern SC_ATTACK_PACKETGlobalsTypeInternal SC_ATTACK_PACKET_globals_;
-extern const ::google::protobuf::internal::ClassDataFull SC_ATTACK_PACKET_class_data_;
-#else
-extern const SC_ATTACK_PACKETGlobalsTypeInternal SC_ATTACK_PACKET_globals_;
-#endif  // PROTOBUF_MESSAGE_GLOBALS
 class SC_ATTACK_RESULT_PACKET;
 struct SC_ATTACK_RESULT_PACKETGlobalsTypeInternal;
 #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -407,6 +399,14 @@ extern SC_AUCTION_RESULT_PACKETGlobalsTypeInternal SC_AUCTION_RESULT_PACKET_glob
 extern const ::google::protobuf::internal::ClassDataFull SC_AUCTION_RESULT_PACKET_class_data_;
 #else
 extern const SC_AUCTION_RESULT_PACKETGlobalsTypeInternal SC_AUCTION_RESULT_PACKET_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SC_BOSS_PHASE_PACKET;
+struct SC_BOSS_PHASE_PACKETGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SC_BOSS_PHASE_PACKETGlobalsTypeInternal SC_BOSS_PHASE_PACKET_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SC_BOSS_PHASE_PACKET_class_data_;
+#else
+extern const SC_BOSS_PHASE_PACKETGlobalsTypeInternal SC_BOSS_PHASE_PACKET_globals_;
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 class SC_CHANGE_EQUIP_PACKET;
 struct SC_CHANGE_EQUIP_PACKETGlobalsTypeInternal;
@@ -536,6 +536,14 @@ extern const ::google::protobuf::internal::ClassDataFull SC_MAIL_NOTICE_PACKET_c
 #else
 extern const SC_MAIL_NOTICE_PACKETGlobalsTypeInternal SC_MAIL_NOTICE_PACKET_globals_;
 #endif  // PROTOBUF_MESSAGE_GLOBALS
+class SC_MONSTER_ATTACK_PACKET;
+struct SC_MONSTER_ATTACK_PACKETGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SC_MONSTER_ATTACK_PACKETGlobalsTypeInternal SC_MONSTER_ATTACK_PACKET_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SC_MONSTER_ATTACK_PACKET_class_data_;
+#else
+extern const SC_MONSTER_ATTACK_PACKETGlobalsTypeInternal SC_MONSTER_ATTACK_PACKET_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
 class SC_MOVE_BATCH_PACKET;
 struct SC_MOVE_BATCH_PACKETGlobalsTypeInternal;
 #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -583,6 +591,14 @@ extern SC_PARTY_STATE_PACKETGlobalsTypeInternal SC_PARTY_STATE_PACKET_globals_;
 extern const ::google::protobuf::internal::ClassDataFull SC_PARTY_STATE_PACKET_class_data_;
 #else
 extern const SC_PARTY_STATE_PACKETGlobalsTypeInternal SC_PARTY_STATE_PACKET_globals_;
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+class SC_PLAYER_ATTACK_PACKET;
+struct SC_PLAYER_ATTACK_PACKETGlobalsTypeInternal;
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+extern SC_PLAYER_ATTACK_PACKETGlobalsTypeInternal SC_PLAYER_ATTACK_PACKET_globals_;
+extern const ::google::protobuf::internal::ClassDataFull SC_PLAYER_ATTACK_PACKET_class_data_;
+#else
+extern const SC_PLAYER_ATTACK_PACKETGlobalsTypeInternal SC_PLAYER_ATTACK_PACKET_globals_;
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 class SC_PONG_PACKET;
 struct SC_PONG_PACKETGlobalsTypeInternal;
@@ -799,7 +815,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED ShopItem final : public ::google::p
   [[nodiscard]] static const ShopItem& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<ShopItem>(&ShopItem_globals_);
   }
-  static constexpr int kIndexInFileMessages = 69;
+  static constexpr int kIndexInFileMessages = 71;
   friend void swap(ShopItem& a, ShopItem& b) { a.Swap(&b); }
   inline void Swap(ShopItem* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -1012,7 +1028,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_USE_ITEM_PACKET final : public :
   [[nodiscard]] static const SC_USE_ITEM_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_USE_ITEM_PACKET>(&SC_USE_ITEM_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 59;
+  static constexpr int kIndexInFileMessages = 61;
   friend void swap(SC_USE_ITEM_PACKET& a, SC_USE_ITEM_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_USE_ITEM_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -1249,7 +1265,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_TRADE_RESULT_PACKET final : publ
   [[nodiscard]] static const SC_TRADE_RESULT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_TRADE_RESULT_PACKET>(&SC_TRADE_RESULT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 79;
+  static constexpr int kIndexInFileMessages = 81;
   friend void swap(SC_TRADE_RESULT_PACKET& a, SC_TRADE_RESULT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_TRADE_RESULT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -1462,7 +1478,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_TRADE_REQUEST_PACKET final : pub
   [[nodiscard]] static const SC_TRADE_REQUEST_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_TRADE_REQUEST_PACKET>(&SC_TRADE_REQUEST_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 76;
+  static constexpr int kIndexInFileMessages = 78;
   friend void swap(SC_TRADE_REQUEST_PACKET& a, SC_TRADE_REQUEST_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_TRADE_REQUEST_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -1692,7 +1708,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_TRADE_END_PACKET final : public 
   [[nodiscard]] static const SC_TRADE_END_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_TRADE_END_PACKET>(&SC_TRADE_END_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 78;
+  static constexpr int kIndexInFileMessages = 80;
   friend void swap(SC_TRADE_END_PACKET& a, SC_TRADE_END_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_TRADE_END_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -1893,7 +1909,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_SKILL_AIM_PACKET final : public 
   [[nodiscard]] static const SC_SKILL_AIM_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_SKILL_AIM_PACKET>(&SC_SKILL_AIM_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 74;
+  static constexpr int kIndexInFileMessages = 76;
   friend void swap(SC_SKILL_AIM_PACKET& a, SC_SKILL_AIM_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_SKILL_AIM_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -2532,7 +2548,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_QUEST_RESULT_PACKET final : publ
   [[nodiscard]] static const SC_QUEST_RESULT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_QUEST_RESULT_PACKET>(&SC_QUEST_RESULT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 66;
+  static constexpr int kIndexInFileMessages = 68;
   friend void swap(SC_QUEST_RESULT_PACKET& a, SC_QUEST_RESULT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_QUEST_RESULT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -2757,7 +2773,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PONG_PACKET final : public ::goo
   [[nodiscard]] static const SC_PONG_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_PONG_PACKET>(&SC_PONG_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 75;
+  static constexpr int kIndexInFileMessages = 77;
   friend void swap(SC_PONG_PACKET& a, SC_PONG_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_PONG_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -2900,6 +2916,291 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PONG_PACKET final : public ::goo
 };
 // -------------------------------------------------------------------
 
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PLAYER_ATTACK_PACKET final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:Protocol.SC_PLAYER_ATTACK_PACKET) */ {
+  using Super_ = ::google::protobuf::Message;
+
+ public:
+  inline SC_PLAYER_ATTACK_PACKET() : SC_PLAYER_ATTACK_PACKET(nullptr) {}
+  ~SC_PLAYER_ATTACK_PACKET() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SC_PLAYER_ATTACK_PACKET* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SC_PLAYER_ATTACK_PACKET));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SC_PLAYER_ATTACK_PACKET(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SC_PLAYER_ATTACK_PACKET(const SC_PLAYER_ATTACK_PACKET& from) : SC_PLAYER_ATTACK_PACKET(nullptr, from) {}
+  inline SC_PLAYER_ATTACK_PACKET(SC_PLAYER_ATTACK_PACKET&& from) noexcept : SC_PLAYER_ATTACK_PACKET(nullptr, ::std::move(from)) {}
+  inline SC_PLAYER_ATTACK_PACKET& operator=(const SC_PLAYER_ATTACK_PACKET& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SC_PLAYER_ATTACK_PACKET& operator=(SC_PLAYER_ATTACK_PACKET&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SC_PLAYER_ATTACK_PACKET& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_PLAYER_ATTACK_PACKET>(&SC_PLAYER_ATTACK_PACKET_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 44;
+  friend void swap(SC_PLAYER_ATTACK_PACKET& a, SC_PLAYER_ATTACK_PACKET& b) { a.Swap(&b); }
+  inline void Swap(SC_PLAYER_ATTACK_PACKET* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SC_PLAYER_ATTACK_PACKET* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SC_PLAYER_ATTACK_PACKET* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return Super_::DefaultConstruct<SC_PLAYER_ATTACK_PACKET>(arena);
+  }
+  using Super_::CopyFrom;
+  void CopyFrom(const SC_PLAYER_ATTACK_PACKET& from);
+  using Super_::MergeFrom;
+  void MergeFrom(const SC_PLAYER_ATTACK_PACKET& from) { SC_PLAYER_ATTACK_PACKET::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SC_PLAYER_ATTACK_PACKET* PROTOBUF_NONNULL other);
+ private:
+  static ::absl::string_view FullMessageName() { return "Protocol.SC_PLAYER_ATTACK_PACKET"; }
+
+  explicit SC_PLAYER_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SC_PLAYER_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SC_PLAYER_ATTACK_PACKET& from);
+  SC_PLAYER_ATTACK_PACKET(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SC_PLAYER_ATTACK_PACKET&& from) noexcept
+      : SC_PLAYER_ATTACK_PACKET(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kAttackerIdFieldNumber = 1,
+    kSkillIdFieldNumber = 2,
+    kTargetIdFieldNumber = 3,
+    kAimYawFieldNumber = 4,
+    kAimXFieldNumber = 5,
+    kAimYFieldNumber = 6,
+    kCooldownMsFieldNumber = 7,
+    kSeqFieldNumber = 8,
+  };
+  // int32 attacker_id = 1;
+  void clear_attacker_id() ;
+  [[nodiscard]] ::int32_t attacker_id() const;
+  void set_attacker_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_attacker_id() const;
+  void _internal_set_attacker_id(::int32_t value);
+
+  public:
+  // int32 skill_id = 2;
+  void clear_skill_id() ;
+  [[nodiscard]] ::int32_t skill_id() const;
+  void set_skill_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_skill_id() const;
+  void _internal_set_skill_id(::int32_t value);
+
+  public:
+  // int32 target_id = 3;
+  void clear_target_id() ;
+  [[nodiscard]] ::int32_t target_id() const;
+  void set_target_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_target_id() const;
+  void _internal_set_target_id(::int32_t value);
+
+  public:
+  // float aim_yaw = 4;
+  void clear_aim_yaw() ;
+  [[nodiscard]] float aim_yaw() const;
+  void set_aim_yaw(float value);
+
+  private:
+  float _internal_aim_yaw() const;
+  void _internal_set_aim_yaw(float value);
+
+  public:
+  // float aim_x = 5;
+  void clear_aim_x() ;
+  [[nodiscard]] float aim_x() const;
+  void set_aim_x(float value);
+
+  private:
+  float _internal_aim_x() const;
+  void _internal_set_aim_x(float value);
+
+  public:
+  // float aim_y = 6;
+  void clear_aim_y() ;
+  [[nodiscard]] float aim_y() const;
+  void set_aim_y(float value);
+
+  private:
+  float _internal_aim_y() const;
+  void _internal_set_aim_y(float value);
+
+  public:
+  // int32 cooldown_ms = 7;
+  void clear_cooldown_ms() ;
+  [[nodiscard]] ::int32_t cooldown_ms() const;
+  void set_cooldown_ms(::int32_t value);
+
+  private:
+  ::int32_t _internal_cooldown_ms() const;
+  void _internal_set_cooldown_ms(::int32_t value);
+
+  public:
+  // uint32 seq = 8;
+  void clear_seq() ;
+  [[nodiscard]] ::uint32_t seq() const;
+  void set_seq(::uint32_t value);
+
+  private:
+  ::uint32_t _internal_seq() const;
+  void _internal_set_seq(::uint32_t value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:Protocol.SC_PLAYER_ATTACK_PACKET)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<3, 8,
+                          0, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SC_PLAYER_ATTACK_PACKET& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::int32_t attacker_id_;
+    ::int32_t skill_id_;
+    ::int32_t target_id_;
+    float aim_yaw_;
+    float aim_x_;
+    float aim_y_;
+    ::int32_t cooldown_ms_;
+    ::uint32_t seq_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_Protocol_2eproto;
+};
+// -------------------------------------------------------------------
+
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PARTY_RESULT_PACKET final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:Protocol.SC_PARTY_RESULT_PACKET) */ {
   using Super_ = ::google::protobuf::Message;
@@ -2958,7 +3259,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PARTY_RESULT_PACKET final : publ
   [[nodiscard]] static const SC_PARTY_RESULT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_PARTY_RESULT_PACKET>(&SC_PARTY_RESULT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 83;
+  static constexpr int kIndexInFileMessages = 85;
   friend void swap(SC_PARTY_RESULT_PACKET& a, SC_PARTY_RESULT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_PARTY_RESULT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -3171,7 +3472,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PARTY_INVITE_PACKET final : publ
   [[nodiscard]] static const SC_PARTY_INVITE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_PARTY_INVITE_PACKET>(&SC_PARTY_INVITE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 80;
+  static constexpr int kIndexInFileMessages = 82;
   friend void swap(SC_PARTY_INVITE_PACKET& a, SC_PARTY_INVITE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_PARTY_INVITE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -3401,7 +3702,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_MOVE_RESULT_PACKET final : publi
   [[nodiscard]] static const SC_MOVE_RESULT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_MOVE_RESULT_PACKET>(&SC_MOVE_RESULT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 54;
+  static constexpr int kIndexInFileMessages = 56;
   friend void swap(SC_MOVE_RESULT_PACKET& a, SC_MOVE_RESULT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_MOVE_RESULT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -3602,7 +3903,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_MAIL_NOTICE_PACKET final : publi
   [[nodiscard]] static const SC_MAIL_NOTICE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_MAIL_NOTICE_PACKET>(&SC_MAIL_NOTICE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 67;
+  static constexpr int kIndexInFileMessages = 69;
   friend void swap(SC_MAIL_NOTICE_PACKET& a, SC_MAIL_NOTICE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_MAIL_NOTICE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -3851,7 +4152,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_KICK_PACKET final : public ::goo
   [[nodiscard]] static const SC_KICK_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_KICK_PACKET>(&SC_KICK_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 84;
+  static constexpr int kIndexInFileMessages = 86;
   friend void swap(SC_KICK_PACKET& a, SC_KICK_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_KICK_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -4052,7 +4353,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_ITEM_RESULT_PACKET final : publi
   [[nodiscard]] static const SC_ITEM_RESULT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_ITEM_RESULT_PACKET>(&SC_ITEM_RESULT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 68;
+  static constexpr int kIndexInFileMessages = 70;
   friend void swap(SC_ITEM_RESULT_PACKET& a, SC_ITEM_RESULT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_ITEM_RESULT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -4265,7 +4566,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_GAIN_EXP_PACKET final : public :
   [[nodiscard]] static const SC_GAIN_EXP_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_GAIN_EXP_PACKET>(&SC_GAIN_EXP_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 61;
+  static constexpr int kIndexInFileMessages = 63;
   friend void swap(SC_GAIN_EXP_PACKET& a, SC_GAIN_EXP_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_GAIN_EXP_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -4478,7 +4779,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_DUNGEON_STATE_PACKET final : pub
   [[nodiscard]] static const SC_DUNGEON_STATE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_DUNGEON_STATE_PACKET>(&SC_DUNGEON_STATE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 51;
+  static constexpr int kIndexInFileMessages = 53;
   friend void swap(SC_DUNGEON_STATE_PACKET& a, SC_DUNGEON_STATE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_DUNGEON_STATE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -4691,7 +4992,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_DEAD_PACKET final : public ::goo
   [[nodiscard]] static const SC_DEAD_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_DEAD_PACKET>(&SC_DEAD_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 47;
+  static constexpr int kIndexInFileMessages = 49;
   friend void swap(SC_DEAD_PACKET& a, SC_DEAD_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_DEAD_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -4904,7 +5205,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_DAMAGE_PACKET final : public ::g
   [[nodiscard]] static const SC_DAMAGE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_DAMAGE_PACKET>(&SC_DAMAGE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 46;
+  static constexpr int kIndexInFileMessages = 48;
   friend void swap(SC_DAMAGE_PACKET& a, SC_DAMAGE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_DAMAGE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -5376,7 +5677,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_CHANGE_MP_PACKET final : public 
   [[nodiscard]] static const SC_CHANGE_MP_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_CHANGE_MP_PACKET>(&SC_CHANGE_MP_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 63;
+  static constexpr int kIndexInFileMessages = 65;
   friend void swap(SC_CHANGE_MP_PACKET& a, SC_CHANGE_MP_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_CHANGE_MP_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -5577,7 +5878,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_CHANGE_HP_PACKET final : public 
   [[nodiscard]] static const SC_CHANGE_HP_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_CHANGE_HP_PACKET>(&SC_CHANGE_HP_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 60;
+  static constexpr int kIndexInFileMessages = 62;
   friend void swap(SC_CHANGE_HP_PACKET& a, SC_CHANGE_HP_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_CHANGE_HP_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -5790,7 +6091,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_CHANGE_EQUIP_RESULT_PACKET final
   [[nodiscard]] static const SC_CHANGE_EQUIP_RESULT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_CHANGE_EQUIP_RESULT_PACKET>(&SC_CHANGE_EQUIP_RESULT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 56;
+  static constexpr int kIndexInFileMessages = 58;
   friend void swap(SC_CHANGE_EQUIP_RESULT_PACKET& a, SC_CHANGE_EQUIP_RESULT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_CHANGE_EQUIP_RESULT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -5969,6 +6270,231 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_CHANGE_EQUIP_RESULT_PACKET final
 };
 // -------------------------------------------------------------------
 
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_BOSS_PHASE_PACKET final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:Protocol.SC_BOSS_PHASE_PACKET) */ {
+  using Super_ = ::google::protobuf::Message;
+
+ public:
+  inline SC_BOSS_PHASE_PACKET() : SC_BOSS_PHASE_PACKET(nullptr) {}
+  ~SC_BOSS_PHASE_PACKET() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SC_BOSS_PHASE_PACKET* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SC_BOSS_PHASE_PACKET));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SC_BOSS_PHASE_PACKET(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SC_BOSS_PHASE_PACKET(const SC_BOSS_PHASE_PACKET& from) : SC_BOSS_PHASE_PACKET(nullptr, from) {}
+  inline SC_BOSS_PHASE_PACKET(SC_BOSS_PHASE_PACKET&& from) noexcept : SC_BOSS_PHASE_PACKET(nullptr, ::std::move(from)) {}
+  inline SC_BOSS_PHASE_PACKET& operator=(const SC_BOSS_PHASE_PACKET& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SC_BOSS_PHASE_PACKET& operator=(SC_BOSS_PHASE_PACKET&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SC_BOSS_PHASE_PACKET& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_BOSS_PHASE_PACKET>(&SC_BOSS_PHASE_PACKET_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 46;
+  friend void swap(SC_BOSS_PHASE_PACKET& a, SC_BOSS_PHASE_PACKET& b) { a.Swap(&b); }
+  inline void Swap(SC_BOSS_PHASE_PACKET* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SC_BOSS_PHASE_PACKET* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SC_BOSS_PHASE_PACKET* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return Super_::DefaultConstruct<SC_BOSS_PHASE_PACKET>(arena);
+  }
+  using Super_::CopyFrom;
+  void CopyFrom(const SC_BOSS_PHASE_PACKET& from);
+  using Super_::MergeFrom;
+  void MergeFrom(const SC_BOSS_PHASE_PACKET& from) { SC_BOSS_PHASE_PACKET::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SC_BOSS_PHASE_PACKET* PROTOBUF_NONNULL other);
+ private:
+  static ::absl::string_view FullMessageName() { return "Protocol.SC_BOSS_PHASE_PACKET"; }
+
+  explicit SC_BOSS_PHASE_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SC_BOSS_PHASE_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SC_BOSS_PHASE_PACKET& from);
+  SC_BOSS_PHASE_PACKET(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SC_BOSS_PHASE_PACKET&& from) noexcept
+      : SC_BOSS_PHASE_PACKET(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kBossIdFieldNumber = 1,
+    kPhaseFieldNumber = 2,
+    kPhaseRowIdFieldNumber = 3,
+  };
+  // int32 boss_id = 1;
+  void clear_boss_id() ;
+  [[nodiscard]] ::int32_t boss_id() const;
+  void set_boss_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_boss_id() const;
+  void _internal_set_boss_id(::int32_t value);
+
+  public:
+  // int32 phase = 2;
+  void clear_phase() ;
+  [[nodiscard]] ::int32_t phase() const;
+  void set_phase(::int32_t value);
+
+  private:
+  ::int32_t _internal_phase() const;
+  void _internal_set_phase(::int32_t value);
+
+  public:
+  // int32 phase_row_id = 3;
+  void clear_phase_row_id() ;
+  [[nodiscard]] ::int32_t phase_row_id() const;
+  void set_phase_row_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_phase_row_id() const;
+  void _internal_set_phase_row_id(::int32_t value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:Protocol.SC_BOSS_PHASE_PACKET)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<2, 3,
+                          0, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SC_BOSS_PHASE_PACKET& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::int32_t boss_id_;
+    ::int32_t phase_;
+    ::int32_t phase_row_id_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_Protocol_2eproto;
+};
+// -------------------------------------------------------------------
+
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_AUCTION_RESULT_PACKET final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:Protocol.SC_AUCTION_RESULT_PACKET) */ {
   using Super_ = ::google::protobuf::Message;
@@ -6027,7 +6553,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_AUCTION_RESULT_PACKET final : pu
   [[nodiscard]] static const SC_AUCTION_RESULT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_AUCTION_RESULT_PACKET>(&SC_AUCTION_RESULT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 73;
+  static constexpr int kIndexInFileMessages = 75;
   friend void swap(SC_AUCTION_RESULT_PACKET& a, SC_AUCTION_RESULT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_AUCTION_RESULT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -6264,7 +6790,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_ATTACK_RESULT_PACKET final : pub
   [[nodiscard]] static const SC_ATTACK_RESULT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_ATTACK_RESULT_PACKET>(&SC_ATTACK_RESULT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 45;
+  static constexpr int kIndexInFileMessages = 47;
   friend void swap(SC_ATTACK_RESULT_PACKET& a, SC_ATTACK_RESULT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_ATTACK_RESULT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -6443,291 +6969,6 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_ATTACK_RESULT_PACKET final : pub
 };
 // -------------------------------------------------------------------
 
-class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_ATTACK_PACKET final : public ::google::protobuf::Message
-/* @@protoc_insertion_point(class_definition:Protocol.SC_ATTACK_PACKET) */ {
-  using Super_ = ::google::protobuf::Message;
-
- public:
-  inline SC_ATTACK_PACKET() : SC_ATTACK_PACKET(nullptr) {}
-  ~SC_ATTACK_PACKET() PROTOBUF_FINAL;
-
-#if defined(PROTOBUF_CUSTOM_VTABLE)
-  void operator delete(SC_ATTACK_PACKET* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
-    SharedDtor(*msg);
-    ::google::protobuf::internal::SizedDelete(msg, sizeof(SC_ATTACK_PACKET));
-  }
-#endif
-
-  template <typename = void>
-  explicit constexpr SC_ATTACK_PACKET(::google::protobuf::internal::ConstantInitialized,
-                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
-                               class_data);
-
-  inline SC_ATTACK_PACKET(const SC_ATTACK_PACKET& from) : SC_ATTACK_PACKET(nullptr, from) {}
-  inline SC_ATTACK_PACKET(SC_ATTACK_PACKET&& from) noexcept : SC_ATTACK_PACKET(nullptr, ::std::move(from)) {}
-  inline SC_ATTACK_PACKET& operator=(const SC_ATTACK_PACKET& from) {
-    CopyFrom(from);
-    return *this;
-  }
-  inline SC_ATTACK_PACKET& operator=(SC_ATTACK_PACKET&& from) noexcept {
-    if (this == &from) return *this;
-    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
-      InternalSwap(&from);
-    } else {
-      CopyFrom(from);
-    }
-    return *this;
-  }
-
-  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
-      ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
-  }
-  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
-  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
-  }
-
-  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
-    return GetDescriptor();
-  }
-  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
-  GetDescriptor() {
-    return default_instance().GetMetadata().descriptor;
-  }
-  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
-    return default_instance().GetMetadata().reflection;
-  }
-  [[nodiscard]] static const SC_ATTACK_PACKET& default_instance() {
-    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_ATTACK_PACKET>(&SC_ATTACK_PACKET_globals_);
-  }
-  static constexpr int kIndexInFileMessages = 44;
-  friend void swap(SC_ATTACK_PACKET& a, SC_ATTACK_PACKET& b) { a.Swap(&b); }
-  inline void Swap(SC_ATTACK_PACKET* PROTOBUF_NONNULL other) {
-    if (other == this) return;
-    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
-      InternalSwap(other);
-    } else {
-      ::google::protobuf::internal::GenericSwap(this, other);
-    }
-  }
-  void UnsafeArenaSwap(SC_ATTACK_PACKET* PROTOBUF_NONNULL other) {
-    if (other == this) return;
-    ABSL_DCHECK(GetArena() == other->GetArena());
-    InternalSwap(other);
-  }
-
-  // implements Message ----------------------------------------------
-
-  [[nodiscard]] SC_ATTACK_PACKET* PROTOBUF_NONNULL
-  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
-    return Super_::DefaultConstruct<SC_ATTACK_PACKET>(arena);
-  }
-  using Super_::CopyFrom;
-  void CopyFrom(const SC_ATTACK_PACKET& from);
-  using Super_::MergeFrom;
-  void MergeFrom(const SC_ATTACK_PACKET& from) { SC_ATTACK_PACKET::MergeImpl(*this, from); }
-
-  private:
-  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
-                        const ::google::protobuf::MessageLite& from_msg);
-
-  public:
-  [[nodiscard]] bool IsInitialized() const {
-    return true;
-  }
-  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
-  #if defined(PROTOBUF_CUSTOM_VTABLE)
-  private:
-  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
-  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
-      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
-      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
-
-  public:
-  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
-  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
-      ::uint8_t* PROTOBUF_NONNULL target,
-      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
-    return _InternalSerialize(*this, target, stream);
-  }
-  #else   // PROTOBUF_CUSTOM_VTABLE
-  [[nodiscard]] ::size_t ByteSizeLong() const final;
-  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
-      ::uint8_t* PROTOBUF_NONNULL target,
-      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
-  #endif  // PROTOBUF_CUSTOM_VTABLE
-  [[nodiscard]] int GetCachedSize() const {
-    return _impl_._cached_size_.Get();
-  }
-
-  private:
-  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-  static void SharedDtor(MessageLite& self);
-  void InternalSwap(SC_ATTACK_PACKET* PROTOBUF_NONNULL other);
- private:
-  static ::absl::string_view FullMessageName() { return "Protocol.SC_ATTACK_PACKET"; }
-
-  explicit SC_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-  SC_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SC_ATTACK_PACKET& from);
-  SC_ATTACK_PACKET(
-      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SC_ATTACK_PACKET&& from) noexcept
-      : SC_ATTACK_PACKET(arena) {
-    *this = ::std::move(from);
-  }
-  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
-  static void* PROTOBUF_NONNULL PlacementNew_(
-      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
-      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-  static constexpr auto InternalNewImpl_();
-
- public:
-  static constexpr auto InternalGenerateClassData_(
-      const MessageLite& prototype,
-      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
-
-  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
-  // nested types ----------------------------------------------------
-
-  // accessors -------------------------------------------------------
-  enum : int {
-    kAttackerIdFieldNumber = 1,
-    kSkillIdFieldNumber = 2,
-    kTargetIdFieldNumber = 3,
-    kAimYawFieldNumber = 4,
-    kAimXFieldNumber = 5,
-    kAimYFieldNumber = 6,
-    kCooldownMsFieldNumber = 7,
-    kSeqFieldNumber = 8,
-  };
-  // int32 attacker_id = 1;
-  void clear_attacker_id() ;
-  [[nodiscard]] ::int32_t attacker_id() const;
-  void set_attacker_id(::int32_t value);
-
-  private:
-  ::int32_t _internal_attacker_id() const;
-  void _internal_set_attacker_id(::int32_t value);
-
-  public:
-  // int32 skill_id = 2;
-  void clear_skill_id() ;
-  [[nodiscard]] ::int32_t skill_id() const;
-  void set_skill_id(::int32_t value);
-
-  private:
-  ::int32_t _internal_skill_id() const;
-  void _internal_set_skill_id(::int32_t value);
-
-  public:
-  // int32 target_id = 3;
-  void clear_target_id() ;
-  [[nodiscard]] ::int32_t target_id() const;
-  void set_target_id(::int32_t value);
-
-  private:
-  ::int32_t _internal_target_id() const;
-  void _internal_set_target_id(::int32_t value);
-
-  public:
-  // float aim_yaw = 4;
-  void clear_aim_yaw() ;
-  [[nodiscard]] float aim_yaw() const;
-  void set_aim_yaw(float value);
-
-  private:
-  float _internal_aim_yaw() const;
-  void _internal_set_aim_yaw(float value);
-
-  public:
-  // float aim_x = 5;
-  void clear_aim_x() ;
-  [[nodiscard]] float aim_x() const;
-  void set_aim_x(float value);
-
-  private:
-  float _internal_aim_x() const;
-  void _internal_set_aim_x(float value);
-
-  public:
-  // float aim_y = 6;
-  void clear_aim_y() ;
-  [[nodiscard]] float aim_y() const;
-  void set_aim_y(float value);
-
-  private:
-  float _internal_aim_y() const;
-  void _internal_set_aim_y(float value);
-
-  public:
-  // int32 cooldown_ms = 7;
-  void clear_cooldown_ms() ;
-  [[nodiscard]] ::int32_t cooldown_ms() const;
-  void set_cooldown_ms(::int32_t value);
-
-  private:
-  ::int32_t _internal_cooldown_ms() const;
-  void _internal_set_cooldown_ms(::int32_t value);
-
-  public:
-  // uint32 seq = 8;
-  void clear_seq() ;
-  [[nodiscard]] ::uint32_t seq() const;
-  void set_seq(::uint32_t value);
-
-  private:
-  ::uint32_t _internal_seq() const;
-  void _internal_set_seq(::uint32_t value);
-
-  public:
-  // @@protoc_insertion_point(class_scope:Protocol.SC_ATTACK_PACKET)
- private:
-  class _Internal;
-  using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<3, 8,
-                          0, 0,
-                          2>;
-  static constexpr ParseTableT_ InternalGenerateParseTable_(
-      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
-  friend class ::google::protobuf::internal::TcParser;
-  #ifndef PROTOBUF_MESSAGE_GLOBALS
-  static const ParseTableT_ _table_;
-  #endif
-
-  friend class ::google::protobuf::MessageLite;
-  friend class ::google::protobuf::Arena;
-  friend ::google::protobuf::internal::PrivateAccess;
-  template <typename T>
-  friend class ::google::protobuf::Arena::InternalHelper;
-  using InternalArenaConstructable_ = void;
-  using DestructorSkippable_ = void;
-  struct Impl_ {
-    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
-                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
-    inline explicit Impl_(
-        ::google::protobuf::internal::InternalVisibility visibility,
-        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
-    inline explicit Impl_(
-        ::google::protobuf::internal::InternalVisibility visibility,
-        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
-        const SC_ATTACK_PACKET& from_msg);
-    ::google::protobuf::internal::HasBits<1> _has_bits_;
-    ::google::protobuf::internal::CachedSize _cached_size_;
-    ::int32_t attacker_id_;
-    ::int32_t skill_id_;
-    ::int32_t target_id_;
-    float aim_yaw_;
-    float aim_x_;
-    float aim_y_;
-    ::int32_t cooldown_ms_;
-    ::uint32_t seq_;
-    PROTOBUF_TSAN_DECLARE_MEMBER
-  };
-  union { Impl_ _impl_; };
-  friend struct ::TableStruct_Protocol_2eproto;
-};
-// -------------------------------------------------------------------
-
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PortalInfo final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:Protocol.PortalInfo) */ {
   using Super_ = ::google::protobuf::Message;
@@ -6786,7 +7027,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PortalInfo final : public ::google:
   [[nodiscard]] static const PortalInfo& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<PortalInfo>(&PortalInfo_globals_);
   }
-  static constexpr int kIndexInFileMessages = 50;
+  static constexpr int kIndexInFileMessages = 52;
   friend void swap(PortalInfo& a, PortalInfo& b) { a.Swap(&b); }
   inline void Swap(PortalInfo* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -7047,7 +7288,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED PartyMember final : public ::google
   [[nodiscard]] static const PartyMember& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<PartyMember>(&PartyMember_globals_);
   }
-  static constexpr int kIndexInFileMessages = 81;
+  static constexpr int kIndexInFileMessages = 83;
   friend void swap(PartyMember& a, PartyMember& b) { a.Swap(&b); }
   inline void Swap(PartyMember* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -14263,7 +14504,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_TELEPORT_PACKET final : public :
   [[nodiscard]] static const SC_TELEPORT_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_TELEPORT_PACKET>(&SC_TELEPORT_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 49;
+  static constexpr int kIndexInFileMessages = 51;
   friend void swap(SC_TELEPORT_PACKET& a, SC_TELEPORT_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_TELEPORT_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -14493,7 +14734,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_SHOP_OPEN_PACKET final : public 
   [[nodiscard]] static const SC_SHOP_OPEN_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_SHOP_OPEN_PACKET>(&SC_SHOP_OPEN_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 70;
+  static constexpr int kIndexInFileMessages = 72;
   friend void swap(SC_SHOP_OPEN_PACKET& a, SC_SHOP_OPEN_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_SHOP_OPEN_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -14716,7 +14957,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_ROOM_CHANGE_PACKET final : publi
   [[nodiscard]] static const SC_ROOM_CHANGE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_ROOM_CHANGE_PACKET>(&SC_ROOM_CHANGE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 53;
+  static constexpr int kIndexInFileMessages = 55;
   friend void swap(SC_ROOM_CHANGE_PACKET& a, SC_ROOM_CHANGE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_ROOM_CHANGE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -14975,7 +15216,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_REVIVE_PACKET final : public ::g
   [[nodiscard]] static const SC_REVIVE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_REVIVE_PACKET>(&SC_REVIVE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 48;
+  static constexpr int kIndexInFileMessages = 50;
   friend void swap(SC_REVIVE_PACKET& a, SC_REVIVE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_REVIVE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -15217,7 +15458,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_QUEST_UPDATE_PACKET final : publ
   [[nodiscard]] static const SC_QUEST_UPDATE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_QUEST_UPDATE_PACKET>(&SC_QUEST_UPDATE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 65;
+  static constexpr int kIndexInFileMessages = 67;
   friend void swap(SC_QUEST_UPDATE_PACKET& a, SC_QUEST_UPDATE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_QUEST_UPDATE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -15423,7 +15664,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_QUEST_LIST_PACKET final : public
   [[nodiscard]] static const SC_QUEST_LIST_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_QUEST_LIST_PACKET>(&SC_QUEST_LIST_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 64;
+  static constexpr int kIndexInFileMessages = 66;
   friend void swap(SC_QUEST_LIST_PACKET& a, SC_QUEST_LIST_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_QUEST_LIST_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -15634,7 +15875,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PORTAL_LIST_PACKET final : publi
   [[nodiscard]] static const SC_PORTAL_LIST_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_PORTAL_LIST_PACKET>(&SC_PORTAL_LIST_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 52;
+  static constexpr int kIndexInFileMessages = 54;
   friend void swap(SC_PORTAL_LIST_PACKET& a, SC_PORTAL_LIST_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_PORTAL_LIST_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -15845,7 +16086,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PARTY_STATE_PACKET final : publi
   [[nodiscard]] static const SC_PARTY_STATE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_PARTY_STATE_PACKET>(&SC_PARTY_STATE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 82;
+  static constexpr int kIndexInFileMessages = 84;
   friend void swap(SC_PARTY_STATE_PACKET& a, SC_PARTY_STATE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_PARTY_STATE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -16022,6 +16263,366 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_PARTY_STATE_PACKET final : publi
 };
 // -------------------------------------------------------------------
 
+class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_MONSTER_ATTACK_PACKET final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:Protocol.SC_MONSTER_ATTACK_PACKET) */ {
+  using Super_ = ::google::protobuf::Message;
+
+ public:
+  inline SC_MONSTER_ATTACK_PACKET() : SC_MONSTER_ATTACK_PACKET(nullptr) {}
+  ~SC_MONSTER_ATTACK_PACKET() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SC_MONSTER_ATTACK_PACKET* PROTOBUF_NONNULL msg, ::std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SC_MONSTER_ATTACK_PACKET));
+  }
+#endif
+
+  template <typename = void>
+  explicit constexpr SC_MONSTER_ATTACK_PACKET(::google::protobuf::internal::ConstantInitialized,
+                           const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+                               class_data);
+
+  inline SC_MONSTER_ATTACK_PACKET(const SC_MONSTER_ATTACK_PACKET& from) : SC_MONSTER_ATTACK_PACKET(nullptr, from) {}
+  inline SC_MONSTER_ATTACK_PACKET(SC_MONSTER_ATTACK_PACKET&& from) noexcept : SC_MONSTER_ATTACK_PACKET(nullptr, ::std::move(from)) {}
+  inline SC_MONSTER_ATTACK_PACKET& operator=(const SC_MONSTER_ATTACK_PACKET& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SC_MONSTER_ATTACK_PACKET& operator=(SC_MONSTER_ATTACK_PACKET&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  [[nodiscard]] inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  [[nodiscard]] inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL
+  mutable_unknown_fields() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  [[nodiscard]] static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL
+  GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  [[nodiscard]] static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  [[nodiscard]] static const SC_MONSTER_ATTACK_PACKET& default_instance() {
+    return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_MONSTER_ATTACK_PACKET>(&SC_MONSTER_ATTACK_PACKET_globals_);
+  }
+  static constexpr int kIndexInFileMessages = 45;
+  friend void swap(SC_MONSTER_ATTACK_PACKET& a, SC_MONSTER_ATTACK_PACKET& b) { a.Swap(&b); }
+  inline void Swap(SC_MONSTER_ATTACK_PACKET* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SC_MONSTER_ATTACK_PACKET* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  [[nodiscard]] SC_MONSTER_ATTACK_PACKET* PROTOBUF_NONNULL
+  New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return Super_::DefaultConstruct<SC_MONSTER_ATTACK_PACKET>(arena);
+  }
+  using Super_::CopyFrom;
+  void CopyFrom(const SC_MONSTER_ATTACK_PACKET& from);
+  using Super_::MergeFrom;
+  void MergeFrom(const SC_MONSTER_ATTACK_PACKET& from) { SC_MONSTER_ATTACK_PACKET::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  [[nodiscard]] bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  [[nodiscard]] static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  [[nodiscard]] static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  [[nodiscard]] ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] ::size_t ByteSizeLong() const final;
+  [[nodiscard]] ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  [[nodiscard]] int GetCachedSize() const {
+    return _impl_._cached_size_.Get();
+  }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SC_MONSTER_ATTACK_PACKET* PROTOBUF_NONNULL other);
+ private:
+  static ::absl::string_view FullMessageName() { return "Protocol.SC_MONSTER_ATTACK_PACKET"; }
+
+  explicit SC_MONSTER_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  SC_MONSTER_ATTACK_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SC_MONSTER_ATTACK_PACKET& from);
+  SC_MONSTER_ATTACK_PACKET(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, SC_MONSTER_ATTACK_PACKET&& from) noexcept
+      : SC_MONSTER_ATTACK_PACKET(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_(
+      const MessageLite& prototype,
+      const ::google::protobuf::internal::TcParseTableBase* PROTOBUF_NULLABLE tc_table = nullptr);
+
+  [[nodiscard]] ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kPointsFieldNumber = 11,
+    kDashEndFieldNumber = 12,
+    kAttackerIdFieldNumber = 1,
+    kSkillIdFieldNumber = 2,
+    kTargetIdFieldNumber = 3,
+    kAimYawFieldNumber = 4,
+    kAimXFieldNumber = 5,
+    kAimYFieldNumber = 6,
+    kTelegraphMsFieldNumber = 7,
+    kTelegraphShapeFieldNumber = 8,
+    kTelegraphRadiusFieldNumber = 9,
+    kTelegraphWidthFieldNumber = 10,
+    kDashMsFieldNumber = 13,
+  };
+  // repeated .Protocol.GroundPoint points = 11;
+  [[nodiscard]] int points_size() const;
+  private:
+  int _internal_points_size() const;
+
+  public:
+  void clear_points() ;
+  [[nodiscard]] const ::Protocol::GroundPoint& points(int index) const;
+  [[nodiscard]] ::Protocol::GroundPoint* PROTOBUF_NONNULL mutable_points(int index);
+  ::Protocol::GroundPoint* PROTOBUF_NONNULL add_points();
+  [[nodiscard]] const ::google::protobuf::RepeatedPtrField<::Protocol::GroundPoint>&
+  points() const;
+  [[nodiscard]] ::google::protobuf::RepeatedPtrField<::Protocol::GroundPoint>* PROTOBUF_NONNULL
+  mutable_points();
+
+  private:
+  const ::google::protobuf::RepeatedPtrField<::Protocol::GroundPoint>& _internal_points() const;
+  ::google::protobuf::RepeatedPtrField<::Protocol::GroundPoint>* PROTOBUF_NONNULL _internal_mutable_points();
+
+  public:
+  // .Protocol.GroundPoint dash_end = 12;
+  [[nodiscard]] bool has_dash_end() const;
+  void clear_dash_end() ;
+  [[nodiscard]] const ::Protocol::GroundPoint& dash_end() const;
+  [[nodiscard]] ::Protocol::GroundPoint* PROTOBUF_NULLABLE release_dash_end();
+  ::Protocol::GroundPoint* PROTOBUF_NONNULL mutable_dash_end();
+  void set_allocated_dash_end(::Protocol::GroundPoint* PROTOBUF_NULLABLE value);
+  void unsafe_arena_set_allocated_dash_end(::Protocol::GroundPoint* PROTOBUF_NULLABLE value);
+  ::Protocol::GroundPoint* PROTOBUF_NULLABLE unsafe_arena_release_dash_end();
+
+  private:
+  const ::Protocol::GroundPoint& _internal_dash_end() const;
+  ::Protocol::GroundPoint* PROTOBUF_NONNULL _internal_mutable_dash_end();
+
+  public:
+  // int32 attacker_id = 1;
+  void clear_attacker_id() ;
+  [[nodiscard]] ::int32_t attacker_id() const;
+  void set_attacker_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_attacker_id() const;
+  void _internal_set_attacker_id(::int32_t value);
+
+  public:
+  // int32 skill_id = 2;
+  void clear_skill_id() ;
+  [[nodiscard]] ::int32_t skill_id() const;
+  void set_skill_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_skill_id() const;
+  void _internal_set_skill_id(::int32_t value);
+
+  public:
+  // int32 target_id = 3;
+  void clear_target_id() ;
+  [[nodiscard]] ::int32_t target_id() const;
+  void set_target_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_target_id() const;
+  void _internal_set_target_id(::int32_t value);
+
+  public:
+  // float aim_yaw = 4;
+  void clear_aim_yaw() ;
+  [[nodiscard]] float aim_yaw() const;
+  void set_aim_yaw(float value);
+
+  private:
+  float _internal_aim_yaw() const;
+  void _internal_set_aim_yaw(float value);
+
+  public:
+  // float aim_x = 5;
+  void clear_aim_x() ;
+  [[nodiscard]] float aim_x() const;
+  void set_aim_x(float value);
+
+  private:
+  float _internal_aim_x() const;
+  void _internal_set_aim_x(float value);
+
+  public:
+  // float aim_y = 6;
+  void clear_aim_y() ;
+  [[nodiscard]] float aim_y() const;
+  void set_aim_y(float value);
+
+  private:
+  float _internal_aim_y() const;
+  void _internal_set_aim_y(float value);
+
+  public:
+  // int32 telegraph_ms = 7;
+  void clear_telegraph_ms() ;
+  [[nodiscard]] ::int32_t telegraph_ms() const;
+  void set_telegraph_ms(::int32_t value);
+
+  private:
+  ::int32_t _internal_telegraph_ms() const;
+  void _internal_set_telegraph_ms(::int32_t value);
+
+  public:
+  // .Protocol.TelegraphShape telegraph_shape = 8;
+  void clear_telegraph_shape() ;
+  [[nodiscard]] ::Protocol::TelegraphShape telegraph_shape() const;
+  void set_telegraph_shape(::Protocol::TelegraphShape value);
+
+  private:
+  ::Protocol::TelegraphShape _internal_telegraph_shape() const;
+  void _internal_set_telegraph_shape(::Protocol::TelegraphShape value);
+
+  public:
+  // float telegraph_radius = 9;
+  void clear_telegraph_radius() ;
+  [[nodiscard]] float telegraph_radius() const;
+  void set_telegraph_radius(float value);
+
+  private:
+  float _internal_telegraph_radius() const;
+  void _internal_set_telegraph_radius(float value);
+
+  public:
+  // float telegraph_width = 10;
+  void clear_telegraph_width() ;
+  [[nodiscard]] float telegraph_width() const;
+  void set_telegraph_width(float value);
+
+  private:
+  float _internal_telegraph_width() const;
+  void _internal_set_telegraph_width(float value);
+
+  public:
+  // int32 dash_ms = 13;
+  void clear_dash_ms() ;
+  [[nodiscard]] ::int32_t dash_ms() const;
+  void set_dash_ms(::int32_t value);
+
+  private:
+  ::int32_t _internal_dash_ms() const;
+  void _internal_set_dash_ms(::int32_t value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:Protocol.SC_MONSTER_ATTACK_PACKET)
+ private:
+  class _Internal;
+  using ParseTableT_ =
+      ::google::protobuf::internal::TcParseTable<4, 13,
+                          2, 0,
+                          2>;
+  static constexpr ParseTableT_ InternalGenerateParseTable_(
+      const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL class_data);
+  friend class ::google::protobuf::internal::TcParser;
+  #ifndef PROTOBUF_MESSAGE_GLOBALS
+  static const ParseTableT_ _table_;
+  #endif
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  friend ::google::protobuf::internal::PrivateAccess;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                                    ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const SC_MONSTER_ATTACK_PACKET& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::google::protobuf::RepeatedPtrField< ::Protocol::GroundPoint > points_;
+    ::Protocol::GroundPoint* PROTOBUF_NULLABLE dash_end_;
+    ::int32_t attacker_id_;
+    ::int32_t skill_id_;
+    ::int32_t target_id_;
+    float aim_yaw_;
+    float aim_x_;
+    float aim_y_;
+    ::int32_t telegraph_ms_;
+    int telegraph_shape_;
+    float telegraph_radius_;
+    float telegraph_width_;
+    ::int32_t dash_ms_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_Protocol_2eproto;
+};
+// -------------------------------------------------------------------
+
 class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_LEVEL_UP_PACKET final : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:Protocol.SC_LEVEL_UP_PACKET) */ {
   using Super_ = ::google::protobuf::Message;
@@ -16080,7 +16681,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_LEVEL_UP_PACKET final : public :
   [[nodiscard]] static const SC_LEVEL_UP_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_LEVEL_UP_PACKET>(&SC_LEVEL_UP_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 62;
+  static constexpr int kIndexInFileMessages = 64;
   friend void swap(SC_LEVEL_UP_PACKET& a, SC_LEVEL_UP_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_LEVEL_UP_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -16310,7 +16911,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_INVENTORY_UPDATE_PACKET final : 
   [[nodiscard]] static const SC_INVENTORY_UPDATE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_INVENTORY_UPDATE_PACKET>(&SC_INVENTORY_UPDATE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 58;
+  static constexpr int kIndexInFileMessages = 60;
   friend void swap(SC_INVENTORY_UPDATE_PACKET& a, SC_INVENTORY_UPDATE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_INVENTORY_UPDATE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -16577,7 +17178,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_INVENTORY_PACKET final : public 
   [[nodiscard]] static const SC_INVENTORY_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_INVENTORY_PACKET>(&SC_INVENTORY_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 57;
+  static constexpr int kIndexInFileMessages = 59;
   friend void swap(SC_INVENTORY_PACKET& a, SC_INVENTORY_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_INVENTORY_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -16870,7 +17471,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_CHANGE_EQUIP_PACKET final : publ
   [[nodiscard]] static const SC_CHANGE_EQUIP_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_CHANGE_EQUIP_PACKET>(&SC_CHANGE_EQUIP_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 55;
+  static constexpr int kIndexInFileMessages = 57;
   friend void swap(SC_CHANGE_EQUIP_PACKET& a, SC_CHANGE_EQUIP_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_CHANGE_EQUIP_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -17112,7 +17713,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_AUCTION_MY_PACKET final : public
   [[nodiscard]] static const SC_AUCTION_MY_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_AUCTION_MY_PACKET>(&SC_AUCTION_MY_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 72;
+  static constexpr int kIndexInFileMessages = 74;
   friend void swap(SC_AUCTION_MY_PACKET& a, SC_AUCTION_MY_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_AUCTION_MY_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -17393,7 +17994,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_AUCTION_LIST_PACKET final : publ
   [[nodiscard]] static const SC_AUCTION_LIST_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_AUCTION_LIST_PACKET>(&SC_AUCTION_LIST_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 71;
+  static constexpr int kIndexInFileMessages = 73;
   friend void swap(SC_AUCTION_LIST_PACKET& a, SC_AUCTION_LIST_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_AUCTION_LIST_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -18446,7 +19047,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_TRADE_STATE_PACKET final : publi
   [[nodiscard]] static const SC_TRADE_STATE_PACKET& default_instance() {
     return *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<SC_TRADE_STATE_PACKET>(&SC_TRADE_STATE_PACKET_globals_);
   }
-  static constexpr int kIndexInFileMessages = 77;
+  static constexpr int kIndexInFileMessages = 79;
   friend void swap(SC_TRADE_STATE_PACKET& a, SC_TRADE_STATE_PACKET& b) { a.Swap(&b); }
   inline void Swap(SC_TRADE_STATE_PACKET* PROTOBUF_NONNULL other) {
     if (other == this) return;
@@ -22548,198 +23149,685 @@ inline void SC_MOVE_PACKET::_internal_set_correction_seq(::uint32_t value) {
 
 // -------------------------------------------------------------------
 
-// SC_ATTACK_PACKET
+// SC_PLAYER_ATTACK_PACKET
 
 // int32 attacker_id = 1;
-inline void SC_ATTACK_PACKET::clear_attacker_id() {
+inline void SC_PLAYER_ATTACK_PACKET::clear_attacker_id() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.attacker_id_ = 0;
   ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
 }
-inline ::int32_t SC_ATTACK_PACKET::attacker_id() const {
-  // @@protoc_insertion_point(field_get:Protocol.SC_ATTACK_PACKET.attacker_id)
+inline ::int32_t SC_PLAYER_ATTACK_PACKET::attacker_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_PLAYER_ATTACK_PACKET.attacker_id)
   return _internal_attacker_id();
 }
-inline void SC_ATTACK_PACKET::set_attacker_id(::int32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::set_attacker_id(::int32_t value) {
   _internal_set_attacker_id(value);
   SetHasBit(_impl_._has_bits_[0], 0x00000001U);
-  // @@protoc_insertion_point(field_set:Protocol.SC_ATTACK_PACKET.attacker_id)
+  // @@protoc_insertion_point(field_set:Protocol.SC_PLAYER_ATTACK_PACKET.attacker_id)
 }
-inline ::int32_t SC_ATTACK_PACKET::_internal_attacker_id() const {
+inline ::int32_t SC_PLAYER_ATTACK_PACKET::_internal_attacker_id() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return _impl_.attacker_id_;
 }
-inline void SC_ATTACK_PACKET::_internal_set_attacker_id(::int32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::_internal_set_attacker_id(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.attacker_id_ = value;
 }
 
 // int32 skill_id = 2;
-inline void SC_ATTACK_PACKET::clear_skill_id() {
+inline void SC_PLAYER_ATTACK_PACKET::clear_skill_id() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.skill_id_ = 0;
   ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
 }
-inline ::int32_t SC_ATTACK_PACKET::skill_id() const {
-  // @@protoc_insertion_point(field_get:Protocol.SC_ATTACK_PACKET.skill_id)
+inline ::int32_t SC_PLAYER_ATTACK_PACKET::skill_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_PLAYER_ATTACK_PACKET.skill_id)
   return _internal_skill_id();
 }
-inline void SC_ATTACK_PACKET::set_skill_id(::int32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::set_skill_id(::int32_t value) {
   _internal_set_skill_id(value);
   SetHasBit(_impl_._has_bits_[0], 0x00000002U);
-  // @@protoc_insertion_point(field_set:Protocol.SC_ATTACK_PACKET.skill_id)
+  // @@protoc_insertion_point(field_set:Protocol.SC_PLAYER_ATTACK_PACKET.skill_id)
 }
-inline ::int32_t SC_ATTACK_PACKET::_internal_skill_id() const {
+inline ::int32_t SC_PLAYER_ATTACK_PACKET::_internal_skill_id() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return _impl_.skill_id_;
 }
-inline void SC_ATTACK_PACKET::_internal_set_skill_id(::int32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::_internal_set_skill_id(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.skill_id_ = value;
 }
 
 // int32 target_id = 3;
-inline void SC_ATTACK_PACKET::clear_target_id() {
+inline void SC_PLAYER_ATTACK_PACKET::clear_target_id() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.target_id_ = 0;
   ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
 }
-inline ::int32_t SC_ATTACK_PACKET::target_id() const {
-  // @@protoc_insertion_point(field_get:Protocol.SC_ATTACK_PACKET.target_id)
+inline ::int32_t SC_PLAYER_ATTACK_PACKET::target_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_PLAYER_ATTACK_PACKET.target_id)
   return _internal_target_id();
 }
-inline void SC_ATTACK_PACKET::set_target_id(::int32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::set_target_id(::int32_t value) {
   _internal_set_target_id(value);
   SetHasBit(_impl_._has_bits_[0], 0x00000004U);
-  // @@protoc_insertion_point(field_set:Protocol.SC_ATTACK_PACKET.target_id)
+  // @@protoc_insertion_point(field_set:Protocol.SC_PLAYER_ATTACK_PACKET.target_id)
 }
-inline ::int32_t SC_ATTACK_PACKET::_internal_target_id() const {
+inline ::int32_t SC_PLAYER_ATTACK_PACKET::_internal_target_id() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return _impl_.target_id_;
 }
-inline void SC_ATTACK_PACKET::_internal_set_target_id(::int32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::_internal_set_target_id(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.target_id_ = value;
 }
 
 // float aim_yaw = 4;
-inline void SC_ATTACK_PACKET::clear_aim_yaw() {
+inline void SC_PLAYER_ATTACK_PACKET::clear_aim_yaw() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.aim_yaw_ = 0;
   ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
 }
-inline float SC_ATTACK_PACKET::aim_yaw() const {
-  // @@protoc_insertion_point(field_get:Protocol.SC_ATTACK_PACKET.aim_yaw)
+inline float SC_PLAYER_ATTACK_PACKET::aim_yaw() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_PLAYER_ATTACK_PACKET.aim_yaw)
   return _internal_aim_yaw();
 }
-inline void SC_ATTACK_PACKET::set_aim_yaw(float value) {
+inline void SC_PLAYER_ATTACK_PACKET::set_aim_yaw(float value) {
   _internal_set_aim_yaw(value);
   SetHasBit(_impl_._has_bits_[0], 0x00000008U);
-  // @@protoc_insertion_point(field_set:Protocol.SC_ATTACK_PACKET.aim_yaw)
+  // @@protoc_insertion_point(field_set:Protocol.SC_PLAYER_ATTACK_PACKET.aim_yaw)
 }
-inline float SC_ATTACK_PACKET::_internal_aim_yaw() const {
+inline float SC_PLAYER_ATTACK_PACKET::_internal_aim_yaw() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return _impl_.aim_yaw_;
 }
-inline void SC_ATTACK_PACKET::_internal_set_aim_yaw(float value) {
+inline void SC_PLAYER_ATTACK_PACKET::_internal_set_aim_yaw(float value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.aim_yaw_ = value;
 }
 
 // float aim_x = 5;
-inline void SC_ATTACK_PACKET::clear_aim_x() {
+inline void SC_PLAYER_ATTACK_PACKET::clear_aim_x() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.aim_x_ = 0;
   ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
 }
-inline float SC_ATTACK_PACKET::aim_x() const {
-  // @@protoc_insertion_point(field_get:Protocol.SC_ATTACK_PACKET.aim_x)
+inline float SC_PLAYER_ATTACK_PACKET::aim_x() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_PLAYER_ATTACK_PACKET.aim_x)
   return _internal_aim_x();
 }
-inline void SC_ATTACK_PACKET::set_aim_x(float value) {
+inline void SC_PLAYER_ATTACK_PACKET::set_aim_x(float value) {
   _internal_set_aim_x(value);
   SetHasBit(_impl_._has_bits_[0], 0x00000010U);
-  // @@protoc_insertion_point(field_set:Protocol.SC_ATTACK_PACKET.aim_x)
+  // @@protoc_insertion_point(field_set:Protocol.SC_PLAYER_ATTACK_PACKET.aim_x)
 }
-inline float SC_ATTACK_PACKET::_internal_aim_x() const {
+inline float SC_PLAYER_ATTACK_PACKET::_internal_aim_x() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return _impl_.aim_x_;
 }
-inline void SC_ATTACK_PACKET::_internal_set_aim_x(float value) {
+inline void SC_PLAYER_ATTACK_PACKET::_internal_set_aim_x(float value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.aim_x_ = value;
 }
 
 // float aim_y = 6;
-inline void SC_ATTACK_PACKET::clear_aim_y() {
+inline void SC_PLAYER_ATTACK_PACKET::clear_aim_y() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.aim_y_ = 0;
   ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
 }
-inline float SC_ATTACK_PACKET::aim_y() const {
-  // @@protoc_insertion_point(field_get:Protocol.SC_ATTACK_PACKET.aim_y)
+inline float SC_PLAYER_ATTACK_PACKET::aim_y() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_PLAYER_ATTACK_PACKET.aim_y)
   return _internal_aim_y();
 }
-inline void SC_ATTACK_PACKET::set_aim_y(float value) {
+inline void SC_PLAYER_ATTACK_PACKET::set_aim_y(float value) {
   _internal_set_aim_y(value);
   SetHasBit(_impl_._has_bits_[0], 0x00000020U);
-  // @@protoc_insertion_point(field_set:Protocol.SC_ATTACK_PACKET.aim_y)
+  // @@protoc_insertion_point(field_set:Protocol.SC_PLAYER_ATTACK_PACKET.aim_y)
 }
-inline float SC_ATTACK_PACKET::_internal_aim_y() const {
+inline float SC_PLAYER_ATTACK_PACKET::_internal_aim_y() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return _impl_.aim_y_;
 }
-inline void SC_ATTACK_PACKET::_internal_set_aim_y(float value) {
+inline void SC_PLAYER_ATTACK_PACKET::_internal_set_aim_y(float value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.aim_y_ = value;
 }
 
 // int32 cooldown_ms = 7;
-inline void SC_ATTACK_PACKET::clear_cooldown_ms() {
+inline void SC_PLAYER_ATTACK_PACKET::clear_cooldown_ms() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.cooldown_ms_ = 0;
   ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
 }
-inline ::int32_t SC_ATTACK_PACKET::cooldown_ms() const {
-  // @@protoc_insertion_point(field_get:Protocol.SC_ATTACK_PACKET.cooldown_ms)
+inline ::int32_t SC_PLAYER_ATTACK_PACKET::cooldown_ms() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_PLAYER_ATTACK_PACKET.cooldown_ms)
   return _internal_cooldown_ms();
 }
-inline void SC_ATTACK_PACKET::set_cooldown_ms(::int32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::set_cooldown_ms(::int32_t value) {
   _internal_set_cooldown_ms(value);
   SetHasBit(_impl_._has_bits_[0], 0x00000040U);
-  // @@protoc_insertion_point(field_set:Protocol.SC_ATTACK_PACKET.cooldown_ms)
+  // @@protoc_insertion_point(field_set:Protocol.SC_PLAYER_ATTACK_PACKET.cooldown_ms)
 }
-inline ::int32_t SC_ATTACK_PACKET::_internal_cooldown_ms() const {
+inline ::int32_t SC_PLAYER_ATTACK_PACKET::_internal_cooldown_ms() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return _impl_.cooldown_ms_;
 }
-inline void SC_ATTACK_PACKET::_internal_set_cooldown_ms(::int32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::_internal_set_cooldown_ms(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.cooldown_ms_ = value;
 }
 
 // uint32 seq = 8;
-inline void SC_ATTACK_PACKET::clear_seq() {
+inline void SC_PLAYER_ATTACK_PACKET::clear_seq() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.seq_ = 0u;
   ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
 }
-inline ::uint32_t SC_ATTACK_PACKET::seq() const {
-  // @@protoc_insertion_point(field_get:Protocol.SC_ATTACK_PACKET.seq)
+inline ::uint32_t SC_PLAYER_ATTACK_PACKET::seq() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_PLAYER_ATTACK_PACKET.seq)
   return _internal_seq();
 }
-inline void SC_ATTACK_PACKET::set_seq(::uint32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::set_seq(::uint32_t value) {
   _internal_set_seq(value);
   SetHasBit(_impl_._has_bits_[0], 0x00000080U);
-  // @@protoc_insertion_point(field_set:Protocol.SC_ATTACK_PACKET.seq)
+  // @@protoc_insertion_point(field_set:Protocol.SC_PLAYER_ATTACK_PACKET.seq)
 }
-inline ::uint32_t SC_ATTACK_PACKET::_internal_seq() const {
+inline ::uint32_t SC_PLAYER_ATTACK_PACKET::_internal_seq() const {
   ::google::protobuf::internal::TSanRead(&_impl_);
   return _impl_.seq_;
 }
-inline void SC_ATTACK_PACKET::_internal_set_seq(::uint32_t value) {
+inline void SC_PLAYER_ATTACK_PACKET::_internal_set_seq(::uint32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.seq_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// SC_MONSTER_ATTACK_PACKET
+
+// int32 attacker_id = 1;
+inline void SC_MONSTER_ATTACK_PACKET::clear_attacker_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.attacker_id_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::attacker_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.attacker_id)
+  return _internal_attacker_id();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_attacker_id(::int32_t value) {
+  _internal_set_attacker_id(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.attacker_id)
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::_internal_attacker_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.attacker_id_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_attacker_id(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.attacker_id_ = value;
+}
+
+// int32 skill_id = 2;
+inline void SC_MONSTER_ATTACK_PACKET::clear_skill_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.skill_id_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::skill_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.skill_id)
+  return _internal_skill_id();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_skill_id(::int32_t value) {
+  _internal_set_skill_id(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.skill_id)
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::_internal_skill_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.skill_id_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_skill_id(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.skill_id_ = value;
+}
+
+// int32 target_id = 3;
+inline void SC_MONSTER_ATTACK_PACKET::clear_target_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.target_id_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::target_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.target_id)
+  return _internal_target_id();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_target_id(::int32_t value) {
+  _internal_set_target_id(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.target_id)
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::_internal_target_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.target_id_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_target_id(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.target_id_ = value;
+}
+
+// float aim_yaw = 4;
+inline void SC_MONSTER_ATTACK_PACKET::clear_aim_yaw() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.aim_yaw_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000020U);
+}
+inline float SC_MONSTER_ATTACK_PACKET::aim_yaw() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.aim_yaw)
+  return _internal_aim_yaw();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_aim_yaw(float value) {
+  _internal_set_aim_yaw(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000020U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.aim_yaw)
+}
+inline float SC_MONSTER_ATTACK_PACKET::_internal_aim_yaw() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.aim_yaw_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_aim_yaw(float value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.aim_yaw_ = value;
+}
+
+// float aim_x = 5;
+inline void SC_MONSTER_ATTACK_PACKET::clear_aim_x() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.aim_x_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline float SC_MONSTER_ATTACK_PACKET::aim_x() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.aim_x)
+  return _internal_aim_x();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_aim_x(float value) {
+  _internal_set_aim_x(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.aim_x)
+}
+inline float SC_MONSTER_ATTACK_PACKET::_internal_aim_x() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.aim_x_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_aim_x(float value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.aim_x_ = value;
+}
+
+// float aim_y = 6;
+inline void SC_MONSTER_ATTACK_PACKET::clear_aim_y() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.aim_y_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000080U);
+}
+inline float SC_MONSTER_ATTACK_PACKET::aim_y() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.aim_y)
+  return _internal_aim_y();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_aim_y(float value) {
+  _internal_set_aim_y(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000080U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.aim_y)
+}
+inline float SC_MONSTER_ATTACK_PACKET::_internal_aim_y() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.aim_y_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_aim_y(float value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.aim_y_ = value;
+}
+
+// int32 telegraph_ms = 7;
+inline void SC_MONSTER_ATTACK_PACKET::clear_telegraph_ms() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.telegraph_ms_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000100U);
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::telegraph_ms() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.telegraph_ms)
+  return _internal_telegraph_ms();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_telegraph_ms(::int32_t value) {
+  _internal_set_telegraph_ms(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000100U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.telegraph_ms)
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::_internal_telegraph_ms() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.telegraph_ms_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_telegraph_ms(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.telegraph_ms_ = value;
+}
+
+// .Protocol.TelegraphShape telegraph_shape = 8;
+inline void SC_MONSTER_ATTACK_PACKET::clear_telegraph_shape() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.telegraph_shape_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000200U);
+}
+inline ::Protocol::TelegraphShape SC_MONSTER_ATTACK_PACKET::telegraph_shape() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.telegraph_shape)
+  return _internal_telegraph_shape();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_telegraph_shape(::Protocol::TelegraphShape value) {
+  _internal_set_telegraph_shape(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000200U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.telegraph_shape)
+}
+inline ::Protocol::TelegraphShape SC_MONSTER_ATTACK_PACKET::_internal_telegraph_shape() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::Protocol::TelegraphShape>(_impl_.telegraph_shape_);
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_telegraph_shape(::Protocol::TelegraphShape value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.telegraph_shape_ = value;
+}
+
+// float telegraph_radius = 9;
+inline void SC_MONSTER_ATTACK_PACKET::clear_telegraph_radius() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.telegraph_radius_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000400U);
+}
+inline float SC_MONSTER_ATTACK_PACKET::telegraph_radius() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.telegraph_radius)
+  return _internal_telegraph_radius();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_telegraph_radius(float value) {
+  _internal_set_telegraph_radius(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000400U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.telegraph_radius)
+}
+inline float SC_MONSTER_ATTACK_PACKET::_internal_telegraph_radius() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.telegraph_radius_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_telegraph_radius(float value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.telegraph_radius_ = value;
+}
+
+// float telegraph_width = 10;
+inline void SC_MONSTER_ATTACK_PACKET::clear_telegraph_width() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.telegraph_width_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000800U);
+}
+inline float SC_MONSTER_ATTACK_PACKET::telegraph_width() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.telegraph_width)
+  return _internal_telegraph_width();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_telegraph_width(float value) {
+  _internal_set_telegraph_width(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000800U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.telegraph_width)
+}
+inline float SC_MONSTER_ATTACK_PACKET::_internal_telegraph_width() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.telegraph_width_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_telegraph_width(float value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.telegraph_width_ = value;
+}
+
+// repeated .Protocol.GroundPoint points = 11;
+inline int SC_MONSTER_ATTACK_PACKET::_internal_points_size() const {
+  return _internal_points().size();
+}
+inline int SC_MONSTER_ATTACK_PACKET::points_size() const {
+  return _internal_points_size();
+}
+inline const ::Protocol::GroundPoint& SC_MONSTER_ATTACK_PACKET::points(int index) const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.points)
+  return _internal_points().Get(index);
+}
+inline ::Protocol::GroundPoint* PROTOBUF_NONNULL SC_MONSTER_ATTACK_PACKET::mutable_points(int index)
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_mutable:Protocol.SC_MONSTER_ATTACK_PACKET.points)
+  return _internal_mutable_points()->Mutable(index);
+}
+inline ::Protocol::GroundPoint* PROTOBUF_NONNULL SC_MONSTER_ATTACK_PACKET::add_points()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::Protocol::GroundPoint* _add =
+      _internal_mutable_points()->InternalAddWithArena(
+          ::google::protobuf::MessageLite::internal_visibility(), GetArena());
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_add:Protocol.SC_MONSTER_ATTACK_PACKET.points)
+  return _add;
+}
+inline const ::google::protobuf::RepeatedPtrField<::Protocol::GroundPoint>& SC_MONSTER_ATTACK_PACKET::points() const
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_list:Protocol.SC_MONSTER_ATTACK_PACKET.points)
+  return _internal_points();
+}
+inline ::google::protobuf::RepeatedPtrField<::Protocol::GroundPoint>* PROTOBUF_NONNULL
+SC_MONSTER_ATTACK_PACKET::mutable_points() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_mutable_list:Protocol.SC_MONSTER_ATTACK_PACKET.points)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  return _internal_mutable_points();
+}
+inline const ::google::protobuf::RepeatedPtrField<::Protocol::GroundPoint>&
+SC_MONSTER_ATTACK_PACKET::_internal_points() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.points_;
+}
+inline ::google::protobuf::RepeatedPtrField<::Protocol::GroundPoint>* PROTOBUF_NONNULL
+SC_MONSTER_ATTACK_PACKET::_internal_mutable_points() {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return &_impl_.points_;
+}
+
+// .Protocol.GroundPoint dash_end = 12;
+inline bool SC_MONSTER_ATTACK_PACKET::has_dash_end() const {
+  bool value = CheckHasBit(_impl_._has_bits_[0], 0x00000002U);
+  PROTOBUF_ASSUME(!value || _impl_.dash_end_ != nullptr);
+  return value;
+}
+inline const ::Protocol::GroundPoint& SC_MONSTER_ATTACK_PACKET::_internal_dash_end() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::Protocol::GroundPoint* p = _impl_.dash_end_;
+  return p != nullptr ? *p : *::google::protobuf::internal::MessageGlobalsBase::ToDefaultInstance<::Protocol::GroundPoint>(&::Protocol::GroundPoint_globals_);
+}
+inline const ::Protocol::GroundPoint& SC_MONSTER_ATTACK_PACKET::dash_end() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.dash_end)
+  return _internal_dash_end();
+}
+inline void SC_MONSTER_ATTACK_PACKET::unsafe_arena_set_allocated_dash_end(
+    ::Protocol::GroundPoint* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.dash_end_);
+  }
+  _impl_.dash_end_ = reinterpret_cast<::Protocol::GroundPoint*>(value);
+  if (value != nullptr) {
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:Protocol.SC_MONSTER_ATTACK_PACKET.dash_end)
+}
+inline ::Protocol::GroundPoint* PROTOBUF_NULLABLE SC_MONSTER_ATTACK_PACKET::release_dash_end() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::Protocol::GroundPoint* released = _impl_.dash_end_;
+  _impl_.dash_end_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::Protocol::GroundPoint* PROTOBUF_NULLABLE SC_MONSTER_ATTACK_PACKET::unsafe_arena_release_dash_end() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:Protocol.SC_MONSTER_ATTACK_PACKET.dash_end)
+
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::Protocol::GroundPoint* temp = _impl_.dash_end_;
+  _impl_.dash_end_ = nullptr;
+  return temp;
+}
+inline ::Protocol::GroundPoint* PROTOBUF_NONNULL SC_MONSTER_ATTACK_PACKET::_internal_mutable_dash_end() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.dash_end_ == nullptr) {
+    auto* p = Super_::DefaultConstruct<::Protocol::GroundPoint>(GetArena());
+    _impl_.dash_end_ = reinterpret_cast<::Protocol::GroundPoint*>(p);
+  }
+  return _impl_.dash_end_;
+}
+inline ::Protocol::GroundPoint* PROTOBUF_NONNULL SC_MONSTER_ATTACK_PACKET::mutable_dash_end()
+    ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  ::Protocol::GroundPoint* _msg = _internal_mutable_dash_end();
+  // @@protoc_insertion_point(field_mutable:Protocol.SC_MONSTER_ATTACK_PACKET.dash_end)
+  return _msg;
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_allocated_dash_end(::Protocol::GroundPoint* PROTOBUF_NULLABLE value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.dash_end_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = reinterpret_cast<::google::protobuf::Message*>(value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  } else {
+    ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+  }
+
+  _impl_.dash_end_ = reinterpret_cast<::Protocol::GroundPoint*>(value);
+  // @@protoc_insertion_point(field_set_allocated:Protocol.SC_MONSTER_ATTACK_PACKET.dash_end)
+}
+
+// int32 dash_ms = 13;
+inline void SC_MONSTER_ATTACK_PACKET::clear_dash_ms() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.dash_ms_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00001000U);
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::dash_ms() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_MONSTER_ATTACK_PACKET.dash_ms)
+  return _internal_dash_ms();
+}
+inline void SC_MONSTER_ATTACK_PACKET::set_dash_ms(::int32_t value) {
+  _internal_set_dash_ms(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00001000U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_MONSTER_ATTACK_PACKET.dash_ms)
+}
+inline ::int32_t SC_MONSTER_ATTACK_PACKET::_internal_dash_ms() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.dash_ms_;
+}
+inline void SC_MONSTER_ATTACK_PACKET::_internal_set_dash_ms(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.dash_ms_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// SC_BOSS_PHASE_PACKET
+
+// int32 boss_id = 1;
+inline void SC_BOSS_PHASE_PACKET::clear_boss_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.boss_id_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000001U);
+}
+inline ::int32_t SC_BOSS_PHASE_PACKET::boss_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_BOSS_PHASE_PACKET.boss_id)
+  return _internal_boss_id();
+}
+inline void SC_BOSS_PHASE_PACKET::set_boss_id(::int32_t value) {
+  _internal_set_boss_id(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000001U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_BOSS_PHASE_PACKET.boss_id)
+}
+inline ::int32_t SC_BOSS_PHASE_PACKET::_internal_boss_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.boss_id_;
+}
+inline void SC_BOSS_PHASE_PACKET::_internal_set_boss_id(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.boss_id_ = value;
+}
+
+// int32 phase = 2;
+inline void SC_BOSS_PHASE_PACKET::clear_phase() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.phase_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::int32_t SC_BOSS_PHASE_PACKET::phase() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_BOSS_PHASE_PACKET.phase)
+  return _internal_phase();
+}
+inline void SC_BOSS_PHASE_PACKET::set_phase(::int32_t value) {
+  _internal_set_phase(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_BOSS_PHASE_PACKET.phase)
+}
+inline ::int32_t SC_BOSS_PHASE_PACKET::_internal_phase() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.phase_;
+}
+inline void SC_BOSS_PHASE_PACKET::_internal_set_phase(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.phase_ = value;
+}
+
+// int32 phase_row_id = 3;
+inline void SC_BOSS_PHASE_PACKET::clear_phase_row_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.phase_row_id_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline ::int32_t SC_BOSS_PHASE_PACKET::phase_row_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_BOSS_PHASE_PACKET.phase_row_id)
+  return _internal_phase_row_id();
+}
+inline void SC_BOSS_PHASE_PACKET::set_phase_row_id(::int32_t value) {
+  _internal_set_phase_row_id(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_BOSS_PHASE_PACKET.phase_row_id)
+}
+inline ::int32_t SC_BOSS_PHASE_PACKET::_internal_phase_row_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.phase_row_id_;
+}
+inline void SC_BOSS_PHASE_PACKET::_internal_set_phase_row_id(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.phase_row_id_ = value;
 }
 
 // -------------------------------------------------------------------

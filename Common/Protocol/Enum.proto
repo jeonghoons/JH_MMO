@@ -55,7 +55,7 @@ enum PacketId {
     SC_REMOVE_OBJECT = 2004;
     SC_CHAT = 2005;
     SC_MOVE_OBJECT = 2006;
-    SC_ATTACK = 2008;
+    SC_PLAYER_ATTACK = 2008;         // 플레이어 시전 확정 (AOI, 본인 포함 — 옛 SC_ATTACK, D-337)
     SC_DAMAGE = 2009;
     SC_DEAD = 2010;
     SC_CHANGE_EQUIP = 2011;
@@ -96,6 +96,9 @@ enum PacketId {
     SC_QUEST_RESULT = 2044;          // 퀘스트 요청 거부 결과 (본인에게만, 거부일 때만)
     SC_MAIL_NOTICE = 2045;           // 수령함에 받을 것이 있음 (본인): 경매 판매·만료 때, 로그인 때 수령함이 비어 있지 않으면
     SC_MOVE_BATCH = 2046;            // 다른 대상(플레이어·몬스터)의 이동 묶음 (수신자별): MoveBatchMs마다 그 사이 움직인 대상의 마지막 위치 (P2, D-307)
+    // 몬스터 공격·보스 단계 (몬스터 AI 유형·보스 전투, D-337)
+    SC_MONSTER_ATTACK = 2047;        // 몬스터 시전 (AOI): 경고 장판·돌진 정보를 서버가 싣는다
+    SC_BOSS_PHASE = 2048;            // 보스 단계가 바뀜 (AOI): 단계 번호 + MonsterPhaseTable 행 번호
 }
 
 // 던전 인스턴스 상태 (SC_DUNGEON_STATE_PACKET.state — DG3c)
@@ -206,7 +209,7 @@ enum EquipResult {
     EQUIP_RESULT_NOT_ALLOWED = 15;    // 더미 봇 (D-161)
 }
 
-// SC_ATTACK_RESULT_PACKET.result. 성공은 SC_ATTACK 방송으로 알리므로 이 패킷은 거부일 때만 보낸다. (CP1, D-211)
+// SC_ATTACK_RESULT_PACKET.result. 성공은 SC_PLAYER_ATTACK 방송으로 알리므로 이 패킷은 거부일 때만 보낸다. (CP1, D-211)
 // 클라이언트는 내 시전을 입력 즉시 시작하고, 이 패킷의 seq가 그 시전과 같으면 되돌린다.
 enum AttackResult {
     ATTACK_RESULT_NONE = 0;
@@ -376,6 +379,13 @@ enum LoginResult {
     LOGIN_RESULT_ALREADY_LOGGED_IN = 4; // 같은 연결에서 이미 로그인함
     LOGIN_RESULT_SERVER_ERROR = 5;      // DB 오류 등
     LOGIN_RESULT_BUSY = 6;              // 같은 캐릭터의 이전 접속 정리를 기다리다 시간 초과, 또는 더 늦은 로그인에 밀림 (A2.7) — 잠시 후 다시 시도
+}
+
+// SC_MONSTER_ATTACK_PACKET.telegraph_shape — 경고 장판 모양 (보스 전투, D-338)
+enum TelegraphShape {
+    TELEGRAPH_SHAPE_NONE = 0;        // 경고 없음(일반 공격)
+    TELEGRAPH_SHAPE_CIRCLE = 1;      // 원: points마다 반지름 telegraph_radius
+    TELEGRAPH_SHAPE_RECT = 2;        // 직사각형: 시전자 위치에서 dash 끝점까지, 폭 telegraph_width
 }
 
 // SC_KICK_PACKET.reason

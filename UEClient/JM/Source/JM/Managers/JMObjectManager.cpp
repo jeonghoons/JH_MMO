@@ -34,6 +34,7 @@ void UJMObjectManager::ClearObjects()
 	Npcs.Empty();
 	Portals.Empty();
 	LastAttackSkill.Empty();
+	StopOnHitProjectiles.Empty();
 	// 사망 기록의 시각은 월드 시간이라 새 레벨(0부터 다시 셈)에서는 지워지지 않는다(CL1 리뷰 C4).
 	RecentMonsterDeaths.Empty();
 	MyPlayer = nullptr;
@@ -433,53 +434,78 @@ void UJMObjectManager::HandleAttackResult(int32 Result, uint32 Seq, int32 Remain
 	if (MyPlayer) MyPlayer->RollbackCast(Seq, Result, RemainMs);
 }
 
-void UJMObjectManager::HandleAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, int32 CooldownMs, uint32 Seq)
+void UJMObjectManager::HandlePlayerAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, int32 CooldownMs, uint32 Seq)
 {
-	// 피격 이펙트용(D-254). 내 시전도 SC_ATTACK이 오므로 아래의 확정 return보다 먼저 적는다.
-	LastAttackSkill.Add(AttackerId, SkillId);
+	const FSkillTableRow* Skill = nullptr;
+	AJMCharacterBase* Attacker = PlayAttack(AttackerId, SkillId, TargetId, AimYaw, AimX, AimY, Seq, Skill);
 
-	if (TObjectPtr<AJMCharacterBase>* FoundActor = Objects.Find(AttackerId))
+	// 내 시전만 HUD 쿨타임에 반영한다. 길이는 서버가 적용한 값이다.
+	if (Attacker && Skill && Attacker == MyPlayer)
 	{
-		AJMCharacterBase* Attacker = *FoundActor;
-		if (Attacker == nullptr) return;
-
-		// 내 시전은 입력 때 이미 몽타주·이펙트·쿨타임을 시작했다(CP1). 확정만 하고 다시 재생하지 않는다.
-		// false = 먼저 시작한 것이 없거나(순번 0) 서버가 다른 스킬로 확정했다 → 아래에서 서버 값으로 재생한다.
-		// 관통 투사체: 서버가 aim 지점 자리에 벽·지형에 막혀 멈추는 끝점을 싣는다(FP1). 화살 연출이 나갈 때(또는 이미 나갔으면 ConfirmCast가) 쓴다.
-		if (UJMDataManager* DM = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr)
-		{
-			if (const FSkillTableRow* PierceSkill = DM->FindSkillById(SkillId); PierceSkill && PierceSkill->HitShape == ESkillHitShape::Pierce)
-				Attacker->SetPierceEnd(FVector2D(AimX, AimY));
-		}
-
-		if (Attacker == MyPlayer && MyPlayer->ConfirmCast(Seq, SkillId, AimX, AimY)) return;
-
-		UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
-		const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;   // 몬스터 스킬은 SkillTable에 없을 수 있다
-
-		// 서버가 확정한 시전 방향으로 돌린다. 내 캐릭터는 입력 시점에 이미 돌렸다.
-		// 원격 캐릭터의 스킬 조준은 시전(SC_ATTACK)으로 끝난다(MC4.2d-1). 내 조준은 로컬이 관리한다.
-		if (Attacker != MyPlayer)
-		{
-			Attacker->FaceYaw(AimYaw);
-			Attacker->SetSkillAiming(0);
-		}
-		// 몬스터가 노린 대상도 HP바 표시 판단에 쓴다(FP1, D-286)
-		if (ANpcCharacter* Monster = Cast<ANpcCharacter>(Attacker))
-			Monster->SetTargetIsAlly(IsAllyId(TargetId));
-		if (Skill) Attacker->LockFacingForSkill(*Skill);
-
-		Attacker->OnAttack(Skill);
-
-		if (Skill) SpawnSkillFx(Attacker, *Skill, TargetId, AimYaw, AimX, AimY);
-
-		// 내 시전만 HUD 쿨타임에 반영한다. 길이는 서버가 적용한 값이다.
-		if (Skill && Attacker == MyPlayer)
-		{
-			BroadcastCooldown(EJMCooldownEvent::SkillStart, Skill->Slot, CooldownMs, CooldownMs);
-			MyPlayer->NoteSkillCooldown(SkillId, CooldownMs);
-		}
+		BroadcastCooldown(EJMCooldownEvent::SkillStart, Skill->Slot, CooldownMs, CooldownMs);
+		MyPlayer->NoteSkillCooldown(SkillId, CooldownMs);
 	}
+}
+
+void UJMObjectManager::HandleMonsterAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY)
+{
+	// 경고 장판·돌진 연출은 보스 전투에서 붙인다(D-337·D-338)
+	const FSkillTableRow* Skill = nullptr;
+	PlayAttack(AttackerId, SkillId, TargetId, AimYaw, AimX, AimY, 0, Skill);
+}
+
+AJMCharacterBase* UJMObjectManager::PlayAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq, const FSkillTableRow*& OutSkill)
+{
+	OutSkill = nullptr;
+	// 피격 이펙트용(D-254). 내 시전도 SC_PLAYER_ATTACK이 오므로 아래의 확정 return보다 먼저 적는다.
+	LastAttackSkill.Add(AttackerId, SkillId);
+	// 같은 공격자의 다음 시전이 오면 앞 투사체는 더 세지 않는다(그 뒤 SC_DAMAGE는 새 시전의 것)
+	StopOnHitProjectiles.Remove(AttackerId);
+
+	TObjectPtr<AJMCharacterBase>* FoundActor = Objects.Find(AttackerId);
+	AJMCharacterBase* Attacker = FoundActor ? FoundActor->Get() : nullptr;
+	if (Attacker == nullptr) return nullptr;
+
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;   // 몬스터 스킬은 SkillTable에 없을 수 있다
+
+	// 관통 투사체: 서버가 aim 지점 자리에 벽·지형에 막혀 멈추는 끝점을 싣는다(FP1). 화살 연출이 나갈 때(또는 이미 나갔으면 ConfirmCast가) 쓴다.
+	if (Skill && Skill->HitShape == ESkillHitShape::Pierce)
+		Attacker->SetPierceEnd(FVector2D(AimX, AimY));
+
+	// 내 시전은 입력 때 이미 몽타주·이펙트·쿨타임을 시작했다(CP1). 확정만 하고 다시 재생하지 않는다.
+	// false = 먼저 시작한 것이 없거나(순번 0) 서버가 다른 스킬로 확정했다 → 아래에서 서버 값으로 재생한다.
+	if (Attacker == MyPlayer && MyPlayer->ConfirmCast(Seq, SkillId, AimX, AimY)) return nullptr;
+
+	// 서버가 확정한 시전 방향으로 돌린다. 내 캐릭터는 입력 시점에 이미 돌렸다.
+	// 원격 캐릭터의 스킬 조준은 시전(SC_PLAYER_ATTACK)으로 끝난다(MC4.2d-1). 내 조준은 로컬이 관리한다.
+	if (Attacker != MyPlayer)
+	{
+		Attacker->FaceYaw(AimYaw);
+		Attacker->SetSkillAiming(0);
+	}
+	// 몬스터가 노린 대상도 HP바 표시 판단에 쓴다(FP1, D-286)
+	if (ANpcCharacter* Monster = Cast<ANpcCharacter>(Attacker))
+		Monster->SetTargetIsAlly(IsAllyId(TargetId));
+	if (Skill) Attacker->LockFacingForSkill(*Skill);
+
+	Attacker->OnAttack(Skill);
+
+	if (Skill && Skill->HitShape == ESkillHitShape::Pierce && Skill->MaxTargets > 0)
+	{
+		// 연출 액터는 타격 시점에 만들어지므로 담을 자리를 먼저 넘긴다
+		FStopOnHitProjectile& Entry = StopOnHitProjectiles.FindOrAdd(AttackerId);
+		Entry.Actor = MakeShared<TWeakObjectPtr<AActor>>();
+		Entry.RemainHits = Skill->MaxTargets;
+		SpawnSkillFx(Attacker, *Skill, TargetId, AimYaw, AimX, AimY, nullptr, nullptr, Entry.Actor);
+	}
+	else if (Skill)
+	{
+		SpawnSkillFx(Attacker, *Skill, TargetId, AimYaw, AimX, AimY);
+	}
+
+	OutSkill = Skill;
+	return Attacker;
 }
 
 void UJMObjectManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY,
@@ -683,6 +709,14 @@ void UJMObjectManager::HandleDamage(int32 AttackerId, int32 TargetId, int32 Dama
 
 		(*FoundActor)->OnDamaged(Damage, RemainHp);
 		SpawnHitFx(AttackerId, *FoundActor);
+		if (FStopOnHitProjectile* Stop = StopOnHitProjectiles.Find(AttackerId))
+		{
+			if (--Stop->RemainHits <= 0)
+			{
+				if (AProjectileFx* Proj = Stop->Actor.IsValid() ? Cast<AProjectileFx>(Stop->Actor->Get()) : nullptr) Proj->StopNow();
+				StopOnHitProjectiles.Remove(AttackerId);
+			}
+		}
 		if (ANpcCharacter* Monster = Cast<ANpcCharacter>(*FoundActor); Monster && IsAllyId(AttackerId))
 			Monster->OnHitByAlly();
 
@@ -804,6 +838,7 @@ void UJMObjectManager::HandleRoomChange(const Protocol::SC_ROOM_CHANGE_PACKET& P
 	ClearDungeonState();
 	// 옛 Room 공격자의 마지막 스킬(피격 이펙트용)과 몬스터 사망 기록(드랍 낙하 높이용)도 버린다.
 	LastAttackSkill.Empty();
+	StopOnHitProjectiles.Empty();
 	RecentMonsterDeaths.Empty();
 
 	// 레벨 이름은 PIE 접두사를 뺀 짧은 이름으로 비교한다. 레벨 전환이 걸려 있으면(아직 옛 레벨이 열려 있음) 가는 중인 레벨이 기준이다.
