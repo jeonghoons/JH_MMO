@@ -115,6 +115,9 @@ void Monster::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> a
 	// 이 피해로 죽었으면 OnDead가 상태를 정리했다. 죽은 몬스터의 상태를 다시 바꾸지 않는다.
 	if (_statInfo.IsDead()) return;
 
+	// 보스 단계(D-338): HP가 기준 아래로 처음 내려가면 다음 단계로. 패턴 중에도 상태는 바꾸지 않는다(아래 분기는 대상이 있으면 어그로만 쌓음)
+	CheckPhase();
+
 	// 어그로 = 실제로 깎인 HP 누적(D-335). 대상 교체는 판단 때(PickTarget) 한다
 	if (attackerPlayer)
 		_aggro[attackerPlayer->GetId()] += max(0, hpBefore - _statInfo.GetHp());
@@ -260,6 +263,7 @@ void Monster::ChangeState(MonsterState newState)
 		_aggro.clear();
 		_called = false;
 		_attackedSinceRetreat = true;
+		CancelPattern();
 		_pathSearchTimer.Reset(0);
 		// 홈까지 걷는 데 걸릴 시간의 두 배 + 5초 안에 닿지 못하면 홈으로 옮긴다(UpdateReturn).
 		const float distCm = sqrtf(DistSqToHome());
@@ -465,9 +469,48 @@ bool Monster::TryPatternSkill(const std::shared_ptr<Player>& target, float dist)
 {
 	if (IsActing() || IsHit()) return false;
 	const std::vector<MonsterSkillData>& rows = DataManager::GetMonsterSkills(_objectInfo.template_id());
+
+	// 1) 단계 진입 스킬(보스 전투, D-338): 거리·쿨타임과 상관없이 가장 먼저. 그 단계에 같은 스킬 행이 있으면 그 조준·쿨타임을 쓰고, 없으면 내 자리 중심
+	if (_pendingEnterSkillId != 0)
+	{
+		const int skillId = _pendingEnterSkillId;
+		_pendingEnterSkillId = 0;
+		const MonsterSkillData* row = nullptr;
+		for (const MonsterSkillData& r : rows)
+			if (r.skillId == skillId && (r.phase == 0 || r.phase == _phase)) { row = &r; break; }
+		MonsterSkillData selfRow{};
+		if (row == nullptr)
+		{
+			selfRow.skillId = skillId;
+			selfRow.aim = MonsterSkillAim::Self;
+			selfRow.targetCount = 1;
+			selfRow.repeat = 1;
+			row = &selfRow;
+		}
+		return CastPatternRow(*row, target, false);
+	}
+
+	// 2) 반복(돌진 2연속 등): 앞 시전의 행동 잠금이 끝나고 RepeatGapMs가 지나면 대상을 다시 겨눠 쓴다. 기다리는 동안은 다른 행동을 하지 않는다
+	if (_repeatLeft > 0)
+	{
+		if (!_repeatTimer.IsReady()) return true;
+		const MonsterSkillData* row = FindPatternRow(_repeatRowId);
+		--_repeatLeft;
+		if (row != nullptr && CastPatternRow(*row, target, true)) return true;
+		_repeatLeft = 0;
+	}
+
+	// 3) 시험용 강제 행(CS_DEV_MONSTER): 거리·쿨타임과 상관없이 한 번
+	if (_forcedRowId != 0)
+	{
+		const MonsterSkillData* row = FindPatternRow(_forcedRowId);
+		_forcedRowId = 0;
+		if (row != nullptr && CastPatternRow(*row, target, false)) return true;
+	}
+
 	if (rows.empty()) return false;
 
-	// 단계·거리·행 쿨타임이 맞는 행 중 가중치로 하나
+	// 4) 단계·거리·행 쿨타임이 맞는 행 중 가중치로 하나
 	int totalWeight = 0;
 	for (const MonsterSkillData& row : rows)
 	{
@@ -491,17 +534,176 @@ bool Monster::TryPatternSkill(const std::shared_ptr<Player>& target, float dist)
 		if (pick <= 0) { chosen = &row; break; }
 	}
 	if (chosen == nullptr) return false;
+	return CastPatternRow(*chosen, target, false);
+}
 
-	// Aim: Target = 대상 위치. Self·Spread·Repeat는 보스 전투에서 붙인다(D-338) — 그 전에는 대상 위치로 한 번
+bool Monster::CastPatternRow(const MonsterSkillData& row, const std::shared_ptr<Player>& target, bool isRepeat)
+{
+	BuildPatternPoints(row, target);
 	StopMove();
-	_patternSkillId = chosen->skillId;
+	_patternSkillId = row.skillId;
 	const bool cast = CastAtTarget(1, target);
 	_patternSkillId = 0;
+	_patternPoints.clear();
 	if (!cast) return false;
 
-	_patternCooldowns[chosen->id].Reset(chosen->cooldownMs);
+	if (!isRepeat)
+	{
+		if (row.id != 0) _patternCooldowns[row.id].Reset(row.cooldownMs);
+		_repeatRowId = row.id;
+		_repeatLeft = row.id != 0 ? row.repeat - 1 : 0;
+	}
+	if (_repeatLeft > 0) _repeatTimer.Reset(_actionTimer.RemainMs() + row.repeatGapMs);
 	_attackedSinceRetreat = true;
 	return true;
+}
+
+void Monster::BuildPatternPoints(const MonsterSkillData& row, const std::shared_ptr<Player>& target)
+{
+	_patternPoints.clear();
+	const SkillData* skill = DataManager::GetSkillData(row.skillId);
+	if (skill == nullptr || skill->hitShape != HitShape::Circle) return;
+
+	switch (row.aim)
+	{
+	case MonsterSkillAim::Target:
+		_patternPoints.emplace_back(target->GetPosition().x(), target->GetPosition().y());
+		break;
+	case MonsterSkillAim::Self:
+		_patternPoints.emplace_back(_objectInfo.position().x(), _objectInfo.position().y());
+		break;
+	case MonsterSkillAim::Spread:
+	{
+		// 대상 먼저, 그다음 시야 안 대상 가능 플레이어를 가까운 순으로
+		_patternPoints.emplace_back(target->GetPosition().x(), target->GetPosition().y());
+		std::vector<std::pair<float, std::shared_ptr<Player>>> others;
+		if (auto room = GetCurrentRoom())
+		{
+			for (int objectId : _viewList)
+			{
+				if (objectId == target->GetId()) continue;
+				auto obj = room->GetGameObject(objectId);
+				if (obj == nullptr || obj->GetType() != Protocol::ObjectType::OBJECT_TYPE_PLAYER) continue;
+				auto player = std::static_pointer_cast<Player>(obj);
+				if (!IsTargetable(player)) continue;
+				const float dx = player->GetPosition().x() - GetPosition().x(), dy = player->GetPosition().y() - GetPosition().y();
+				others.emplace_back(dx * dx + dy * dy, player);
+			}
+		}
+		std::sort(others.begin(), others.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+		for (const auto& [distSq, player] : others)
+		{
+			if (static_cast<int>(_patternPoints.size()) >= row.targetCount) break;
+			_patternPoints.emplace_back(player->GetPosition().x(), player->GetPosition().y());
+		}
+		// 모자라면 대상 둘레에 고르게(반지름 × 1.6 — 원끼리 조금 겹치지 않게), 시작 각도는 무작위
+		const int missing = row.targetCount - static_cast<int>(_patternPoints.size());
+		if (missing > 0)
+		{
+			const float ring = skill->radius * 1.6f;
+			const float start = XMConvertToRadians(static_cast<float>(Utils::GetRandom(0, 359)));
+			for (int i = 0; i < missing; ++i)
+			{
+				const float a = start + XM_2PI * i / missing;
+				_patternPoints.emplace_back(target->GetPosition().x() + cosf(a) * ring, target->GetPosition().y() + sinf(a) * ring);
+			}
+		}
+		break;
+	}
+	}
+}
+
+const MonsterSkillData* Monster::FindPatternRow(int rowId) const
+{
+	for (const MonsterSkillData& row : DataManager::GetMonsterSkills(_objectInfo.template_id()))
+		if (row.id == rowId) return &row;
+	return nullptr;
+}
+
+bool Monster::HasPatternRow(int rowId) const
+{
+	return FindPatternRow(rowId) != nullptr;
+}
+
+void Monster::CheckPhase()
+{
+	const std::vector<MonsterPhaseData>& phases = DataManager::GetMonsterPhases(_objectInfo.template_id());
+	int next = _phase;
+	// phases[i]는 i + 1단계(로더가 1부터 빠짐없음을 보장). 지금 단계 다음부터 HP 기준을 넘은 만큼 오른다
+	for (size_t i = static_cast<size_t>(_phase); i < phases.size(); ++i)
+	{
+		const MonsterPhaseData& p = phases[i];
+		if (p.trigger == MonsterPhaseTrigger::HpBelowPct &&
+			static_cast<long long>(_statInfo.GetHp()) * 100 < static_cast<long long>(_statInfo.GetMaxHp()) * p.triggerValue)
+			next = p.phase;
+		else
+			break;
+	}
+	if (next == _phase) return;
+
+	_phase = next;
+	_pendingEnterSkillId = phases[next - 1].enterSkillId;
+	_repeatLeft = 0;   // 앞 단계의 반복은 버린다
+	LOG_DEBUG("Monster", "보스 단계 monster={} phase={} hp={}/{}", GetId(), _phase, _statInfo.GetHp(), _statInfo.GetMaxHp());
+	BroadcastPhase();
+}
+
+void Monster::BroadcastPhase()
+{
+	const std::vector<MonsterPhaseData>& phases = DataManager::GetMonsterPhases(_objectInfo.template_id());
+	if (_phase < 1 || _phase > static_cast<int>(phases.size())) return;
+	if (auto room = GetCurrentRoom())
+		room->BroadcastAOI(static_pointer_cast<Character>(shared_from_this()), PacketSerializer::MAKE_SC_BOSS_PHASE(GetId(), _phase, phases[_phase - 1].id));
+}
+
+void Monster::CancelPattern()
+{
+	++_patternEpoch;
+	_repeatLeft = 0;
+	_pendingEnterSkillId = 0;
+	_forcedRowId = 0;
+}
+
+void Monster::ResetPattern()
+{
+	// 보스 = 단계 표(MonsterPhaseTable)에 행이 있는 몬스터. 일반 몬스터(1006 등)는 행 쿨타임을 복귀 뒤에도 이어 간다(GP2 동작 그대로)
+	if (DataManager::GetMonsterPhases(_objectInfo.template_id()).empty()) return;
+	CancelPattern();   // 복귀 중에 걸린 것(개발 명령으로 낮춘 HP의 진입 스킬 등)도 버린다
+	_patternCooldowns.clear();
+	if (_phase != 1)
+	{
+		_phase = 1;
+		BroadcastPhase();
+	}
+}
+
+void Monster::FinishDash(float x, float y, float z, float yaw)
+{
+	auto room = GetCurrentRoom();
+	if (room == nullptr || _statInfo.IsDead()) return;
+
+	StopMove();
+	Protocol::PositionInfo pos = _objectInfo.position();
+	pos.set_x(x);
+	pos.set_y(y);
+	pos.set_z(z);
+	pos.set_yaw(yaw);
+	pos.set_state(Protocol::MOVE_STATE_IDLE);
+	SetPosition(pos);
+	room->NpcMove(std::static_pointer_cast<Monster>(shared_from_this()));
+	room->QueueMove(static_pointer_cast<Character>(shared_from_this()));
+}
+
+void Monster::DevSetHpPct(int pct)
+{
+	if (_statInfo.IsDead()) return;
+	const int want = std::max(1, static_cast<int>(static_cast<long long>(_statInfo.GetMaxHp()) * pct / 100));
+	const int hp = _statInfo.GetHp();
+	if (want < hp) _statInfo.OnDamaged(hp - want);
+	else if (want > hp) _statInfo.OnHealed(want - hp);
+	if (auto room = GetCurrentRoom())
+		room->BroadcastAOI(static_pointer_cast<Character>(shared_from_this()), PacketSerializer::MAKE_SC_CHANGE_HP(GetId(), _statInfo.GetHp()));
+	CheckPhase();
 }
 
 bool Monster::TryRetreat(const std::shared_ptr<Player>& target, float dist)
@@ -657,6 +859,8 @@ void Monster::ArriveHome()
 		if (auto room = GetCurrentRoom())
 			room->BroadcastAOI(static_pointer_cast<Character>(shared_from_this()), PacketSerializer::MAKE_SC_CHANGE_HP(GetId(), _statInfo.GetHp()));
 	}
+	// 보스 단계는 HP가 가득 찼을 때만 처음으로(ReturnMode 0이면 HP·단계 모두 그대로)
+	if (!_statInfo.IsDead() && _statInfo.GetHp() >= _statInfo.GetMaxHp()) ResetPattern();
 	ChangeState(MonsterState::Patrol);
 }
 
@@ -707,6 +911,7 @@ void Monster::SleepIfNoPlayer()
 		_targetPlayer.reset();
 		_aggro.clear();
 		_called = false;
+		CancelPattern();
 		ChangeState(MonsterState::None);
 	}
 }

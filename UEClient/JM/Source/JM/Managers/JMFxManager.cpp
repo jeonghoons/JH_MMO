@@ -13,6 +13,10 @@
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Game/TelegraphDecal.h"
+#include "Materials/MaterialInterface.h"
+#include "CollisionQueryParams.h"
+#include "EngineUtils.h"
 
 const UJMObjectManager* UJMFxManager::GetObjectManager() const
 {
@@ -23,6 +27,94 @@ void UJMFxManager::Clear()
 {
 	LastAttackSkill.Empty();
 	StopOnHitProjectiles.Empty();
+	for (TPair<int32, TArray<TWeakObjectPtr<ATelegraphDecal>>>& Pair : Telegraphs)
+		for (TWeakObjectPtr<ATelegraphDecal>& Decal : Pair.Value)
+			if (Decal.IsValid()) Decal->Destroy();
+	Telegraphs.Empty();
+}
+
+void UJMFxManager::ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attacker, const FMonsterTelegraphInfo& Telegraph)
+{
+	UWorld* World = GetWorld();
+	if (World == nullptr || Telegraph.TelegraphMs <= 0) return;
+	if (TelegraphMaterial == nullptr)
+	{
+		// 몬스터 경고용 머티리얼 인스턴스(빨강). 없으면 내 범위 표시 머티리얼로 그린다
+		TelegraphMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/FX/Indicator/MI_TelegraphIndicator.MI_TelegraphIndicator"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (TelegraphMaterial == nullptr)
+			TelegraphMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/FX/Indicator/M_SkillIndicator.M_SkillIndicator"));
+		if (TelegraphMaterial == nullptr) return;
+	}
+
+	// 바닥 높이: 지점마다 위에서 아래로 지형·건물만 찾는다(캐릭터는 무시). 못 찾으면 시전자 발 높이
+	float FeetZ = 0.f;
+	if (Attacker)
+	{
+		const UCapsuleComponent* Capsule = Attacker->GetCapsuleComponent();
+		FeetZ = Attacker->GetActorLocation().Z - (Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 0.f);
+	}
+	auto GroundAt = [World, FeetZ](const FVector2D& P)
+	{
+		FHitResult Hit;
+		FCollisionObjectQueryParams Objects(ECC_WorldStatic);
+		if (World->LineTraceSingleByObjectType(Hit, FVector(P.X, P.Y, FeetZ + 500.f), FVector(P.X, P.Y, FeetZ - 1500.f), Objects))
+			return FVector(P.X, P.Y, Hit.ImpactPoint.Z);
+		return FVector(P.X, P.Y, FeetZ);
+	};
+
+	TArray<FTelegraphShape> Shapes;
+	if (Telegraph.bRect)
+	{
+		if (Attacker == nullptr) return;
+		const FVector2D From(Attacker->GetActorLocation().X, Attacker->GetActorLocation().Y);
+		const FVector2D Delta = Telegraph.DashEnd - From;
+		const float Len = Delta.Size();
+		const float Yaw = Len > 1.f ? FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X)) : Attacker->GetActorRotation().Yaw;
+		FTelegraphShape& S = Shapes.AddDefaulted_GetRef();
+		S.bRect = true;
+		S.Center = GroundAt(From + Delta * 0.5f);
+		S.Yaw = Yaw;
+		S.HalfF = FMath::Max(Len * 0.5f, 50.f);
+		S.HalfS = Telegraph.Width * 0.5f;
+	}
+	else
+	{
+		for (const FVector2D& P : Telegraph.Points)
+		{
+			FTelegraphShape& S = Shapes.AddDefaulted_GetRef();
+			S.Center = GroundAt(P);
+			S.HalfF = S.HalfS = Telegraph.Radius;
+		}
+	}
+	if (Shapes.Num() == 0) return;
+
+	// 경고 데칼은 비탈 때문에 위아래로 깊게 투영하므로 안에 선 캐릭터 몸까지 빨갛게 칠한다 — 캐릭터(플레이어·몬스터)는 데칼을 받지 않게 한다
+	// (내 범위 표시 UMyCastComponent::ShowSkillIndicator와 같은 방식. 장비 메시는 장착 때 새로 붙으므로 경고마다 다시 끈다)
+	for (TActorIterator<AJMCharacterBase> It(World); It; ++It)
+	{
+		TInlineComponentArray<UPrimitiveComponent*> Prims(*It);
+		for (UPrimitiveComponent* Prim : Prims)
+			if (Prim && Prim->bReceivesDecals) Prim->SetReceivesDecals(false);
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ATelegraphDecal* Decal = World->SpawnActor<ATelegraphDecal>(ATelegraphDecal::StaticClass(), FTransform(Shapes[0].Center), Params);
+	if (Decal == nullptr) return;
+	Decal->Init(TelegraphMaterial, Shapes, Telegraph.TelegraphMs / 1000.f);
+	TArray<TWeakObjectPtr<ATelegraphDecal>>& List = Telegraphs.FindOrAdd(AttackerId);
+	List.RemoveAll([](const TWeakObjectPtr<ATelegraphDecal>& D) { return !D.IsValid(); });
+	List.Add(Decal);
+}
+
+void UJMFxManager::CancelTelegraphs(int32 AttackerId)
+{
+	if (TArray<TWeakObjectPtr<ATelegraphDecal>>* List = Telegraphs.Find(AttackerId))
+	{
+		for (TWeakObjectPtr<ATelegraphDecal>& Decal : *List)
+			if (Decal.IsValid()) Decal->Destroy();
+		Telegraphs.Remove(AttackerId);
+	}
 }
 
 void UJMFxManager::NoteAttack(int32 AttackerId, int32 SkillId)

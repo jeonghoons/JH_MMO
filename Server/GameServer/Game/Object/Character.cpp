@@ -70,6 +70,14 @@ Character::CastTiming Character::BeginCast(const SkillData& skill, long long act
 	timing.cooldownMs = skill.cooldownMs;
 	timing.moveLockMs = static_cast<long long>(skill.moveLockMs / rate);
 
+	// 경고 패턴(보스 전투, D-338): 판정은 경고가 끝나는 순간. 행동 잠금 = 경고 + 돌진 이동 + 몽타주의 타격 뒤 회복(AnimMs - HitDelayMs)
+	// (클라이언트는 몽타주의 타격 시각이 경고 끝에 오게 늦춰 튼다)
+	if (skill.telegraphMs > 0)
+	{
+		timing.hitDelayMs = skill.telegraphMs;
+		timing.actionMs = skill.telegraphMs + (skill.hitShape == HitShape::Dash ? skill.durationMs : 0) + std::max(0, skill.animMs - skill.hitDelayMs);
+	}
+
 	_actionTimer.Reset(timing.actionMs + actionCarryMs);
 	_actionIsSwapLock = false;
 	if (timing.cooldownMs > 0)

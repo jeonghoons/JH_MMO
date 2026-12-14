@@ -56,6 +56,14 @@ message CS_DEV_GIVE_PACKET {
 	int64 exp = 3;       // 경험치 지급(A2.3b, D-254). 0보다 크면 item_id·count는 보지 않고 경험치만 준다(여러 레벨을 한 번에 올릴 수 있음)
 }
 
+// 시험용 몬스터 조작(보스 전투, D-338). ServerConfig [Debug] DevCommands=true일 때만 받는다(아니면 SC_ITEM_RESULT(request = CS_DEV_MONSTER, NOT_ALLOWED)).
+// 같은 Room의 살아 있는 몬스터만. 성공 응답은 없다 — 결과는 SC_CHANGE_HP·SC_BOSS_PHASE·SC_MONSTER_ATTACK으로 보인다.
+message CS_DEV_MONSTER_PACKET {
+	int32 object_id = 1;         // 몬스터 오브젝트 id
+	int32 hp_pct = 2;            // 1~100이면 HP를 최대치의 이 %로(단계 전환 검사 포함). 0 = 그대로
+	int32 next_pattern_row = 3;  // 0이 아니면 다음 판단 때 이 MonsterSkillTable 행을 거리·쿨타임과 상관없이 쓴다(그 몬스터의 행이어야 함)
+}
+
 // 바닥 드랍 줍기(A3.5). 성공은 SC_REMOVE_OBJECT(보던 사람 전원) + SC_INVENTORY_UPDATE(본인), 거부는 SC_ITEM_RESULT(request = CS_PICKUP_ITEM).
 message CS_PICKUP_ITEM_PACKET {
 	int32 object_id = 1;    // 드랍 오브젝트 id (SC_ADD_OBJECT로 받은 OBJECT_TYPE_ITEM)

@@ -3,6 +3,20 @@
 
 class Room;
 
+// 몬스터 경고 패턴 하나(보스 전투, D-338): 시전 순간 정해 SC_MONSTER_ATTACK의 경고 칸에 싣고, 경고가 끝나면 RoomCombat::ExecuteTelegraphHit가 이 값으로 한 번 판정한다
+struct MonsterTelegraph
+{
+	int telegraphMs = 0;
+	Protocol::TelegraphShape shape = Protocol::TELEGRAPH_SHAPE_NONE;
+	float radius = 0.f;                       // 원 반지름
+	float width = 0.f;                        // 돌진 직사각형 폭
+	vector<pair<float, float>> points;        // 원 중심들(x, y)
+	float startX = 0.f, startY = 0.f;         // 돌진 시작 = 시전자 위치
+	float endX = 0.f, endY = 0.f, endZ = 0.f; // 돌진 끝(벽 앞에서 몸 반경만큼 띄운 곳, 높이는 내비메시) — 시전 때 한 번 정해 경고·판정·이동이 함께 쓴다
+	float yaw = 0.f;                          // 돌진 방향
+	int dashMs = 0;                           // 판정 뒤 돌진 이동 시간(SkillTable.DurationMs — 클라이언트 연출)
+};
+
 // 전투: 스킬 시전·판정 예약·지연 피해, 지면 장판, 관통 투사체, 스킬 조준. 판정 도형은 CombatProcessor.
 // Room이 값처럼 하나 가진 부품이다(CC8, D-329). 모든 함수는 그 Room의 잡 스레드에서만 실행되고, Room의 목록은 _room으로 읽는다.
 // 생성자에서는 Room&만 저장한다(Room이 아직 만들어지는 중이라 shared_from_this를 쓸 수 없음).
@@ -23,6 +37,12 @@ public:
 	// damage: 시전 순간에 확정한 피해(BaseDamage + 시전자 공격력)
 	void ExecuteSkillHit(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage);
 	void ApplyDelayedDamage(int targetId, int attackerId, int damage);
+	// 경고 패턴 판정(보스 전투): 경고가 끝나는 순간 원·직사각형 안의 플레이어를 한 번씩 때리고, 돌진이면 시전자를 끝점으로 옮긴다.
+	// 시전자가 없어졌거나 죽었거나 복귀 중이면 판정하지 않는다
+	void ExecuteTelegraphHit(int telegraphId);
+
+	// 시험용 몬스터 조작(CS_DEV_MONSTER, [Debug] DevCommands=true일 때만): HP%(단계 전환 검사 포함)·다음 패턴 행. 거부는 SC_ITEM_RESULT(request = CS_DEV_MONSTER)
+	void DevMonster(shared_ptr<Player> player, int monsterId, int hpPct, int nextPatternRow);
 
 	// 지면 장판 (HitShape::Zone)
 	void CreateZone(shared_ptr<Character> attacker, const SkillData& skill, float x, float y, int damage);
@@ -33,12 +53,24 @@ public:
 	void UpdateAims(long long nowMs);
 
 	// Room::Close: 장판·투사체를 버린다
-	void Clear() { _zones.clear(); _projectiles.clear(); }
+	void Clear() { _zones.clear(); _projectiles.clear(); _telegraphs.clear(); }
 
 private:
 	Room& _room;
 	// 관통 투사체가 벽·지형(내비메시)에 막혀 멈추는 거리(최대 skill.range). SC_PLAYER_ATTACK·SC_MONSTER_ATTACK의 aim 지점(끝점)에도 쓴다(FP1)
 	float ComputePierceRange(const Protocol::PositionInfo& start, float yawDeg, const SkillData& skill);
+	// 몬스터 경고 패턴의 모양을 정한다: 원은 시전자(Monster::GetPatternPoints)가 고른 지점들(없으면 aim 지점), 돌진은 yaw 방향 Range를 벽 앞에서 자른 끝점
+	MonsterTelegraph BuildTelegraph(const shared_ptr<Character>& caster, const SkillData& skill, float yaw, float ax, float ay);
+	struct PendingTelegraph
+	{
+		int attackerId = 0;
+		int skillId = 0;
+		int damage = 0;
+		int patternEpoch = 0;   // 시전 때 몬스터의 리셋 세대(Monster::GetPatternEpoch). 판정 때 다르면 그 사이 복귀·잠듦으로 리셋된 것이라 취소
+		MonsterTelegraph telegraph;
+	};
+	unordered_map<int, PendingTelegraph> _telegraphs;   // key = 판정 예약 번호(ExecuteTelegraphHit가 꺼내 지운다)
+	int _nextTelegraphId = 0;
 	// 투사체 판정 예약 작업(ReserveJob)과 그 본문 — 부품 안에서만 부른다
 	void ProjectileTick();
 	void UpdateProjectiles();

@@ -179,6 +179,38 @@ MONSTER_NEW_ROWS = {
                LeashRangeCm=3000, ReturnMode=1, Scale=1.0, BodyRadiusCm=42,
                Mesh="/Game/Character/Rampage/Ranged/SK_Rampage_Ranged.SK_Rampage_Ranged"),
 }
+# 보스 전투(D-338, D-342 "맞으면 아픔" — 장판 ≈ 기본 공격 2배·돌진 2.5배·큰 원 4배): 패턴 스킬(Slot 1, 쿨타임은 MonsterSkillTable 행)
+# TelegraphMs = 경고 시간(시전 뒤 판정 시각), DurationMs = Dash의 돌진 이동 시간. AnimMs·HitDelayMs = 몽타주 길이·몽타주 안의 타격 시각(ExportSkillTiming이 덮음)
+# 행동 잠금 = TelegraphMs + DurationMs + (AnimMs - HitDelayMs) — 클라이언트는 타격 시각이 경고 끝에 오게 몽타주를 늦춰 튼다
+BOSS_PATTERN_SKILLS = {
+    9103: dict(WeaponType="Monster", Slot=1, TargetingType="NonTargeted", HitShape="Circle", CastRange=0, Radius=250, Angle=0,
+               Range=0, Width=0, ProjSpeed=0, TelegraphMs=1500, DurationMs=0, BaseDamage=10, AttackScale=200, CooldownMs=0),   # 장판(대상 발밑·Spread)
+    9104: dict(WeaponType="Monster", Slot=1, TargetingType="NonTargeted", HitShape="Dash", CastRange=0, Radius=0, Angle=0,
+               Range=800, Width=200, ProjSpeed=0, TelegraphMs=1200, DurationMs=400, BaseDamage=10, AttackScale=250, CooldownMs=0),   # 돌진(벽 앞에서 멈춤)
+    9107: dict(WeaponType="Monster", Slot=1, TargetingType="NonTargeted", HitShape="Circle", CastRange=0, Radius=700, Angle=0,
+               Range=0, Width=0, ProjSpeed=0, TelegraphMs=2500, DurationMs=0, BaseDamage=10, AttackScale=400, CooldownMs=0),   # 보스 주변 큰 원(Self)
+}
+# (AnimMs, HitDelayMs) — SkillTable 행을 처음 만들 때의 값이자 보고서의 행동 잠금 계산용. CSV 값은 ExportSkillTiming이 몽타주에서 쓰므로
+# 몽타주를 바꾸면 여기도 맞춘다(AM_Rampage_GroundSmash·Charge·BigSmash, 2026-12-15)
+BOSS_PATTERN_TIMING_INIT = {9103: (1167, 280), 9104: (485, 20), 9107: (1533, 1000)}
+BOSS_HIT_RATE = 0.5      # 물약 계산 가정: 패턴의 절반을 맞음(D-338 "패턴 피격 가정까지 넣어 재계산")
+MONSTER_SKILL_ROWS += [
+    [2, 1003, 0, 9103, 1, 0, 1200, 8000, "Target", 1, 1, 0],      # 숲 우두머리: 장판
+    [3, 1003, 0, 9104, 1, 300, 800, 12000, "Target", 1, 1, 0],    # 숲 우두머리: 돌진(가까우면 안 씀)
+    [4, 1005, 1, 9103, 1, 0, 1200, 8000, "Target", 1, 1, 0],      # 던전 우두머리 1단계
+    [5, 1005, 1, 9104, 1, 300, 800, 12000, "Target", 1, 1, 0],
+    [6, 1005, 2, 9103, 1, 0, 1200, 10000, "Spread", 3, 1, 0],     # 2단계: 장판 3개
+    [7, 1005, 2, 9104, 1, 300, 800, 15000, "Target", 1, 2, 300],  # 2단계: 돌진 2연속(RepeatGapMs = 앞 돌진의 행동 잠금이 끝난 뒤 기다림)
+    [8, 1005, 2, 9107, 1, 0, 600, 20000, "Self", 1, 1, 0],        # 2단계: 큰 원
+]
+# MonsterPhaseTable(D-336): 행이 없는 몬스터는 계속 1단계(1003 포함). NoticeText는 UI 문구 규칙대로 괄호 없이
+MONSTER_PHASE_HEADER = ["Name", "MonsterId", "Phase", "Trigger", "TriggerValue", "EnterSkillId", "NoticeText"]
+# 단계 표에 행이 있는 몬스터 = 보스(복귀하면 1단계·행 쿨타임을 처음으로 — 서버 Monster::ResetPattern). 1003은 1단계 한 행만
+MONSTER_PHASE_ROWS = [
+    [1, 1005, 1, "Start", 0, 0, ""],
+    [2, 1005, 2, "HpBelowPct", 50, 9107, "던전 군주가 분노합니다"],
+    [3, 1003, 1, "Start", 0, 0, ""],
+]
 LOOT_SHARE = {1006: 1002}   # 전리품을 다른 몬스터와 같이 떨어뜨림(1006은 숲 중급의 뒤틀린 뿔)
 BAND_MONSTER = {"A": 1001, "B": 1002, "C": 1004}  # A = 1~9 초원, B = 10~19 숲, C = 20~29 던전
 DUNGEON_NORMALS = 10                     # room1 4 + room2 6 (D-230)
@@ -321,6 +353,40 @@ def _mon_dps(hit, every, magic, mid):
     return hit / every + magic / cd
 
 
+def pattern_hit(sid, atk):
+    s = BOSS_PATTERN_SKILLS[sid]
+    return s["BaseDamage"] + atk * s["AttackScale"] // 100
+
+
+def pattern_lock_sec(sid):
+    s = BOSS_PATTERN_SKILLS[sid]
+    anim, hit_delay = BOSS_PATTERN_TIMING_INIT[sid]
+    return (s["TelegraphMs"] + s["DurationMs"] + max(0, anim - hit_delay)) / 1000
+
+
+def boss_fight_damage(mid, atk, base_dps, sec, rate):
+    """보스가 sec초 동안 혼자인 플레이어에게 주는 피해. 패턴은 쿨타임마다 쓰고(반복 포함), 패턴에 쓴 시간(반복 사이 간격 포함)만큼 기본 공격이 준다.
+    단계는 HP 몫으로 시간을 나눈다(플레이어 DPS가 일정하므로). 단계 진입 스킬은 그 단계 행의 첫 사용(그때 행 쿨타임 시작)이라
+    그 행은 1 + floor(단계 시간 / 쿨타임)번으로 센다. 혼자면 Spread 장판도 한 번만 맞음"""
+    rows = [r for r in MONSTER_SKILL_ROWS if r[1] == mid and r[3] in BOSS_PATTERN_SKILLS]
+    if not rows:
+        return base_dps * sec
+    cuts = [100] + [r[4] for r in MONSTER_PHASE_ROWS if r[1] == mid and r[3] == "HpBelowPct"] + [0]
+    total = 0.0
+    for i in range(len(cuts) - 1):
+        phase, share = i + 1, (cuts[i] - cuts[i + 1]) / 100
+        phase_sec = share * sec
+        enter = next((p[5] for p in MONSTER_PHASE_ROWS if p[1] == mid and p[2] == phase), 0)
+        busy_sec = pat = 0.0
+        for r in [r for r in rows if r[2] in (0, phase)]:
+            cd = r[7] / 1000
+            uses = 1 + math.floor(phase_sec / cd) if r[3] == enter else phase_sec / cd
+            busy_sec += uses * (pattern_lock_sec(r[3]) * r[10] + r[11] / 1000 * (r[10] - 1))
+            pat += uses * pattern_hit(r[3], atk) * r[10] * rate
+        total += base_dps * max(0.0, phase_sec - busy_sec) + pat
+    return total
+
+
 def build_monsters():
     out = {}
     for mid, (name, show_lv, exp, ref_lv, ref_g, ttk, ttd, boss) in MONSTERS.items():
@@ -345,7 +411,10 @@ def build_monsters():
         bow, th = player(ref_lv, ref_g, "Bow"), player(ref_lv, ref_g, "TwoHandSword")
         t_sw = mhp / dps(p, sim)
         pots = max(0, math.ceil((hit / every * t_sw - p["hp"] * 0.8) / BIG_HP_POTION)) if boss else None
-        out[mid] = dict(id=mid, name=name, level=show_lv, boss=boss, hp=mhp, attack=atk, hit=hit, attackSpeed=speed, exp=exp,
+        # 패턴을 넣은 물약 수(보스 전투): 절반 피격(BOSS_HIT_RATE) / 모두 피격
+        pat_pots = {rate: max(0, math.ceil((boss_fight_damage(mid, atk, hit / every, t_sw, rate) - p["hp"] * 0.8) / BIG_HP_POTION))
+                    for rate in (BOSS_HIT_RATE, 1.0)} if boss else None
+        out[mid] = dict(patternPotions=pat_pots, refHp=p["hp"], id=mid, name=name, level=show_lv, boss=boss, hp=mhp, attack=atk, hit=hit, attackSpeed=speed, exp=exp,
                         refLevel=ref_lv, refGrade=f"{ref_g:02d}",
                         ttkSword=round(t_sw, 1), ttkBow=round(mhp / dps(bow, sim), 1), ttkTwoHand=round(mhp / dps(th, sim), 1),
                         ttdSword=round(p["hp"] / _mon_dps(hit, every, magic, mid), 1), ttdTwoHand=round(th["hp"] / _mon_dps(hit, every, magic, mid), 1),
@@ -488,6 +557,10 @@ def checks(lines, grades):
             warns.append(f"{m['id']} 처치 시간 {m['ttkSword']}초 (기준 4~6초)")
         if not m["boss"] and not (18.0 <= m["ttdSword"] <= 30.0):
             warns.append(f"{m['id']} 맞아 죽는 시간 {m['ttdSword']}초 (기준 18~30초)")
+    for mid in (1003, 1005):
+        for sid in BOSS_PATTERN_SKILLS:
+            if any(r[1] == mid and r[3] == sid for r in MONSTER_SKILL_ROWS) and pattern_hit(sid, MONS[mid]["attack"]) > MONS[mid]["refHp"] * 0.3:
+                warns.append(f"{mid} 패턴 {sid} 한 번 피해가 기준 플레이어 HP의 30% 초과")
     for g in grades:
         bow, th = g["dpsBow"] / g["dpsSword"], g["dpsTwoHand"] / g["dpsSword"]
         if not (0.8 <= bow <= 1.0):
@@ -612,10 +685,21 @@ def datatable_plan():
             sk_new[sid] = {"HitDelayMs": 0, "AnimMs": anim, "MoveLockMs": 0, "DurationMs": 0, "TickMs": 0, "AimMoveSpeedMul": "1.0",
                            "AimMaxMs": 0, "MpCost": 0, "Fx": "", "FxBaseRadius": 0, "HitFx": "", "Montage": "", "Icon": "", "ProjMesh": "",
                            "ProjMeshScale": "1.0", "ProjStartScale": "1.0", "ProjGrowMs": 0, **cols}
+    # 보스 전투(D-338): 패턴 스킬 행. 처음 만들 때만 시각 임시값(BOSS_PATTERN_TIMING_INIT)과 빈 외형
+    for sid, cols in BOSS_PATTERN_SKILLS.items():
+        if str(sid) in existing:
+            sk[sid] = dict(cols)
+        else:
+            anim, hit_delay = BOSS_PATTERN_TIMING_INIT[sid]
+            sk_new[sid] = {"HitDelayMs": hit_delay, "AnimMs": anim, "MoveLockMs": 0, "TickMs": 0, "AimMoveSpeedMul": "1.0",
+                           "AimMaxMs": 0, "MpCost": 0, "Fx": "", "FxBaseRadius": 0, "HitFx": "", "Montage": "", "Icon": "", "ProjMesh": "",
+                           "ProjMeshScale": "1.0", "ProjStartScale": "1.0", "ProjGrowMs": 0, "ProjStartFwdCm": 0, "MaxTargets": 0, **cols}
     plans.append(merge_table("SkillTable.csv", [("MpCost", "AimMaxMs", "0"), ("AttackScale", "MpCost", "100"), ("HitFx", "FxBaseRadius", ""),
-                                              ("ProjStartFwdCm", "ProjGrowMs", "0"), ("MaxTargets", "ProjStartFwdCm", "0")],
+                                              ("ProjStartFwdCm", "ProjGrowMs", "0"), ("MaxTargets", "ProjStartFwdCm", "0"),
+                                              ("TelegraphMs", "MaxTargets", "0")],
                              sk, fill_if_empty=SKILL_ASSET_FILL, add_rows=sk_new))
     plans.append(full_table("MonsterSkillTable.csv", MONSTER_SKILL_HEADER, MONSTER_SKILL_ROWS))
+    plans.append(full_table("MonsterPhaseTable.csv", MONSTER_PHASE_HEADER, MONSTER_PHASE_ROWS))
     plans.extend(item_shop_drop_plans())
     return plans
 
@@ -745,6 +829,23 @@ def main():
     L += ["", f"- 몬스터 스킬 9001~9005의 `BaseDamage`는 모두 {MONSTER_BASE_DAMAGE}(한 대 피해 = 공격력 + {MONSTER_BASE_DAMAGE}).",
           f"- 던전 1회(일반 {DUNGEON_NORMALS} + 우두머리) 경험치 {DUNGEON_RUN_EXP:,}.", ""]
     write_csv("MonsterTable.preview.csv", ["Name", "Level", "MaxHp", "AttackDamage", "AttackSpeed", "Exp"], rows)
+
+    L += ["## 보스 패턴 (보스 전투, D-338·D-342)", "",
+          "| 스킬 | 판정 | 크기 | 경고(ms) | 행동 잠금(초) | AttackScale | " + " | ".join(f"{mid} 피해(HP 대비)" for mid in (1003, 1005)) + " |",
+          "|---|---|---|---|---|---|---|---|"]
+    for sid, s in BOSS_PATTERN_SKILLS.items():
+        size = f"반지름 {s['Radius']}" if s["HitShape"] == "Circle" else f"길이 {s['Range']} · 폭 {s['Width']} · 이동 {s['DurationMs']}ms"
+        cells = []
+        for mid in (1003, 1005):
+            used = any(r[1] == mid and r[3] == sid for r in MONSTER_SKILL_ROWS) or any(r[1] == mid and r[5] == sid for r in MONSTER_PHASE_ROWS)
+            d = pattern_hit(sid, MONS[mid]["attack"])
+            cells.append(f"{d} ({d / MONS[mid]['refHp']:.0%})" if used else "-")
+        L.append(f"| {sid} | {s['HitShape']} | {size} | {s['TelegraphMs']} | {pattern_lock_sec(sid):.1f} | {s['AttackScale']} | " + " | ".join(cells) + " |")
+    L += ["", "| 우두머리 | 기본 공격만 큰 HP 물약 | 패턴 절반 피격 | 패턴 모두 피격 |", "|---|---|---|---|"]
+    for mid in (1003, 1005):
+        m = MONS[mid]
+        L.append(f"| {mid} {m['name']} | {m['bigPotions']} | {m['patternPotions'][BOSS_HIT_RATE]} | {m['patternPotions'][1.0]} |")
+    L += ["", "- 패턴은 쿨타임마다 쓰고, 패턴에 쓴 시간만큼 기본 공격이 준다고 봄(단계는 HP 몫으로 시간을 나눔, 2단계 진입 큰 원 1회 포함). 혼자면 Spread 장판도 한 번만 맞음.", ""]
 
     L += ["## 대역을 지나는 동안 얻는 장비 기대값 (처치 수 = 대역 경험치 ÷ 몬스터 경험치)", "",
           "| 대역 | 처치 | 등급 | 9종 합계 | 특정 아이템 하나 |", "|---|---|---|---|---|"]

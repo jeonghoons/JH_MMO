@@ -62,8 +62,11 @@ public:
 	// Seq: 시전자가 보낸 요청 순번. 내 시전은 입력 때 이미 시작했으므로(CP1) 순번이 있으면 다시 재생하지 않는다.
 	// TargetId: 대상 지정 스킬의 대상. 투사체 연출이 이 대상을 향해 날아간다.
 	void HandlePlayerAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, int32 CooldownMs, uint32 Seq);
-	// SC_MONSTER_ATTACK(D-337). 경고 장판·돌진 정보는 보스 전투에서 받는다
-	void HandleMonsterAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY);
+	// SC_MONSTER_ATTACK(D-337). 경고 패턴(Telegraph.TelegraphMs > 0, 보스 전투 D-338)이면 경고 칸을 그리고, 몽타주는 타격 순간이 경고 끝에 오게 늦추고,
+	// 돌진은 경고가 끝나면 끝점으로 따라가게 한다
+	void HandleMonsterAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, const struct FMonsterTelegraphInfo& Telegraph);
+	// SC_BOSS_PHASE(보스 전투, D-338): 단계 행의 알림 문구를 띄운다(1단계 되돌림은 문구 없음)
+	void HandleBossPhase(int32 BossId, int32 Phase, int32 PhaseRowId);
 	// SC_ATTACK_RESULT(CP1): 서버가 내 시전을 거부했다. Result = Protocol::AttackResult
 	void HandleAttackResult(int32 Result, uint32 Seq, int32 RemainMs);
 	void HandleDamage(int32 AttackerId, int32 TargetId, int32 Damage, int32 RemainHp);

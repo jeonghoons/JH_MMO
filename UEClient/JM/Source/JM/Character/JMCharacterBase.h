@@ -25,6 +25,9 @@ public:
 	bool IsDeadActor() const { return bIsDead; }
 	// 서버가 확정한 시전 방향(SC_PLAYER_ATTACK·SC_MONSTER_ATTACK의 aim_yaw)으로 즉시 돌린다.
 	void FaceYaw(float Yaw);
+	// 몬스터 돌진(보스 전투, D-338): DelaySec 뒤(경고가 끝나는 순간)부터 DurationSec 동안 그때 자리에서 End까지 곧게 따라간다.
+	// 원격 보간의 속도 상한·순간이동 거리를 건너뛰기 위한 것이고, 끝나면 서버가 보낸 끝점 위치로 평소처럼 맞춘다
+	void BeginDash(const FVector2D& End, float DelaySec, float DurationSec);
 	// 시전 직후 Seconds 동안 이동 방향 회전을 끄고 현재 방향을 유지한다. 이동하며 시전해도 조준 방향이 바로 풀리지 않게 한다.
 	void LockFacing(float Seconds);
 	// 스킬의 타격 시점(HitDelayMs ÷ 재생 배율)까지 방향을 유지한다.
@@ -141,6 +144,14 @@ protected:
 	float RemoteExtrapolateMaxSec = 0.3f;
 	double LastNetUpdateTime = 0.0;   // 마지막으로 서버 위치를 받은 시각(월드 시간)
 	float RemoteCatchUpSpeedMul = 0.f;   // 따라잡기 속도 상한 배율(0 = 끔, MC4.1b)
+
+	// 돌진(BeginDash): 시작 시각 전에는 평소대로, 시작하면 DashFrom → DashTo를 시간 비율로
+	bool bDashPending = false;
+	bool bDashStarted = false;
+	double DashStartTime = 0.0;
+	double DashEndTime = 0.0;
+	FVector DashFrom = FVector::ZeroVector;
+	FVector2D DashTo = FVector2D::ZeroVector;
 
 public:
 	bool bIsMyPlayer = false;

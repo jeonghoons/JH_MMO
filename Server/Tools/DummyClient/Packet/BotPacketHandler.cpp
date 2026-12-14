@@ -406,7 +406,17 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		GStat.damageRecv.fetch_add(1);
 		break;
 	case Protocol::SC_MONSTER_ATTACK:
+	{
 		GStat.monsterAttackRecv.fetch_add(1);
+		// 경고 패턴 수는 사냥 프로필일 때만 센다(이동 측정의 봇 비용을 늘리지 않게)
+		if (!IsHunter(b)) break;
+		Protocol::SC_MONSTER_ATTACK_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		if (pkt.telegraph_ms() > 0) GStat.telegraphRecv.fetch_add(1);
+		break;
+	}
+	case Protocol::SC_BOSS_PHASE:
+		GStat.bossPhaseRecv.fetch_add(1);
 		break;
 	case Protocol::SC_PLAYER_ATTACK:
 	{

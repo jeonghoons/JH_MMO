@@ -40,6 +40,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
 	TSoftObjectPtr<UDataTable> QuestTable;
 
+	// 보스 단계(보스 전투, D-338). 클라이언트는 단계 알림 문구만 읽는다
+	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
+	TSoftObjectPtr<UDataTable> MonsterPhaseTable;
+
 	// 공용 UI 스타일(글꼴 — D-270). UE 전용(서버는 읽지 않음)
 	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
 	TSoftObjectPtr<UDataTable> UIStyleTable;

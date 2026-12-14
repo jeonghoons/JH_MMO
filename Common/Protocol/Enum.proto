@@ -47,6 +47,7 @@ enum PacketId {
     CS_PARTY_LEAVE = 1037;    // 파티 탈퇴
     // 퀘스트 (Q1, D-259·D-261). 수락·완료는 퀘스트 NPC 근처에서만. 목록 요청 패킷은 없다 — 처음 입장 때 서버가 SC_QUEST_LIST를 보낸다
     CS_QUEST_REQUEST = 1038;  // 퀘스트 요청 하나 — 서버가 상태로 수락·완료를 정함 (D-264). 1039는 사용 안 함(옛 완료 요청)
+    CS_DEV_MONSTER = 1040;    // 시험용 몬스터 조작(보스 전투, D-338): HP%·다음 패턴 행 (ServerConfig [Debug] DevCommands=true일 때만)
 
     // Server -> Client
     SC_LOGIN = 2000;

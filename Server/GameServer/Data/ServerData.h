@@ -233,7 +233,9 @@ enum class HitShape
 	Line,       // 직선 (원거리 관통/즉시 타격)
 	Projectile, // 투사체 (직선 + 단일 대상 + 비행 시간 지연 타격)
 	Zone,       // 지면 장판 (지정 지점에 원형 영역을 만들고 지속 시간 동안 주기적으로 피해)
-	Pierce      // 느린 관통 투사체 (조준 방향으로 ProjSpeed로 Range까지 날아가며 폭 안의 대상을 지나갈 때 한 번씩 피해, 벽에서 멈춤 — SK2, D-278)
+	Pierce,     // 느린 관통 투사체 (조준 방향으로 ProjSpeed로 Range까지 날아가며 폭 안의 대상을 지나갈 때 한 번씩 피해, 벽에서 멈춤 — SK2, D-278)
+	Circle,     // 경고 원(몬스터 패턴): 지점마다 반지름 Radius를 TelegraphMs 뒤 한 번 판정. 지점이 여러 개여도 한 사람은 한 번 (보스 전투, D-338)
+	Dash        // 경고 돌진(몬스터 패턴): yaw 방향 Range(벽 앞까지)·폭 Width 직사각형을 TelegraphMs 뒤 한 번 판정하고 끝점으로 옮긴다. DurationMs = 이동 시간
 };
 
 enum class SkillTargeting
@@ -433,13 +435,14 @@ struct SkillData
 	int baseDamage;
 	float projSpeed;    // 투사체 이동 속도 (units/sec)
 	float projStartFwdCm; // 관통 투사체 출발점 = 시전자 중심 + 앞으로 이만큼(클라이언트 화살과 같은 값, FP1 D-288)
-	int durationMs;      // Zone: 장판 지속 시간
+	int durationMs;      // Zone: 장판 지속 시간, Dash: 돌진 이동 시간(클라이언트 연출, 행동 잠금에 더함)
 	int tickMs;          // Zone: 한 대상에게 피해를 주는 최소 간격
 	float aimMoveSpeedMul; // 스킬 조준 중 이동 속도 배율 (0 < 값 <= 1, MC4.2d-1)
 	int aimMaxMs;          // 스킬 조준 최대 유지 시간. 0 = 조준할 수 없는 스킬 (기본 공격은 항상 0)
 	int mpCost;            // 시전에 드는 MP(플레이어만 — 몬스터는 MP가 없어 무시). 0 이상 (A2.3b, D-253)
 	int attackScale;       // 공격력 반영(정수 %, 0~1000): 피해 = baseDamage + 시전자 공격력 × attackScale / 100 (D-112·D-253)
 	int maxTargets;        // Pierce: 이만큼 맞히면 투사체가 멈춘다. 0 = 제한 없음(관통) (몬스터 AI 유형, D-334)
+	int telegraphMs;       // 몬스터 경고 시간(Circle·Dash만 > 0): 시전 순간 경고를 보내고 이만큼 뒤 판정. HitDelayMs는 몽타주 안의 타격 시각(보스 전투, D-336)
 };
 
 // 스킬이 닿는 거리(시전자 중심 기준, 대상 몸 반경은 빼고): Targeted = CastRange, Pierce·Line·Projectile = Range, 그 밖 = Radius.
@@ -447,7 +450,7 @@ struct SkillData
 inline float GetSkillReachCm(const SkillData& skill)
 {
 	if (skill.targeting == SkillTargeting::Targeted) return skill.castRange;
-	if (skill.hitShape == HitShape::Pierce || skill.hitShape == HitShape::Line || skill.hitShape == HitShape::Projectile) return skill.range;
+	if (skill.hitShape == HitShape::Pierce || skill.hitShape == HitShape::Line || skill.hitShape == HitShape::Projectile || skill.hitShape == HitShape::Dash) return skill.range;
 	return skill.radius;
 }
 
@@ -521,6 +524,24 @@ struct MonsterSkillData
 	int repeatGapMs;      // 반복 사이 간격
 };
 
+// MonsterPhaseTable.Trigger — 단계에 들어가는 조건 (D-336)
+enum class MonsterPhaseTrigger
+{
+	Start,        // 1단계(처음·리셋)
+	HpBelowPct    // HP가 TriggerValue% 아래로 처음 내려갈 때 한 번
+};
+
+// MonsterPhaseTable(서버 + UE — UE는 NoticeText만): 보스 단계 (보스 전투, D-338, Docs/DESIGN_MONSTER_AI.md §2-4). 행이 없는 몬스터는 계속 1단계
+struct MonsterPhaseData
+{
+	int id;               // 행 번호(SC_BOSS_PHASE.phase_row_id — 클라이언트가 문구를 찾는다)
+	int monsterId;
+	int phase;            // 1부터 빠짐없이
+	MonsterPhaseTrigger trigger;
+	int triggerValue;     // HpBelowPct: 1~99, 단계가 오를수록 작다
+	int enterSkillId;     // 단계에 들어가는 순간 쓰는 패턴 스킬. 0 = 없음
+};
+
 // 몬스터 복귀 방식(MonsterTable.ReturnMode)
 constexpr int MONSTER_RETURN_WALK = 0;
 constexpr int MONSTER_RETURN_EVADE = 1;
@@ -577,7 +598,7 @@ struct WorldData
 class DataManager
 {
 public:
-	// Common/DataTable/PlayerStatTable.csv, SkillTable.csv, MonsterTable.csv, MonsterSkillTable.csv, ItemTable.csv, MovementTable.csv, WorldTable.csv, EconomyTable.csv, DropTable.csv, SpawnTable.csv, ShopTable.csv, NpcTable.csv, QuestTable.csv 를 읽는다. 실패하면 false (서버 시작을 중단해야 한다).
+	// Common/DataTable/PlayerStatTable.csv, SkillTable.csv, MonsterTable.csv, MonsterPhaseTable.csv, MonsterSkillTable.csv, ItemTable.csv, MovementTable.csv, WorldTable.csv, EconomyTable.csv, DropTable.csv, SpawnTable.csv, ShopTable.csv, NpcTable.csv, QuestTable.csv 를 읽는다. 실패하면 false (서버 시작을 중단해야 한다).
 	static bool Init();
 
 	// 몬스터 한 종류의 DropTable 행들. 드랍이 없는 몬스터는 빈 목록
@@ -628,6 +649,14 @@ public:
 		auto it = _skillBySlot.find(static_cast<int>(weaponType) * 100 + slot);
 		if (it == _skillBySlot.end()) return nullptr;
 		return GetSkillData(it->second);
+	}
+
+	// 몬스터의 단계 행(MonsterPhaseTable, 단계 순 — [0]이 1단계). 없으면 빈 목록(계속 1단계)
+	static const std::vector<MonsterPhaseData>& GetMonsterPhases(int monsterId)
+	{
+		static const std::vector<MonsterPhaseData> kEmpty;
+		auto it = _monsterPhaseTable.find(monsterId);
+		return it != _monsterPhaseTable.end() ? it->second : kEmpty;
 	}
 
 	// 몬스터의 패턴 스킬 행(MonsterSkillTable, 행 번호 순). 없으면 빈 목록
@@ -712,6 +741,7 @@ private:
 	static bool LoadPlayerStatTable(const std::filesystem::path& dir);
 	static bool LoadSkillTable(const std::filesystem::path& dir);
 	static bool LoadMonsterTable(const std::filesystem::path& dir);
+	static bool LoadMonsterPhaseTable(const std::filesystem::path& dir);
 	static bool LoadMonsterSkillTable(const std::filesystem::path& dir);
 	static bool LoadItemTable(const std::filesystem::path& dir);
 	static bool LoadMovementTable(const std::filesystem::path& dir);
@@ -729,6 +759,7 @@ private:
 	static inline int _playerMaxLevel = PLAYER_START_LEVEL;
 	static inline std::unordered_map<int, MonsterData> _monsterTable;
 	static inline std::unordered_map<int, std::vector<MonsterSkillData>> _monsterSkillTable; // key = monsterId
+	static inline std::unordered_map<int, std::vector<MonsterPhaseData>> _monsterPhaseTable; // key = monsterId, 단계 순
 	static inline std::unordered_map<int, MovementData> _movementTable;
 	static inline std::unordered_map<std::string, WorldData> _worldTable; // key = mapName
 	static inline std::unordered_map<int, ItemData> _itemTable;

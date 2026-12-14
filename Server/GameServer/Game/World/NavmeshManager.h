@@ -32,6 +32,10 @@ public:
 	bool FindPath(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos, std::vector<Protocol::PositionInfo>& outPath);
 	
 	bool RayCast(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos);
+	// 보스 돌진 끝점(D-338): 시작점에서 yaw 방향으로 rangeCm까지 내비메시 위로 곧게 가고, 벽에 막히면 그 지점에서 stopBeforeWallCm 앞.
+	// 끝점 높이는 광선이 지나간 폴리곤 중 그 점을 품은 것에서 읽는다(층이 겹친 곳에서 다른 층에 내리지 않게).
+	// 시작점이 내비메시 위가 아니거나 끝점 높이를 못 찾으면 outEnd = 시작점(제자리)
+	void FindDashEnd(const Protocol::PositionInfo& startPos, float yawDeg, float rangeCm, float stopBeforeWallCm, Protocol::PositionInfo& outEnd);
 
 	static float GetRandomFloat()
 	{

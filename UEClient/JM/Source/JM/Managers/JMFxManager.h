@@ -9,6 +9,8 @@ class AActor;
 class UParticleSystemComponent;
 class UJMObjectManager;
 struct FSkillTableRow;
+struct FMonsterTelegraphInfo;
+class ATelegraphDecal;
 
 // 전투 연출(스킬·피격 이펙트, 투사체 연출) 재생 (CC12, D-340).
 // 판정·피해는 서버가 하고(D-002) 여기는 보이기만 한다. 캐릭터 상태(몽타주·방향·시전 확정)는 UJMObjectManager·UMyCastComponent가 맡고,
@@ -24,8 +26,12 @@ public:
 	void PlayAttackFx(AJMCharacterBase* Attacker, int32 AttackerId, const FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY);
 	// 피격 알림(SC_DAMAGE): 공격자의 마지막 스킬 피격 이펙트를 재생하고, 등록된 투사체면 남은 명중 수를 줄여 다 채우면 멈춘다.
 	void OnHit(int32 AttackerId, AJMCharacterBase* Target);
-	// Room이 바뀌거나 오브젝트를 모두 비울 때 옛 공격자의 기록을 버린다(UJMObjectManager::ClearObjects·HandleRoomChange가 부른다).
+	// Room이 바뀌거나 오브젝트를 모두 비울 때 옛 공격자의 기록과 경고 표시를 버린다(UJMObjectManager::ClearObjects·HandleRoomChange가 부른다).
 	void Clear();
+	// 몬스터 경고 패턴(보스 전투, D-338): 경고 칸을 바닥에 그린다. 원은 지점마다, 돌진은 시전자 자리에서 끝점까지. 바닥 높이는 지점마다 아래로 찾는다
+	void ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attacker, const FMonsterTelegraphInfo& Telegraph);
+	// 시전자가 죽거나 시야에서 사라지면 그 경고를 지운다(서버도 판정하지 않음)
+	void CancelTelegraphs(int32 AttackerId);
 
 	// SkillTable의 Fx를 HitShape에 맞춰 재생한다. 장판은 조준 지점에 DurationMs 동안, 부채꼴·직선은 타격 시점에 시전자 발밑에서 1회,
 	// 투사체는 타격 시점(HitDelayMs = 시위를 놓는 순간)에 화살 연출(AProjectileFx)을 TargetId 쪽으로 ProjSpeed로 날린다(D-254 — 판정은 서버).
@@ -53,4 +59,8 @@ private:
 		int32 RemainHits = 0;
 	};
 	TMap<int32, FStopOnHitProjectile> StopOnHitProjectiles;
+
+	// 그리는 중인 경고(공격자 id → 표시 액터). 액터는 스스로 사라지므로 약한 참조로 둔다
+	TMap<int32, TArray<TWeakObjectPtr<ATelegraphDecal>>> Telegraphs;
+	UPROPERTY() TObjectPtr<class UMaterialInterface> TelegraphMaterial;
 };

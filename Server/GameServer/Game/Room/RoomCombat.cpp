@@ -224,7 +224,20 @@ void RoomCombat::CommitCast(shared_ptr<Character> caster, const SkillData& skill
 		ay = from.y() + std::sin(yawRad) * range;
 	}
 
-	// 플레이어와 몬스터는 패킷을 나눈다(D-337): 플레이어는 쿨타임·요청 순번, 몬스터는 경고 정보(보스 전투에서 채움)
+	// 몬스터 경고 패턴(보스 전투, D-338): 원 지점·돌진 끝을 정해 경고 칸에 싣고, 경고가 끝나는 순간(timing.hitDelayMs = TelegraphMs) 한 번 판정한다
+	if (!casterIsPlayer && skill->telegraphMs > 0)
+	{
+		MonsterTelegraph telegraph = BuildTelegraph(caster, *skill, yaw, ax, ay);
+		if (telegraph.shape == Protocol::TELEGRAPH_SHAPE_RECT) { ax = telegraph.endX; ay = telegraph.endY; }
+		_room.BroadcastAOI(caster, PacketSerializer::MAKE_SC_MONSTER_ATTACK(caster->GetId(), skill->skillId, targetId, yaw, ax, ay, &telegraph), true);
+		const int epoch = caster->GetType() == Protocol::ObjectType::OBJECT_TYPE_MONSTER ? static_pointer_cast<Monster>(caster)->GetPatternEpoch() : 0;
+		const int id = ++_nextTelegraphId;
+		_telegraphs[id] = PendingTelegraph{ caster->GetId(), skill->skillId, ComputeSkillDamage(*skill, caster->GetStat().GetAttackDamage()), epoch, std::move(telegraph) };
+		_room.ReserveJob(static_cast<DWORD>(timing.hitDelayMs), &RoomCombat::ExecuteTelegraphHit, id);
+		return;
+	}
+
+	// 플레이어와 몬스터는 패킷을 나눈다(D-337): 플레이어는 쿨타임·요청 순번, 몬스터는 경고 정보(경고 패턴은 위에서)
 	if (casterIsPlayer)
 		_room.BroadcastAOI(caster, PacketSerializer::MAKE_SC_PLAYER_ATTACK(caster->GetId(), skill->skillId, targetId, yaw, ax, ay, static_cast<int>(timing.cooldownMs), seq), true);
 	else
@@ -245,6 +258,130 @@ void RoomCombat::ExecuteSkillHit(int attackerId, int skillId, int targetId, floa
 	auto attackerChar = std::static_pointer_cast<Character>(attackerObj);
 
 	CombatProcessor::ProcessSkillHit(_room.shared_from_this(), attackerChar, skillId, targetId, aimYaw, aimX, aimY, damage);
+}
+
+MonsterTelegraph RoomCombat::BuildTelegraph(const shared_ptr<Character>& caster, const SkillData& skill, float yaw, float ax, float ay)
+{
+	MonsterTelegraph t;
+	t.telegraphMs = skill.telegraphMs;
+	t.yaw = yaw;
+	const Protocol::PositionInfo& from = caster->GetPosition();
+	if (skill.hitShape == HitShape::Dash)
+	{
+		// 돌진: Range 고정, 벽·지형에 막히면 몸 반경만큼 앞에서 멈춘다(D-338). 끝점은 여기서 한 번 정하고(높이까지 내비메시에 맞춤)
+		// 경고 칸·판정 직사각형·판정 뒤 이동이 모두 이 값을 쓴다. 시작점이 내비메시 밖이거나 끝점을 못 맞추면 제자리(길이 0)
+		Protocol::PositionInfo end = from;
+		if (NavmeshManager* nav = _room.GetNavManager())
+			nav->FindDashEnd(from, yaw, skill.range, caster->GetBodyRadius(), end);
+		else
+		{
+			const float yawRad = yaw * MathUtils::PI / 180.0f;
+			end.set_x(from.x() + std::cos(yawRad) * skill.range);
+			end.set_y(from.y() + std::sin(yawRad) * skill.range);
+		}
+		t.shape = Protocol::TELEGRAPH_SHAPE_RECT;
+		t.width = skill.width;
+		t.dashMs = skill.durationMs;
+		t.startX = from.x();
+		t.startY = from.y();
+		t.endX = end.x();
+		t.endY = end.y();
+		t.endZ = end.z();
+		return t;
+	}
+	// 원(Circle — 로더가 경고 스킬은 Circle·Dash뿐임을 보장): 지점은 몬스터가 MonsterSkillTable.Aim으로 골랐다(Target·Self·Spread)
+	t.shape = Protocol::TELEGRAPH_SHAPE_CIRCLE;
+	t.radius = skill.radius;
+	if (caster->GetType() == Protocol::ObjectType::OBJECT_TYPE_MONSTER)
+		t.points = static_pointer_cast<Monster>(caster)->GetPatternPoints();
+	if (t.points.empty()) t.points.emplace_back(ax, ay);
+	return t;
+}
+
+void RoomCombat::ExecuteTelegraphHit(int telegraphId)
+{
+	auto it = _telegraphs.find(telegraphId);
+	if (it == _telegraphs.end()) return;
+	const PendingTelegraph pending = std::move(it->second);
+	_telegraphs.erase(it);
+	const MonsterTelegraph& t = pending.telegraph;
+
+	shared_ptr<GameObject> attackerObj = _room.GetGameObject(pending.attackerId);
+	if (attackerObj == nullptr) return;
+	shared_ptr<Character> attacker = static_pointer_cast<Character>(attackerObj);
+	if (attacker->GetStat().IsDead()) return;
+	// 경고 중 복귀·잠듦으로 리셋됐으면(그 뒤 다시 싸우는 중이어도) 판정·돌진 이동을 하지 않는다 — 끝난 전투의 패턴이 뒤늦게 때리지 않게
+	shared_ptr<Monster> monster = attacker->GetType() == Protocol::ObjectType::OBJECT_TYPE_MONSTER ? static_pointer_cast<Monster>(attacker) : nullptr;
+	if (monster && (monster->GetPatternEpoch() != pending.patternEpoch || monster->IsReturning()))
+	{
+		LOG_DEBUG("Combat", "경고 패턴 취소(리셋) monster={} skill={}", pending.attackerId, pending.skillId);
+		return;
+	}
+
+	// 판정 순간의 서버 위치로 본다(D-338). 시야 안 살아 있는 플레이어만, 대상의 몸 반경을 더한다(MN1 — 플레이어는 0). 안전 구역은 Player::OnDamaged가 막는다
+	// 돌진 직사각형: 시작→끝 방향 축으로 앞뒤 [-몸, 길이 + 몸], 옆 |폭/2 + 몸| (모서리까지 경고 칸과 같게 — MathUtils::CheckLine은 거리로 먼저 잘라 모서리가 빠짐)
+	const float dashLen = std::sqrt((t.endX - t.startX) * (t.endX - t.startX) + (t.endY - t.startY) * (t.endY - t.startY));
+	const float yawRad = t.yaw * MathUtils::PI / 180.0f;
+	const float dirX = dashLen > 1.f ? (t.endX - t.startX) / dashLen : std::cos(yawRad);
+	const float dirY = dashLen > 1.f ? (t.endY - t.startY) / dashLen : std::sin(yawRad);
+	int hits = 0;
+	for (int viewId : attacker->GetViewList())
+	{
+		shared_ptr<GameObject> obj = _room.GetGameObject(viewId);
+		if (obj == nullptr || obj->GetType() != Protocol::ObjectType::OBJECT_TYPE_PLAYER) continue;
+		shared_ptr<Character> target = static_pointer_cast<Character>(obj);
+		if (target->GetStat().IsDead()) continue;
+
+		const float body = target->GetBodyRadius();
+		bool hit = false;
+		if (t.shape == Protocol::TELEGRAPH_SHAPE_RECT)
+		{
+			const float vx = target->GetPosition().x() - t.startX, vy = target->GetPosition().y() - t.startY;
+			const float fwd = vx * dirX + vy * dirY;
+			const float side = std::fabs(vx * dirY - vy * dirX);
+			hit = fwd >= -body && fwd <= dashLen + body && side <= t.width * 0.5f + body;
+		}
+		else
+		{
+			// 지점이 여러 개여도 한 사람은 한 번만 맞는다
+			const float reach = t.radius + body;
+			for (const auto& [px, py] : t.points)
+			{
+				const float dx = target->GetPosition().x() - px, dy = target->GetPosition().y() - py;
+				if (dx * dx + dy * dy <= reach * reach) { hit = true; break; }
+			}
+		}
+		if (!hit) continue;
+		++hits;
+		target->OnDamaged(pending.damage, pending.attackerId, attacker);
+	}
+	LOG_DEBUG("Combat", "경고 패턴 판정 monster={} skill={} 맞음 {}명", pending.attackerId, pending.skillId, hits);
+
+	// 돌진: 판정 뒤 끝점으로 옮긴다. 클라이언트는 SC_MONSTER_ATTACK의 dash_end·dash_ms로 따라간다
+	if (monster && t.shape == Protocol::TELEGRAPH_SHAPE_RECT)
+		monster->FinishDash(t.endX, t.endY, t.endZ, t.yaw);
+}
+
+void RoomCombat::DevMonster(shared_ptr<Player> player, int monsterId, int hpPct, int nextPatternRow)
+{
+	if (player == nullptr || _room.Id2Player(player->GetId()) == nullptr) return;
+
+	auto reject = [&](Protocol::ItemResult result, const char* why) {
+		LOG_WARN("Dev", "몬스터 조작 거부 player={} monster={} hpPct={} row={} 이유={}", player->GetId(), monsterId, hpPct, nextPatternRow, why);
+		if (shared_ptr<Session> session = player->GetSession())
+			session->Send(PacketSerializer::MAKE_SC_ITEM_RESULT(Protocol::CS_DEV_MONSTER, result));
+	};
+
+	if (false == GServerConfig.devCommands) return reject(Protocol::ITEM_RESULT_NOT_ALLOWED, "DevCommands 꺼짐");
+	auto it = _room._monsters.find(monsterId);
+	if (it == _room._monsters.end() || it->second->GetStat().IsDead()) return reject(Protocol::ITEM_RESULT_NO_ITEM, "같은 Room에 살아 있는 몬스터가 아님");
+	const shared_ptr<Monster>& monster = it->second;
+	if (hpPct < 0 || hpPct > 100) return reject(Protocol::ITEM_RESULT_NO_ITEM, "hp_pct는 0~100");
+	if (nextPatternRow != 0 && !monster->HasPatternRow(nextPatternRow)) return reject(Protocol::ITEM_RESULT_NO_ITEM, "그 몬스터의 MonsterSkillTable 행이 아님");
+
+	LOG_INFO("Dev", "몬스터 조작 player={} monster={} hpPct={} row={}", player->GetId(), monsterId, hpPct, nextPatternRow);
+	if (hpPct > 0) monster->DevSetHpPct(hpPct);
+	if (nextPatternRow != 0) monster->DevForcePattern(nextPatternRow);
 }
 
 void RoomCombat::CreateZone(shared_ptr<Character> attacker, const SkillData& skill, float x, float y, int damage)

@@ -81,6 +81,19 @@ public:
 	// 홈 = 실제로 스폰된 자리(Room::SpawnMonster가 넣는다). 배회의 중심이고 추격 제한(LeashRangeCm)의 기준이다.
 	void SetHome(const Protocol::PositionInfo& pos) { _homePos = pos; _hasHome = true; }
 
+	// 보스 전투(D-338) — RoomCombat이 경고 패턴을 만들고 판정할 때 부른다
+	bool IsReturning() const { return _monsterState == MonsterState::Return; }
+	// 지금 시전하는 원 패턴의 지점들(MonsterSkillTable.Aim으로 고름 — 시전 호출 동안만 채워짐)
+	const std::vector<std::pair<float, float>>& GetPatternPoints() const { return _patternPoints; }
+	// 돌진 판정 뒤 끝점으로 옮긴다(끝점·높이는 시전 때 RoomCombat::BuildTelegraph가 내비메시로 정함)
+	void FinishDash(float x, float y, float z, float yaw);
+	// 리셋 세대: 복귀·잠듦으로 패턴을 끊을 때마다 1 오른다. 시전 때 값과 판정 때 값이 다르면 그 경고는 취소
+	int GetPatternEpoch() const { return _patternEpoch; }
+	// 시험용(CS_DEV_MONSTER): 이 몬스터의 MonsterSkillTable 행인가 / HP를 최대치의 pct%로(단계 전환 검사 포함) / 다음 판단 때 그 행을 거리·쿨타임과 상관없이 씀
+	bool HasPatternRow(int rowId) const;
+	void DevSetHpPct(int pct);
+	void DevForcePattern(int rowId) { _forcedRowId = rowId; }
+
 private:
 	// A* 경로를 따라 걷는 물리 시뮬레이션
 	void FollowPath(float deltaTime);
@@ -111,6 +124,19 @@ private:
 	bool TryRetreat(const std::shared_ptr<Player>& target, float dist);
 	// 대상 쪽으로 돌아서 slot의 스킬을 시전한다(aim 지점 = 대상 위치). 받아들여졌으면 true
 	bool CastAtTarget(int slot, const std::shared_ptr<Player>& target);
+	// 패턴 행 하나를 시전한다: 원 지점을 고르고(BuildPatternPoints) 시전, 받아들여지면 행 쿨타임·반복을 건다(반복 시전이면 쿨타임은 그대로). 시전했으면 true
+	bool CastPatternRow(const MonsterSkillData& row, const std::shared_ptr<Player>& target, bool isRepeat);
+	// 원 패턴의 지점(Aim): Target = 대상 발밑, Self = 내 자리, Spread = 대상 + 시야 안 대상 가능 플레이어(가까운 순)로 targetCount개, 모자라면 대상 둘레
+	void BuildPatternPoints(const MonsterSkillData& row, const std::shared_ptr<Player>& target);
+	const MonsterSkillData* FindPatternRow(int rowId) const;
+	// 보스 단계(MonsterPhaseTable): HP가 다음 단계 기준 아래면 올리고 알린다(여러 단계를 한 번에 넘을 수 있음). 진입 스킬은 다음 판단 때 먼저 쓴다
+	void CheckPhase();
+	void BroadcastPhase();
+	// 복귀를 시작하거나 잠들 때: 진행 중인 경고(세대 +1)·반복·대기 중인 진입 스킬·강제 행을 버린다. 단계·HP는 그대로
+	void CancelPattern();
+	// 홈에 닿아 HP가 가득 찼을 때(보스만 — 단계 행이 있는 몬스터): 1단계(바뀌었으면 알림)·행 쿨타임을 처음으로 (D-338 리셋).
+	// 단계는 HP와 함께 돌아가야 한다(HP가 그대로인데 1단계로 돌리면 다음 피해에 다시 2단계로 오름)
+	void ResetPattern();
 
 
 private:
@@ -122,9 +148,16 @@ private:
 	std::unordered_map<int, long long> _aggro;
 	bool _called = false;                 // 무리 호출로 불려 왔다(복귀할 때까지 다시 부르지 않음)
 	bool _attackedSinceRetreat = true;    // 마지막 후퇴 뒤 한 번이라도 공격했다
-	int _phase = 1;                       // 보스 단계(MonsterPhaseTable — 보스 전투). 지금은 모두 1
+	int _phase = 1;                       // 보스 단계(MonsterPhaseTable, 1부터). 단계 행이 없는 몬스터는 계속 1
 	int _patternSkillId = 0;              // 시전 중인 패턴 스킬(GetSlotSkill(1)이 돌려준다 — 시전 호출 동안만)
+	std::vector<std::pair<float, float>> _patternPoints;   // 시전 중인 원 패턴의 지점(시전 호출 동안만)
 	std::unordered_map<int, Cooldown> _patternCooldowns;   // key = MonsterSkillTable 행 번호
+	int _repeatRowId = 0;                 // 반복 중인 행(Repeat > 1)
+	int _repeatLeft = 0;                  // 남은 반복 횟수
+	Cooldown _repeatTimer;                // 다음 반복 시각 = 앞 시전의 행동 잠금이 끝난 뒤 RepeatGapMs
+	int _pendingEnterSkillId = 0;         // 단계 진입 스킬(다음 판단 때 먼저 씀)
+	int _forcedRowId = 0;                 // 시험용 강제 행(CS_DEV_MONSTER)
+	int _patternEpoch = 0;                // 리셋 세대(GetPatternEpoch)
 
 private:
 	Cooldown _aiDecisionTimer;

@@ -1,6 +1,7 @@
 ﻿#include "pch.h"
 #include "Data/ServerData.h"
 #include "Utils/CsvFile.h"
+#include <cmath>
 #include <filesystem>
 #include <map>
 #include <set>
@@ -46,6 +47,8 @@ namespace
 		if (text == "Projectile") { out = HitShape::Projectile; return true; }
 		if (text == "Zone") { out = HitShape::Zone; return true; }
 		if (text == "Pierce") { out = HitShape::Pierce; return true; }
+		if (text == "Circle") { out = HitShape::Circle; return true; }
+		if (text == "Dash") { out = HitShape::Dash; return true; }
 		return false;
 	}
 
@@ -135,6 +138,7 @@ bool DataManager::Init()
 	_playerStatTable.clear();
 	_monsterTable.clear();
 	_monsterSkillTable.clear();
+	_monsterPhaseTable.clear();
 	_movementTable.clear();
 	_itemTable.clear();
 	_worldTable.clear();
@@ -156,6 +160,7 @@ bool DataManager::Init()
 	if (!LoadPlayerStatTable(dir)) return false;
 	if (!LoadSkillTable(dir)) return false;
 	if (!LoadMonsterTable(dir)) return false;
+	if (!LoadMonsterPhaseTable(dir)) return false;
 	if (!LoadMonsterSkillTable(dir)) return false;
 	if (!LoadItemTable(dir)) return false;
 	if (!LoadMovementTable(dir)) return false;
@@ -170,8 +175,8 @@ bool DataManager::Init()
 	if (!LoadQuestTable(dir)) return false;
 	LOG_INFO("Data", "퀘스트 로드 완료 (QuestTable {}행)", _questTable.size());
 
-	LOG_INFO("Data", "로드 완료 (PlayerStatTable {}행, SkillTable {}행, MonsterTable {}행, MonsterSkillTable {}행, ItemTable {}행, MovementTable {}행, WorldTable {}행, DropTable {}행, SpawnTable {}행, EconomyTable: 인벤토리 {}칸·골드 상한 {}·드랍 소유 {}초/소멸 {}초)",
-		_playerStatTable.size(), _skillTable.size(), _monsterTable.size(), CountRows(_monsterSkillTable), _itemTable.size(), _movementTable.size(), _worldTable.size(), CountRows(_dropTable), CountRows(_spawnTable),
+	LOG_INFO("Data", "로드 완료 (PlayerStatTable {}행, SkillTable {}행, MonsterTable {}행, MonsterPhaseTable {}행, MonsterSkillTable {}행, ItemTable {}행, MovementTable {}행, WorldTable {}행, DropTable {}행, SpawnTable {}행, EconomyTable: 인벤토리 {}칸·골드 상한 {}·드랍 소유 {}초/소멸 {}초)",
+		_playerStatTable.size(), _skillTable.size(), _monsterTable.size(), CountRows(_monsterPhaseTable), CountRows(_monsterSkillTable), _itemTable.size(), _movementTable.size(), _worldTable.size(), CountRows(_dropTable), CountRows(_spawnTable),
 		_economy.inventorySlots, _economy.goldMax, _economy.dropOwnerSec, _economy.dropLifeSec);
 	return true;
 }
@@ -241,7 +246,8 @@ bool DataManager::LoadSkillTable(const fs::path& dir)
 	std::string err;
 
 	// SkillTable: Name(=skillId), WeaponType, Slot, TargetingType, HitShape, HitDelayMs, CooldownMs, AnimMs, CastRange,
-	//             Radius, Angle, Range, Width, BaseDamage, ProjSpeed, DurationMs, TickMs, AimMoveSpeedMul, AimMaxMs, MpCost, AttackScale
+	//             Radius, Angle, Range, Width, BaseDamage, ProjSpeed, DurationMs, TickMs, AimMoveSpeedMul, AimMaxMs, MpCost, AttackScale,
+	//             ProjStartFwdCm, MaxTargets, TelegraphMs
 	// (Fx·FxBaseRadius·HitFx·Montage·Icon은 클라이언트 전용이라 읽지 않는다)
 	CsvFile skill;
 	if (!skill.Load((dir / "SkillTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
@@ -262,7 +268,8 @@ bool DataManager::LoadSkillTable(const fs::path& dir)
 			!row.GetInt("DurationMs", d.durationMs, err) || !row.GetInt("TickMs", d.tickMs, err) ||
 			!row.GetFloat("AimMoveSpeedMul", d.aimMoveSpeedMul, err) || !row.GetInt("AimMaxMs", d.aimMaxMs, err) ||
 			!row.GetInt("MpCost", d.mpCost, err) || !row.GetInt("AttackScale", d.attackScale, err) ||
-			!row.GetFloat("ProjStartFwdCm", d.projStartFwdCm, err) || !row.GetInt("MaxTargets", d.maxTargets, err))
+			!row.GetFloat("ProjStartFwdCm", d.projStartFwdCm, err) || !row.GetInt("MaxTargets", d.maxTargets, err) ||
+			!row.GetInt("TelegraphMs", d.telegraphMs, err))
 		{
 			LOG_ERROR("Data", "{}", err);
 			return false;
@@ -292,7 +299,7 @@ bool DataManager::LoadSkillTable(const fs::path& dir)
 		}
 		if (!ParseHitShape(shape, d.hitShape))
 		{
-			LOG_ERROR("Data", "{}HitShape '{}' 는 Sector/Line/Projectile/Zone/Pierce 중 하나여야 합니다", where, shape);
+			LOG_ERROR("Data", "{}HitShape '{}' 는 Sector/Line/Projectile/Zone/Pierce/Circle/Dash 중 하나여야 합니다", where, shape);
 			return false;
 		}
 		if (targeting == "Targeted") d.targeting = SkillTargeting::Targeted;
@@ -334,6 +341,31 @@ bool DataManager::LoadSkillTable(const fs::path& dir)
 		if (d.maxTargets < 0 || d.maxTargets > 100 || (d.maxTargets > 0 && d.hitShape != HitShape::Pierce))
 		{
 			LOG_ERROR("Data", "{}MaxTargets 는 0~100 이고, 0이 아니면 HitShape 가 Pierce 여야 합니다", where);
+			return false;
+		}
+		// 경고 패턴(보스 전투, D-336·D-338): Circle·Dash는 몬스터 패턴 스킬(NonTargeted, Slot 1)이고 경고 시간이 있어야 하며, 경고는 이 둘에만 쓴다
+		const bool telegraphShape = d.hitShape == HitShape::Circle || d.hitShape == HitShape::Dash;
+		if (d.telegraphMs < 0 || d.telegraphMs > 10000 || telegraphShape != (d.telegraphMs > 0))
+		{
+			LOG_ERROR("Data", "{}TelegraphMs 는 0~10000 이고, HitShape 가 Circle·Dash 일 때만(그리고 반드시) 0보다 커야 합니다", where);
+			return false;
+		}
+		// 쿨타임은 MonsterSkillTable 행에만 둔다 — 스킬 쿨타임이 있으면 반복·단계 진입 시전이 그 쿨타임에 거부된다
+		if (telegraphShape && (d.weaponType != WeaponType::Monster || d.slot != 1 || d.targeting != SkillTargeting::NonTargeted || d.cooldownMs != 0))
+		{
+			LOG_ERROR("Data", "{}Circle·Dash 는 몬스터 패턴 스킬(WeaponType Monster, Slot 1, NonTargeted, CooldownMs 0)만 쓸 수 있습니다", where);
+			return false;
+		}
+		// 판정 크기는 유한한 양수여야 한다(CSV 실수 파서는 NaN·inf를 받으므로 여기서 거른다)
+		auto positive = [](float v) { return std::isfinite(v) && v > 0.f; };
+		if (d.hitShape == HitShape::Circle && !positive(d.radius))
+		{
+			LOG_ERROR("Data", "{}Circle 스킬은 Radius 가 0보다 커야 합니다", where);
+			return false;
+		}
+		if (d.hitShape == HitShape::Dash && (!positive(d.range) || !positive(d.width) || d.durationMs <= 0))
+		{
+			LOG_ERROR("Data", "{}Dash 스킬은 Range, Width, DurationMs(돌진 이동 시간) 가 모두 0보다 커야 합니다", where);
 			return false;
 		}
 		if (_skillTable.count(d.skillId))
@@ -456,13 +488,85 @@ bool DataManager::LoadMonsterTable(const fs::path& dir)
 	return true;
 }
 
-// 앞 표 의존: MonsterTable(MonsterId), SkillTable(패턴 스킬 SkillId)
+// 앞 표 의존: MonsterTable(MonsterId), SkillTable(EnterSkillId)
+bool DataManager::LoadMonsterPhaseTable(const fs::path& dir)
+{
+	std::string err;
+
+	// MonsterPhaseTable(서버 + UE, D-336): Name(=행 번호), MonsterId, Phase, Trigger, TriggerValue, EnterSkillId, NoticeText(클라이언트 전용 — 읽지 않음)
+	CsvFile phaseFile;
+	if (!phaseFile.Load((dir / "MonsterPhaseTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
+
+	std::unordered_set<int> rowIds;
+	for (const CsvRow& row : phaseFile.Rows())
+	{
+		MonsterPhaseData d{};
+		std::string trigger;
+		if (!row.GetInt("Name", d.id, err) || !row.GetInt("MonsterId", d.monsterId, err) || !row.GetInt("Phase", d.phase, err) ||
+			!row.GetString("Trigger", trigger, err) || !row.GetInt("TriggerValue", d.triggerValue, err) || !row.GetInt("EnterSkillId", d.enterSkillId, err))
+		{
+			LOG_ERROR("Data", "{}", err);
+			return false;
+		}
+		const std::string where = phaseFile.Path() + " line " + std::to_string(row.Line()) + ": ";
+		if (!rowIds.insert(d.id).second)
+		{
+			LOG_ERROR("Data", "{}행 번호 {} 가 중복되었습니다", where, d.id);
+			return false;
+		}
+		if (GetMonsterData(d.monsterId) == nullptr)
+		{
+			LOG_ERROR("Data", "{}MonsterId {} 가 MonsterTable에 없습니다", where, d.monsterId);
+			return false;
+		}
+		if (trigger == "Start") d.trigger = MonsterPhaseTrigger::Start;
+		else if (trigger == "HpBelowPct") d.trigger = MonsterPhaseTrigger::HpBelowPct;
+		else
+		{
+			LOG_ERROR("Data", "{}Trigger '{}' 는 Start/HpBelowPct 중 하나여야 합니다", where, trigger);
+			return false;
+		}
+		if (d.enterSkillId != 0)
+		{
+			const SkillData* s = GetSkillData(d.enterSkillId);
+			if (s == nullptr || s->weaponType != WeaponType::Monster || s->slot != 1)
+			{
+				LOG_ERROR("Data", "{}EnterSkillId {} 가 SkillTable에 없거나 몬스터 패턴 스킬(WeaponType Monster, Slot 1)이 아닙니다", where, d.enterSkillId);
+				return false;
+			}
+		}
+		_monsterPhaseTable[d.monsterId].push_back(d);
+	}
+	// 몬스터마다: 단계는 1부터 빠짐없이, 1단계는 Start(값 0·진입 스킬 없음), 그 뒤는 HpBelowPct 1~99이고 단계가 오를수록 작아진다
+	for (auto& [monsterId, rows] : _monsterPhaseTable)
+	{
+		std::sort(rows.begin(), rows.end(), [](const MonsterPhaseData& a, const MonsterPhaseData& b) { return a.phase < b.phase; });
+		for (size_t i = 0; i < rows.size(); ++i)
+		{
+			const MonsterPhaseData& r = rows[i];
+			const bool first = (i == 0);
+			const bool ok = r.phase == static_cast<int>(i) + 1 &&
+				(first ? (r.trigger == MonsterPhaseTrigger::Start && r.triggerValue == 0 && r.enterSkillId == 0)
+					   : (r.trigger == MonsterPhaseTrigger::HpBelowPct && r.triggerValue >= 1 && r.triggerValue <= 99 &&
+						  (i == 1 || r.triggerValue < rows[i - 1].triggerValue)));
+			if (!ok)
+			{
+				LOG_ERROR("Data", "{}: MonsterId {} 단계 행 {} — 단계는 1부터 빠짐없이, 1단계는 Start(TriggerValue 0·EnterSkillId 0), 그 뒤는 HpBelowPct 1~99이고 단계가 오를수록 작아야 합니다",
+					phaseFile.Path(), monsterId, r.id);
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+// 앞 표 의존: MonsterTable(MonsterId), SkillTable(패턴 스킬 SkillId), MonsterPhaseTable(Phase 범위)
 bool DataManager::LoadMonsterSkillTable(const fs::path& dir)
 {
 	std::string err;
 
 	// MonsterSkillTable(서버 전용, D-336): Name(=행 번호), MonsterId, Phase, SkillId, Weight, MinRangeCm, MaxRangeCm, CooldownMs, Aim, TargetCount, Repeat, RepeatGapMs
-	// 단계 표(MonsterPhaseTable)는 보스 전투에서 붙인다 — 그 전에는 모든 몬스터가 1단계라 Phase는 0 또는 1만 받는다.
+	// Phase는 0(모든 단계) 또는 그 몬스터의 단계 행 안(단계 행이 없으면 1만).
 	CsvFile monsterSkill;
 	if (!monsterSkill.Load((dir / "MonsterSkillTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
 
@@ -481,9 +585,10 @@ bool DataManager::LoadMonsterSkillTable(const fs::path& dir)
 			return false;
 		}
 		const std::string where = monsterSkill.Path() + " line " + std::to_string(row.Line()) + ": ";
-		if (!monsterSkillIds.insert(d.id).second)
+		// 행 번호 0은 Monster가 "표에 없는 임시 행(단계 진입 스킬)"으로 쓰므로 1부터
+		if (d.id <= 0 || !monsterSkillIds.insert(d.id).second)
 		{
-			LOG_ERROR("Data", "{}행 번호 {} 가 중복되었습니다", where, d.id);
+			LOG_ERROR("Data", "{}행 번호 {} 가 0 이하이거나 중복되었습니다", where, d.id);
 			return false;
 		}
 		if (GetMonsterData(d.monsterId) == nullptr)
@@ -505,11 +610,12 @@ bool DataManager::LoadMonsterSkillTable(const fs::path& dir)
 			LOG_ERROR("Data", "{}Aim '{}' 는 Target/Self/Spread 중 하나여야 합니다", where, aim);
 			return false;
 		}
-		if (d.phase < 0 || d.phase > 1 || d.weight <= 0 || d.minRangeCm < 0.f || d.maxRangeCm < d.minRangeCm || d.maxRangeCm > 10000.f ||
+		const int maxPhase = std::max(1, static_cast<int>(GetMonsterPhases(d.monsterId).size()));
+		if (d.phase < 0 || d.phase > maxPhase || d.weight <= 0 || d.minRangeCm < 0.f || d.maxRangeCm < d.minRangeCm || d.maxRangeCm > 10000.f ||
 			d.cooldownMs <= 0 || d.targetCount < 1 || d.targetCount > 10 || (d.aim != MonsterSkillAim::Spread && d.targetCount != 1) ||
 			d.repeat < 1 || d.repeat > 10 || d.repeatGapMs < 0 || (d.repeat > 1 && d.repeatGapMs <= 0))
 		{
-			LOG_ERROR("Data", "{}값이 허용 범위를 벗어났습니다 (Phase 0~1, Weight>0, 0 <= MinRangeCm <= MaxRangeCm <= 10000, CooldownMs>0, TargetCount 1~10(Spread가 아니면 1), Repeat 1~10, 반복이면 RepeatGapMs>0)", where);
+			LOG_ERROR("Data", "{}값이 허용 범위를 벗어났습니다 (Phase 0~그 몬스터의 마지막 단계, Weight>0, 0 <= MinRangeCm <= MaxRangeCm <= 10000, CooldownMs>0, TargetCount 1~10(Spread가 아니면 1), Repeat 1~10, 반복이면 RepeatGapMs>0)", where);
 			return false;
 		}
 		_monsterSkillTable[d.monsterId].push_back(d);

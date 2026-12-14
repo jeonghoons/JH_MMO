@@ -4,6 +4,7 @@
 #include "SendBuffer.h"
 #include "Network/NetworkSession.h"
 #include "Managers/JMObjectManager.h"
+#include "Game/TelegraphDecal.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMTradeManager.h"
 #include "Managers/JMShopManager.h"
@@ -26,6 +27,7 @@ void FPacketHandler::Init()
 	RegisterHandler(Protocol::SC_MOVE_BATCH, &FPacketHandler::Handle_SC_MOVE_BATCH);
 	RegisterHandler(Protocol::SC_PLAYER_ATTACK, &FPacketHandler::Handle_SC_PLAYER_ATTACK);
 	RegisterHandler(Protocol::SC_MONSTER_ATTACK, &FPacketHandler::Handle_SC_MONSTER_ATTACK);
+	RegisterHandler(Protocol::SC_BOSS_PHASE, &FPacketHandler::Handle_SC_BOSS_PHASE);
 	RegisterHandler(Protocol::SC_ATTACK_RESULT, &FPacketHandler::Handle_SC_ATTACK_RESULT);
 	RegisterHandler(Protocol::SC_DAMAGE, &FPacketHandler::Handle_SC_DAMAGE);
 	RegisterHandler(Protocol::SC_DEAD, &FPacketHandler::Handle_SC_DEAD);
@@ -257,8 +259,25 @@ void FPacketHandler::Handle_SC_PLAYER_ATTACK(TSharedPtr<FNetworkSession>& sessio
 
 void FPacketHandler::Handle_SC_MONSTER_ATTACK(TSharedPtr<FNetworkSession>& session, Protocol::SC_MONSTER_ATTACK_PACKET& pkt)
 {
+	UJMObjectManager* ObjectManager = GetObjectManager(session);
+	if (ObjectManager == nullptr) return;
+	// 경고 칸(보스 전투, D-338). telegraph_ms가 0이면 일반 공격
+	FMonsterTelegraphInfo Telegraph;
+	Telegraph.TelegraphMs = pkt.telegraph_ms();
+	Telegraph.bRect = pkt.telegraph_shape() == Protocol::TELEGRAPH_SHAPE_RECT;
+	Telegraph.Radius = pkt.telegraph_radius();
+	Telegraph.Width = pkt.telegraph_width();
+	for (const Protocol::GroundPoint& P : pkt.points())
+		Telegraph.Points.Add(FVector2D(P.x(), P.y()));
+	if (pkt.has_dash_end()) Telegraph.DashEnd = FVector2D(pkt.dash_end().x(), pkt.dash_end().y());
+	Telegraph.DashMs = pkt.dash_ms();
+	ObjectManager->HandleMonsterAttack(pkt.attacker_id(), pkt.skill_id(), pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), Telegraph);
+}
+
+void FPacketHandler::Handle_SC_BOSS_PHASE(TSharedPtr<FNetworkSession>& session, Protocol::SC_BOSS_PHASE_PACKET& pkt)
+{
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
-		ObjectManager->HandleMonsterAttack(pkt.attacker_id(), pkt.skill_id(), pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y());
+		ObjectManager->HandleBossPhase(pkt.boss_id(), pkt.phase(), pkt.phase_row_id());
 }
 
 void FPacketHandler::Handle_SC_ATTACK_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_ATTACK_RESULT_PACKET& pkt)

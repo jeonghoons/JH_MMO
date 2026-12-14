@@ -24,7 +24,9 @@ enum class ESkillHitShape : uint8
 	Line,
 	Projectile,
 	Zone,
-	Pierce     // 느린 관통 투사체(SK2, D-278): 조준 방향으로 ProjSpeed로 Range까지, 폭 Width 안의 대상을 지나가며 한 번씩 맞힘
+	Pierce,    // 느린 관통 투사체(SK2, D-278): 조준 방향으로 ProjSpeed로 Range까지, 폭 Width 안의 대상을 지나가며 한 번씩 맞힘
+	Circle,    // 몬스터 경고 장판(보스 전투, D-338): 서버가 정한 지점들에 반지름 Radius — 경고 칸은 SC_MONSTER_ATTACK이 싣는다
+	Dash       // 몬스터 돌진(보스 전투, D-338): 시전자에서 끝점까지 폭 Width, 판정 뒤 DurationMs 동안 끝점으로 이동
 };
 
 // Common/DataTable/SkillTable.csv 의 한 행. 컬럼명은 CSV 헤더와 1:1이다.
@@ -83,4 +85,6 @@ struct FSkillTableRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ProjStartFwdCm = 0.f;
 	// 관통 투사체가 맞히고 멈추는 수(0 = 관통). 서버 판정용 — 클라이언트 화살은 서버가 알려 준 끝점(aim 지점)까지 날아간다 (D-334)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MaxTargets = 0;
+	// 몬스터 경고 패턴의 경고 시간(ms, 보스 전투 D-338). 0 = 경고 없음. 클라이언트는 SC_MONSTER_ATTACK.telegraph_ms를 쓰고 이 열은 표 맞춤용
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 TelegraphMs = 0;
 };

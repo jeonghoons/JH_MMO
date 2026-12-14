@@ -62,6 +62,22 @@ void AJMCharacterBase::ApplyNetworkMovement(float DeltaTime)
 	FRotator TargetRot(0, DestPosition.yaw(), 0);
 	SetActorRotation(FMath::RInterpTo(CurrentRot, TargetRot, DeltaTime, 10.0f));
 
+	// 돌진(보스 전투, D-338): 서버는 판정 순간 끝점으로 옮기고 위치를 한 번 보낸다. 그대로 따라가면 8m가 순간이동 거리를 넘어 튀므로 DashMs 동안 곧게 옮긴다
+	if (bDashPending && GetWorld() && GetWorld()->GetTimeSeconds() >= DashStartTime)
+	{
+		const double Now = GetWorld()->GetTimeSeconds();
+		if (!bDashStarted)
+		{
+			bDashStarted = true;
+			DashFrom = CurrentLoc;
+		}
+		const float Alpha = static_cast<float>(FMath::Clamp((Now - DashStartTime) / FMath::Max(DashEndTime - DashStartTime, 0.01), 0.0, 1.0));
+		const FVector2D P = FMath::Lerp(FVector2D(DashFrom.X, DashFrom.Y), DashTo, Alpha);
+		SetActorLocation(FVector(P.X, P.Y, DashFrom.Z), false);
+		if (Alpha >= 1.f) bDashPending = false;
+		return;
+	}
+
 	// 원격 플레이어는 이동 중 주기적으로 위치를 보내므로, 다음 패킷이 늦으면 외삽을 멈춘다(속도 0).
 	// 몬스터는 서버가 방향이 바뀔 때·멈출 때만 보내고 그 사이는 속도로 외삽하는 방식이라 상한을 두지 않는다.
 	if (ObjectInfo.object_type() == Protocol::OBJECT_TYPE_PLAYER &&
@@ -239,9 +255,20 @@ void AJMCharacterBase::OnDamaged(int32_t Damage, int32_t RemainHP)
 	}
 }
 
+void AJMCharacterBase::BeginDash(const FVector2D& End, float DelaySec, float DurationSec)
+{
+	if (GetWorld() == nullptr || bIsMyPlayer) return;
+	bDashPending = true;
+	bDashStarted = false;
+	DashStartTime = GetWorld()->GetTimeSeconds() + FMath::Max(DelaySec, 0.f);
+	DashEndTime = DashStartTime + FMath::Max(DurationSec, 0.05f);
+	DashTo = End;
+}
+
 void AJMCharacterBase::OnDead()
 {
 	bIsDead = true;
+	bDashPending = false;
 	SetSkillAiming(0);
 	GetCharacterMovement()->StopMovementImmediately();
 	UAnimInstance* AnimInst = GetMesh()->GetAnimInstance();
@@ -319,6 +346,7 @@ void AJMCharacterBase::TeleportToServerPosition(const Protocol::PositionInfo& Po
 {
 	Protocol::PositionInfo Target = Pos;
 	Target.set_v_x(0.f); Target.set_v_y(0.f); Target.set_v_z(0.f);
+	bDashPending = false;
 	DestPosition.CopyFrom(Target);
 	ObjectInfo.mutable_position()->CopyFrom(Target);
 	if (GetWorld()) LastNetUpdateTime = GetWorld()->GetTimeSeconds();

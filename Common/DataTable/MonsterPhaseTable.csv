@@ -1,0 +1,4 @@
+Name,MonsterId,Phase,Trigger,TriggerValue,EnterSkillId,NoticeText
+1,1005,1,Start,0,0,
+2,1005,2,HpBelowPct,50,9107,던전 군주가 분노합니다
+3,1003,1,Start,0,0,

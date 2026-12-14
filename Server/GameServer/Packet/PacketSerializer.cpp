@@ -5,6 +5,7 @@
 #include "Game/Object/Player.h"
 #include "Game/Room/Room.h"
 #include "Game/Room/RoomTrade.h"
+#include "Game/Room/RoomCombat.h"
 
 shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_ADD_OBJECT(shared_ptr<GameObject> object)
 {
@@ -82,7 +83,7 @@ shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_PLAYER_ATTACK(int attackerId, i
 	return MakeSendBuffer(packet, Protocol::SC_PLAYER_ATTACK);
 }
 
-shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_MONSTER_ATTACK(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY)
+shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_MONSTER_ATTACK(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, const MonsterTelegraph* telegraph)
 {
 	Protocol::SC_MONSTER_ATTACK_PACKET packet;
 	packet.set_attacker_id(attackerId);
@@ -91,7 +92,35 @@ shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_MONSTER_ATTACK(int attackerId, 
 	packet.set_aim_yaw(aimYaw);
 	packet.set_aim_x(aimX);
 	packet.set_aim_y(aimY);
+	if (telegraph != nullptr && telegraph->telegraphMs > 0)
+	{
+		packet.set_telegraph_ms(telegraph->telegraphMs);
+		packet.set_telegraph_shape(telegraph->shape);
+		packet.set_telegraph_radius(telegraph->radius);
+		packet.set_telegraph_width(telegraph->width);
+		for (const auto& [x, y] : telegraph->points)
+		{
+			Protocol::GroundPoint* p = packet.add_points();
+			p->set_x(x);
+			p->set_y(y);
+		}
+		if (telegraph->shape == Protocol::TELEGRAPH_SHAPE_RECT)
+		{
+			packet.mutable_dash_end()->set_x(telegraph->endX);
+			packet.mutable_dash_end()->set_y(telegraph->endY);
+			packet.set_dash_ms(telegraph->dashMs);
+		}
+	}
 	return MakeSendBuffer(packet, Protocol::SC_MONSTER_ATTACK);
+}
+
+shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_BOSS_PHASE(int bossId, int phase, int phaseRowId)
+{
+	Protocol::SC_BOSS_PHASE_PACKET packet;
+	packet.set_boss_id(bossId);
+	packet.set_phase(phase);
+	packet.set_phase_row_id(phaseRowId);
+	return MakeSendBuffer(packet, Protocol::SC_BOSS_PHASE);
 }
 
 shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_ATTACK_RESULT(Protocol::AttackResult result, uint32_t seq, int skillSlot, int remainMs)

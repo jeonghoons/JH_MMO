@@ -23,6 +23,8 @@
 #include "Managers/JMFxManager.h"
 #include "Components/WidgetComponent.h"
 #include "UI/NameplateWidget.h"
+#include "Game/TelegraphDecal.h"
+#include "TimerManager.h"
 
 void UJMObjectManager::ClearObjects()
 {
@@ -370,6 +372,7 @@ void UJMObjectManager::HandleDespawn(int32 ObjectId)
 			(*FoundActor)->Destroy();
 		}
 		Objects.Remove(ObjectId);
+		if (UJMFxManager* Fx = GetFxManager()) Fx->CancelTelegraphs(ObjectId);   // 시야에서 사라진 시전자의 경고(보스 전투)
 	}
 }
 
@@ -460,11 +463,53 @@ void UJMObjectManager::HandlePlayerAttack(int32 AttackerId, int32 SkillId, int32
 	}
 }
 
-void UJMObjectManager::HandleMonsterAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY)
+void UJMObjectManager::HandleMonsterAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, const FMonsterTelegraphInfo& Telegraph)
 {
-	// 경고 장판·돌진 연출은 보스 전투에서 붙인다(D-337·D-338)
 	const FSkillTableRow* Skill = nullptr;
-	PlayAttack(AttackerId, SkillId, TargetId, AimYaw, AimX, AimY, 0, Skill);
+	if (Telegraph.TelegraphMs <= 0)
+	{
+		PlayAttack(AttackerId, SkillId, TargetId, AimYaw, AimX, AimY, 0, Skill);
+		return;
+	}
+
+	// 경고 패턴(보스 전투, D-338): 판정은 경고가 끝나는 순간(서버). 경고 칸은 바로 그리고 시전 방향으로 돌린다
+	TObjectPtr<AJMCharacterBase>* FoundActor = Objects.Find(AttackerId);
+	AJMCharacterBase* Attacker = FoundActor ? FoundActor->Get() : nullptr;
+	if (UJMFxManager* Fx = GetFxManager()) Fx->ShowTelegraph(AttackerId, Attacker, Telegraph);
+	if (Attacker)
+	{
+		Attacker->FaceYaw(AimYaw);
+		if (Telegraph.bRect && Telegraph.DashMs > 0)
+			Attacker->BeginDash(Telegraph.DashEnd, Telegraph.TelegraphMs / 1000.f, Telegraph.DashMs / 1000.f);
+	}
+
+	// 몽타주의 타격 순간(HitDelayMs)이 경고 끝에 오게 늦춰 건다. 그 사이 시전자가 사라지면 PlayAttack이 아무것도 하지 않는다
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	const FSkillTableRow* Row = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
+	const float DelaySec = Row ? FMath::Max(0, Telegraph.TelegraphMs - Row->HitDelayMs) / 1000.f : 0.f;
+	if (DelaySec <= 0.f || GetWorld() == nullptr)
+	{
+		PlayAttack(AttackerId, SkillId, TargetId, AimYaw, AimX, AimY, 0, Skill);
+		return;
+	}
+	FTimerHandle Handle;
+	GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, AttackerId, SkillId, TargetId, AimYaw, AimX, AimY]()
+	{
+		const TObjectPtr<AJMCharacterBase>* Found = Objects.Find(AttackerId);
+		if (Found == nullptr || *Found == nullptr || (*Found)->IsDeadActor()) return;
+		const FSkillTableRow* Played = nullptr;
+		PlayAttack(AttackerId, SkillId, TargetId, AimYaw, AimX, AimY, 0, Played);
+	}), DelaySec, false);
+}
+
+void UJMObjectManager::HandleBossPhase(int32 BossId, int32 Phase, int32 PhaseRowId)
+{
+	UE_LOG(LogJMGame, Log, TEXT("보스 단계 boss=%d phase=%d row=%d"), BossId, Phase, PhaseRowId);
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	const FMonsterPhaseTableRow* Row = DataManager ? DataManager->FindMonsterPhase(PhaseRowId) : nullptr;
+	if (Row == nullptr || Row->NoticeText.IsEmpty()) return;
+	if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
+		UIManager->ShowNotice(FText::FromString(Row->NoticeText));
 }
 
 AJMCharacterBase* UJMObjectManager::PlayAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq, const FSkillTableRow*& OutSkill)
@@ -639,6 +684,7 @@ void UJMObjectManager::HandleDead(int32 CharacterId, int32 ReviveDelayMs)
 		if (*FoundActor == nullptr) return;
 
 		(*FoundActor)->OnDead();
+		if (UJMFxManager* Fx = GetFxManager()) Fx->CancelTelegraphs(CharacterId);   // 경고 중 죽으면 서버도 판정하지 않는다(보스 전투)
 		if (Cast<ANpcCharacter>(*FoundActor) && GetWorld())
 			RecentMonsterDeaths.Add({ (*FoundActor)->GetActorLocation(), GetWorld()->GetTimeSeconds() });
 

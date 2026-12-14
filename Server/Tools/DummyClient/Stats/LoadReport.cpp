@@ -283,8 +283,9 @@ int RunHeadless()
 		printf("\n");
 	}
 	if (GConfig.hunt)
-		printf("[summary] hunt: monsterAdded=%lld monsterDead(SC_DEAD)=%lld monsterRemoved(SC_REMOVE_OBJECT)=%lld damagePackets=%lld monsterAttacks(SC_MONSTER_ATTACK)=%lld\n",
-			GStat.monsterAdded.load(), GStat.monsterDead.load(), GStat.monsterRemoved.load(), GStat.damageRecv.load(), GStat.monsterAttackRecv.load());
+		printf("[summary] hunt: monsterAdded=%lld monsterDead(SC_DEAD)=%lld monsterRemoved(SC_REMOVE_OBJECT)=%lld damagePackets=%lld monsterAttacks(SC_MONSTER_ATTACK)=%lld telegraph=%lld bossPhase(SC_BOSS_PHASE)=%lld\n",
+			GStat.monsterAdded.load(), GStat.monsterDead.load(), GStat.monsterRemoved.load(), GStat.damageRecv.load(), GStat.monsterAttackRecv.load(),
+			GStat.telegraphRecv.load(), GStat.bossPhaseRecv.load());
 	if (GStat.attackSent.load() > 0)
 	{
 		printf("[summary] attack: sent=%lld ok(own SC_PLAYER_ATTACK)=%lld rejected(SC_ATTACK_RESULT)=%lld by AttackResult:",

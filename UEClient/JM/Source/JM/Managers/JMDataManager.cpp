@@ -207,6 +207,28 @@ const FQuestTableRow* UJMDataManager::FindQuest(int32 QuestId) const
 	return Table->FindRow<FQuestTableRow>(FName(*FString::FromInt(QuestId)), TEXT("FindQuest"), false);
 }
 
+UDataTable* UJMDataManager::GetMonsterPhaseTable() const
+{
+	if (CachedMonsterPhaseTable == nullptr)
+	{
+		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
+		if (Settings == nullptr || Settings->MonsterPhaseTable.IsNull())
+		{
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: MonsterPhaseTable is not set (Project Settings > Game > JM Data)"));
+			return nullptr;
+		}
+		CachedMonsterPhaseTable = Settings->MonsterPhaseTable.LoadSynchronous();
+	}
+	return CachedMonsterPhaseTable;
+}
+
+const FMonsterPhaseTableRow* UJMDataManager::FindMonsterPhase(int32 PhaseRowId) const
+{
+	UDataTable* Table = GetMonsterPhaseTable();
+	if (Table == nullptr) return nullptr;
+	return Table->FindRow<FMonsterPhaseTableRow>(FName(*FString::FromInt(PhaseRowId)), TEXT("FindMonsterPhase"), false);
+}
+
 TArray<int32> UJMDataManager::GetQuestIdsByNpc(int32 NpcTemplateId) const
 {
 	TArray<int32> Ids;

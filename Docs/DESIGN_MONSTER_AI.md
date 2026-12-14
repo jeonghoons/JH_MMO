@@ -44,7 +44,7 @@
 열: `Name,MonsterId,Phase,Trigger,TriggerValue,EnterSkillId,NoticeText`
 - `Trigger`: `Start`(1단계) / `HpBelowPct`(HP가 `TriggerValue`% 아래로 처음 내려갈 때 한 번). 나중에 `TimeSec`·`AddsDead` 같은 조건을 행 값으로 늘립니다.
 - `EnterSkillId`: 단계에 들어가는 순간 바로 쓰는 스킬(0 = 없음). `NoticeText`: 화면 알림 문구(빈 칸 = 알림 없음).
-- 행이 없는 몬스터는 계속 1단계입니다(1003 포함).
+- 행이 없는 몬스터는 계속 1단계입니다. **단계 표에 행이 있는 몬스터 = 보스**이고 복귀 때 패턴 쿨타임·단계를 리셋합니다 — 그래서 1003도 `Start` 한 행(3번)을 둡니다(D-342).
 
 ### 2-5. WorldTable 추가
 - `AiDecisionMs`(200): AI 판단 주기. `AggroSwitchPct`(110): 대상 교체 기준(D-335).
@@ -95,7 +95,7 @@ FSM 상태는 그대로 두고(D-315 "FSM 유지 + 데이터 행동 프로필"),
 - **패턴 중 보호**: 패턴(경고~판정~회복) 중에는 피격이 상태를 바꾸지 않고 어그로만 쌓습니다. 보스는 경직 0(`DESIGN_BALANCE.md` 몬스터 표)이라 경직으로도 끊기지 않습니다.
 - **리셋**: 복귀하면 1단계·행별 쿨타임·어그로를 처음으로(1005는 `ReturnMode` 1이라 HP도 가득).
 - **판정**: 판정 순간의 서버 위치로 합니다. 경고가 끝나기 전에 빠지면 맞지 않습니다. 큰 원은 피해만(넉백 없음).
-- **돌진 이동**: 판정 뒤 끝점(`Range` 고정, 벽이 있으면 벽 앞 — `RoomCombat::ComputePierceRange`와 같은 방식)까지 빠르게 이동하고 위치는 `NpcMove`로 갱신합니다.
+- **돌진 이동**: 끝점은 시전 때 한 번 정하고(`Range` 고정, 벽이 있으면 몸 반경만큼 벽 앞 — `NavmeshManager::FindDashEnd`) 경고·판정·이동이 모두 그 점을 씁니다. 판정 뒤 끝점으로 옮기고 위치는 `NpcMove`로 갱신합니다.
 - 던전 클리어(`RoomTransfer::OnBossDead`)는 그대로입니다.
 
 ## 5. 패킷 (D-337)
@@ -109,7 +109,7 @@ FSM 상태는 그대로 두고(D-315 "FSM 유지 + 데이터 행동 프로필"),
 - 경고 데칼: 내 스킬 조준 데칼(`MyCastComponent`, 머티리얼 `M_SkillIndicator` — 원·부채꼴·직사각형, `Fill`)을 공용으로 떼어 몬스터 경고에 씁니다. `telegraph_ms` 동안 채워지고 판정 순간 사라집니다. 색·모양은 사용자 PIE로 확인.
 - 돌진: 원격 캐릭터는 한 프레임 이동량을 스탯 이동 속도로 자르므로(`JMCharacterBase`), 돌진 시간 동안은 이 제한을 풀고 끝점까지 따라갑니다.
 - `SC_BOSS_PHASE` → `UJMUIManager::ShowNotice(NoticeText)`.
-- 동작: Rampage 시퀀스로 몽타주를 만들고(장판 GroundSmash, 돌진 RMB_Smash·Bound, 큰 원 Enrage·Roar, 돌 던지기 RipNToss, 마법 Cast) 사용자 PIE에서 교체 요청을 받습니다. 1006 임시 외형은 `SK_Rampage_Ranged`(Elemental 복사본 + 푸른 머티리얼, D-339), FX는 §8 구현 메모. 제대로 된 외형·동작은 몬스터 외형 다양화 작업에서.
+- 동작: Rampage 시퀀스로 몽타주를 만들고(장판 `Ability_RMB_Smash`, 돌진 `Sprint_Quad_Fwd`, 큰 원 `Ability_GroundSmash_Start`+`End`, 돌 던지기 RipNToss, 마법 Cast — §8 보스 전투 메모) 사용자 PIE에서 교체 요청을 받습니다. 1006 임시 외형은 `SK_Rampage_Ranged`(Elemental 복사본 + 푸른 머티리얼, D-339), FX는 §8 구현 메모. 제대로 된 외형·동작은 몬스터 외형 다양화 작업에서.
 
 ## 7. 범위 밖 (알려진 한계)
 - 몬스터끼리 몸 충돌·포위 이동, 넉백·기절 같은 상태이상, 소환·연속 패턴 연결(`MonsterSkillTable`에 다음 행 열을 더하면 됨), 단계 조건 `TimeSec`·`AddsDead`.
@@ -131,4 +131,17 @@ FSM 상태는 그대로 두고(D-315 "FSM 유지 + 데이터 행동 프로필"),
 - 1006 숲 원거리(임시 외형 `SK_Rampage_Ranged` = Elemental 복사본 + 푸른 돌·발광 `MI_RampageRanged_*`, `Content/Character/Rampage/Ranged/`): 돌 던지기 9006 = `AM_Rampage_RockToss`(RipNToss 뽑기 + 던지기, 2.0초, 판정 1.8초), FX `P_Proj_Rock` + 바위 메시 `SM_Rock_To_Hold` ×0.15. 유도 마법 9106 = `AM_Rampage_Cast`(0.97초, 판정 0.38초), FX 팩의 `P_Rampage_Ice_Rock_Flying`(임시 — 사용자 PIE에서 교체 요청 받음). 숲 `forest_n` 지점마다 1002 ×2 + 1006 ×1(SpawnTable 1004·1009).
 - 시험: `Server/Tests/Integration/monster_ai.sh`(포트 8896, `BotAccountPrefix=Test`·`DummyRoom=field`·`DummySpawnZone`으로 Test 계정을 사냥터 지정 위치에 바로 넣고, 숲은 1006만 두는 데이터 사본) → `scenarios/monster_ai_test.py` 15개. 시험 계정은 앞뒤로 고정 상태로 되돌립니다. 함정: 배회 속도(400)가 시험 걷기(380)보다 빨라, 한 번에 걸어가면 도착했을 때 몬스터가 이미 멀어져 `TOO_FAR`로 거부됩니다 — `approach`가 0.4초씩 끊어 다시 겨누고 `hit`이 피해가 올 때까지 다시 때립니다.
 - 시험하지 않은 것: 대상 접속 해제 때 다음 어그로로 넘어감, 부활이 깨우는 경로(부활 위치가 마을이라 원시 소켓으로 보기 어려움) — PIE에서 확인.
+
+### 보스 전투 (2026-12-15, D-338·D-342)
+- **데이터**: `SkillTable.TelegraphMs`(0 = 경고 없음)와 판정 `Circle`·`Dash`(몬스터 스킬·`CooldownMs` 0만, 반지름·길이·폭은 양수 — 로더 검사). `MonsterPhaseTable`은 `MonsterSkillTable`보다 먼저 읽습니다(행의 `Phase`를 단계 표로 검사). `MonsterSkillTable.RepeatGapMs`는 **앞 시전의 행동 잠금이 끝난 뒤** 기다리는 시간입니다(1005 돌진 2연속 = 300).
+- **행동 잠금** = `TelegraphMs` + 돌진 `DurationMs` + max(0, `AnimMs` − `HitDelayMs`)(`Character::BeginCast`). 그동안 다음 판단을 하지 않습니다. `balance.py`의 `BOSS_PATTERN_TIMING_INIT`이 같은 식으로 보고서를 계산하므로 몽타주를 바꾸면 거기 값도 맞춥니다.
+- **시전**: `RoomCombat::CommitCast`가 `telegraphMs > 0`이면 `BuildTelegraph`로 지점(Target = 대상 발밑, Self = 시전자, Spread = 시야 안 대상 가능 플레이어 최대 N명 + 모자라면 대상 주변)과 돌진 끝점을 정해 `SC_MONSTER_ATTACK` 경고 칸에 싣고, 판정을 `telegraphMs` 뒤로 예약합니다(`PendingTelegraph`, 시전 때의 `Monster::GetPatternEpoch()`를 함께 저장).
+- **돌진 끝점** `NavmeshManager::FindDashEnd`: 시작점이 메시 밖이면 제자리, 레이캐스트로 벽을 만나면 몸 반경만큼 앞, 끝점 높이는 레이캐스트 경로의 다각형에서 `getPolyHeight`(겹친 층에서 엉뚱한 층을 고르지 않게), 끝점을 담는 다각형이 없으면 제자리.
+- **판정** `ExecuteTelegraphHit`: 에폭이 바뀌었거나(리셋) 복귀 중이면 취소(로그 `경고 패턴 취소(리셋)`), 시전자가 죽었으면 판정 없음. 원은 여러 지점 중 한 사람 한 번, 돌진은 시작→끝 직사각형(앞뒤·옆 모두 대상 몸 반경을 더함 — `CheckLine`은 모서리를 깎아 쓰지 않음). `IsTargetable`·안전 구역 검사. 판정 뒤 `Monster::FinishDash`가 끝점(높이 포함)으로 옮기고 `NpcMove`.
+- **단계**: `OnDamaged`가 HP 기준 아래로 처음 내려가면 단계를 올리고 `SC_BOSS_PHASE`를 방송, 진입 스킬은 다음 판단 때 최우선. 한 번에 여러 기준을 넘으면 마지막 단계의 알림·진입 스킬만 씁니다.
+- **리셋**: `Monster::CancelPattern`(에폭 +1, 반복·대기·강제 행 비움)을 복귀 시작(`ChangeState(Return)`)과 잠들 때(`SleepIfNoPlayer`) 부릅니다. `ResetPattern`(보스만 — 쿨타임 비움, 1단계로 + 바뀌었으면 `SC_BOSS_PHASE(1)`)은 `ArriveHome`에서 살아 있고 HP가 가득일 때만(HP와 단계가 어긋나지 않게). 기존 동작: 시야 갱신으로 바로 잠드는 경로는 복귀 없이 잠들어 HP·단계를 그대로 둡니다(설계는 "복귀 먼저" — 백로그 후보).
+- **개발 패킷** `CS_DEV_MONSTER`(1040: HP%·다음 패턴 행): `[Debug] DevCommands=true`일 때만 `RoomCombat::DevMonster`가 처리, 아니면 `SC_ITEM_RESULT(1040, NOT_ALLOWED)`.
+- **클라이언트**: `UJMObjectManager::HandleMonsterAttack`이 경고를 `UJMFxManager::ShowTelegraph`(`ATelegraphDecal` — `Game/TelegraphDecal.h`, 모양마다 데칼 하나, `MI_TelegraphIndicator`(`M_SkillIndicator` 자식, 빨강) `Fill` 0→1, 지면 높이는 지점마다 라인 트레이스, 깊게 투영해 안에 선 캐릭터 몸이 칠해지므로 경고마다 `AJMCharacterBase`의 부품을 `SetReceivesDecals(false)` — 풀·덤불은 칠해짐)로 그리고, 돌진이면 `AJMCharacterBase::BeginDash`(이동 제한 없이 끝점까지 보간), 몽타주는 `TelegraphMs − HitDelayMs` 뒤에 재생(약한 람다 타이머 — 그 사이 죽거나 사라지면 생략). 죽음·사라짐은 `CancelTelegraphs`. `SC_BOSS_PHASE` → `DT_MonsterPhaseTable`의 `NoticeText` → `UJMUIManager::ShowNotice`.
+- **몽타주**(`Content/Character/Rampage/`, 슬롯 `UpperBody` — `ABP_Rampage`에 그 슬롯만 있음): 장판 9103 `AM_Rampage_GroundSmash`(`Ability_RMB_Smash`, 1.17초, 판정 0.28), 돌진 9104 `AM_Rampage_Charge`(`Sprint_Quad_Fwd` 네 발 질주, 0.53초, 판정 0.02 — 경고 끝에 바로 달림), 큰 원 9107 `AM_Rampage_BigSmash`(`Ability_GroundSmash_Start`+`End`, 1.53초, 판정 1.0). 시각은 `ExportSkillTiming.bat`이 씀.
+- **시험**: `Server/Tests/Integration/boss.sh`(포트 8896, `DevCommands=true` 데이터 사본, 숲 `forest_boss` 템플릿을 1003 → 1005로 바꿔 두 번 실행, Test1 = 보스 옆·Test3 = 관찰자) → `scenarios/boss_test.py` 1003 9개 + 1005 10개. `DevCommands=false` 거부는 `monster_ai_test.py`의 `dev-monster-off-rejected`. 시험하지 않은 것: 경고 중 Room 닫힘(예약이 약한 참조라 멈춤 — Codex 정적 확인만).
 

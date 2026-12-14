@@ -122,6 +122,12 @@ def t_ranged(port):
     if rid is None:
         check("ranged-found", False, f"1006 없음 objects={len(c.objects)}"); c.close(); return
     log(f"1006 id={rid} 거리 {c.dist_to(rid):.0f}")
+    # 보스 전투 개발 명령(CS_DEV_MONSTER)은 DevCommands=false(이 실행기)면 NOT_ALLOWED(6)로 거부
+    n = len(c.item_results)
+    c.send(1040, rs.f_int(1, rid) + rs.f_int(2, 50))
+    c.pump(0.8)
+    got = [r for r in c.item_results[n:] if r[1] == 1040]
+    check("dev-monster-off-rejected", len(got) == 1 and got[0][2] == 6, f"{[(r[1], r[2]) for r in got]}")
     # 가만히 서서 두 스킬을 다 볼 때까지(마법 쿨타임 6초)
     end = time.time() + 20
     while time.time() < end and not {STONE, MAGIC} <= {a[2] for a in c.attacks if a[1] == rid}:
@@ -194,14 +200,20 @@ def t_pack(port):
     if vid is None:
         check("pack-found", False, "1001 없음"); c.close(); return
     log(f"맞힐 몬스터 {vid}: 500 안 동료 {friends(vid)}")
-    for _ in range(4):
-        approach(c, vid)
-        mons = c.of_template(1001)
-        near = [i for i in mons if math.hypot(mons[i][1] - c.x, mons[i][2] - c.y) <= 250 and friends(i) >= 1]
-        if near:
-            vid = max(near, key=friends)
+    for attempt in range(3):
+        for _ in range(4):
+            approach(c, vid)
+            mons = c.of_template(1001)
+            near = [i for i in mons if math.hypot(mons[i][1] - c.x, mons[i][2] - c.y) <= 250 and friends(i) >= 1]
+            if near:
+                vid = max(near, key=friends)
+                break
+            vid = max(mons, key=friends)
+        # 다가가는 동안 동료가 배회로 반경 밖에 나가면 합류 0이 된다 — 때리기 직전에 다시 보고 다른 대상을 고른다
+        if friends(vid) >= 1:
             break
-        vid = max(mons, key=friends)
+        log(f"때리기 직전 {vid} 반경 안 동료 0 — 다른 대상 ({attempt + 1})")
+        vid = max(c.of_template(1001), key=friends)
     snap = {i: (x, y) for i, (_, x, y, _) in c.of_template(1001).items()}
     log(f"맞힐 몬스터 {vid}: 500 안 동료 {friends(vid)}, 거리 {c.dist_to(vid):.0f}")
     vx, vy = snap[vid]
@@ -247,12 +259,19 @@ def t_aggro(port):
     if vid is None:
         check("aggro-found", False, "1001 없음"); [x.close() for x in both]; return
     check("aggro-a-hit", hit(a, vid, [b]), "")
-    pump(1.2)
+    # 피격 경직 800ms 뒤 반격 — 공격 거리 밖이면 다가오는 시간까지 3초 동안 기다린다
+    end = time.time() + 3.0
+    while time.time() < end and not any(t[1] == vid for t in a.attacks):
+        pump(0.1)
     t1 = [t for t in a.attacks if t[1] == vid]
     check("aggro-first-target", bool(t1) and t1[-1][3] == a.id, f"targets {[t[3] for t in t1]} a={a.id}")
     for _ in range(2):
         hit(b, vid, [a])
-    pump(1.5)
+    # 교체는 다음 판단 때, b가 공격 거리 밖이면 다가간 뒤 — b를 향한 공격을 3초까지 기다린다
+    t_b = time.time()
+    end = t_b + 3.0
+    while time.time() < end and not any(t[1] == vid and t[3] == b.id and t[0] >= t_b for t in a.attacks):
+        pump(0.1)
     da = sum(d[3] for d in a.damages if d[1] == a.id and d[2] == vid)
     db = sum(d[3] for d in a.damages if d[1] == b.id and d[2] == vid)
     t2 = [t for t in a.attacks if t[1] == vid]

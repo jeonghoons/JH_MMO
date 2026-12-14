@@ -304,6 +304,55 @@ bool NavmeshManager::RayCast(const Protocol::PositionInfo& startPos, const Proto
 	return false;
 }
 
+void NavmeshManager::FindDashEnd(const Protocol::PositionInfo& startPos, float yawDeg, float rangeCm, float stopBeforeWallCm, Protocol::PositionInfo& outEnd)
+{
+	outEnd = startPos;
+	if (!_navQuery || rangeCm <= 0.f) return;
+
+	const float yawRad = yawDeg * 3.14159265f / 180.f;
+	const float dirX = std::cos(yawRad), dirY = std::sin(yawRad);
+	Protocol::PositionInfo dest = startPos;
+	dest.set_x(startPos.x() + dirX * rangeCm);
+	dest.set_y(startPos.y() + dirY * rangeCm);
+
+	float dStart[3], dDest[3];
+	UeToDetour(startPos, dStart);
+	UeToDetour(dest, dDest);
+	const float extents[3] = { 50.0f, 100.0f, 50.0f };
+	dtPolyRef startRef = 0;
+	float nearestStart[3];
+	_navQuery->findNearestPoly(dStart, extents, &_filter, &startRef, nearestStart);
+	if (!startRef) return;
+	// 가까운 폴리곤을 찾았어도 시작점이 그 위가 아니면(메시 경계 밖) 광선 비율을 시작점에 쓸 수 없다 — 제자리
+	const float offX = nearestStart[0] - dStart[0], offZ = nearestStart[2] - dStart[2];
+	if (offX * offX + offZ * offZ > 1.f) return;
+
+	float t = 0;
+	float hitNormal[3];
+	dtPolyRef path[256];
+	int pathCount = 0;
+	if (!dtStatusSucceed(_navQuery->raycast(startRef, nearestStart, dDest, &_filter, &t, hitNormal, path, &pathCount, 256)) || pathCount <= 0) return;
+
+	// 막히지 않으면 Detour는 t = FLT_MAX를 준다
+	const float len = t >= 1.f ? rangeCm : (rangeCm * t - stopBeforeWallCm);
+	if (len <= 0.f) return;
+	Protocol::PositionInfo end = startPos;
+	end.set_x(startPos.x() + dirX * len);
+	end.set_y(startPos.y() + dirY * len);
+	float dEnd[3];
+	UeToDetour(end, dEnd);
+	for (int i = pathCount - 1; i >= 0; --i)
+	{
+		float h = 0.f;
+		if (dtStatusSucceed(_navQuery->getPolyHeight(path[i], dEnd, &h)))
+		{
+			end.set_z(h);
+			outEnd = end;
+			return;
+		}
+	}
+}
+
 Protocol::PositionInfo NavmeshManager::GetRandomPosition()
 {
 	Protocol::PositionInfo outPos{};

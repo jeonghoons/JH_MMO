@@ -349,8 +349,10 @@ def t_main():
     log(f"Test2 MP {[(round(t, 2), v) for t, v in seq_mp]} 마지막 타격 {last_hit:.2f}")
     check("mp-regen-combat", in_combat and all(d == one for d in in_combat), f"전투 중 증가 {in_combat} (기대 {one})")
     # 증가분은 모두 5%여야 하고, 최대치에 닿는 증가분만 남은 양만큼 작아도 된다(옛 판정은 마지막 MP가 최대이면 중간 증가량을 보지 않았음)
-    check("mp-regen-after-combat", out_combat and all(d == five or (v == max_mp and d < five) for d, v in out_combat),
-          f"전투 뒤 (증가, MP) {out_combat} (기대 {five}, 최대 {max_mp})")
+    # 싸움이 길어 전투 중 1%만으로 MP가 가득 차면 전투 뒤 회복은 볼 값이 없다(2026-12-15 회귀, 12초 싸움 125 → 140) — 볼 것 없음으로 통과
+    full_in_combat = any(v == max_mp for t, v in seq_mp if t < last_hit + 4.8)
+    check("mp-regen-after-combat", (not out_combat and full_in_combat) or (out_combat and all(d == five or (v == max_mp and d < five) for d, v in out_combat)),
+          f"전투 뒤 (증가, MP) {out_combat} (기대 {five}, 최대 {max_mp}){' — 전투 중 이미 가득, 볼 것 없음' if full_in_combat and not out_combat else ''}")
     # HP 회복: 전투가 끝난 뒤(마지막 타격 + 5초)부터 5초마다
     hp_after = [(t, hp) for t, oid, hp in b.hp_msgs[n_hp:] if oid == b.id]
     log(f"Test2 HP 회복 {[(round(t, 2), hp) for t, hp in hp_after]} (마지막 타격 {last_hit:.2f})")

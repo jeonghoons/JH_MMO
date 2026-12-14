@@ -20,8 +20,10 @@ public:
 
 	// seq: 시전자가 보낸 요청 순번(몬스터는 0). 한 버퍼로 AOI 전원에게 가고 시전자 본인만 쓴다 (CP1)
 	static shared_ptr<SendBuffer> MAKE_SC_PLAYER_ATTACK(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int cooldownMs, uint32_t seq);
-	// 몬스터 시전(D-337). 경고 필드는 보스 전투에서 추가한다
-	static shared_ptr<SendBuffer> MAKE_SC_MONSTER_ATTACK(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY);
+	// 몬스터 시전(D-337). telegraph가 있으면 경고 칸(모양·크기·지점·돌진 끝·시간)을 싣는다(보스 전투, D-338)
+	static shared_ptr<SendBuffer> MAKE_SC_MONSTER_ATTACK(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, const struct MonsterTelegraph* telegraph = nullptr);
+	// 보스 단계가 바뀜(보스 전투, D-338). phaseRowId = MonsterPhaseTable 행 번호(클라이언트가 알림 문구를 찾는다)
+	static shared_ptr<SendBuffer> MAKE_SC_BOSS_PHASE(int bossId, int phase, int phaseRowId);
 	// 스킬·공격 거부(본인에게만). remainMs는 ACTING·COOLDOWN일 때 남은 시간
 	static shared_ptr<SendBuffer> MAKE_SC_ATTACK_RESULT(Protocol::AttackResult result, uint32_t seq, int skillSlot, int remainMs);
 	

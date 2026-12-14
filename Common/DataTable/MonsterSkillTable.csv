@@ -1,2 +1,9 @@
 Name,MonsterId,Phase,SkillId,Weight,MinRangeCm,MaxRangeCm,CooldownMs,Aim,TargetCount,Repeat,RepeatGapMs
 1,1006,0,9106,1,0,1000,6000,Target,1,1,0
+2,1003,0,9103,1,0,1200,8000,Target,1,1,0
+3,1003,0,9104,1,300,800,12000,Target,1,1,0
+4,1005,1,9103,1,0,1200,8000,Target,1,1,0
+5,1005,1,9104,1,300,800,12000,Target,1,1,0
+6,1005,2,9103,1,0,1200,10000,Spread,3,1,0
+7,1005,2,9104,1,300,800,15000,Target,1,2,300
+8,1005,2,9107,1,0,600,20000,Self,1,1,0

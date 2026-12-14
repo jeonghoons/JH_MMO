@@ -10,6 +10,7 @@
 #include "Data/MonsterTableRow.h"
 #include "Data/PlayerStatTableRow.h"
 #include "Data/QuestTableRow.h"
+#include "Data/MonsterPhaseTableRow.h"
 #include "Data/UIStyleTableRow.h"
 #include "JMDataManager.generated.h"
 
@@ -52,6 +53,9 @@ public:
 	// 그 NPC(NpcTable ID)가 주는 퀘스트 ID들(ID 순). 없으면 빈 배열
 	TArray<int32> GetQuestIdsByNpc(int32 NpcTemplateId) const;
 
+	// 보스 단계 행(MonsterPhaseTable의 RowName = SC_BOSS_PHASE.phase_row_id)으로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (보스 전투, D-338)
+	const FMonsterPhaseTableRow* FindMonsterPhase(int32 PhaseRowId) const;
+
 	// 공용 UI 스타일 키(UIStyleTable의 RowName — Body·Title …)로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (D-270)
 	const FUIStyleTableRow* FindUIStyle(FName Key) const;
 
@@ -65,6 +69,7 @@ private:
 	UDataTable* GetItemTable() const;
 	UDataTable* GetMonsterTable() const;
 	UDataTable* GetQuestTable() const;
+	UDataTable* GetMonsterPhaseTable() const;
 
 	TSharedPtr<struct FStreamableHandle> PreloadHandle;
 
@@ -76,6 +81,7 @@ private:
 	mutable TObjectPtr<UDataTable> CachedWeaponTypeTable;
 	mutable TObjectPtr<UDataTable> CachedMonsterTable;
 	mutable TObjectPtr<UDataTable> CachedQuestTable;
+	mutable TObjectPtr<UDataTable> CachedMonsterPhaseTable;
 	mutable TObjectPtr<UDataTable> CachedUIStyleTable;
 	mutable bool bUIStyleTableWarned = false;
 	// Level → ExpToNext (처음 조회 때 PlayerStatTable 전체에서 만든다)
