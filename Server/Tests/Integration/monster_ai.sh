@@ -7,9 +7,11 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"
+acquire_lock test-accounts "monster_ai.sh" || exit 1   # 시험 계정 잠금(D-341)
 OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_monster_ai}"
 RUN="$OUT"; mkdir -p "$RUN"
 PORT=8896
+port_free $PORT || exit 1
 
 sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "FAIL 계정 복원 실패"; exit 1; }
 cp -r "$DATATABLE_DIR" "$RUN/data"
@@ -35,9 +37,10 @@ wait_port $PORT
 sleep 7
 (cd "$HERE/scenarios" && python -I -X utf8 monster_ai_test.py $PORT) 2>&1 | tee "$RUN/test_out.txt"
 sleep 3
-if [ -n "$WPID" ]; then stop_server_quit "$WPID" "$CTL" 40; else taskkill //IM GameServer.exe //F > /dev/null 2>&1; fi
+STOP_OK=1; stop_own_server "$WPID" "$(basename "$OUT")*" "$CTL" "$SPID" || STOP_OK=0
 wait $SPID 2>/dev/null
 unset JH_DATA_DIR
 sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_after.txt" 2>&1 || echo "계정 복원 실패(끝난 뒤)"
 grep -c "^PASS" "$RUN/test_out.txt" | xargs echo "PASS 수:"
 echo "결과: $RUN"
+[ "$STOP_OK" = "1" ] || { echo "FAIL 서버 정상 종료 실패"; exit 1; }

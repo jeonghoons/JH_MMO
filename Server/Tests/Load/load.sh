@@ -9,6 +9,8 @@ NAME="$1"; BOTS="$2"; RAMP="$3"; DUR="$4"; EXTRA="${5:-}"
 OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_load}"
 RUN="$OUT/$NAME"
 PORT=8897
+acquire_lock runner-ports "load.sh $NAME" || exit 1   # 회귀와 같은 포트 8897을 쓰므로 실행기 포트 잠금(봇 계정만 쓰므로 시험 계정 잠금은 잡지 않음, D-341)
+port_free $PORT || exit 1   # 남의 서버가 쓰고 있으면 시작하지 않음
 rm -rf "$RUN"; mkdir -p "$RUN"
 
 sed -e "s/^Port=.*/Port=$PORT/" \
@@ -37,9 +39,7 @@ echo "loadtest exit $?" >> "$RUN/args.txt"
 sleep 2
 # 정상 종료(CC3, D-330): quit → 걸린 시간을 남긴다(상한을 넘겨 강제로 끄면 shutdown forced)
 T_QUIT=$(date +%s%N)
-if [ -n "$WPID" ]; then
-  if stop_server_quit "$WPID" "$CTL" 40; then echo "shutdown ok $(( ($(date +%s%N) - T_QUIT) / 1000000 ))ms" >> "$RUN/args.txt"; else echo "shutdown forced" >> "$RUN/args.txt"; fi
-fi
+if stop_own_server "$WPID" "$(basename "$OUT")*$NAME*" "$CTL" "$SPID"; then echo "shutdown ok $(( ($(date +%s%N) - T_QUIT) / 1000000 ))ms" >> "$RUN/args.txt"; else echo "shutdown forced" >> "$RUN/args.txt"; STOP_FAIL=1; fi
 wait
 
 # 이 실행의 metrics.csv 행만 server_metrics.csv로 뽑아 둔다(run_id = 로그 파일 이름의 시작 시각)
@@ -51,3 +51,4 @@ if [ -n "$RID" ]; then
   echo "run_id $RID" >> "$RUN/args.txt"
 fi
 echo "done $NAME → $RUN"
+[ -z "${STOP_FAIL:-}" ] || { echo "서버 정상 종료 실패(shutdown forced)"; exit 1; }

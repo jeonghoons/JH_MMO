@@ -18,7 +18,8 @@
 
 - 결과는 git 제외 폴더 `Server/PerfResults/<날짜_시각>_regress|load/`에 쌓입니다(D-322). 다른 곳에 두려면 `OUT=<폴더>`를 줍니다.
 - **회귀는 시험 계정 Test1~4를 고정 상태로 되돌립니다.** 돌리기 전에 상태를 조회해 두고, 끝나면 되살릴지 정합니다.
-- 회귀의 `auction_*`·`raw`는 포트 8888을 씁니다. 주 줄 서버가 꺼져 있어야 하고, `raw`는 시작 전에 모든 `GameServer.exe`를 끕니다.
+- 회귀의 `auction_*`·`raw`는 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고, 차 있으면 그 묶음을 실패로 셉니다. 남의 서버는 끄지 않습니다(D-341).
+- **공유 자원 잠금(D-341)**: `regress.sh`·`monster_ai.sh`는 `test-accounts`, `regress.sh`·`load.sh`는 `runner-ports` 잠금을 잡고 돌며, 다른 담당이 잡고 있으면 시작하지 않습니다. 확인은 `bash lock.sh status`, 손으로 잡기는 `lock.sh hold <자원> "<목적>"`(토큰 출력) → `lock.sh release <자원> <토큰>`.
 - 옛 폴더 대비 바뀐 점
   - 경로만 바뀌었고, 서버 설정 사본·판정은 그대로입니다.
   - `movekit.py`·`quest_test.py`는 P2 이동 묶음 `SC_MOVE_BATCH`(D-307)를 읽습니다. 옛 모듈은 이 패킷을 읽지 않아 몬스터 위치가 옛 값으로 남았고, 그래서 P2 뒤 `growth_main`의 2002 피해 검사가 실패했습니다(CC4-0에서 발견).

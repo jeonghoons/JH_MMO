@@ -5,18 +5,24 @@
 #   결과: Server/PerfResults/<날짜_시각>_regress/<이름>/  (OUT=<폴더>로 바꿀 수 있음)
 #   growth_* : 포트 8897. 시험 전에 계정을 되돌린 뒤 sql/growth_pre.sql로 전제(Test1~4 = 1레벨, Test1 HP 300)를 맞춘다.
 #   auction_*: 포트 8888(auction_test.py는 기본 포트로 붙는다 — 주 줄 서버가 꺼져 있어야 한다). 시험 전에 계정을 되돌리고 sql/reset_db.sql.
-#   raw      : 포트 8888. DG3b 이동(starts trade) + DG4 던전(solo isolate cut_load dup_load party revive) — 시작 전에 모든 GameServer.exe를 끈다.
+#   raw      : 포트 8888. DG3b 이동(starts trade) + DG4 던전(solo isolate cut_load dup_load party revive).
+#   묶음마다 포트가 비어 있는지 보고, 남의 서버가 쓰고 있으면 그 묶음을 실패로 센다(남의 서버는 끄지 않음 — D-341).
 #   shutdown : 포트 8890. shutdown_test.py가 묶음(progress inflight timeout idle)마다 서버를 직접 띄우고 quit으로 끈 뒤 DB를 대조한다(CC3, D-330).
 #   서버는 모두 "quit"(표준 입력)으로 끈다 — 40초 안에 끝나지 않으면 강제로 끄고 그 묶음을 실패로 센다(CC3).
 # 시험 계정 Test1~4는 끝나면 고정 상태(sql/restore_accounts.sql)로 남는다 — 돌리기 전에 조회해 두고 끝나면 되살릴지 정한다.
+# 시험 계정 잠금(test-accounts)과 실행기 포트 잠금(runner-ports — load.sh와 포트 8897 공유)을 잡고 돈다(D-341) — 다른 담당이 잡고 있으면 시작하지 않는다.
+# 포트가 차 있어 모든 묶음을 건너뛰면 마지막 계정 복원도 하지 않는다(남이 쓰는 계정을 덮지 않게).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"
+acquire_lock test-accounts "regress.sh ${*:-전체}" || exit 1
+acquire_lock runner-ports "regress.sh ${*:-전체}" || exit 1
 WHAT="${*:-growth_main growth_err auction_plain auction_race raw shutdown}"
 OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_regress}"
 mkdir -p "$OUT"
 SC="$HERE/scenarios"
 TOTAL_FAIL=0
+RAN=0   # 계정을 실제로 되돌린 묶음이 있으면 1 — 그때만 끝에서 다시 복원
 
 for W in $WHAT; do
   RUN="$OUT/$W"
@@ -30,7 +36,8 @@ for W in $WHAT; do
     raw)           PORT=8888; NORANGE=true; WANT=8 ;;
     shutdown)
       # 서버를 시나리오가 띄우고 끈다 — 계정만 되돌리고 판정은 시나리오의 BUNDLE 줄
-      sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
+      port_free 8890 || { echo "REGRESS FAIL $W (포트 8890 사용 중)"; TOTAL_FAIL=1; continue; }
+      RAN=1; sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
       sql_file "$HERE/sql/growth_pre.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (전제 맞추기 실패)"; TOTAL_FAIL=1; continue; }
       unset JH_DATA_DIR
       (cd "$SC" && JH_SERVER_EXE="$(cygpath -w "$SERVER_EXE_DEBUG")" JH_CONFIG_SRC="$(cygpath -w "$CONFIG_SRC")" JH_SERVER_CWD="$(cygpath -w "$SERVER_CWD")" \
@@ -49,12 +56,12 @@ for W in $WHAT; do
   sed -e "s/^Port=.*/Port=$PORT/" -e "s/^DevCommands=.*/DevCommands=$DEV/" -e "s/^PortalNoRange=.*/PortalNoRange=$NORANGE/" -e "s/^Level=.*/Level=Debug/" \
       -e "s#^Dir=.*#Dir=$(winpath "$RUN/logs")#" -e "s/^AllowDummyLogin=.*/AllowDummyLogin=true/" "$CONFIG_SRC" > "$RUN/ServerConfig.ini"
   unset JH_DATA_DIR
+  port_free $PORT || { echo "REGRESS FAIL $W (포트 $PORT 사용 중)"; TOTAL_FAIL=1; continue; }
   # 묶음마다 시험 계정을 고정 상태로(옛 raw는 Q1 회귀가 끝나 되돌린 상태에서 돌았으므로 같은 전제)
-  sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
+  RAN=1; sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
   case "$W" in
     growth_*)  sql_file "$HERE/sql/growth_pre.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (전제 맞추기 실패)"; TOTAL_FAIL=1; continue; } ;;
     auction_*) sql_file "$HERE/sql/reset_db.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (경매 정리 실패)"; TOTAL_FAIL=1; continue; } ;;
-    raw)       taskkill //IM GameServer.exe //F > /dev/null 2>&1 ;;
   esac
   case "$W" in
   growth_*)
@@ -109,7 +116,7 @@ EOF
   # 시나리오가 닫은 접속의 정리(마지막 저장)를 기다린 뒤 quit(CC3) — 마지막 [metrics] 줄은 종료 대기 뒤에 쓰인다
   sleep 3
   quit_ok=1
-  if [ -n "$WPID" ]; then stop_server_quit "$WPID" "$CTL" 40 || quit_ok=0; else taskkill //IM GameServer.exe //F > /dev/null 2>&1; quit_ok=0; fi
+  stop_own_server "$WPID" "$(basename "$OUT")*$W*" "$CTL" "$SPID" || quit_ok=0
   wait $SPID 2>/dev/null
   unset JH_DATA_DIR
   cd "$HERE"
@@ -143,6 +150,6 @@ EOF
   fi
 done
 
-sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after_regress.txt" 2>&1 || { echo "계정 복원 실패"; TOTAL_FAIL=1; }
+if [ "$RAN" = "1" ]; then sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after_regress.txt" 2>&1 || { echo "계정 복원 실패"; TOTAL_FAIL=1; }; fi
 echo "결과: $OUT"
 exit $TOTAL_FAIL

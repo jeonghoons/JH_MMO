@@ -27,4 +27,5 @@ msbuild Server/GameServer/GameServer.vcxproj /p:Configuration=Debug /p:Platform=
 서버는 저절로 꺼지지 않는다(DummyClient 봇은 기본 모드에서 `--duration` 뒤 종료). 해당 ROADMAP 항목이 끝나면(커밋 직후) 직접 종료한다.
 
 - **정상 종료(CC3, D-330)**: 접속자의 마지막 저장까지 하고 끝내려면 표준 입력에 `quit` 한 줄(사람은 콘솔에서 Ctrl+C). 백그라운드로 띄울 때 표준 입력을 제어 파일에 이어 둔다: `: > ctl.txt; tail -f ctl.txt | GameServer.exe ... &` → `echo quit >> ctl.txt`(시험 스크립트는 `Tests/env.sh`의 `stop_server_quit <PID> <ctl>`). 로그에 `[Shutdown] 종료 완료`가 남고 코드 0.
-- 저장이 필요 없거나 멈췄을 때: `taskkill /IM GameServer.exe /T /F`(마지막 주기 저장 이후 진행은 사라짐).
+- 저장이 필요 없거나 멈췄을 때: **내가 띄운 서버의 PID만** `taskkill /PID <PID> /T /F`(마지막 주기 저장 이후 진행은 사라짐). PID는 명령줄로 찾는다: `Get-CimInstance Win32_Process -Filter "Name='GameServer.exe'" | Select ProcessId, CommandLine`. 같은 작업 트리에서 다른 세션의 서버가 돌 수 있으므로 `/IM GameServer.exe`로 모두 끄지 않는다(D-341).
+- Test 계정으로 PIE를 하려고 서버를 띄우면 `bash Server/Tests/lock.sh hold test-accounts "<목적>"`으로 시험 계정 잠금을 잡고, 끝나면 토큰으로 푼다(`AGENTS.md` 작업 절차 7).
