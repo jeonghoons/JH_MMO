@@ -10,7 +10,7 @@
 - 검증 게이트(D-147): 서버 기능 항목은 각 항목의 완료 기준에 **더해** 오류 테스트(비정상 입력, 중간 접속 해제, 중복·상태 불일치 요청) + **200명 짧은 부하 램프**를 통과하고 `TESTING.md`에 기록해야 `[완료]`입니다. 완료 기준에 "부하 테스트"라고만 적힌 것은 200명 램프를 뜻합니다. 설계 문서·UI·산출물 항목은 해당 없음.
 
 ## 현재 위치 (2026-12-15)
-- **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약·CC10 CLAUDE.md 줄이기 끝(2026-12-03, D-331~D-333) — 1단계(CC) 끝. 2단계 게임성(GP) 시작: 순서 GP2 → GP3 → GP1 → GP5 → GP4. CC12 코드 구조 정리(2026-12-10, D-340)와 GP2 몬스터 AI 유형(2026-12-14 마무리)은 사용자 PIE만 남음 — GP3 보스 전투가 끝난 뒤 한 번의 PIE에서 함께 확인. CC13 AI 협업 기반(2026-12-14, D-341)은 사용자 확인만 남음. GP3 보스 전투(2026-12-15, D-342)도 사용자 PIE만 남음 — 세 항목을 한 번의 PIE로 확인. 다음은 GP1(순서 GP2 → GP3 → GP1 → GP5 → GP4).
+- **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약·CC10 CLAUDE.md 줄이기 끝(2026-12-03, D-331~D-333) — 1단계(CC) 끝. 2단계 게임성(GP) 시작: 순서 GP2 → GP3 → GP1 → GP5 → GP4. CC12 코드 구조 정리(2026-12-10, D-340)와 GP2 몬스터 AI 유형(2026-12-14 마무리)은 사용자 PIE만 남음 — GP3 보스 전투가 끝난 뒤 한 번의 PIE에서 함께 확인. CC13 AI 협업 기반 끝(2026-12-15 사용자 확인, D-341). GP3 보스 전투(2026-12-15, D-342)도 사용자 PIE만 남음 — CC12·GP2·GP3 세 항목을 한 번의 PIE로 확인. 다음은 GP1(순서 GP2 → GP3 → GP1 → GP5 → GP4).
 - 브랜치: 개발은 `Jeonghoon` 하나, `main`은 마일스톤 끝에 병합(+태그)하는 안정판, 시험은 짧은 `exp/…` 브랜치(`DECISIONS.md` 2026-11-12).
 - 참고: 동시성 감사 F1~F10은 [AUDIT_2026-11-06_CONCURRENCY.md](AUDIT_2026-11-06_CONCURRENCY.md), DB 작업 경로 점검은 [AUDIT_2026-11-24_DB_PATHS.md](AUDIT_2026-11-24_DB_PATHS.md) — 코드가 바뀌었을 수 있으니 함수명으로 찾아 다시 확인. 성능 기준·재측정 방법은 [BENCHMARK.md](BENCHMARK.md)(§7 다시 재기).
 - Claude가 못 보는 것: 에디터의 애니메이션·이펙트 모양 — SceneCapture PNG, 스크린샷, 블루프린트 노드 복사 텍스트(Ctrl+C)로 확인.
@@ -23,7 +23,6 @@
 ### 3-1. 폴더·코드 정리 + 필수 수정 (전부 필수)
 - [폐기] CC6 PerfData 정리 (CC4g로 흡수, D-319·D-322)
 - [확인 대기] CC12 코드 구조 정리 (사용자 PIE — 다음 플레이 때 다른 플레이어 시점 이펙트·원거리 몬스터 1006 돌 투사체 멈춤 확인, 나머지는 Claude 시험 통과 `TESTING.md` 2026-12-10) (2026-12-10, D-340 — SOLID 점검 뒤 `CODING_STYLE.md` §6 구조 규칙, GP2 보류 뒤 GP3 앞에 끼움): 서버 C4062 오류화(열거형 switch 빠진 case = 컴파일 오류)·`DataManager::Init` 표별 `LoadXxxTable` 분리, 클라이언트 FX → 새 `UJMFxManager`·`UJMObjectManager` 사본 private + const 조회. 완료: 서버 공통(회귀는 GP2의 `growth_main` 간헐 실패를 알려진 실패로 구분 — D-340) + 시작 로그 표별 행 수 전후 동일 + 클라이언트 공통(FX·피격·투사체 멈춤·상호작용·거래·Room 이동)
-- [확인 대기] CC13 AI 협업 기반 (사용자 확인 — 새 Claude 세션에서 `/memory`로 `AGENTS.md`가 불러와지는지, 나머지는 Claude 시험 통과 `TESTING.md` 2026-12-14) (2026-12-14, D-341 — 협업 계획 검토안을 분석해 구조를 바꾸고 운영 도입, GP3 앞에 끼움): 공통 규칙 `AGENTS.md`(Codex도 스스로 읽음) + 루트 `CLAUDE.md`는 `@AGENTS.md` + Claude 전용, 협업 계획 36.8KB → 핵심만(부록 삭제), `codex-review` 스킬(사용량·읽기 전용·`resume` 이어 묻기·worktree 쓰기 위임), 공유 자원 잠금(`Server/Tests/lock.sh`·`env.sh` `acquire_lock` — 시험 계정·UE 에디터, 실행기는 포트가 차 있으면 남의 서버를 끄지 않고 멈춤). 완료: 잠금 시험(중복 거부·자동 해제·죽은 잠금 정리) + 회귀 전체 1회 + Codex 시범(규칙 자동 읽기·`resume`) + 이 변경의 Codex 사후 검토 + 사용자 확인(새 세션에서 `AGENTS.md` 로드)
 - 선택(하지 않음): 명명 일괄 통일, `SourceArt` 101MB 축소, `Equipment/_Archive/OldPlate` 97MB, git 이력 정리. `_ThirdParty`는 D-314대로 둠
 
 ### 3-2. 게임성 — NPC·맵 (전부 필수, 몬스터 AI = FSM 유지 + 데이터 행동 프로필)
@@ -117,6 +116,7 @@
 형식: `- [완료] ID 제목 (날짜, 근거 문서)`. 상세는 `TESTING.md`(T)·`DECISIONS.md`(D).
 
 ### 마일스톤 3
+- [완료] CC13 AI 협업 기반 (2026-12-14~15, D-341, T·사용자 확인 — 2026-12-15 `/memory`로 `AGENTS.md` 로드 확인) — 공통 규칙 루트 `AGENTS.md`(모든 에이전트) + 루트 `CLAUDE.md`는 `@AGENTS.md`와 Claude 전용, 협업 계획 `Docs/AI_COLLABORATION_PLAN.md` 축소·운영 도입, 공유 자원 잠금(`Server/Tests/lock.sh`, `test-accounts`·`ue-editor`·`runner-ports`, 실행기 자동 잠금·남의 서버 끄지 않음), `codex-review` 스킬
 - [완료] CC10 CLAUDE.md 줄이기 (2026-12-03, D-333, T·사용자 확인) — `Server/CLAUDE.md` 62.3 → 24.1KB·`UEClient/JM/CLAUDE.md` 32.7 → 16.8KB(규칙·함정·지도만), 상세는 새 `Docs/SERVER_INTERNALS.md`·`CLIENT_INTERNALS.md`와 설계 문서 구현 메모로. 재검토(지운 줄·코드 대조·작업 시나리오)와 이중검토로 낡은 문장·문서 사이 모순을 고치고 방을 떠나는 경로·부품 추가·키 배치·새 표 절차를 보강, 깨진 링크 0
 - [완료] CC11 명명 규약 (2026-12-03, D-331·D-332, T·사용자 확인) — 규칙 문서 `Docs/CODING_STYLE.md`(서버·클라이언트·에셋·Python), 규칙에서 벗어난 이름 즉시 수정(DB·protobuf 대응은 예외 — `Db` 통일·public 내부 상태 private·UObject 아닌 클래스 `F`·bool `b`·`UJMDataManager`/`UJMNetworkManager`·Room 부품 `GetX()` 등), 쓰지 않는 코드 삭제, `JM` 접두는 역할 기준, 맵 접두 없음, BP 이름 유지. 커밋 4개(서버 2·클라이언트 2), 회귀 62/62·`shutdown` 4/4·200명 램프·2인 PIE 두 번
 - [완료] CC3 정상 종료 (2026-12-03, D-330, T) — Ctrl+C·Ctrl+Break·콘솔 `quit` → 리슨 소켓 닫기 → 전원 사유 없는 `SC_KICK` → 기존 퇴장 저장 경로 대기(`ShutdownWaitSec` 30, 넘으면 ERROR) → 지표·Timer·DB·IOCP 정지·join → 코드 0, 런타임 `exit(-1)` 제거(감사 F6). 시험 실행기는 `quit`으로 끄고 회귀 묶음 `shutdown`(플레이 중·DB 작업 중·상한 초과 종료 뒤 DB 대조) 추가, 200명 접속 중 종료 124ms. Fable 리뷰 1회(4건 반영)
