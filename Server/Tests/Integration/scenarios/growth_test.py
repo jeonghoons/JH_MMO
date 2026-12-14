@@ -193,15 +193,26 @@ def dmg(skill_id, atk):
     return int(s["BaseDamage"]) + atk * int(s["AttackScale"]) // 100
 
 
-def kill_monster(killer, others, skill_slot=None, limit=120.0):
-    """killer가 가장 가까운 몬스터를 잡는다. skill_slot을 주면 내 첫 타격이 들어간 뒤(= 전투 중) 그 칸을 한 번 쓴다. 잡은 몬스터 id."""
+def engaged_monsters(killer, n_dmg0):
+    """n_dmg0 이후 killer와 싸움이 붙은(내가 때렸거나 나를 때린) 살아 있는 몬스터 id"""
+    mons = {i for i in killer.monsters() if i not in killer.dead_ids}
+    hit = {d[2] for d in killer.damages[n_dmg0:] if d[1] == killer.id} | {d[1] for d in killer.damages[n_dmg0:] if d[2] == killer.id}
+    return mons & hit
+
+
+def kill_monster(killer, others, skill_slot=None, limit=120.0, only=None):
+    """killer가 가장 가까운 몬스터를 잡는다. skill_slot을 주면 내 첫 타격이 들어간 뒤(= 전투 중) 그 칸을 한 번 쓴다. 처음 잡은 몬스터 id.
+    부채꼴·원형 공격은 옆 몬스터도 맞혀 그 몬스터가 쫓아온다 — 남겨 두면 다음 확인(회복·파티 사냥) 중에 계속 맞아 죽을 수 있으므로
+    싸움이 붙은 몬스터를 모두 잡고 돌아온다(2026-12-14 몬스터 AI 유형 마무리, growth_main 간헐 실패의 원인). only = 이 몬스터만 잡음(안 보이면 끝)."""
     everyone = [killer, *others]
     end = time.time() + limit
-    target, used_skill = None, skill_slot is None
+    target, used_skill = only, skill_slot is None
     n_dmg0, n_res0 = len(killer.damages), len(killer.attack_results)
     last_hit_t = time.time()
     while time.time() < end:
         mons = {i: o for i, o in killer.monsters().items() if i not in killer.dead_ids}
+        if only is not None and only not in mons:
+            return only
         if target not in mons:
             if not mons:
                 raise RuntimeError(f"{killer.tag} 주변에 몬스터가 없음")
@@ -224,9 +235,22 @@ def kill_monster(killer, others, skill_slot=None, limit=120.0):
             raise RuntimeError(f"{killer.tag}이 죽음")
         # 부채꼴은 옆 몬스터도 맞힌다 — 내 타격으로 HP가 0이 된 몬스터가 있으면 그것이 잡은 몬스터
         killed = [d[2] for d in killer.damages[n_dmg0:] if d[1] == killer.id and d[4] == 0]
+        if only is not None:
+            if only in killed or only in killer.dead_ids:
+                pump_all(everyone, 0.5)
+                return only
+            continue
         if killed or target in killer.dead_ids:
             pump_all(everyone, 0.5)
-            return killed[0] if killed else target
+            first = killed[0] if killed else target
+            for _ in range(6):
+                rest = engaged_monsters(killer, n_dmg0)
+                if not rest:
+                    break
+                near = min(rest, key=lambda i: math.hypot(killer.monsters()[i][1] - killer.x, killer.monsters()[i][2] - killer.y))
+                log(f"{killer.tag}: 싸움이 붙은 몬스터 {sorted(rest)}가 남아 {near}도 잡음")
+                kill_monster(killer, others, limit=limit, only=near)
+            return first
     raise TimeoutError(f"{killer.tag}이 몬스터를 잡지 못함: target={target} 내 위치 ({killer.x:.0f},{killer.y:.0f}) 몬스터 {killer.monsters().get(target)} "
                        f"내 타격 {[d[3] for d in killer.damages[n_dmg0:] if d[1] == killer.id]} 거부 {[r[1] for r in killer.attack_results[n_res0:]]}")
 
@@ -292,13 +316,14 @@ def t_main():
 
     # ---- 4. 처치 경험치(1인): Test2가 사냥터에서 1001을 잡음. 첫 공격은 2002(전투 중 MP 회복 1%), 피해 공식 확인 ----
     pt.to_hunt(b, [a])
-    exp_before = b.exp
+    exp_before, n_exp = b.exp, len(b.exp_msgs)
     n_mp, n_dmg, n_hp, n_att = len(b.mp_msgs), len(b.damages), len(b.hp_msgs), len(b.attacks)
     mid = kill_monster(b, [a], skill_slot=1)
     t_kill = ts()
-    wait_all(cs, lambda: len(b.exp_msgs) >= 1, 3.0, "Test2 SC_GAIN_EXP")
+    wait_all(cs, lambda: len(b.exp_msgs) > n_exp, 3.0, "Test2 SC_GAIN_EXP")
     mon_exp = int(MON[1001]["Exp"])
-    check("kill-exp-solo", b.exp_msgs[-1][1:] == (exp_before + mon_exp, mon_exp), f"SC_GAIN_EXP {b.exp_msgs[-1]} 기대 ({exp_before + mon_exp}, {mon_exp})")
+    # 싸움이 붙은 옆 몬스터까지 잡으면 경험치 메시지가 더 오므로 첫 처치의 메시지를 본다
+    check("kill-exp-solo", b.exp_msgs[n_exp][1:] == (exp_before + mon_exp, mon_exp), f"SC_GAIN_EXP {b.exp_msgs[n_exp:]} 기대 ({exp_before + mon_exp}, {mon_exp})")
     check("kill-exp-not-others", not a.exp_msgs, f"Test1(마을)이 경험치를 받음 {a.exp_msgs}")
     mine = [d for d in b.damages[n_dmg:] if d[1] == b.id]
     # SC_DAMAGE는 실제로 깎은 양이라 마지막 타격은 남은 HP만큼(잘림)이다 — 마지막 타격의 remain_hp가 0이면 빼고 본다
@@ -314,13 +339,18 @@ def t_main():
     pump_all(cs, 12.0)
     last_hit = max([d[0] for d in b.damages[n_dmg:] if d[1] == b.id or d[2] == b.id] or [t_kill])
     seq_mp = b.mp_msgs[n_mp:]
-    deltas = [(seq_mp[i][0], seq_mp[i][1] - seq_mp[i - 1][1]) for i in range(1, len(seq_mp))]   # 첫 값 = 2002 소모
-    in_combat = [d for t, d in deltas if t < last_hit + 4.8]
-    out_combat = [d for t, d in deltas if t > last_hit + 5.2 and d > 0]
+    # (받은 시각, 증가량, 그 뒤 MP). 첫 값 = 2002 소모
+    deltas = [(seq_mp[i][0], seq_mp[i][1] - seq_mp[i - 1][1], seq_mp[i][1]) for i in range(1, len(seq_mp))]
+    one, five, max_mp = regen(b.stat["max_mp"], 1), regen(b.stat["max_mp"], 5), b.stat["max_mp"]
+    in_combat = [d for t, d, _ in deltas if t < last_hit + 4.8]
+    # 전투 뒤 첫 회복은 서버 1초 틱이라 마지막 타격 + 5.0~6.0초에 온다. 4.8~5.2초는 전투 중 마지막 1%와 전투 뒤 첫 5%가 섞이는 구간이라
+    # 1%짜리만 빼고 본다 — 시간만으로 빼면 첫 5%가 이 구간에 와서 MP가 가득 찼을 때 볼 값이 없어 실패했다(2026-12-14, 5회 중 2회)
+    out_combat = [(d, v) for t, d, v in deltas if t >= last_hit + 4.8 and d > 0 and not (t < last_hit + 5.2 and d == one)]
     log(f"Test2 MP {[(round(t, 2), v) for t, v in seq_mp]} 마지막 타격 {last_hit:.2f}")
-    one, five = regen(b.stat["max_mp"], 1), regen(b.stat["max_mp"], 5)
     check("mp-regen-combat", in_combat and all(d == one for d in in_combat), f"전투 중 증가 {in_combat} (기대 {one})")
-    check("mp-regen-after-combat", out_combat and all(d == five or seq_mp[-1][1] == b.stat["max_mp"] for d in out_combat), f"전투 뒤 증가 {out_combat} (기대 {five})")
+    # 증가분은 모두 5%여야 하고, 최대치에 닿는 증가분만 남은 양만큼 작아도 된다(옛 판정은 마지막 MP가 최대이면 중간 증가량을 보지 않았음)
+    check("mp-regen-after-combat", out_combat and all(d == five or (v == max_mp and d < five) for d, v in out_combat),
+          f"전투 뒤 (증가, MP) {out_combat} (기대 {five}, 최대 {max_mp})")
     # HP 회복: 전투가 끝난 뒤(마지막 타격 + 5초)부터 5초마다
     hp_after = [(t, hp) for t, oid, hp in b.hp_msgs[n_hp:] if oid == b.id]
     log(f"Test2 HP 회복 {[(round(t, 2), hp) for t, hp in hp_after]} (마지막 타격 {last_hit:.2f})")

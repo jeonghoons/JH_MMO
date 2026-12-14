@@ -219,12 +219,15 @@ def t_pack(port):
         attacked = any(a[1] == i and a[3] == c.id for a in c.attacks if a[0] >= t_hit)
         (engaged if attacked else idle).add(i)
     dist_v = {i: math.hypot(x - vx, y - vy) for i, (x, y) in snap.items() if i != vid}
-    inside = {i for i, d in dist_v.items() if d <= CALL_RADIUS - 30}   # 맞힌 순간의 위치라 경계 ±30은 판정하지 않음
-    outside = {i for i, d in dist_v.items() if d >= CALL_RADIUS + 30}
+    # 맞힌 뒤 받은 위치라 경계 ±EDGE는 판정하지 않음 — 배회 속도 400cm/s로 호출 순간과 수백 ms 어긋나면 위치가 백 cm 넘게 달라
+    # ±30일 때 560에 있던 같은 지점 몬스터가 호출 순간에는 600 밖이어서 실패했다(2026-12-14, 서버 조건은 코드로 확인)
+    EDGE = 150
+    inside = {i for i, d in dist_v.items() if d <= CALL_RADIUS - EDGE}
+    outside = {i for i, d in dist_v.items() if d >= CALL_RADIUS + EDGE}
     log("거리(맞은 몬스터 기준): " + ", ".join(f"{i}:{dist_v[i]:.0f}{'*' if i in engaged else ''}" for i in sorted(dist_v)))
     check("pack-call-inside", inside <= engaged, f"inside {sorted(inside)} engaged {sorted(engaged)}")
     check("pack-no-call-outside", not (outside & engaged), f"outside {sorted(outside)} engaged {sorted(engaged)}")
-    check("pack-called-someone", len(engaged) >= 1 and all(dist_v[i] < CALL_RADIUS + 30 for i in engaged), f"합류 {len(engaged)}마리")
+    check("pack-called-someone", len(engaged) >= 1 and all(dist_v[i] < CALL_RADIUS + EDGE for i in engaged), f"합류 {len(engaged)}마리")
     c.close(rst=False)
     c.pump(0.5)
 
