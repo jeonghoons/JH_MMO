@@ -1,0 +1,3277 @@
+{
+  "gear": [
+    {
+      "body": "M",
+      "item": "1101",
+      "slot": "Head",
+      "mesh": "/Game/Equipment/_Armor/Unisex/Head/SM_00_Head.SM_00_Head",
+      "observations": {
+        "head": "tier1_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "1201",
+      "slot": "Head",
+      "mesh": "/Game/Equipment/_Armor/Unisex/Head/SM_01_Head.SM_01_Head",
+      "observations": {
+        "head": "tier2_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "1301",
+      "slot": "Head",
+      "mesh": "/Game/Equipment/_Armor/Unisex/Head/SM_02_Head.SM_02_Head",
+      "observations": {
+        "head": "tier3_back"
+      }
+    },
+    {
+      "body": "M",
+      "item": "1401",
+      "slot": "Head",
+      "mesh": "/Game/Equipment/_Armor/Unisex/Head/SM_03_Head.SM_03_Head",
+      "observations": {
+        "head": "tier4_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "2101",
+      "slot": "Top",
+      "mesh": "/Game/Equipment/_Armor/Male/Top/SK_00_Top_M.SK_00_Top_M",
+      "observations": {
+        "mesh visible": "set1_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "2201",
+      "slot": "Top",
+      "mesh": "/Game/Equipment/_Armor/Male/Top/SK_01_Top_M.SK_01_Top_M",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "M",
+      "item": "2301",
+      "slot": "Top",
+      "mesh": "/Game/Equipment/_Armor/Male/Top/SK_02_Top_M.SK_02_Top_M",
+      "observations": {
+        "mesh visible": "empty2"
+      }
+    },
+    {
+      "body": "M",
+      "item": "2401",
+      "slot": "Top",
+      "mesh": "/Game/Equipment/_Armor/Male/Top/SK_03_Top_M.SK_03_Top_M",
+      "observations": {
+        "mesh visible": "empty3"
+      }
+    },
+    {
+      "body": "M",
+      "item": "3101",
+      "slot": "Bottom",
+      "mesh": "/Game/Equipment/_Armor/Male/Bottom/SK_00_Bottom_M.SK_00_Bottom_M",
+      "observations": {
+        "mesh visible": "set1_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "3201",
+      "slot": "Bottom",
+      "mesh": "/Game/Equipment/_Armor/Male/Bottom/SK_01_Bottom_M.SK_01_Bottom_M",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "M",
+      "item": "3301",
+      "slot": "Bottom",
+      "mesh": "/Game/Equipment/_Armor/Male/Bottom/SK_01_Bottom_M.SK_01_Bottom_M",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "M",
+      "item": "3401",
+      "slot": "Bottom",
+      "mesh": "/Game/Equipment/_Armor/Male/Bottom/SK_03_Bottom_M.SK_03_Bottom_M",
+      "observations": {
+        "mesh visible": "empty3"
+      }
+    },
+    {
+      "body": "M",
+      "item": "4101",
+      "slot": "Gloves",
+      "mesh": "/Game/Equipment/_Armor/Male/Gloves/SK_00_Gloves_M.SK_00_Gloves_M",
+      "observations": {
+        "mesh visible": "set1_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "4201",
+      "slot": "Gloves",
+      "mesh": "/Game/Equipment/_Armor/Male/Gloves/SK_01_Gloves_M.SK_01_Gloves_M",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "M",
+      "item": "4301",
+      "slot": "Gloves",
+      "mesh": "/Game/Equipment/_Armor/Male/Gloves/SK_01_Gloves_M.SK_01_Gloves_M",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "M",
+      "item": "4401",
+      "slot": "Gloves",
+      "mesh": "/Game/Equipment/_Armor/Male/Gloves/SK_03_Gloves_M.SK_03_Gloves_M",
+      "observations": {
+        "mesh visible": "empty3"
+      }
+    },
+    {
+      "body": "M",
+      "item": "5101",
+      "slot": "Boots",
+      "mesh": "/Game/Equipment/_Armor/Male/Boots/SK_00_Boots_M.SK_00_Boots_M",
+      "observations": {
+        "mesh visible": "set1_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "5201",
+      "slot": "Boots",
+      "mesh": "/Game/Equipment/_Armor/Male/Boots/SK_01_Boots_M.SK_01_Boots_M",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "M",
+      "item": "5301",
+      "slot": "Boots",
+      "mesh": "/Game/Equipment/_Armor/Male/Boots/SK_01_Boots_M.SK_01_Boots_M",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "M",
+      "item": "5401",
+      "slot": "Boots",
+      "mesh": "/Game/Equipment/_Armor/Male/Boots/SK_03_Boots_M.SK_03_Boots_M",
+      "observations": {
+        "mesh visible": "empty3"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6101",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/OneHandSword/SM_00_OneHandSword.SM_00_OneHandSword",
+      "observations": {
+        "BackSocket_Sword": "tier1_front",
+        "WeaponSocket_R": "tier1_sword_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6102",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/Bow/SM_00_Bow.SM_00_Bow",
+      "observations": {
+        "BackSocket_Bow": "tier1_bow_back",
+        "WeaponSocket_L": "tier1_bow_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6103",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/TwoHandSword/SM_00_TwoHandSword.SM_00_TwoHandSword",
+      "observations": {
+        "BackSocket_TwoHand": "tier1_twohand_back",
+        "WeaponSocket_TwoHand": "tier1_twohand_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6201",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/OneHandSword/SM_01_OneHandSword.SM_01_OneHandSword",
+      "observations": {
+        "BackSocket_Sword": "tier2_front",
+        "WeaponSocket_R": "tier2_sword_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6202",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/Bow/SM_01_Bow.SM_01_Bow",
+      "observations": {
+        "BackSocket_Bow": "tier2_bow_back",
+        "WeaponSocket_L": "tier2_bow_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6203",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/TwoHandSword/SM_01_TwoHandSword.SM_01_TwoHandSword",
+      "observations": {
+        "BackSocket_TwoHand": "tier2_twohand_back",
+        "WeaponSocket_TwoHand": "tier2_twohand_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6301",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/OneHandSword/SM_02_OneHandSword.SM_02_OneHandSword",
+      "observations": {
+        "BackSocket_Sword": "tier3_back",
+        "WeaponSocket_R": "tier3_sword_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6302",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/Bow/SM_02_Bow.SM_02_Bow",
+      "observations": {
+        "BackSocket_Bow": "tier3_bow_back",
+        "WeaponSocket_L": "tier3_bow_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6303",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/TwoHandSword/SM_02_TwoHandSword.SM_02_TwoHandSword",
+      "observations": {
+        "BackSocket_TwoHand": "tier3_twohand_back",
+        "WeaponSocket_TwoHand": "tier3_twohand_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6401",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/OneHandSword/SM_03_OneHandSword.SM_03_OneHandSword",
+      "observations": {
+        "BackSocket_Sword": "tier4_front",
+        "WeaponSocket_R": "tier4_sword_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6402",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/Bow/SM_03_Bow.SM_03_Bow",
+      "observations": {
+        "BackSocket_Bow": "tier4_bow_back",
+        "WeaponSocket_L": "tier4_bow_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "6403",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/TwoHandSword/SM_03_TwoHandSword.SM_03_TwoHandSword",
+      "observations": {
+        "BackSocket_TwoHand": "tier4_twohand_back",
+        "WeaponSocket_TwoHand": "tier4_twohand_attack"
+      }
+    },
+    {
+      "body": "M",
+      "item": "7101",
+      "slot": "Offhand",
+      "mesh": "/Game/Equipment/_Weapon/Shield/SM_00_Shield.SM_00_Shield",
+      "observations": {
+        "ShieldSocket_L": "tier1_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "7201",
+      "slot": "Offhand",
+      "mesh": "/Game/Equipment/_Weapon/Shield/SM_01_Shield.SM_01_Shield",
+      "observations": {
+        "ShieldSocket_L": "tier2_front"
+      }
+    },
+    {
+      "body": "M",
+      "item": "7301",
+      "slot": "Offhand",
+      "mesh": "/Game/Equipment/_Weapon/Shield/SM_02_Shield.SM_02_Shield",
+      "observations": {
+        "ShieldSocket_L": "tier3_back"
+      }
+    },
+    {
+      "body": "M",
+      "item": "7401",
+      "slot": "Offhand",
+      "mesh": "/Game/Equipment/_Weapon/Shield/SM_03_Shield.SM_03_Shield",
+      "observations": {
+        "ShieldSocket_L": "tier4_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "1101",
+      "slot": "Head",
+      "mesh": "/Game/Equipment/_Armor/Unisex/Head/SM_00_Head.SM_00_Head",
+      "observations": {
+        "head": "tier1_sword_end"
+      }
+    },
+    {
+      "body": "F",
+      "item": "1201",
+      "slot": "Head",
+      "mesh": "/Game/Equipment/_Armor/Unisex/Head/SM_01_Head.SM_01_Head",
+      "observations": {
+        "head": "tier2_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "1301",
+      "slot": "Head",
+      "mesh": "/Game/Equipment/_Armor/Unisex/Head/SM_02_Head.SM_02_Head",
+      "observations": {
+        "head": "tier3_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "1401",
+      "slot": "Head",
+      "mesh": "/Game/Equipment/_Armor/Unisex/Head/SM_03_Head.SM_03_Head",
+      "observations": {
+        "head": "tier4_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "2101",
+      "slot": "Top",
+      "mesh": "/Game/Equipment/_Armor/Female/Top/SK_00_Top_F.SK_00_Top_F",
+      "observations": {
+        "mesh visible": "set1_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "2201",
+      "slot": "Top",
+      "mesh": "/Game/Equipment/_Armor/Female/Top/SK_01_Top_F.SK_01_Top_F",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "F",
+      "item": "2301",
+      "slot": "Top",
+      "mesh": "/Game/Equipment/_Armor/Female/Top/SK_02_Top_F.SK_02_Top_F",
+      "observations": {
+        "mesh visible": "empty2"
+      }
+    },
+    {
+      "body": "F",
+      "item": "2401",
+      "slot": "Top",
+      "mesh": "/Game/Equipment/_Armor/Female/Top/SK_03_Top_F.SK_03_Top_F",
+      "observations": {
+        "mesh visible": "empty3"
+      }
+    },
+    {
+      "body": "F",
+      "item": "3101",
+      "slot": "Bottom",
+      "mesh": "/Game/Equipment/_Armor/Female/Bottom/SK_00_Bottom_F.SK_00_Bottom_F",
+      "observations": {
+        "mesh visible": "set1_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "3201",
+      "slot": "Bottom",
+      "mesh": "/Game/Equipment/_Armor/Female/Bottom/SK_01_Bottom_F.SK_01_Bottom_F",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "F",
+      "item": "3301",
+      "slot": "Bottom",
+      "mesh": "/Game/Equipment/_Armor/Female/Bottom/SK_01_Bottom_F.SK_01_Bottom_F",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "F",
+      "item": "3401",
+      "slot": "Bottom",
+      "mesh": "/Game/Equipment/_Armor/Female/Bottom/SK_03_Bottom_F.SK_03_Bottom_F",
+      "observations": {
+        "mesh visible": "empty3"
+      }
+    },
+    {
+      "body": "F",
+      "item": "4101",
+      "slot": "Gloves",
+      "mesh": "/Game/Equipment/_Armor/Female/Gloves/SK_00_Gloves_F.SK_00_Gloves_F",
+      "observations": {
+        "mesh visible": "set1_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "4201",
+      "slot": "Gloves",
+      "mesh": "/Game/Equipment/_Armor/Female/Gloves/SK_01_Gloves_F.SK_01_Gloves_F",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "F",
+      "item": "4301",
+      "slot": "Gloves",
+      "mesh": "/Game/Equipment/_Armor/Female/Gloves/SK_01_Gloves_F.SK_01_Gloves_F",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "F",
+      "item": "4401",
+      "slot": "Gloves",
+      "mesh": "/Game/Equipment/_Armor/Female/Gloves/SK_03_Gloves_F.SK_03_Gloves_F",
+      "observations": {
+        "mesh visible": "empty3"
+      }
+    },
+    {
+      "body": "F",
+      "item": "5101",
+      "slot": "Boots",
+      "mesh": "/Game/Equipment/_Armor/Female/Boots/SK_00_Boots_F.SK_00_Boots_F",
+      "observations": {
+        "mesh visible": "set1_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "5201",
+      "slot": "Boots",
+      "mesh": "/Game/Equipment/_Armor/Female/Boots/SK_01_Boots_F.SK_01_Boots_F",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "F",
+      "item": "5301",
+      "slot": "Boots",
+      "mesh": "/Game/Equipment/_Armor/Female/Boots/SK_01_Boots_F.SK_01_Boots_F",
+      "observations": {
+        "mesh visible": "empty1"
+      }
+    },
+    {
+      "body": "F",
+      "item": "5401",
+      "slot": "Boots",
+      "mesh": "/Game/Equipment/_Armor/Female/Boots/SK_03_Boots_F.SK_03_Boots_F",
+      "observations": {
+        "mesh visible": "empty3"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6101",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/OneHandSword/SM_00_OneHandSword.SM_00_OneHandSword",
+      "observations": {
+        "BackSocket_Sword": "tier1_sword_end",
+        "WeaponSocket_R": "sword_skill1"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6102",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/Bow/SM_00_Bow.SM_00_Bow",
+      "observations": {
+        "BackSocket_Bow": "tier1_bow_back",
+        "WeaponSocket_L": "tier1_bow_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6103",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/TwoHandSword/SM_00_TwoHandSword.SM_00_TwoHandSword",
+      "observations": {
+        "BackSocket_TwoHand": "tier1_twohand_back",
+        "WeaponSocket_TwoHand": "tier1_twohand_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6201",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/OneHandSword/SM_01_OneHandSword.SM_01_OneHandSword",
+      "observations": {
+        "BackSocket_Sword": "tier2_front",
+        "WeaponSocket_R": "tier2_sword_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6202",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/Bow/SM_01_Bow.SM_01_Bow",
+      "observations": {
+        "BackSocket_Bow": "tier2_bow_back",
+        "WeaponSocket_L": "tier2_bow_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6203",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/TwoHandSword/SM_01_TwoHandSword.SM_01_TwoHandSword",
+      "observations": {
+        "BackSocket_TwoHand": "tier2_twohand_back",
+        "WeaponSocket_TwoHand": "tier2_twohand_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6301",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/OneHandSword/SM_02_OneHandSword.SM_02_OneHandSword",
+      "observations": {
+        "BackSocket_Sword": "tier3_front",
+        "WeaponSocket_R": "tier3_sword_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6302",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/Bow/SM_02_Bow.SM_02_Bow",
+      "observations": {
+        "BackSocket_Bow": "tier3_bow_back",
+        "WeaponSocket_L": "tier3_bow_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6303",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/TwoHandSword/SM_02_TwoHandSword.SM_02_TwoHandSword",
+      "observations": {
+        "BackSocket_TwoHand": "tier3_twohand_back",
+        "WeaponSocket_TwoHand": "tier3_twohand_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6401",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/OneHandSword/SM_03_OneHandSword.SM_03_OneHandSword",
+      "observations": {
+        "BackSocket_Sword": "tier4_front",
+        "WeaponSocket_R": "tier4_sword_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6402",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/Bow/SM_03_Bow.SM_03_Bow",
+      "observations": {
+        "BackSocket_Bow": "tier4_bow_back",
+        "WeaponSocket_L": "tier4_bow_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "6403",
+      "slot": "Weapon",
+      "mesh": "/Game/Equipment/_Weapon/TwoHandSword/SM_03_TwoHandSword.SM_03_TwoHandSword",
+      "observations": {
+        "BackSocket_TwoHand": "tier4_twohand_back",
+        "WeaponSocket_TwoHand": "tier4_twohand_attack"
+      }
+    },
+    {
+      "body": "F",
+      "item": "7101",
+      "slot": "Offhand",
+      "mesh": "/Game/Equipment/_Weapon/Shield/SM_00_Shield.SM_00_Shield",
+      "observations": {
+        "ShieldSocket_L": "tier1_sword_end"
+      }
+    },
+    {
+      "body": "F",
+      "item": "7201",
+      "slot": "Offhand",
+      "mesh": "/Game/Equipment/_Weapon/Shield/SM_01_Shield.SM_01_Shield",
+      "observations": {
+        "ShieldSocket_L": "tier2_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "7301",
+      "slot": "Offhand",
+      "mesh": "/Game/Equipment/_Weapon/Shield/SM_02_Shield.SM_02_Shield",
+      "observations": {
+        "ShieldSocket_L": "tier3_front"
+      }
+    },
+    {
+      "body": "F",
+      "item": "7401",
+      "slot": "Offhand",
+      "mesh": "/Game/Equipment/_Weapon/Shield/SM_03_Shield.SM_03_Shield",
+      "observations": {
+        "ShieldSocket_L": "tier4_front"
+      }
+    }
+  ],
+  "tables": {
+    "ItemTable": [
+      45,
+      45
+    ],
+    "SkillTable": [
+      17,
+      17
+    ],
+    "MonsterTable": [
+      6,
+      6
+    ],
+    "BodyTable": [
+      2,
+      2
+    ],
+    "WeaponTypeTable": [
+      4,
+      4
+    ]
+  },
+  "mismatches": [],
+  "missing_packages": [],
+  "skeleton": [
+    [
+      "M",
+      "2101",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Top/SK_00_Top_M.SK_00_Top_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Upper",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "2201",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Top/SK_01_Top_M.SK_01_Top_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Upper",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "2301",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Top/SK_02_Top_M.SK_02_Top_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Upper",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "2401",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Top/SK_03_Top_M.SK_03_Top_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Upper",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "3101",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Bottom/SK_00_Bottom_M.SK_00_Bottom_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Lower",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "3201",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Bottom/SK_01_Bottom_M.SK_01_Bottom_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Lower",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "3301",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Bottom/SK_01_Bottom_M.SK_01_Bottom_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Lower",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "3401",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Bottom/SK_03_Bottom_M.SK_03_Bottom_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Lower",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "4101",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Gloves/SK_00_Gloves_M.SK_00_Gloves_M",
+        "reference": "/Game/CoreC/02BaseBody/SKM/SKM_CoreC_M_Base_Body_Combined",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "4201",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Gloves/SK_01_Gloves_M.SK_01_Gloves_M",
+        "reference": "/Game/CoreC/02BaseBody/SKM/SKM_CoreC_M_Base_Body_Combined",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "4301",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Gloves/SK_01_Gloves_M.SK_01_Gloves_M",
+        "reference": "/Game/CoreC/02BaseBody/SKM/SKM_CoreC_M_Base_Body_Combined",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "4401",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Gloves/SK_03_Gloves_M.SK_03_Gloves_M",
+        "reference": "/Game/CoreC/02BaseBody/SKM/SKM_CoreC_M_Base_Body_Combined",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "5101",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Boots/SK_00_Boots_M.SK_00_Boots_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Shoes",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "5201",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Boots/SK_01_Boots_M.SK_01_Boots_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Shoes",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "5301",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Boots/SK_01_Boots_M.SK_01_Boots_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Shoes",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "M",
+      "5401",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Male/Boots/SK_03_Boots_M.SK_03_Boots_M",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_M_Techwear01_Shoes",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "2101",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Top/SK_00_Top_F.SK_00_Top_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Upper",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "2201",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Top/SK_01_Top_F.SK_01_Top_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Upper",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "2301",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Top/SK_02_Top_F.SK_02_Top_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Upper",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "2401",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Top/SK_03_Top_F.SK_03_Top_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Upper",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "3101",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Bottom/SK_00_Bottom_F.SK_00_Bottom_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Lower",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "3201",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Bottom/SK_01_Bottom_F.SK_01_Bottom_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Lower",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "3301",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Bottom/SK_01_Bottom_F.SK_01_Bottom_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Lower",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "3401",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Bottom/SK_03_Bottom_F.SK_03_Bottom_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Lower",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "4101",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Gloves/SK_00_Gloves_F.SK_00_Gloves_F",
+        "reference": "/Game/CoreC/02BaseBody/SKM/SKM_CoreC_F_Base_Body_Combined",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "4201",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Gloves/SK_01_Gloves_F.SK_01_Gloves_F",
+        "reference": "/Game/CoreC/02BaseBody/SKM/SKM_CoreC_F_Base_Body_Combined",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "4301",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Gloves/SK_01_Gloves_F.SK_01_Gloves_F",
+        "reference": "/Game/CoreC/02BaseBody/SKM/SKM_CoreC_F_Base_Body_Combined",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "4401",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Gloves/SK_03_Gloves_F.SK_03_Gloves_F",
+        "reference": "/Game/CoreC/02BaseBody/SKM/SKM_CoreC_F_Base_Body_Combined",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "5101",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Boots/SK_00_Boots_F.SK_00_Boots_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Shoes",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "5201",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Boots/SK_01_Boots_F.SK_01_Boots_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Shoes",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "5301",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Boots/SK_01_Boots_F.SK_01_Boots_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Shoes",
+        "bones": 89,
+        "errors": []
+      }
+    ],
+    [
+      "F",
+      "5401",
+      {
+        "ok": true,
+        "mesh": "/Game/Equipment/_Armor/Female/Boots/SK_03_Boots_F.SK_03_Boots_F",
+        "reference": "/Game/CoreC/03Outfit/000_TechwearRunnerCourier01/SKM/SKM_CoreC_F_Techwear01_Shoes",
+        "bones": 89,
+        "errors": []
+      }
+    ]
+  ],
+  "socket_checks": [
+    [
+      "M",
+      "1101",
+      "attachSocket",
+      "head",
+      true
+    ],
+    [
+      "M",
+      "1201",
+      "attachSocket",
+      "head",
+      true
+    ],
+    [
+      "M",
+      "1301",
+      "attachSocket",
+      "head",
+      true
+    ],
+    [
+      "M",
+      "1401",
+      "attachSocket",
+      "head",
+      true
+    ],
+    [
+      "M",
+      "6101",
+      "attachSocket",
+      "WeaponSocket_R",
+      true
+    ],
+    [
+      "M",
+      "6101",
+      "backSocket",
+      "BackSocket_Sword",
+      true
+    ],
+    [
+      "M",
+      "6102",
+      "attachSocket",
+      "WeaponSocket_L",
+      true
+    ],
+    [
+      "M",
+      "6102",
+      "backSocket",
+      "BackSocket_Bow",
+      true
+    ],
+    [
+      "M",
+      "6103",
+      "attachSocket",
+      "WeaponSocket_TwoHand",
+      true
+    ],
+    [
+      "M",
+      "6103",
+      "backSocket",
+      "BackSocket_TwoHand",
+      true
+    ],
+    [
+      "M",
+      "6201",
+      "attachSocket",
+      "WeaponSocket_R",
+      true
+    ],
+    [
+      "M",
+      "6201",
+      "backSocket",
+      "BackSocket_Sword",
+      true
+    ],
+    [
+      "M",
+      "6202",
+      "attachSocket",
+      "WeaponSocket_L",
+      true
+    ],
+    [
+      "M",
+      "6202",
+      "backSocket",
+      "BackSocket_Bow",
+      true
+    ],
+    [
+      "M",
+      "6203",
+      "attachSocket",
+      "WeaponSocket_TwoHand",
+      true
+    ],
+    [
+      "M",
+      "6203",
+      "backSocket",
+      "BackSocket_TwoHand",
+      true
+    ],
+    [
+      "M",
+      "6301",
+      "attachSocket",
+      "WeaponSocket_R",
+      true
+    ],
+    [
+      "M",
+      "6301",
+      "backSocket",
+      "BackSocket_Sword",
+      true
+    ],
+    [
+      "M",
+      "6302",
+      "attachSocket",
+      "WeaponSocket_L",
+      true
+    ],
+    [
+      "M",
+      "6302",
+      "backSocket",
+      "BackSocket_Bow",
+      true
+    ],
+    [
+      "M",
+      "6303",
+      "attachSocket",
+      "WeaponSocket_TwoHand",
+      true
+    ],
+    [
+      "M",
+      "6303",
+      "backSocket",
+      "BackSocket_TwoHand",
+      true
+    ],
+    [
+      "M",
+      "6401",
+      "attachSocket",
+      "WeaponSocket_R",
+      true
+    ],
+    [
+      "M",
+      "6401",
+      "backSocket",
+      "BackSocket_Sword",
+      true
+    ],
+    [
+      "M",
+      "6402",
+      "attachSocket",
+      "WeaponSocket_L",
+      true
+    ],
+    [
+      "M",
+      "6402",
+      "backSocket",
+      "BackSocket_Bow",
+      true
+    ],
+    [
+      "M",
+      "6403",
+      "attachSocket",
+      "WeaponSocket_TwoHand",
+      true
+    ],
+    [
+      "M",
+      "6403",
+      "backSocket",
+      "BackSocket_TwoHand",
+      true
+    ],
+    [
+      "M",
+      "7101",
+      "attachSocket",
+      "ShieldSocket_L",
+      true
+    ],
+    [
+      "M",
+      "7201",
+      "attachSocket",
+      "ShieldSocket_L",
+      true
+    ],
+    [
+      "M",
+      "7301",
+      "attachSocket",
+      "ShieldSocket_L",
+      true
+    ],
+    [
+      "M",
+      "7401",
+      "attachSocket",
+      "ShieldSocket_L",
+      true
+    ],
+    [
+      "F",
+      "1101",
+      "attachSocket",
+      "head",
+      true
+    ],
+    [
+      "F",
+      "1201",
+      "attachSocket",
+      "head",
+      true
+    ],
+    [
+      "F",
+      "1301",
+      "attachSocket",
+      "head",
+      true
+    ],
+    [
+      "F",
+      "1401",
+      "attachSocket",
+      "head",
+      true
+    ],
+    [
+      "F",
+      "6101",
+      "attachSocket",
+      "WeaponSocket_R",
+      true
+    ],
+    [
+      "F",
+      "6101",
+      "backSocket",
+      "BackSocket_Sword",
+      true
+    ],
+    [
+      "F",
+      "6102",
+      "attachSocket",
+      "WeaponSocket_L",
+      true
+    ],
+    [
+      "F",
+      "6102",
+      "backSocket",
+      "BackSocket_Bow",
+      true
+    ],
+    [
+      "F",
+      "6103",
+      "attachSocket",
+      "WeaponSocket_TwoHand",
+      true
+    ],
+    [
+      "F",
+      "6103",
+      "backSocket",
+      "BackSocket_TwoHand",
+      true
+    ],
+    [
+      "F",
+      "6201",
+      "attachSocket",
+      "WeaponSocket_R",
+      true
+    ],
+    [
+      "F",
+      "6201",
+      "backSocket",
+      "BackSocket_Sword",
+      true
+    ],
+    [
+      "F",
+      "6202",
+      "attachSocket",
+      "WeaponSocket_L",
+      true
+    ],
+    [
+      "F",
+      "6202",
+      "backSocket",
+      "BackSocket_Bow",
+      true
+    ],
+    [
+      "F",
+      "6203",
+      "attachSocket",
+      "WeaponSocket_TwoHand",
+      true
+    ],
+    [
+      "F",
+      "6203",
+      "backSocket",
+      "BackSocket_TwoHand",
+      true
+    ],
+    [
+      "F",
+      "6301",
+      "attachSocket",
+      "WeaponSocket_R",
+      true
+    ],
+    [
+      "F",
+      "6301",
+      "backSocket",
+      "BackSocket_Sword",
+      true
+    ],
+    [
+      "F",
+      "6302",
+      "attachSocket",
+      "WeaponSocket_L",
+      true
+    ],
+    [
+      "F",
+      "6302",
+      "backSocket",
+      "BackSocket_Bow",
+      true
+    ],
+    [
+      "F",
+      "6303",
+      "attachSocket",
+      "WeaponSocket_TwoHand",
+      true
+    ],
+    [
+      "F",
+      "6303",
+      "backSocket",
+      "BackSocket_TwoHand",
+      true
+    ],
+    [
+      "F",
+      "6401",
+      "attachSocket",
+      "WeaponSocket_R",
+      true
+    ],
+    [
+      "F",
+      "6401",
+      "backSocket",
+      "BackSocket_Sword",
+      true
+    ],
+    [
+      "F",
+      "6402",
+      "attachSocket",
+      "WeaponSocket_L",
+      true
+    ],
+    [
+      "F",
+      "6402",
+      "backSocket",
+      "BackSocket_Bow",
+      true
+    ],
+    [
+      "F",
+      "6403",
+      "attachSocket",
+      "WeaponSocket_TwoHand",
+      true
+    ],
+    [
+      "F",
+      "6403",
+      "backSocket",
+      "BackSocket_TwoHand",
+      true
+    ],
+    [
+      "F",
+      "7101",
+      "attachSocket",
+      "ShieldSocket_L",
+      true
+    ],
+    [
+      "F",
+      "7201",
+      "attachSocket",
+      "ShieldSocket_L",
+      true
+    ],
+    [
+      "F",
+      "7301",
+      "attachSocket",
+      "ShieldSocket_L",
+      true
+    ],
+    [
+      "F",
+      "7401",
+      "attachSocket",
+      "ShieldSocket_L",
+      true
+    ]
+  ],
+  "skills_expected_and_montage_duration_ms": [
+    [
+      "1001",
+      1000,
+      1000,
+      414
+    ],
+    [
+      "2001",
+      1500,
+      1500,
+      620
+    ],
+    [
+      "2002",
+      1733,
+      1733,
+      780
+    ],
+    [
+      "2003",
+      2333,
+      2333,
+      1250
+    ],
+    [
+      "3001",
+      1733,
+      1733,
+      1213
+    ],
+    [
+      "3002",
+      700,
+      700,
+      180
+    ],
+    [
+      "3003",
+      700,
+      700,
+      180
+    ],
+    [
+      "4001",
+      1267,
+      1267,
+      650
+    ],
+    [
+      "4002",
+      1867,
+      1867,
+      1000
+    ],
+    [
+      "4003",
+      2167,
+      2167,
+      1120
+    ],
+    [
+      "9001",
+      1000,
+      1000,
+      400
+    ],
+    [
+      "9002",
+      1000,
+      1000,
+      400
+    ],
+    [
+      "9003",
+      1000,
+      1000,
+      400
+    ],
+    [
+      "9004",
+      1000,
+      1000,
+      400
+    ],
+    [
+      "9005",
+      1000,
+      1000,
+      400
+    ],
+    [
+      "9006",
+      2000,
+      2000,
+      1800
+    ],
+    [
+      "9106",
+      967,
+      967,
+      380
+    ]
+  ],
+  "sequence_samples": [
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimIdle.AS_Bow_AimIdle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimWalkBwd.AS_Bow_AimWalkBwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimWalkFwd.AS_Bow_AimWalkFwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimWalkLeft.AS_Bow_AimWalkLeft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimWalkRight.AS_Bow_AimWalkRight",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Attack.AS_Bow_Attack",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Idle.AS_Bow_Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Run.AS_Bow_Run",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Sheathe.AS_Bow_Sheathe",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Skill1.AS_Bow_Skill1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Walk.AS_Bow_Walk",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Attack.AS_OneHandSword_Attack",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Idle.AS_OneHandSword_Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Run.AS_OneHandSword_Run",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Skill1.AS_OneHandSword_Skill1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_SwordAndShieldAttack3.AS_OneHandSword_SwordAndShieldAttack3",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Walk.AS_OneHandSword_Walk",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_DrawAGreatSword1.AS_TwoHandSword_DrawAGreatSword1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_DrawAGreatSword2.AS_TwoHandSword_DrawAGreatSword2",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordHighSpinAttack.AS_TwoHandSword_GreatSwordHighSpinAttack",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordIdle.AS_TwoHandSword_GreatSwordIdle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordJumpAttack.AS_TwoHandSword_GreatSwordJumpAttack",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordRun2.AS_TwoHandSword_GreatSwordRun2",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordSlash.AS_TwoHandSword_GreatSwordSlash",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordWalk.AS_TwoHandSword_GreatSwordWalk",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Death/MM_Death_Front_01.MM_Death_Front_01",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Hit/AS_Common_Hit.AS_Common_Hit",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Attack/MM_Attack_01.MM_Attack_01",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Bwd.MF_Unarmed_Jog_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Bwd_Left.MF_Unarmed_Jog_Bwd_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Bwd_Right.MF_Unarmed_Jog_Bwd_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd.MF_Unarmed_Jog_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd_Left.MF_Unarmed_Jog_Fwd_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd_Right.MF_Unarmed_Jog_Fwd_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Left.MF_Unarmed_Jog_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Right.MF_Unarmed_Jog_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jump/MM_Fall_Loop.MM_Fall_Loop",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jump/MM_Jump.MM_Jump",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jump/MM_Land.MM_Land",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/MM_Idle.MM_Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Bwd.MF_Unarmed_Walk_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Bwd_Left.MF_Unarmed_Walk_Bwd_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Bwd_Right.MF_Unarmed_Walk_Bwd_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd.MF_Unarmed_Walk_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd_Left.MF_Unarmed_Walk_Fwd_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd_Right.MF_Unarmed_Walk_Fwd_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Left.MF_Unarmed_Walk_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "M",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Right.MF_Unarmed_Walk_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimIdle.AS_Bow_AimIdle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimWalkBwd.AS_Bow_AimWalkBwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimWalkFwd.AS_Bow_AimWalkFwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimWalkLeft.AS_Bow_AimWalkLeft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_AimWalkRight.AS_Bow_AimWalkRight",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Attack.AS_Bow_Attack",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Idle.AS_Bow_Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Run.AS_Bow_Run",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Sheathe.AS_Bow_Sheathe",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Skill1.AS_Bow_Skill1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Bow/AS_Bow_Walk.AS_Bow_Walk",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Attack.AS_OneHandSword_Attack",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Idle.AS_OneHandSword_Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Run.AS_OneHandSword_Run",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Skill1.AS_OneHandSword_Skill1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_SwordAndShieldAttack3.AS_OneHandSword_SwordAndShieldAttack3",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/OneHandSword/AS_OneHandSword_Walk.AS_OneHandSword_Walk",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_DrawAGreatSword1.AS_TwoHandSword_DrawAGreatSword1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_DrawAGreatSword2.AS_TwoHandSword_DrawAGreatSword2",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordHighSpinAttack.AS_TwoHandSword_GreatSwordHighSpinAttack",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordIdle.AS_TwoHandSword_GreatSwordIdle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordJumpAttack.AS_TwoHandSword_GreatSwordJumpAttack",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordRun2.AS_TwoHandSword_GreatSwordRun2",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordSlash.AS_TwoHandSword_GreatSwordSlash",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/TwoHandSword/AS_TwoHandSword_GreatSwordWalk.AS_TwoHandSword_GreatSwordWalk",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Death/MM_Death_Front_01.MM_Death_Front_01",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Hit/AS_Common_Hit.AS_Common_Hit",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Attack/MM_Attack_01.MM_Attack_01",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Bwd.MF_Unarmed_Jog_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Bwd_Left.MF_Unarmed_Jog_Bwd_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Bwd_Right.MF_Unarmed_Jog_Bwd_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd.MF_Unarmed_Jog_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd_Left.MF_Unarmed_Jog_Fwd_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd_Right.MF_Unarmed_Jog_Fwd_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Left.MF_Unarmed_Jog_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jog/MF_Unarmed_Jog_Right.MF_Unarmed_Jog_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jump/MM_Fall_Loop.MM_Fall_Loop",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jump/MM_Jump.MM_Jump",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Jump/MM_Land.MM_Land",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/MM_Idle.MM_Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Bwd.MF_Unarmed_Walk_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Bwd_Left.MF_Unarmed_Walk_Bwd_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Bwd_Right.MF_Unarmed_Walk_Bwd_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd.MF_Unarmed_Walk_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd_Left.MF_Unarmed_Walk_Fwd_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd_Right.MF_Unarmed_Walk_Fwd_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Left.MF_Unarmed_Walk_Left",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "F",
+      "sequence": "/Game/Character/Mannequin/Anims/Unarmed/Walk/MF_Unarmed_Walk_Right.MF_Unarmed_Walk_Right",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/Character/Rampage/HitReact_Front1.HitReact_Front1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Rip.Ability_RipNToss_Rip",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Toss.Ability_RipNToss_Toss",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Attack_Biped_Melee_A.Attack_Biped_Melee_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Cast.Cast",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Death_A.Death_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Idle.Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/IdleBreak.IdleBreak",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Bwd.Jog_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Fwd.Jog_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Lft.Jog_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Rt.Jog_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Bwd.Sprint_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Fwd.Sprint_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Lft.Sprint_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1001",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Rt.Sprint_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/Character/Rampage/HitReact_Front1.HitReact_Front1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Rip.Ability_RipNToss_Rip",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Toss.Ability_RipNToss_Toss",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Attack_Biped_Melee_A.Attack_Biped_Melee_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Cast.Cast",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Death_A.Death_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Idle.Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/IdleBreak.IdleBreak",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Bwd.Jog_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Fwd.Jog_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Lft.Jog_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Rt.Jog_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Bwd.Sprint_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Fwd.Sprint_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Lft.Sprint_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1002",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Rt.Sprint_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/Character/Rampage/HitReact_Front1.HitReact_Front1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Rip.Ability_RipNToss_Rip",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Toss.Ability_RipNToss_Toss",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Attack_Biped_Melee_A.Attack_Biped_Melee_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Cast.Cast",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Death_A.Death_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Idle.Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/IdleBreak.IdleBreak",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Bwd.Jog_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Fwd.Jog_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Lft.Jog_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Rt.Jog_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Bwd.Sprint_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Fwd.Sprint_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Lft.Sprint_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1003",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Rt.Sprint_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/Character/Rampage/HitReact_Front1.HitReact_Front1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Rip.Ability_RipNToss_Rip",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Toss.Ability_RipNToss_Toss",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Attack_Biped_Melee_A.Attack_Biped_Melee_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Cast.Cast",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Death_A.Death_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Idle.Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/IdleBreak.IdleBreak",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Bwd.Jog_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Fwd.Jog_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Lft.Jog_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Rt.Jog_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Bwd.Sprint_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Fwd.Sprint_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Lft.Sprint_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1004",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Rt.Sprint_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/Character/Rampage/HitReact_Front1.HitReact_Front1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Rip.Ability_RipNToss_Rip",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Toss.Ability_RipNToss_Toss",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Attack_Biped_Melee_A.Attack_Biped_Melee_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Cast.Cast",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Death_A.Death_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Idle.Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/IdleBreak.IdleBreak",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Bwd.Jog_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Fwd.Jog_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Lft.Jog_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Rt.Jog_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Bwd.Sprint_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Fwd.Sprint_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Lft.Sprint_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1005",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Rt.Sprint_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/Character/Rampage/HitReact_Front1.HitReact_Front1",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Rip.Ability_RipNToss_Rip",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Ability_RipNToss_Toss.Ability_RipNToss_Toss",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Attack_Biped_Melee_A.Attack_Biped_Melee_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Cast.Cast",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Death_A.Death_A",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Idle.Idle",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/IdleBreak.IdleBreak",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Bwd.Jog_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Fwd.Jog_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Lft.Jog_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Jog_Quad_Rt.Jog_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Bwd.Sprint_Quad_Bwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Fwd.Sprint_Quad_Fwd",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Lft.Sprint_Quad_Lft",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    },
+    {
+      "mesh": "1006",
+      "sequence": "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Sprint_Quad_Rt.Sprint_Quad_Rt",
+      "normalized_times": [
+        0.24,
+        0.72
+      ]
+    }
+  ],
+  "revive_idle": {
+    "elapsed_since_after_revive_sample_s": 74.06,
+    "probe": {
+      "time_s": 246.38,
+      "me": {
+        "class": "BP_MyPlayer_C",
+        "at": [
+          -144.9,
+          -48.53,
+          0.98
+        ],
+        "yaw": -169.2,
+        "anim": {
+          "montage": null
+        },
+        "attached": [
+          {
+            "comp": "Equip_Head_Static",
+            "mesh": "SM_00_Head",
+            "socket": "head",
+            "visible": true
+          },
+          {
+            "comp": "Equip_Weapon_Static",
+            "mesh": "SM_00_OneHandSword",
+            "socket": "WeaponSocket_R",
+            "visible": true
+          }
+        ],
+        "TxtHp": "600 / 600",
+        "TxtMp": "100 / 100"
+      },
+      "monsters": [],
+      "particles": [],
+      "camera": {
+        "world": [
+          -142.31,
+          -51.62,
+          0.49
+        ],
+        "abs_loc": false,
+        "abs_rot": false,
+        "rel_loc": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "upcr": false,
+        "parent": "CameraBoom"
+      }
+    }
+  },
+  "relogin": {
+    "time_s": 4.95,
+    "me": {
+      "class": "BP_MyPlayer_C",
+      "at": [
+        -141.22,
+        -1.05,
+        0.98
+      ],
+      "yaw": 0.0,
+      "anim": {
+        "montage": null
+      },
+      "attached": [
+        {
+          "comp": "Equip_Head_Static",
+          "mesh": "SM_00_Head",
+          "socket": "head",
+          "visible": true
+        },
+        {
+          "comp": "Equip_Weapon_Static",
+          "mesh": "SM_00_OneHandSword",
+          "socket": "BackSocket_Sword",
+          "visible": true
+        }
+      ],
+      "TxtHp": "1000 / 1000",
+      "TxtMp": "140 / 140"
+    },
+    "monsters": [],
+    "particles": [],
+    "camera": {
+      "world": [
+        -145.57,
+        -1.05,
+        3.65
+      ],
+      "abs_loc": false,
+      "abs_rot": false,
+      "rel_loc": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "upcr": false,
+      "parent": "CameraBoom"
+    }
+  },
+  "runtime_combat_montages": [
+    "AM_Common_Death",
+    "AM_Common_Hit",
+    "AM_OneHandSword_Skill1",
+    "AM_OneHandSword_Skill2",
+    "AM_Rampage_Attack",
+    "AM_Rampage_Cast",
+    "AM_Rampage_RockToss",
+    "AM_Sword_Sheathe"
+  ],
+  "shield_after": [
+    {
+      "comp": "Equip_Head_Static",
+      "mesh": "SM_00_Head",
+      "socket": "head",
+      "visible": true
+    },
+    {
+      "comp": "Equip_Weapon_Static",
+      "mesh": "SM_00_Bow",
+      "socket": "BackSocket_Bow",
+      "visible": true
+    },
+    {
+      "comp": "Equip_Offhand_Static",
+      "mesh": null,
+      "socket": "ShieldSocket_L",
+      "visible": false
+    }
+  ]
+}
