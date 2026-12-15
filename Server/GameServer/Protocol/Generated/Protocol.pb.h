@@ -5307,6 +5307,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_DAMAGE_PACKET final : public ::g
     kTargetIdFieldNumber = 2,
     kDamageFieldNumber = 3,
     kRemainHpFieldNumber = 4,
+    kSkillIdFieldNumber = 5,
   };
   // int32 attacker_id = 1;
   void clear_attacker_id() ;
@@ -5348,11 +5349,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_DAMAGE_PACKET final : public ::g
   void _internal_set_remain_hp(::int32_t value);
 
   public:
+  // int32 skill_id = 5;
+  void clear_skill_id() ;
+  [[nodiscard]] ::int32_t skill_id() const;
+  void set_skill_id(::int32_t value);
+
+  private:
+  ::int32_t _internal_skill_id() const;
+  void _internal_set_skill_id(::int32_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:Protocol.SC_DAMAGE_PACKET)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<2, 4,
+      ::google::protobuf::internal::TcParseTable<3, 5,
                           0, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -5385,6 +5396,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_DAMAGE_PACKET final : public ::g
     ::int32_t target_id_;
     ::int32_t damage_;
     ::int32_t remain_hp_;
+    ::int32_t skill_id_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -24337,6 +24349,30 @@ inline ::int32_t SC_DAMAGE_PACKET::_internal_remain_hp() const {
 inline void SC_DAMAGE_PACKET::_internal_set_remain_hp(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.remain_hp_ = value;
+}
+
+// int32 skill_id = 5;
+inline void SC_DAMAGE_PACKET::clear_skill_id() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.skill_id_ = 0;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000010U);
+}
+inline ::int32_t SC_DAMAGE_PACKET::skill_id() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_DAMAGE_PACKET.skill_id)
+  return _internal_skill_id();
+}
+inline void SC_DAMAGE_PACKET::set_skill_id(::int32_t value) {
+  _internal_set_skill_id(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000010U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_DAMAGE_PACKET.skill_id)
+}
+inline ::int32_t SC_DAMAGE_PACKET::_internal_skill_id() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.skill_id_;
+}
+inline void SC_DAMAGE_PACKET::_internal_set_skill_id(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.skill_id_ = value;
 }
 
 // -------------------------------------------------------------------

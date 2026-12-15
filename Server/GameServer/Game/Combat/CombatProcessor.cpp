@@ -55,10 +55,10 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 		}
 
 		if (flightTimeMs <= 0) {
-			targetChar->OnDamaged(damage, attacker->GetId(), attacker);
+			targetChar->OnDamaged(damage, attacker->GetId(), attacker, skillId);
 		}
 		else {
-			room->ReserveJob(flightTimeMs, &RoomCombat::ApplyDelayedDamage, targetChar->GetId(), attacker->GetId(), damage);
+			room->ReserveJob(flightTimeMs, &RoomCombat::ApplyDelayedDamage, targetChar->GetId(), attacker->GetId(), damage, skillId);
 		}
 		return;
 	}
@@ -106,7 +106,7 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 				}
 				else
 				{
-					targetChar->OnDamaged(damage, attacker->GetId(), attacker);
+					targetChar->OnDamaged(damage, attacker->GetId(), attacker, skillId);
 				}
 			}
 		}
@@ -123,10 +123,10 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 		}
 
 		if (flightTimeMs <= 0) {
-			closestProjTarget->OnDamaged(damage, attacker->GetId(), attacker);
+			closestProjTarget->OnDamaged(damage, attacker->GetId(), attacker, skillId);
 		}
 		else {
-			room->ReserveJob(flightTimeMs, &RoomCombat::ApplyDelayedDamage, closestProjTarget->GetId(), attacker->GetId(), damage);
+			room->ReserveJob(flightTimeMs, &RoomCombat::ApplyDelayedDamage, closestProjTarget->GetId(), attacker->GetId(), damage, skillId);
 		}
 	}
 }

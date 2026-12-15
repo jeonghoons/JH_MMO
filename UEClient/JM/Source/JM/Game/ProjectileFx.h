@@ -34,6 +34,8 @@ public:
 
 	// 서버가 첫 명중을 알렸을 때(맞힐 수가 정해진 관통 투사체 — SkillTable.MaxTargets, D-334) 그 자리에서 멈추고 사라진다.
 	void StopNow() { Finish(); }
+	// 비행이 끝났는가(대상 도착·사거리 끝·StopNow). 끝난 뒤에도 꼬리가 사라질 때까지 잠깐 남는다
+	bool IsFinished() const { return bFinished; }
 
 	virtual void Tick(float DeltaSeconds) override;
 

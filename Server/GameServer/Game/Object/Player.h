@@ -17,7 +17,7 @@ public:
 
 	shared_ptr<GameSession> GetSession() {return _ownerSession.lock();	}
 	
-	virtual void OnDamaged(int damage, int attackerId, std::shared_ptr<Character> attacker) override;
+	virtual void OnDamaged(int damage, int attackerId, std::shared_ptr<Character> attacker, int skillId) override;
 	virtual void OnDead(std::shared_ptr<Character> attacker) override;
 	virtual int GetReviveDelayMs() const override;
 	const struct WorldData* CurrentWorldData() const;

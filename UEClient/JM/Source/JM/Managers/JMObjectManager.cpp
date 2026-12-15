@@ -559,7 +559,7 @@ AJMCharacterBase* UJMObjectManager::PlayAttack(int32 AttackerId, int32 SkillId, 
 	Attacker->OnAttack(Skill);
 
 	// 이펙트·투사체 연출은 방향을 돌리고 몽타주를 건 뒤에 재생한다(투사체 출발점이 손 소켓 위치를 따른다).
-	if (Fx && Skill) Fx->PlayAttackFx(Attacker, AttackerId, *Skill, TargetId, AimYaw, AimX, AimY);
+	if (Fx && Skill) Fx->PlayAttackFx(Attacker, AttackerId, SkillId, *Skill, TargetId, AimYaw, AimX, AimY);
 
 	OutSkill = Skill;
 	return Attacker;
@@ -628,7 +628,7 @@ void UJMObjectManager::HandleLevelUp(int32 ObjectId, int32 Level, const Protocol
 	}
 }
 
-void UJMObjectManager::HandleDamage(int32 AttackerId, int32 TargetId, int32 Damage, int32 RemainHp)
+void UJMObjectManager::HandleDamage(int32 AttackerId, int32 TargetId, int32 Damage, int32 RemainHp, int32 SkillId)
 {
 	if (TObjectPtr<AJMCharacterBase>* FoundActor = Objects.Find(TargetId))
 	{
@@ -636,7 +636,7 @@ void UJMObjectManager::HandleDamage(int32 AttackerId, int32 TargetId, int32 Dama
 
 		(*FoundActor)->OnDamaged(Damage, RemainHp);
 		// 피격 이펙트와 투사체 멈춤은 전투 연출이 맡는다
-		if (UJMFxManager* Fx = GetFxManager()) Fx->OnHit(AttackerId, *FoundActor);
+		if (UJMFxManager* Fx = GetFxManager()) Fx->OnHit(AttackerId, SkillId, *FoundActor);
 		if (ANpcCharacter* Monster = Cast<ANpcCharacter>(*FoundActor); Monster && IsAllyId(AttackerId))
 			Monster->OnHitByAlly();
 

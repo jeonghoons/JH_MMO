@@ -290,7 +290,7 @@ void FPacketHandler::Handle_SC_ATTACK_RESULT(TSharedPtr<FNetworkSession>& sessio
 void FPacketHandler::Handle_SC_DAMAGE(TSharedPtr<FNetworkSession>& session, Protocol::SC_DAMAGE_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
-		ObjectManager->HandleDamage(pkt.attacker_id(), pkt.target_id(), pkt.damage(), pkt.remain_hp());
+		ObjectManager->HandleDamage(pkt.attacker_id(), pkt.target_id(), pkt.damage(), pkt.remain_hp(), pkt.skill_id());
 }
 
 void FPacketHandler::Handle_SC_DEAD(TSharedPtr<FNetworkSession>& session, Protocol::SC_DEAD_PACKET& pkt)

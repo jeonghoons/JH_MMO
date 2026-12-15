@@ -92,7 +92,7 @@ void Monster::SyncTargetId()
 		room->QueueMove(static_pointer_cast<Character>(shared_from_this()));   // 이동 묶음에 실림(P2, D-307)
 }
 
-void Monster::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> attacker)
+void Monster::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> attacker, int skillId)
 {
 	if (_statInfo.IsDead()) return;
 
@@ -110,7 +110,7 @@ void Monster::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> a
 	if (_monsterState == MonsterState::Return && _returnMode == MONSTER_RETURN_EVADE) return;
 
 	const int hpBefore = _statInfo.GetHp();
-	Character::OnDamaged(damage, attackerId, attacker);
+	Character::OnDamaged(damage, attackerId, attacker, skillId);
 
 	// 이 피해로 죽었으면 OnDead가 상태를 정리했다. 죽은 몬스터의 상태를 다시 바꾸지 않는다.
 	if (_statInfo.IsDead()) return;

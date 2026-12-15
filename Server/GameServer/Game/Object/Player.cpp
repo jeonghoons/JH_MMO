@@ -118,13 +118,13 @@ void Player::Update(float deltaTime)
 	Character::Update(deltaTime);
 }
 
-void Player::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> attacker)
+void Player::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> attacker, int skillId)
 {
 	// 안전 구역 안에서는 피해를 받지 않는다(L3, D-195). 즉시·지연 투사체·장판 피해가 모두 여기로 모인다.
 	if (auto room = GetCurrentRoom()) {
 		if (room->GetGameMap().IsInSafeZone(GetPosition())) return;
 	}
-	Character::OnDamaged(damage, attackerId, attacker);
+	Character::OnDamaged(damage, attackerId, attacker, skillId);
 }
 
 void Player::OnDead(std::shared_ptr<Character> attacker)

@@ -117,23 +117,36 @@ void UJMFxManager::CancelTelegraphs(int32 AttackerId)
 	}
 }
 
-void UJMFxManager::NoteAttack(int32 AttackerId, int32 SkillId)
+bool UJMFxManager::FStopOnHitProjectile::IsFinished() const
 {
-	// 피격 이펙트용(D-254). 내 시전도 SC_PLAYER_ATTACK이 오므로 시전 확정과 상관없이 적는다.
-	LastAttackSkill.Add(AttackerId, SkillId);
-	// 같은 공격자의 다음 시전이 오면 앞 투사체는 더 세지 않는다(그 뒤 SC_DAMAGE는 새 시전의 것)
-	StopOnHitProjectiles.Remove(AttackerId);
+	if (!Gate->bLaunched) return !Caster.IsValid();
+	const AProjectileFx* Proj = Cast<AProjectileFx>(Actor->Get());
+	return Proj == nullptr || Proj->IsFinished();
 }
 
-void UJMFxManager::PlayAttackFx(AJMCharacterBase* Attacker, int32 AttackerId, const FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY)
+void UJMFxManager::NoteAttack(int32 AttackerId, int32 SkillId)
+{
+	// 피격 이펙트 대신 고르기용(D-254, SC_DAMAGE.skill_id가 0일 때만 — D-359). 내 시전도 SC_PLAYER_ATTACK이 오므로 시전 확정과 상관없이 적는다.
+	LastAttackSkill.Add(AttackerId, SkillId);
+}
+
+void UJMFxManager::PlayAttackFx(AJMCharacterBase* Attacker, int32 AttackerId, int32 SkillId, const FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY)
 {
 	if (Skill.HitShape == ESkillHitShape::Pierce && Skill.MaxTargets > 0)
 	{
 		// 연출 액터는 타격 시점에 만들어지므로 담을 자리를 먼저 넘긴다
-		FStopOnHitProjectile& Entry = StopOnHitProjectiles.FindOrAdd(AttackerId);
+		TArray<FStopOnHitProjectile>& List = StopOnHitProjectiles.FindOrAdd(AttackerId);
+		List.RemoveAll([](const FStopOnHitProjectile& E) { return E.IsFinished(); });
+		// 보통 1~2개. 끝난 것(비행 끝·발사 전 시전자 소멸)은 위에서 지우고, 혹시 남는 것에 대비해 수를 막는다
+		constexpr int32 MaxTrackedPerAttacker = 4;
+		if (List.Num() >= MaxTrackedPerAttacker) List.RemoveAt(0);
+		FStopOnHitProjectile& Entry = List.AddDefaulted_GetRef();
 		Entry.Actor = MakeShared<TWeakObjectPtr<AActor>>();
+		Entry.Gate = MakeShared<FProjectileLaunchGate>();
+		Entry.Caster = Attacker;
+		Entry.SkillId = SkillId;
 		Entry.RemainHits = Skill.MaxTargets;
-		SpawnSkillFx(Attacker, Skill, TargetId, AimYaw, AimX, AimY, nullptr, nullptr, Entry.Actor);
+		SpawnSkillFx(Attacker, Skill, TargetId, AimYaw, AimX, AimY, nullptr, nullptr, Entry.Actor, Entry.Gate);
 	}
 	else
 	{
@@ -141,21 +154,29 @@ void UJMFxManager::PlayAttackFx(AJMCharacterBase* Attacker, int32 AttackerId, co
 	}
 }
 
-void UJMFxManager::OnHit(int32 AttackerId, AJMCharacterBase* Target)
+void UJMFxManager::OnHit(int32 AttackerId, int32 SkillId, AJMCharacterBase* Target)
 {
-	SpawnHitFx(AttackerId, Target);
-	if (FStopOnHitProjectile* Stop = StopOnHitProjectiles.Find(AttackerId))
+	SpawnHitFx(AttackerId, SkillId, Target);
+	TArray<FStopOnHitProjectile>* List = StopOnHitProjectiles.Find(AttackerId);
+	if (List == nullptr) return;
+	List->RemoveAll([](const FStopOnHitProjectile& E) { return E.IsFinished(); });
+
+	// 가장 먼저 쏜 같은 스킬 투사체가 받는다. 다른 스킬의 피해(장판 등)는 세지 않고, 스킬 번호가 없는 피해(0)는 예전처럼 센다
+	const int32 Index = List->IndexOfByPredicate([SkillId](const FStopOnHitProjectile& E) { return SkillId == 0 || E.SkillId == SkillId; });
+	if (Index != INDEX_NONE && --(*List)[Index].RemainHits <= 0)
 	{
-		if (--Stop->RemainHits <= 0)
-		{
-			if (AProjectileFx* Proj = Stop->Actor.IsValid() ? Cast<AProjectileFx>(Stop->Actor->Get()) : nullptr) Proj->StopNow();
-			StopOnHitProjectiles.Remove(AttackerId);
-		}
+		FStopOnHitProjectile& Stop = (*List)[Index];
+		if (AProjectileFx* Proj = Cast<AProjectileFx>(Stop.Actor->Get()))
+			Proj->StopNow();
+		else if (!Stop.Gate->bLaunched)
+			Stop.Gate->bSkip = true;   // 아직 타격 시점 전 — 발사 타이머가 보고 만들지 않는다
+		List->RemoveAt(Index);
 	}
+	if (List->Num() == 0) StopOnHitProjectiles.Remove(AttackerId);
 }
 
 void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY,
-	TWeakObjectPtr<UParticleSystemComponent>* OutComp, FTimerHandle* OutTimer, TSharedPtr<TWeakObjectPtr<AActor>> OutProjectile)
+	TWeakObjectPtr<UParticleSystemComponent>* OutComp, FTimerHandle* OutTimer, TSharedPtr<TWeakObjectPtr<AActor>> OutProjectile, TSharedPtr<FProjectileLaunchGate> LaunchGate)
 {
 	UWorld* World = GetWorld();
 	if (World == nullptr || Attacker == nullptr) return;
@@ -197,7 +218,11 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 	if (Skill.HitShape == ESkillHitShape::Pierce)
 	{
 		UStaticMesh* Mesh = Skill.ProjMesh.IsNull() ? nullptr : Skill.ProjMesh.LoadSynchronous();
-		if ((Fx == nullptr && Mesh == nullptr) || Skill.ProjSpeed <= 0.f) return;
+		if ((Fx == nullptr && Mesh == nullptr) || Skill.ProjSpeed <= 0.f)
+		{
+			if (LaunchGate.IsValid()) LaunchGate->bLaunched = true;   // 보일 것이 없다 — 세기 목록에 남기지 않는다
+			return;
+		}
 
 		TWeakObjectPtr<AJMCharacterBase> WeakAttacker = Attacker;
 		TWeakObjectPtr<UParticleSystem> WeakFx = Fx;
@@ -206,12 +231,14 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 		const float MaxRange = Skill.Range;
 		const float StartScale = Skill.ProjStartScale, EndScale = Skill.ProjMeshScale, GrowSec = Skill.ProjGrowMs / 1000.f;
 		const float StartFwd = Skill.ProjStartFwdCm, WidthCm = Skill.Width;
-		auto Launch = [WeakAttacker, WeakFx, WeakMesh, AimYaw, Speed, MaxRange, StartScale, EndScale, GrowSec, StartFwd, WidthCm, OutProjectile]()
+		auto Launch = [WeakAttacker, WeakFx, WeakMesh, AimYaw, Speed, MaxRange, StartScale, EndScale, GrowSec, StartFwd, WidthCm, OutProjectile, LaunchGate]()
 			{
 				if (!WeakAttacker.IsValid()) return;
+				if (LaunchGate.IsValid() && LaunchGate->bSkip) return;   // 발사 전에 서버 명중을 다 받았다(GP7)
 				AProjectileFx* Proj = AProjectileFx::Launch(WeakAttacker.Get(), nullptr, WeakFx.Get(), AimYaw, Speed, MaxRange, StartFwd);
 				if (Proj && WeakMesh.IsValid()) Proj->AttachMesh(WeakMesh.Get(), StartScale, EndScale, GrowSec, WidthCm);
 				if (Proj && OutProjectile.IsValid()) *OutProjectile = Proj;
+				if (LaunchGate.IsValid()) LaunchGate->bLaunched = true;   // 만들지 못했어도 비행 끝으로 본다(세기 목록에서 지워짐)
 			};
 		if (Skill.HitDelayMs > 0)
 		{
@@ -284,14 +311,19 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 	}
 }
 
-void UJMFxManager::SpawnHitFx(int32 AttackerId, AJMCharacterBase* Target)
+void UJMFxManager::SpawnHitFx(int32 AttackerId, int32 SkillId, AJMCharacterBase* Target)
 {
 	if (Target == nullptr) return;
-	const int32* SkillId = LastAttackSkill.Find(AttackerId);
-	if (SkillId == nullptr) return;
+	// 서버가 피해를 낸 스킬을 실어 준다(D-359). 0(스킬 없는 피해)이면 공격자의 마지막 시전으로 대신 고른다
+	if (SkillId == 0)
+	{
+		const int32* LastSkillId = LastAttackSkill.Find(AttackerId);
+		if (LastSkillId == nullptr) return;
+		SkillId = *LastSkillId;
+	}
 
 	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
-	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(*SkillId) : nullptr;
+	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
 	if (Skill == nullptr || Skill->HitFx.IsNull()) return;
 
 	UParticleSystem* HitFx = Skill->HitFx.LoadSynchronous();   // 미리 로드됨(UJMDataManager) — 보통 바로 돌아온다

@@ -353,7 +353,7 @@ void RoomCombat::ExecuteTelegraphHit(int telegraphId)
 		}
 		if (!hit) continue;
 		++hits;
-		target->OnDamaged(pending.damage, pending.attackerId, attacker);
+		target->OnDamaged(pending.damage, pending.attackerId, attacker, pending.skillId);
 	}
 	LOG_DEBUG("Combat", "경고 패턴 판정 monster={} skill={} 맞음 {}명", pending.attackerId, pending.skillId, hits);
 
@@ -389,6 +389,7 @@ void RoomCombat::CreateZone(shared_ptr<Character> attacker, const SkillData& ski
 	if (_room._closed.load()) return;
 	SkillZone zone;
 	zone.attackerId = attacker->GetId();
+	zone.skillId = skill.skillId;
 	zone.x = x;
 	zone.y = y;
 	zone.radius = skill.radius;
@@ -439,7 +440,7 @@ void RoomCombat::UpdateZones()
 
 				nextHit = now + chrono::milliseconds(zone.tickMs);
 				Metrics::ZoneHits.fetch_add(1);
-				target->OnDamaged(zone.damage, zone.attackerId, attacker);
+				target->OnDamaged(zone.damage, zone.attackerId, attacker, zone.skillId);
 			}
 		};
 
@@ -483,6 +484,7 @@ void RoomCombat::CreatePierceProjectile(shared_ptr<Character> attacker, const Sk
 
 	SkillProjectile proj;
 	proj.attackerId = attacker->GetId();
+	proj.skillId = skill.skillId;
 	const Protocol::PositionInfo& start = attacker->GetPosition();
 	const float yawRad = yawDeg * MathUtils::PI / 180.0f;
 	proj.dirX = std::cos(yawRad);
@@ -579,7 +581,7 @@ void RoomCombat::UpdateProjectiles()
 		{
 			proj.hitIds.insert(c.id);
 			LOG_DEBUG("Combat", "Pierce 명중: 시전자 {} 대상 {} 진행 {:.0f} (구간 {:.0f}~{:.0f})", proj.attackerId, c.id, c.along, from, to);
-			c.target->OnDamaged(proj.damage, proj.attackerId, attacker);
+			c.target->OnDamaged(proj.damage, proj.attackerId, attacker, proj.skillId);
 			if (proj.maxHits > 0 && static_cast<int>(proj.hitIds.size()) >= proj.maxHits)
 			{
 				stopped = true;
@@ -598,7 +600,7 @@ void RoomCombat::UpdateProjectiles()
 	}
 }
 
-void RoomCombat::ApplyDelayedDamage(int targetId, int attackerId, int damage)
+void RoomCombat::ApplyDelayedDamage(int targetId, int attackerId, int damage, int skillId)
 {
 	auto targetObj = _room.GetGameObject(targetId);
 	// 이미 발사된 투사체는 공격자가 날아가는 동안 사라졌어도(접속 종료 등) 피해를 준다. 이때 attackerObj는 nullptr다.
@@ -611,6 +613,6 @@ void RoomCombat::ApplyDelayedDamage(int targetId, int attackerId, int damage)
 	if (!targetChar->GetStat().IsDead())
 	{
 		LOG_DEBUG("Room", "Target[{}] Dmg: {}", targetId, damage);
-		targetChar->OnDamaged(damage, attackerId, static_pointer_cast<Character>(attackerObj));
+		targetChar->OnDamaged(damage, attackerId, static_pointer_cast<Character>(attackerObj), skillId);
 	}
 }

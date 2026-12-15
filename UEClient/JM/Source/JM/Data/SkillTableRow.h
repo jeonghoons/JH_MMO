@@ -69,7 +69,7 @@ struct FSkillTableRow : public FTableRowBase
 	// 이펙트가 배율 1일 때 덮는 반지름. 재생 배율 = Radius / FxBaseRadius 이므로 조준 인디케이터(Radius)와 크기가 같아진다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float FxBaseRadius = 0.f;
 	// 클라이언트 전용(서버 로더는 읽지 않음, D-254). 맞은 대상 위치에 한 번 재생하는 피격 이펙트. 비어 있으면 재생하지 않는다.
-	// SC_DAMAGE에는 스킬 ID가 없으므로 공격자의 마지막 SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 스킬로 찾는다. 투사체(HitShape Projectile)의 Fx는 날아가는 화살 몸체다.
+	// SC_DAMAGE.skill_id로 찾는다(D-359, 0이면 공격자의 마지막 SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 스킬). 투사체(HitShape Projectile)의 Fx는 날아가는 화살 몸체다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UParticleSystem> HitFx;
 
 	// 클라이언트 전용(서버 로더는 읽지 않음). 전투 HUD 스킬 슬롯 아이콘. 비어 있으면 키 글자만 표시한다.

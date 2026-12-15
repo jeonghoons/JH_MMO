@@ -325,6 +325,7 @@ message SC_DAMAGE_PACKET {
 	int32 target_id = 2;
 	int32 damage = 3;
 	int32 remain_hp = 4;
+	int32 skill_id = 5;      // 이 피해를 낸 스킬(피격 이펙트 선택, D-359). 0 = 스킬 없음(디버그 명령 등) — 클라이언트는 공격자의 마지막 시전으로 고른다
 }
 
 message SC_DEAD_PACKET {

@@ -27,7 +27,7 @@ public:
 	// 스킬·공격 거부(본인에게만). remainMs는 ACTING·COOLDOWN일 때 남은 시간
 	static shared_ptr<SendBuffer> MAKE_SC_ATTACK_RESULT(Protocol::AttackResult result, uint32_t seq, int skillSlot, int remainMs);
 	
-	static shared_ptr<SendBuffer> MAKE_SC_DAMAGE(int attackerId, int targetId, int damage, int remainHp);
+	static shared_ptr<SendBuffer> MAKE_SC_DAMAGE(int attackerId, int targetId, int damage, int remainHp, int skillId);
 
 	// reviveDelayMs: 플레이어만(이 시간이 지나야 부활 요청을 받는다), 몬스터는 0
 	static shared_ptr<SendBuffer> MAKE_SC_DEAD(int objectId, int reviveDelayMs = 0);

@@ -55,7 +55,7 @@ class BossClient(mk.Client):
             rs.connect = orig
         self.templates = {}
         self.attacks = []     # dict: t, attacker, skill, target, tms, shape, radius, width, points[(x,y)], dash_end(x,y)|None, dash_ms, boss_pos(x,y)
-        self.damages = []     # (t, attacker, target, damage)
+        self.damages = []     # (t, attacker, target, damage, skill) — skill = SC_DAMAGE.skill_id(D-359)
         self.phases = []      # (t, boss, phase, row)
         self.hp_changes = []  # (t, id, hp)
         self.deaths = []      # (t, id)
@@ -84,7 +84,7 @@ class BossClient(mk.Client):
                                      points=pts, dash_end=de, dash_ms=mk.first(m, 13), boss_pos=(o[1], o[2]) if o else None))
         elif pid == SC_DAMAGE:
             m = mk.decode(body)
-            self.damages.append((now, mk.first(m, 1), mk.first(m, 2), mk.first(m, 3)))
+            self.damages.append((now, mk.first(m, 1), mk.first(m, 2), mk.first(m, 3), mk.first(m, 5)))
             if mk.first(m, 2) == self.id:
                 self.hp = mk.first(m, 4)
         elif pid == SC_BOSS_PHASE:
@@ -240,6 +240,8 @@ def run_1003(port):
     hit = damage_in(c, boss, a["t"] + 1.3, a["t"] + 1.9, DMG[1003][CIRCLE])
     early = damage_in(c, boss, a["t"], a["t"] + 1.3, DMG[1003][CIRCLE])
     check("circle-stay-hit", len(hit) == 1 and not early, f"경고 끝 피해 {[(round(d[0]-a['t'],2), d[3]) for d in c.damages if d[0] > a['t']]}")
+    # 피해 패킷이 그 피해를 낸 스킬을 싣는다(피격 이펙트 선택, D-359)
+    check("damage-skill-id", len(hit) == 1 and hit[0][4] == CIRCLE, f"skill_id {[d[4] for d in hit]} (기대 {CIRCLE})")
 
     # 장판 피하기: 경고를 받자마자 400cm 물러남 → 피해 없음
     t = time.time()
@@ -268,6 +270,10 @@ def run_1003(port):
     pump_all(both, 0.6)
     hit = damage_in(c, boss, a["t"] + 1.0, a["t"] + 1.6, DMG[1003][DASH])
     on_path = dlen > 0 and math.hypot(c.x - bx, c.y - by) <= dlen + 50
+    if hit: check("damage-skill-id-dash", hit[0][4] == DASH, f"skill_id {hit[0][4]} (기대 {DASH})")
+    # 경로 밖이라 돌진 피해가 없어도 이 회차의 보스 피해(장판은 반드시 맞음)가 모두 스킬 번호를 싣는지 본다(필드 5가 없으면 0)
+    boss_dmg = [d for d in c.damages if d[1] == boss and d[2] == c.id]
+    check("damage-skill-id-all", boss_dmg and all(d[4] != 0 for d in boss_dmg), f"{[d[4] for d in boss_dmg]}")
     check("dash-stay-hit", (len(hit) == 1) == on_path, f"경로 위 {on_path}, 피해 {[(round(d[0]-a['t'],2), d[3]) for d in c.damages if d[0] > a['t']]}")
     moved = ob is not None and a["dash_end"] and math.hypot(ob[1] - a["dash_end"][0], ob[2] - a["dash_end"][1]) <= 120
     check("dash-boss-at-end", bool(moved), f"보스 ({ob[1]:.0f},{ob[2]:.0f}) 끝점 {a['dash_end']}" if ob else "보스 없음")

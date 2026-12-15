@@ -69,7 +69,7 @@ public:
 	void HandleBossPhase(int32 BossId, int32 Phase, int32 PhaseRowId);
 	// SC_ATTACK_RESULT(CP1): 서버가 내 시전을 거부했다. Result = Protocol::AttackResult
 	void HandleAttackResult(int32 Result, uint32 Seq, int32 RemainMs);
-	void HandleDamage(int32 AttackerId, int32 TargetId, int32 Damage, int32 RemainHp);
+	void HandleDamage(int32 AttackerId, int32 TargetId, int32 Damage, int32 RemainHp, int32 SkillId);
 	// ReviveDelayMs: 내 캐릭터가 죽었을 때 부활 버튼이 켜지기까지의 시간(SC_DEAD.revive_delay_ms, 서버 값)
 	void HandleDead(int32 CharacterId, int32 ReviveDelayMs);
 	// SC_REVIVE(A2.4): 사망 해제·순간이동·HP 반영. 내 캐릭터면 보정 순번·HUD·부활 창까지.

@@ -89,7 +89,7 @@ bool Character::IsInCombat(long long nowMs) const
 	return lastCombatMs != 0 && nowMs - lastCombatMs < DataManager::GetEconomy().combatHoldMs;
 }
 
-void Character::OnDamaged(int damage, int attackerId, shared_ptr<Character> attacker)
+void Character::OnDamaged(int damage, int attackerId, shared_ptr<Character> attacker, int skillId)
 {
 	if (_statInfo.IsDead()) return;
 
@@ -106,7 +106,7 @@ void Character::OnDamaged(int damage, int attackerId, shared_ptr<Character> atta
 	if (attacker != nullptr && attacker->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER && room != nullptr && attacker->GetCurrentRoom() == room)
 		attacker->lastCombatMs = nowMs;
 	if (room) {
-		shared_ptr<SendBuffer> damageBuffer = PacketSerializer::MAKE_SC_DAMAGE(attackerId, GetId(), actualDamage, _statInfo.GetHp());
+		shared_ptr<SendBuffer> damageBuffer = PacketSerializer::MAKE_SC_DAMAGE(attackerId, GetId(), actualDamage, _statInfo.GetHp(), skillId);
 		room->BroadcastAOI(static_pointer_cast<Character>(shared_from_this()), damageBuffer, true);
 	}
 

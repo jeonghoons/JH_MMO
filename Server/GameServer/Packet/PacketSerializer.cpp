@@ -133,13 +133,14 @@ shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_ATTACK_RESULT(Protocol::AttackR
 	return MakeSendBuffer(packet, Protocol::SC_ATTACK_RESULT);
 }
 
-shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_DAMAGE(int attackerId, int targetId, int damage, int remainHp)
+shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_DAMAGE(int attackerId, int targetId, int damage, int remainHp, int skillId)
 {
 	Protocol::SC_DAMAGE_PACKET packet;
 	packet.set_attacker_id(attackerId);
 	packet.set_target_id(targetId);
 	packet.set_damage(damage);
 	packet.set_remain_hp(remainHp);
+	packet.set_skill_id(skillId);
 
 	return MakeSendBuffer(packet, Protocol::SC_DAMAGE);
 }

@@ -36,7 +36,7 @@ public:
 	void CommitCast(shared_ptr<Character> caster, const SkillData& skill, long long actionCarryMs, long long cooldownCarryMs, int targetId, float yaw, float ax, float ay, uint32_t seq);
 	// damage: 시전 순간에 확정한 피해(BaseDamage + 시전자 공격력)
 	void ExecuteSkillHit(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage);
-	void ApplyDelayedDamage(int targetId, int attackerId, int damage);
+	void ApplyDelayedDamage(int targetId, int attackerId, int damage, int skillId);
 	// 경고 패턴 판정(보스 전투): 경고가 끝나는 순간 원·직사각형 안의 플레이어를 한 번씩 때리고, 돌진이면 시전자를 끝점으로 옮긴다.
 	// 시전자가 없어졌거나 죽었거나 복귀 중이면 판정하지 않는다
 	void ExecuteTelegraphHit(int telegraphId);
@@ -77,6 +77,7 @@ private:
 	struct SkillZone
 	{
 		int attackerId = 0;
+		int skillId = 0;                // SC_DAMAGE.skill_id(피격 이펙트, D-359)
 		float x = 0.f, y = 0.f;
 		float radius = 0.f;
 		int damage = 0;
@@ -88,6 +89,7 @@ private:
 	struct SkillProjectile
 	{
 		int attackerId = 0;
+		int skillId = 0;                // SC_DAMAGE.skill_id(피격 이펙트, D-359)
 		float ox = 0.f, oy = 0.f;       // 출발점
 		float dirX = 1.f, dirY = 0.f;   // 진행 방향(단위 벡터)
 		float speed = 0.f;              // cm/s
