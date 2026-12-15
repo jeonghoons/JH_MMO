@@ -40,6 +40,11 @@ public:
 	// 늘 손에 든 상태(넣을 수 있는 무기도 등에 메지 않음) — 인벤토리 캐릭터 그림(UI5)이 무기별 손에 든 Idle을 보이도록 쓴다
 	void SetAlwaysDrawn(bool bEnable);
 
+	// 마을 NPC 통짜 외형(NpcTable.Mesh·IdleAnim, GP5 D-351): 본 메시를 그 메시로 바꾸고 대기 동작만 반복 재생한다.
+	// 이후 서버의 체형·장착 외형(SetPlayerData·ApplyEquipChange)은 외형에 반영하지 않는다. SetPlayerData보다 먼저 부른다.
+	// 메시·동작 중 하나라도 null이면 아무것도 바꾸지 않는다(모듈 외형 그대로).
+	void SetFixedLook(class USkeletalMesh* LookMesh, class UAnimSequence* IdleAnim);
+
 protected:
 	void DrawWeapon();
 	void RestartSheatheTimer();
@@ -50,6 +55,7 @@ protected:
 	bool bCanSheathe = false;
 	bool bWeaponDrawn = false;
 	bool bAlwaysDrawn = false;
+	bool bFixedLook = false;
 	float SheatheDelaySec = 0.f;
 	float SheatheSwapSec = 0.f;
 	UPROPERTY(Transient) TObjectPtr<UAnimMontage> SheatheMontage;

@@ -134,6 +134,16 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 		const FVector NpcLoc(SpawnLoc.X, SpawnLoc.Y, SpawnLoc.Z + HalfHeight);
 		if (AJMPlayer* Npc = World->SpawnActor<AJMPlayer>(GameInst->PlayerClass, NpcLoc, SpawnRot, NpcParams))
 		{
+			// 통짜 외형이 있는 NPC(NpcTable.Mesh, GP5 D-351)는 체형·장착 외형 대신 그 메시로 대기 동작만 보인다. 에셋은 PreloadGameAssets가 미리 로드한다.
+			const UJMDataManager* Data = GameInst->GetSubsystem<UJMDataManager>();
+			if (const FNpcTableRow* NpcRow = Data ? Data->FindNpc(ObjInfo.template_id()) : nullptr)
+			{
+				// 메시와 대기 동작이 둘 다 있어야 통짜로 바꾼다(하나라도 비거나 로드 실패면 모듈 외형 그대로)
+				USkeletalMesh* LookMesh = NpcRow->Mesh.IsNull() ? nullptr : NpcRow->Mesh.LoadSynchronous();
+				UAnimSequence* IdleAnim = NpcRow->IdleAnim.IsNull() ? nullptr : NpcRow->IdleAnim.LoadSynchronous();
+				if (LookMesh && IdleAnim) Npc->SetFixedLook(LookMesh, IdleAnim);
+				else if (LookMesh || IdleAnim) UE_LOG(LogJMGame, Warning, TEXT("NPC %d: NpcTable Mesh/IdleAnim missing or failed to load - keeping modular look"), ObjInfo.template_id());
+			}
 			Npc->SetPlayerData(NpcInfo);
 			Npcs.Add(ObjectId, Npc);
 

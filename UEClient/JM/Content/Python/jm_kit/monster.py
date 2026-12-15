@@ -13,17 +13,24 @@ import unreal
 
 EAL = unreal.EditorAssetLibrary
 ROOT = "/Game/Character/Monster"
+# 마을 NPC(GP5, D-351)도 같은 공정(VARCO 사람형 리그 + 매니퀸 동작 리타깃)이라 이 도구를 쓴다 — 폴더·접두만 다름
+NPC_ROOT = "/Game/Character/Npc"
+NPC_NAMES = {"Merchant", "Auctioneer", "GuardCaptain"}
+
+
+def _pfx(name):
+    return "Npc" if name in NPC_NAMES else "Monster"
 
 
 def _dir(name):
     # 빈 이름이면 "/Game/.../Monster//..." 경로가 되어 load_asset이 치명 오류로 에디터를 끈다(2026-12-15 실제 충돌)
     if not name or "/" in name:
         raise RuntimeError(f"몬스터 이름이 잘못됨: {name!r}")
-    return f"{ROOT}/{name}"
+    return f"{NPC_ROOT if name in NPC_NAMES else ROOT}/{name}"
 
 
 def _mesh_path(name):
-    return f"{_dir(name)}/SK_Monster_{name}"
+    return f"{_dir(name)}/SK_{_pfx(name)}_{name}"
 
 
 def _import(fbx, dest_dir, dest_name, ui):
@@ -41,7 +48,8 @@ def _import(fbx, dest_dir, dest_name, ui):
     return [p.split(".")[0] for p in t.imported_object_paths]
 
 
-def import_mesh(name, fbx):
+def import_mesh(name, fbx, scale=1.0):
+    """scale: 가져올 때 곱하는 배율(VARCO 메시는 키 1m로 정규화돼 옴 — 마을 NPC는 매니퀸 키에 맞춰 1.8, GP5)"""
     o = unreal.FbxImportUI()
     o.import_mesh = True
     o.import_as_skeletal = True
@@ -51,11 +59,57 @@ def import_mesh(name, fbx):
     o.import_textures = True
     o.create_physics_asset = False
     o.automated_import_should_detect_type = False
-    paths = _import(fbx, _dir(name), f"SK_Monster_{name}", o)
+    if scale != 1.0:
+        o.skeletal_mesh_import_data.set_editor_property("import_uniform_scale", float(scale))
+    paths = _import(fbx, _dir(name), f"SK_{_pfx(name)}_{name}", o)
     mesh = unreal.load_asset(_mesh_path(name))
     if not isinstance(mesh, unreal.SkeletalMesh):
         raise RuntimeError(f"스켈레탈 메시 가져오기 실패: {fbx} → {paths}")
     return paths
+
+
+def use_pbr(name):
+    """VARCO 통짜 메시의 material_0(FBX 가져오기 = 옛 Phong 부모)을 장비 공용 PBR(M_Equip_PBR)로 바꾼다.
+    옛 부모는 ORM 텍스처를 AmbientColorMap에 꽂아 분홍·주황빛이 몸에 더해진다(2026-12-16 GP5 경비대장 판금이 구리색).
+    ORM은 선형(sRGB 끔)·마스크 압축으로 바꾼다. 반환: {mi, parent}."""
+    from jm_kit import garment
+    d = _dir(name)
+    mi = unreal.load_asset(f"{d}/material_0")
+    if not isinstance(mi, unreal.MaterialInstanceConstant):
+        raise RuntimeError(f"머티리얼 인스턴스가 아님: {d}/material_0")
+    MEL = unreal.MaterialEditingLibrary
+    texs = {"BaseColor": "base_color", "Normal": "normal", "ORM": "orm"}
+    orm = unreal.load_asset(f"{d}/orm")
+    orm.set_editor_property("srgb", False)
+    orm.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    EAL.save_loaded_asset(orm)
+    MEL.set_material_instance_parent(mi, unreal.load_asset(garment.ensure_pbr_master()))
+    MEL.clear_all_material_instance_parameters(mi)
+    for param, tex in texs.items():
+        t = unreal.load_asset(f"{d}/{tex}")
+        if t is None:
+            raise RuntimeError(f"텍스처 없음: {d}/{tex}")
+        MEL.set_material_instance_texture_parameter_value(mi, param, t)
+    MEL.update_material_instance(mi)
+    EAL.save_loaded_asset(mi)
+    return {"mi": mi.get_path_name().split(".")[0], "parent": garment.PBR_MASTER}
+
+
+def set_base_color(name, png=None, tex=None, param="BaseColor"):
+    """통짜 메시 material_0(M_Equip_PBR 자식)의 BaseColor를 바꾼다. png를 주면 그 이름으로 NPC 폴더에 가져와 쓰고,
+    tex(폴더 안 에셋 이름, 예 "base_color")를 주면 그 텍스처로 되돌린다. 얼굴 정면 투사 실험(GP5)용."""
+    from jm_kit import glove_paint
+    d = _dir(name)
+    if png:
+        t = glove_paint.import_texture(png, d, linear_mask=(param == "ORM"))
+    else:
+        t = unreal.load_asset(tex if (tex or '').startswith('/') else f"{d}/{tex or 'base_color'}")
+    mi = unreal.load_asset(f"{d}/material_0")
+    MEL = unreal.MaterialEditingLibrary
+    MEL.set_material_instance_texture_parameter_value(mi, param, t)
+    MEL.update_material_instance(mi)
+    EAL.save_loaded_asset(mi)
+    return {"mi": mi.get_path_name().split(".")[0], param: t.get_path_name().split(".")[0]}
 
 
 def import_anim(name, key, fbx):
@@ -417,12 +471,12 @@ def ensure_retarget(name, rebuild=False):
     VARCO 메시는 T자, 매니퀸은 A자라 대상 쪽에 원본 체인 방향으로 맞춘 포즈를 만든다(retarget.py와 같은 방식).
     루트 모션 오퍼레이션은 끈다(위치는 서버 권위)."""
     tools = unreal.AssetToolsHelpers.get_asset_tools()
-    ik_path = f"{_dir(name)}/IK_Monster_{name}"
+    ik_path = f"{_dir(name)}/IK_{_pfx(name)}_{name}"
     rtg_path = f"{_dir(name)}/RTG_Mannequin_{name}"
     rig = unreal.load_asset(ik_path)
     if rig is None or rebuild:
         if rig is None:
-            rig = tools.create_asset(f"IK_Monster_{name}", _dir(name), unreal.IKRigDefinition, unreal.IKRigDefinitionFactory())
+            rig = tools.create_asset(f"IK_{_pfx(name)}_{name}", _dir(name), unreal.IKRigDefinition, unreal.IKRigDefinitionFactory())
         c = unreal.IKRigController.get_controller(rig)
         if not c.set_skeletal_mesh(unreal.load_asset(_mesh_path(name))):
             raise RuntimeError("IK 리그 메시 지정 실패")
@@ -1021,6 +1075,55 @@ def showcase(rows, origin=(0.0, 3000.0, 0.0), spacing=220.0, row_gap=320.0, scal
     return {"placed": placed, "camera": cam}
 
 
+def show_side_by_side(names, seq="Idle", origin=(0.0, 3000.0, 0.0), spacing=170.0, yaw=-90.0, lods=None, labels=None):
+    """TestLevel에 여러 캐릭터를 옆으로 나란히(+Y 방향) 세워 같은 동작을 반복 재생하고, 에디터 뷰포트를 +X 정면에서 비춘다.
+    사용자가 에디터에서 바로 보게 하려고 뷰포트 실시간을 켠다(꺼져 있으면 T자세로 멈춰 보임). yaw -90 = 카메라(+X)를 봄.
+    정리는 mn_showcase_clear(같은 접두)."""
+    from jm_kit import preview
+    preview.clear(SHOW_PREFIX)
+    ox, oy, oz = origin
+    n = len(names)
+    tallest = 0.0
+    placed = []
+    for i, name in enumerate(names):
+        mesh = unreal.load_asset(_mesh_path(name))
+        h = mesh.get_bounds().box_extent.z * 2
+        tallest = max(tallest, h)
+        y = oy + (i - (n - 1) / 2.0) * spacing
+        a = EAS().spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(ox, y, oz), unreal.Rotator(0, 0, yaw))
+        a.set_actor_label(f"{SHOW_PREFIX}{name}_{seq}_{i}")
+        c = a.skeletal_mesh_component
+        c.set_skeletal_mesh_asset(mesh)
+        if lods:
+            c.set_forced_lod(int(lods[i]) + 1)   # 0 = 자동, n = LOD n-1
+        c.set_update_animation_in_editor(True)
+        c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
+        anim = unreal.load_asset(f"{_dir(name)}/Anims/AS_{name}_{seq}")
+        if anim is None:
+            raise RuntimeError(f"동작 없음: {name} {seq}")
+        c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        c.override_animation_data(anim, True, True, 0.0, 1.0)
+        c.set_animation(anim)
+        c.play(True)
+        t = EAS().spawn_actor_from_class(unreal.TextRenderActor, unreal.Vector(ox, y, oz + h + 20), unreal.Rotator(0, 0, 0))
+        t.set_actor_label(f"{SHOW_PREFIX}{name}_{seq}_{i}_Label")
+        tc = t.text_render
+        tc.set_text(unreal.Text(labels[i] if labels else name))
+        tc.set_editor_property("horizontal_alignment", unreal.HorizTextAligment.EHTA_CENTER)
+        tc.set_editor_property("world_size", 18.0)
+        tc.set_text_render_color(unreal.Color(255, 230, 80, 255))
+        placed.append(f"{name} @({ox:.0f},{y:.0f}) 키 {h:.0f}cm")
+    realtime = False
+    try:
+        unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_set_viewport_realtime(True)
+        realtime = True
+    except Exception:
+        pass
+    cam = (ox + max(380.0, n * spacing * 1.1), oy, oz + tallest * 0.6)
+    preview.look_at(cam, (ox, oy, oz + tallest * 0.5))
+    return {"placed": placed, "camera": cam, "realtime": realtime}
+
+
 def foot_speed(name, seq, samples=60, stance_cm=3.0, bones=None):
     """제자리 이동 동작의 자연 속도: 땅에 닿은 발(가장 낮은 높이 근처)이 뒤로 미끄러지는 속도(cm/s, 크기 1·배율 1).
     게임 속도 v·크기 s에서 발이 미끄러지지 않는 재생 배율 = v / (속도 × s)."""
@@ -1297,6 +1400,51 @@ def run(step, args):
             return [m for m in dir(getattr(unreal, args["cls"])) if not m.startswith("_")]
         ks = [k.lower() for k in args["keys"]]
         return sorted(n for n in dir(unreal) if any(k in n.lower() for k in ks))
+    if step == "mn_lod_settings":
+        # 간소화 설정 에셋(SkeletalMeshLODSettings) 만들기 — 값은 ObjectTools.set_properties로 채운다
+        d, n = args["dir"], args["asset"]
+        p = f"{d}/{n}"
+        if EAL.does_asset_exist(p):
+            return {"asset": p, "new": False}
+        f = unreal.DataAssetFactory()
+        f.set_editor_property("data_asset_class", unreal.SkeletalMeshLODSettings)
+        a = unreal.AssetToolsHelpers.get_asset_tools().create_asset(n, d, unreal.SkeletalMeshLODSettings, f)
+        EAL.save_asset(p)
+        return {"asset": a.get_path_name(), "new": True}
+    if step == "mn_lod_regen":
+        # 메시에 간소화 설정을 걸고 LOD를 다시 만든다: args.mesh, args.settings(경로), args.count
+        m = unreal.load_asset(args["mesh"])
+        ss = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+        if args.get("strip"):
+            n = ss.get_lod_count(m)
+            if n > 1:
+                ss.remove_lods(m, list(range(1, n)))
+            return {"lods": ss.get_lod_count(m)}
+        if args.get("settings"):
+            m.set_editor_property("lod_settings", unreal.load_asset(args["settings"]))
+        ok = ss.regenerate_lod(m, args.get("count", 0), True, bool(args.get("base", False)))
+        EAL.save_asset(args["mesh"])
+        if args.get("settings"):
+            EAL.save_asset(args["settings"])
+        return {"ok": ok, "lods": ss.get_lod_count(m),
+                "verts": [ss.get_num_verts(m, i) for i in range(ss.get_lod_count(m))]}
+    if step == "mn_lod_probe":
+        # 배치한 캐릭터가 실제로 그리는 LOD(읽기 전용)
+        out = {}
+        for a in EAS().get_all_level_actors():
+            if a.get_actor_label().startswith(SHOW_PREFIX) and isinstance(a, unreal.SkeletalMeshActor):
+                c = a.skeletal_mesh_component
+                out[a.get_actor_label()] = {"forced": c.get_forced_lod(), "predicted": c.get_predicted_lod_level()}
+        return out
+    if step == "mn_npc_save":
+        # NPC 폴더의 바뀐 에셋 저장
+        return {"saved": EAL.save_directory(NPC_ROOT, only_if_is_dirty=True, recursive=True)}
+    if step == "mn_npc_delete_dir":
+        # NPC 폴더 통째 지우기(시험·교체용, NPC_ROOT 아래만): args.name
+        d = _dir(args["name"])
+        if not d.startswith(NPC_ROOT + "/"):
+            raise RuntimeError(f"NPC 폴더가 아님: {d}")
+        return {"dir": d, "deleted": EAL.delete_directory(d) if EAL.does_directory_exist(d) else "없음"}
     if step == "mn_leg_fix":
         return leg_fix(args["name"], args["chains"], args["heights"], args["leg_bones"],
                        args.get("backup", True), args.get("stiffness", 0.2), args.get("voxel", 256),
@@ -1346,9 +1494,15 @@ def run(step, args):
         from jm_kit import preview
         preview.clear(SHEET_PREFIX)
         return "ok"
+    if step == "mn_npc_show":
+        return show_side_by_side(args["names"], args.get("seq", "Idle"), lods=args.get("lods"), labels=args.get("labels"))
+    if step == "mn_basecolor":
+        return set_base_color(args["name"], args.get("png"), args.get("tex"), args.get("param", "BaseColor"))
+    if step == "mn_pbr":
+        return [use_pbr(n) for n in args["names"]]
     if step == "mn_import":
         name = args["name"]
-        out = {"mesh": import_mesh(name, args["mesh"]) if args.get("mesh") else None, "anims": {}}
+        out = {"mesh": import_mesh(name, args["mesh"], args.get("scale", 1.0)) if args.get("mesh") else None, "anims": {}}
         for key, fbx in (args.get("anims") or {}).items():
             out["anims"][key] = import_anim(name, key, fbx)
         return out

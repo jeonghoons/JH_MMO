@@ -1,4 +1,4 @@
-Name,DisplayName,ShopId,Auction,Body,Head,Top,Bottom,Gloves,Boots,Weapon,Offhand
-1001,잡화 상인,1,0,Male,0,2301,3301,4101,5301,0,0
-1002,경매 관리인,0,1,Female,0,2101,3101,4101,5101,0,0
-1003,경비대장,0,0,Male,1301,2301,3301,4301,5301,6301,7301
+Name,DisplayName,ShopId,Auction,Body,Head,Top,Bottom,Gloves,Boots,Weapon,Offhand,Mesh,IdleAnim
+1001,잡화 상인,1,0,Male,0,2301,3301,4101,5301,0,0,/Game/Character/Npc/Merchant/SK_Npc_Merchant.SK_Npc_Merchant,/Game/Character/Npc/Merchant/Anims/AS_Merchant_Idle.AS_Merchant_Idle
+1002,경매 관리인,0,1,Female,0,2101,3101,4101,5101,0,0,/Game/Character/Npc/Auctioneer/SK_Npc_Auctioneer.SK_Npc_Auctioneer,/Game/Character/Npc/Auctioneer/Anims/AS_Auctioneer_Idle.AS_Auctioneer_Idle
+1003,경비대장,0,0,Male,1301,2301,3301,4301,5301,6301,7301,/Game/Character/Npc/GuardCaptain/SK_Npc_GuardCaptain.SK_Npc_GuardCaptain,/Game/Character/Npc/GuardCaptain/Anims/AS_GuardCaptain_Idle.AS_GuardCaptain_Idle

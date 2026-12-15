@@ -6,6 +6,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
 #include "TimerManager.h"
 #include "Data/SkillTableRow.h"
 
@@ -44,7 +46,17 @@ void AJMPlayer::ApplyEquipChange(Protocol::EquipPart Part, int32 ItemId, const P
 	ObjectInfo.mutable_stat()->CopyFrom(Stat);
 	RefreshMoveSpeed();   // 스탯 × 조준 배율 (방어구 교체는 조준을 풀지 않는다)
 
-	if (Equipment) Equipment->SetSlotItem(Index, ItemId);
+	if (Equipment && !bFixedLook) Equipment->SetSlotItem(Index, ItemId);
+}
+
+void AJMPlayer::SetFixedLook(USkeletalMesh* LookMesh, UAnimSequence* IdleAnim)
+{
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	if (LookMesh == nullptr || IdleAnim == nullptr || MeshComp == nullptr) return;
+	bFixedLook = true;
+	MeshComp->SetSkeletalMesh(LookMesh);
+	MeshComp->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	MeshComp->PlayAnimation(IdleAnim, true);
 }
 
 int32 AJMPlayer::GetWeaponStance() const
@@ -190,7 +202,7 @@ void AJMPlayer::SetPlayerData(const Protocol::ObjectInfo& ObjInfo)
 
 void AJMPlayer::RefreshEquipment()
 {
-	if (Equipment == nullptr) return;
+	if (Equipment == nullptr || bFixedLook) return;
 	// equip_items는 슬롯 순서(EquipPart - 1), 빈 슬롯 0. 체형은 가입 때 고정(1 MALE, 2 FEMALE)
 	TArray<int32> Items;
 	for (int32 i = 0; i < ObjectInfo.equip_items_size(); ++i) Items.Add(ObjectInfo.equip_items(i));

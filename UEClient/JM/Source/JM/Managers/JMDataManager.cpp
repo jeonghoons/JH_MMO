@@ -185,6 +185,28 @@ const FMonsterTableRow* UJMDataManager::FindMonster(int32 TemplateId) const
 	return Table->FindRow<FMonsterTableRow>(FName(*FString::FromInt(TemplateId)), TEXT("FindMonster"), false);
 }
 
+UDataTable* UJMDataManager::GetNpcTable() const
+{
+	if (CachedNpcTable == nullptr)
+	{
+		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
+		if (Settings == nullptr || Settings->NpcTable.IsNull())
+		{
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: NpcTable is not set (Project Settings > Game > JM Data)"));
+			return nullptr;
+		}
+		CachedNpcTable = Settings->NpcTable.LoadSynchronous();
+	}
+	return CachedNpcTable;
+}
+
+const FNpcTableRow* UJMDataManager::FindNpc(int32 TemplateId) const
+{
+	UDataTable* Table = GetNpcTable();
+	if (Table == nullptr) return nullptr;
+	return Table->FindRow<FNpcTableRow>(FName(*FString::FromInt(TemplateId)), TEXT("FindNpc"), false);
+}
+
 UDataTable* UJMDataManager::GetQuestTable() const
 {
 	if (CachedQuestTable == nullptr)
@@ -323,6 +345,17 @@ void UJMDataManager::PreloadGameAssets(FSimpleDelegate OnDone)
 			AddPath(Row->DeathMontage.ToSoftObjectPath());
 			AddPath(Row->WeaponMesh.ToSoftObjectPath());
 		}
+	}
+
+	// 마을 NPC 통짜 외형(GP5): 마을에 들어설 때의 동기 로딩을 막는다.
+	if (UDataTable* NpcTable = GetNpcTable())
+	{
+		// ForeachRow는 행 구조가 다른 표가 연결되면 순회하지 않는다
+		NpcTable->ForeachRow<FNpcTableRow>(TEXT("PreloadNpc"), [&AddPath](const FName&, const FNpcTableRow& Row)
+		{
+			AddPath(Row.Mesh.ToSoftObjectPath());
+			AddPath(Row.IdleAnim.ToSoftObjectPath());
+		});
 	}
 
 	if (UDataTable* SkillTable = GetSkillTable())

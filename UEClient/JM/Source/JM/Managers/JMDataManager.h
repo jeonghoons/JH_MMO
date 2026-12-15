@@ -8,6 +8,7 @@
 #include "Data/BodyTableRow.h"
 #include "Data/WeaponTypeTableRow.h"
 #include "Data/MonsterTableRow.h"
+#include "Data/NpcTableRow.h"
 #include "Data/PlayerStatTableRow.h"
 #include "Data/QuestTableRow.h"
 #include "Data/MonsterPhaseTableRow.h"
@@ -42,6 +43,9 @@ public:
 	// 몬스터 종류 ID(MonsterTable의 RowName = ObjectInfo.template_id)로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (MN1)
 	const FMonsterTableRow* FindMonster(int32 TemplateId) const;
 
+	// 마을 NPC 종류 ID(NpcTable의 RowName = ObjectInfo.template_id)로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (GP5, D-351)
+	const FNpcTableRow* FindNpc(int32 TemplateId) const;
+
 	// 스킬 ID(SkillTable의 RowName, SC_PLAYER_ATTACK.skill_id)로 찾는다. 없으면 nullptr
 	const FSkillTableRow* FindSkillById(int32 SkillId) const;
 
@@ -68,21 +72,23 @@ private:
 	UDataTable* GetSkillTable() const;
 	UDataTable* GetItemTable() const;
 	UDataTable* GetMonsterTable() const;
+	UDataTable* GetNpcTable() const;
 	UDataTable* GetQuestTable() const;
 	UDataTable* GetMonsterPhaseTable() const;
 
 	TSharedPtr<struct FStreamableHandle> PreloadHandle;
 
 private:
-	mutable TObjectPtr<UDataTable> CachedMovementTable;
-	mutable TObjectPtr<UDataTable> CachedSkillTable;
-	mutable TObjectPtr<UDataTable> CachedItemTable;
-	mutable TObjectPtr<UDataTable> CachedBodyTable;
-	mutable TObjectPtr<UDataTable> CachedWeaponTypeTable;
-	mutable TObjectPtr<UDataTable> CachedMonsterTable;
-	mutable TObjectPtr<UDataTable> CachedQuestTable;
-	mutable TObjectPtr<UDataTable> CachedMonsterPhaseTable;
-	mutable TObjectPtr<UDataTable> CachedUIStyleTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedMovementTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedSkillTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedItemTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedBodyTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedWeaponTypeTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedMonsterTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedNpcTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedQuestTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedMonsterPhaseTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedUIStyleTable;
 	mutable bool bUIStyleTableWarned = false;
 	// Level → ExpToNext (처음 조회 때 PlayerStatTable 전체에서 만든다)
 	mutable TMap<int32, int64> ExpToNextByLevel;
