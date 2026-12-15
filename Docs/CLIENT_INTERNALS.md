@@ -52,4 +52,5 @@
 
 - `IA_Trade`·`IA_PartyInvite` 에셋은 남아 있지만 C++가 바인딩하지 않습니다(T·G 키는 D-274에서 없앰 — 거래·파티 초대는 플레이어 메뉴).
 - 시험 캐릭터 `ATestPlayer`는 `IA_Skill1`·`IA_QuickSlot2`를 스킬 1·2로 따로 받습니다.
+- 서버 없는 시험 명령(`ATestPlayer`, TestLevel 전용): `TestEquip`·`TestFx`, 그리고 `TestMonster <종류|0> <동작> [값]`(GP1) — 가짜 `ObjectInfo`로 `BP_Npc`를 만들어 서버 스폰과 같은 외형 경로를 탐. 동작 `spawn [배율]`(내 앞 3m부터 2.5m씩 한 줄)·`attack`·`hit`·`dead`·`move <cm/s>`·`stop`·`scale <배율>`·`clear`, 종류 0 = 전부. `AutoScript`(또는 `Saved/TestAuto.txt`)에서는 `monster <종류> <동작> [값]`·`slomo <배율>`·`shot <이름>`(UI 없이 `Saved/Screenshots`에 저장)도 씁니다.
 

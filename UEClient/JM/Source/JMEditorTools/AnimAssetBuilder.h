@@ -97,4 +97,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "JM|AnimAssetBuilder")
 	static FString RewirePlayerBase(const FString& BlueprintPath, const FString& InterfacePath, const FString& LocomotionLayer, const FString& UpperBodyLayer,
 		const FString& LocomotionStateName, const FString& LandStateName, bool bSave);
+
+	// 공용 템플릿 AnimBP(GP1 ABP_MonsterBase, D-344): 스켈레톤 없는 Template AnimBP를 만들고
+	// AnimGraph = BlendSpacePlayer(BlendSpace 핀 ← BlendSpaceVariable, X ← XVariable) → Slot(SlotName) → 결과로 채운다.
+	// 블렌드스페이스는 부모 클래스(예 UMonsterAnimInstance)의 변수에서 실행 중에 받으므로 뼈대가 다른 몬스터가 함께 쓴다.
+	UFUNCTION(BlueprintCallable, Category = "JM|AnimAssetBuilder")
+	static FString CreateTemplateLocomotionAnimBlueprint(const FString& PackagePath, const FString& ParentClassPath, const FString& BlendSpaceVariable,
+		const FString& XVariable, const FString& SlotName);
 };

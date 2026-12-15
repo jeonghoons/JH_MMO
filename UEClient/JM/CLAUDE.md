@@ -28,7 +28,7 @@
 **기능별 규칙과 상세 위치**
 - 스킬·공격 선반영(CP1): **내 시전에 먼저 보이는 것을 추가하면 `UndoPendingCast`에 되돌리는 코드를 함께 넣습니다.** 상세 [DESIGN_COMBAT_SKILL](../../Docs/DESIGN_COMBAT_SKILL.md), 지연 시험 콘솔 변수는 [CLIENT_INTERNALS §4](../../Docs/CLIENT_INTERNALS.md).
 - 공격 중 이동 잠금(CB1): 몽타주의 `UAnimNotify_SwingEnd`를 옮기면 `ExportSkillTiming.bat` → `reimport_csv` → 서버 재시작([DESIGN_COMBAT_SKILL](../../Docs/DESIGN_COMBAT_SKILL.md) "공격 중 이동 잠금").
-- 몬스터 외형(MN1): 서버가 주는 z는 지면 높이라 `AJMCharacterBase::GetServerZOffset`(기본 0, `ANpcCharacter`가 반높이로 덮어씀)를 더합니다 — 더하지 않으면 서 있는 몬스터가 떱니다([DESIGN_DATA](../../Docs/DESIGN_DATA.md) MonsterTable).
+- 몬스터 외형(MN1): 서버가 주는 z는 지면 높이라 `AJMCharacterBase::GetServerZOffset`(기본 0, `ANpcCharacter`가 반높이로 덮어씀)를 더합니다 — 더하지 않으면 서 있는 몬스터가 떱니다([DESIGN_DATA](../../Docs/DESIGN_DATA.md) MonsterTable). **뼈대가 다른 몬스터는 공용 `ABP_MonsterBase` + `MonsterTable` 외형 열로만 붙이고 몬스터별 AnimBP를 만들지 않습니다**(GP1, D-344). 확인은 서버 없이 `TestMonster`.
 - 조작(UI6): 커서를 보이게 하는 코드는 `ShowCursorCentered`를 씁니다. **자동 걷기를 멈춰야 하는 새 상태를 추가하면 `StopAutoWalk`(`UMyInteractionComponent`)를 부릅니다.** 상세 [DESIGN_CONTROL_CAMERA "구현 메모 (UI6)"](../../Docs/DESIGN_CONTROL_CAMERA.md).
 - 창 등록: 인게임 창은 `AIngameGameModeBase`가 `UJMUIManager::RegisterWidget(PC, 이름, 클래스, bIsWindow = true, ZOrder, bStartVisible)`로 등록합니다(키로 열 때 인벤토리·파티는 `ToggleWidget`, 경매·퀘스트는 매니저의 `Open`·`Close`). ZOrder는 지금 창 120~129(크로스헤어 100 위, 부활 150·시스템 메시지 200 아래)라 새 창은 겹치지 않는 번호를 씁니다. 쓰는 키는 [CLIENT_INTERNALS §7](../../Docs/CLIENT_INTERNALS.md) 키 배치에서 확인합니다.
 - HUD 메뉴 버튼 줄(UI8): **단축키로 여는 창을 추가하면 HUD 버튼과 `AJMMyPlayer::Toggle*Window`도 함께 넣습니다.** 로그인 화면(UI7)·인벤토리 캐릭터 그림(UI5)은 [DESIGN_UI "구현 메모"](../../Docs/DESIGN_UI.md).
@@ -43,7 +43,7 @@
 `#include`는 모듈 루트 기준 경로로 씁니다(`"Managers/JMObjectManager.h"`). `JM.Build.cs`에는 모듈 루트만 등록돼 있어 새 하위 폴더를 만들어도 고칠 것이 없습니다.
 
 - **로그(CC7, D-328)**: `LogTemp`는 쓰지 않습니다. 게임 모듈은 `JMLog.h`의 `LogJMNet`(Network/)·`LogJMData`(JMDataManager)·`LogJMGame`(그 밖 Managers/·Character/)·`LogJMPlayer`(Player/)·`LogJMUI`(UI/)·`LogJMCheat`(개발 명령), 에디터 모듈은 `JMEditorTools.h`의 `LogJMEditor`. 콘솔 `Log LogJMNet Verbose`처럼 영역별로 켜고 끕니다.
-- **개발용 콘솔 명령**은 컨트롤러·폰이 아니라 `UJMCheatManager`에 `UFUNCTION(Exec)`로 추가합니다(출시 빌드 제외). 예외: 서버 없는 시험 폰 `ATestPlayer`의 `TestEquip`·`TestFx`(시험 레벨 전용). **명령을 추가하면 `jm_kit/world.py`의 `_PIE_EXEC_EXACT`에도 넣습니다**(Claude가 `pie_exec`로 보낼 수 있게). 명령 목록은 [CLIENT_INTERNALS §4](../../Docs/CLIENT_INTERNALS.md).
+- **개발용 콘솔 명령**은 컨트롤러·폰이 아니라 `UJMCheatManager`에 `UFUNCTION(Exec)`로 추가합니다(출시 빌드 제외). 예외: 서버 없는 시험 폰 `ATestPlayer`의 `TestEquip`·`TestFx`·`TestMonster`(시험 레벨 전용). **명령을 추가하면 `jm_kit/world.py`의 `_PIE_EXEC_EXACT`에도 넣습니다**(Claude가 `pie_exec`로 보낼 수 있게). 명령 목록은 [CLIENT_INTERNALS §4](../../Docs/CLIENT_INTERNALS.md).
 
 - `Data/` — DataTable Row 구조체(`<Table>Row.h`, `Common/DataTable/<Table>.csv`와 컬럼 1:1). 규약은 [Docs/DESIGN_DATA.md](../../Docs/DESIGN_DATA.md).
 - **판정과 데미지는 서버가 결정**하므로 클라이언트에 판정 로직을 두지 않습니다.

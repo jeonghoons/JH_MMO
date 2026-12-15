@@ -1128,3 +1128,62 @@ FString UAnimAssetBuilder::RewirePlayerBase(const FString& BlueprintPath, const 
 	if (!SaveAsset(BP)) return Fail(TEXT("save failed: ") + BP->GetPathName());
 	return Out + TEXT("saved\n");
 }
+
+FString UAnimAssetBuilder::CreateTemplateLocomotionAnimBlueprint(const FString& PackagePath, const FString& ParentClassPath, const FString& BlendSpaceVariable,
+	const FString& XVariable, const FString& SlotName)
+{
+	FString Folder, Name;
+	if (!SplitPackagePath(PackagePath, Folder, Name)) return Fail(TEXT("bad package path: ") + PackagePath);
+	if (UEditorAssetLibrary::DoesAssetExist(PackagePath)) return Fail(TEXT("asset already exists: ") + PackagePath);
+	UClass* Parent = LoadObject<UClass>(nullptr, *ParentClassPath);
+	if (Parent == nullptr || !Parent->IsChildOf(UAnimInstance::StaticClass())) return Fail(TEXT("parent class load failed: ") + ParentClassPath);
+	if (FindFProperty<FObjectProperty>(Parent, FName(*BlendSpaceVariable)) == nullptr) return Fail(TEXT("parent has no object property: ") + BlendSpaceVariable);
+
+	UAnimBlueprintFactory* Factory = NewObject<UAnimBlueprintFactory>();
+	Factory->TargetSkeleton = nullptr;
+	Factory->ParentClass = Parent;
+	Factory->BlueprintType = BPTYPE_Normal;
+	Factory->bTemplate = true;
+	UAnimBlueprint* BP = Cast<UAnimBlueprint>(AssetTools().CreateAsset(Name, Folder, UAnimBlueprint::StaticClass(), Factory));
+	if (BP == nullptr) return Fail(TEXT("CreateAsset failed (AnimBlueprint template)"));
+
+	UEdGraph* AnimGraph = FindAnimGraph(BP);
+	if (AnimGraph == nullptr) return Fail(TEXT("AnimGraph not found"));
+	TArray<UAnimGraphNode_Root*> Roots = NodesOf<UAnimGraphNode_Root>(AnimGraph);
+	if (Roots.Num() == 0) return Fail(TEXT("AnimGraph has no result node"));
+	const int32 RX = Roots[0]->NodePosX, RY = Roots[0]->NodePosY;
+
+	FGraphNodeCreator<UAnimGraphNode_BlendSpacePlayer> C1(*AnimGraph);
+	UAnimGraphNode_BlendSpacePlayer* Player = C1.CreateNode();
+	Player->NodePosX = RX - 700; Player->NodePosY = RY;
+	C1.Finalize();
+	// BlendSpace 핀은 기본으로 숨겨져 있다(PinHiddenByDefault) — 보이게 하고 노드를 다시 만든다
+	bool bPinShown = false;
+	for (FOptionalPinFromProperty& P : Player->ShowPinForProperties)
+		if (P.PropertyName == TEXT("BlendSpace")) { P.bShowPin = true; bPinShown = true; }
+	if (!bPinShown) return Fail(TEXT("BlendSpace pin option not found"));
+	Player->ReconstructNode();
+
+	FGraphNodeCreator<UAnimGraphNode_Slot> C2(*AnimGraph);
+	UAnimGraphNode_Slot* Slot = C2.CreateNode();
+	Slot->Node.SlotName = FName(*SlotName);
+	Slot->NodePosX = RX - 300; Slot->NodePosY = RY;
+	C2.Finalize();
+
+	FString Err;
+	UK2Node_VariableGet* VBS = MakeVariableGet(AnimGraph, BlendSpaceVariable, RX - 1050, RY - 40);
+	if (!Connect(AnimGraph, VBS->GetValuePin(), Player->FindPin(TEXT("BlendSpace"), EGPD_Input), Err)) return Fail(Err);
+	UK2Node_VariableGet* VX = MakeVariableGet(AnimGraph, XVariable, RX - 1050, RY + 60);
+	if (!Connect(AnimGraph, VX->GetValuePin(), Player->FindPin(TEXT("X"), EGPD_Input), Err)) return Fail(Err);
+	if (!Connect(AnimGraph, FindPosePin(Player, EGPD_Output), FindPosePin(Slot, EGPD_Input, TEXT("Source")), Err)) return Fail(Err);
+	if (!Connect(AnimGraph, FindPosePin(Slot, EGPD_Output), FindPosePin(Roots[0], EGPD_Input), Err)) return Fail(Err);
+
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
+	const FString Compile = CompileBlueprint(BP);
+	if (Compile.StartsWith(TEXT("COMPILE ERROR"))) return Fail(Compile);
+	FString Out = FString::Printf(TEXT("created template %s parent=%s\n  BlendSpacePlayer(BlendSpace <- %s, X <- %s) -> Slot %s -> result\n"),
+		*BP->GetPathName(), *Parent->GetName(), *BlendSpaceVariable, *XVariable, *SlotName);
+	Out += Compile;
+	if (!SaveAsset(BP)) return Fail(TEXT("save failed: ") + BP->GetPathName());
+	return Out + TEXT("saved\n");
+}

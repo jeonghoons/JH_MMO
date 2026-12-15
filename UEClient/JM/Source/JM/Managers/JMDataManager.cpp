@@ -315,7 +315,13 @@ void UJMDataManager::PreloadGameAssets(FSimpleDelegate OnDone)
 		for (const TPair<FName, uint8*>& Pair : MonsterTable->GetRowMap())
 		{
 			const FMonsterTableRow* Row = reinterpret_cast<const FMonsterTableRow*>(Pair.Value);
-			if (Row) AddPath(Row->Mesh.ToSoftObjectPath());
+			if (Row == nullptr) continue;
+			AddPath(Row->Mesh.ToSoftObjectPath());
+			AddPath(Row->AnimClass.ToSoftObjectPath());
+			AddPath(Row->Locomotion.ToSoftObjectPath());
+			AddPath(Row->HitMontage.ToSoftObjectPath());
+			AddPath(Row->DeathMontage.ToSoftObjectPath());
+			AddPath(Row->WeaponMesh.ToSoftObjectPath());
 		}
 	}
 

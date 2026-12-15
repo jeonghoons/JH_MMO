@@ -32,12 +32,20 @@ public:
 	UFUNCTION(Exec)
 	void TestFx(const FString& Name);
 
+	// 콘솔: TestMonster <몬스터 종류 1001~> <동작> [값] — 서버 없이 몬스터 외형·동작을 본다(GP1 몬스터 외형, 2026-12-15).
+	// 가짜 ObjectInfo로 BP_Npc를 만들어 실제 게임과 같은 경로(SetPlayerData → ApplyMonsterAppearance)를 탄다.
+	// 동작: spawn [배율](내 앞 3m부터 앞으로 2.5m씩 한 줄, 배율 0 = 표 값) / attack(MonsterTable.SkillId의 몽타주) / hit / dead / move <cm/s>(앞으로 외삽 이동) / stop / scale <배율>(크기 비교용) / clear.
+	// 종류 0 = 이 명령으로 만든 몬스터 전부(spawn 제외).
+	UFUNCTION(Exec)
+	void TestMonster(int32 TemplateId, const FString& Action, float Value = 0.f);
+
 	virtual void Tick(float DeltaSeconds) override;
 
 protected:
 	// 자동 확인 스크립트(입력 없이 PIE에서 장면을 만들어 찍기 위한 것). "초:명령 인자;초:명령 인자;..." 형식.
 	// 명령: attack / skill1 / equip <part> <item> / fx <이름|stop> / face <0|1> / move <앞뒤> <좌우> /
-	//       cam <캐릭터 기준 yaw> <pitch> <거리> [피벗 높이] / pause
+	//       cam <캐릭터 기준 yaw> <pitch> <거리> [피벗 높이] / pause /
+	//       monster <종류> <동작> [값](TestMonster) / slomo <배율> / shot <이름>(Saved/Screenshots에 저장)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Test")
 	FString AutoScript;
 
@@ -94,6 +102,10 @@ protected:
 
 	// TestFx로 띄운 이펙트(stop 때 끔)
 	TArray<TWeakObjectPtr<class UParticleSystemComponent>> TestFxComponents;
+	// TestMonster로 만든 몬스터
+	TArray<TWeakObjectPtr<class ANpcCharacter>> TestMonsters;
+	// 가짜 ObjectInfo id가 겹치지 않게 늘기만 하는 번호
+	int32 TestMonsterSerial = 0;
 
 	float LookSensitivityYaw = 1.f;
 	float LookSensitivityPitch = 1.f;

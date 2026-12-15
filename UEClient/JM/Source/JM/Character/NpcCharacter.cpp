@@ -7,6 +7,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Managers/JMDataManager.h"
 #include "Engine/SkeletalMesh.h"
+#include "Animation/AnimMontage.h"
+#include "Animation/BlendSpace.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 
 ANpcCharacter::ANpcCharacter()
 {
@@ -104,11 +108,74 @@ void ANpcCharacter::ApplyMonsterAppearance(int32 TemplateId)
 		return;
 	}
 
-	// 스킨: 같은 스켈레톤의 메시로 바꾼다(AnimBP는 그대로). 방 입장 전에 UJMDataManager::PreloadGameAssets가 미리 로드해 둔다.
-	if (USkeletalMesh* SkinMesh = Row->Mesh.LoadSynchronous())
+	// 스킨: 메시를 바꾼다. 방 입장 전에 UJMDataManager::PreloadGameAssets가 미리 로드해 둔다.
+	// AnimClass가 비면 BP_Npc와 같은 스켈레톤의 스킨이라 BP_Npc의 AnimBP·몽타주를 그대로 쓴다(Rampage 계열).
+	// AnimClass가 있으면 뼈대가 다른 몬스터(GP1, D-344): 공용 템플릿 AnimBP + 이 종류의 이동 블렌드스페이스·피격·사망 몽타주.
+	USkeletalMesh* SkinMesh = Row->Mesh.LoadSynchronous();
+	UClass* AnimClass = Row->AnimClass.IsNull() ? nullptr : Row->AnimClass.LoadSynchronous();
+	if (!Row->AnimClass.IsNull() && (AnimClass == nullptr || SkinMesh == nullptr))
 	{
+		// 메시와 애님 클래스는 같은 뼈대 짝이라 하나만 바꾸면 섞인다 — 둘 다 못 바꾸면 기본 외형을 유지한다(Astra 검토 2026-12-15)
+		UE_LOG(LogJMGame, Error, TEXT("NpcCharacter: MonsterTable %d load failed (Mesh %s, AnimClass %s) - default appearance"),
+			TemplateId, *Row->Mesh.ToString(), *Row->AnimClass.ToString());
+		return;
+	}
+
+	if (AnimClass)
+	{
+		// 블렌드스페이스를 먼저 넣어야 새 애님 인스턴스가 초기화 때 읽는다(UMonsterAnimInstance::NativeInitializeAnimation).
+		LocomotionBlendSpace = Row->Locomotion.LoadSynchronous();
+		// 애님 클래스만 먼저 바꿔 두고 메시 교체가 인스턴스를 한 번만(새 메시로) 만들게 한다 — SetAnimInstanceClass를 먼저 부르면
+		// 옛 메시(Rampage 뼈대)로 한 번 초기화된다(Astra 검토 2026-12-15).
 		if (GetMesh()->GetSkeletalMeshAsset() != SkinMesh)
+		{
+			GetMesh()->AnimClass = AnimClass;
 			GetMesh()->SetSkeletalMeshAsset(SkinMesh);
+		}
+		else if (GetMesh()->GetAnimClass() != AnimClass)
+		{
+			GetMesh()->SetAnimInstanceClass(AnimClass);
+		}
+		// BP_Npc의 기본 몽타주(Rampage 뼈대)는 이 뼈대에서 재생되지 않으므로, 행에 없으면 nullptr로 둔다(재생 안 함)
+		SetReactionMontages(Row->HitMontage.LoadSynchronous(), Row->DeathMontage.LoadSynchronous());
+		CurrentAttackMontage = nullptr;   // 공격은 SkillTable.Montage(몬스터 스킬마다 지정)
+
+		// VARCO 메시(원점 = 발바닥): BP_Npc의 캡슐(Rampage 키)·메시 높이 대신 메시 키에 맞춘다.
+		// 캡슐 반경 = 서버 판정 반경, 반높이 = 메시 키의 절반(반경보다 작으면 반경), 메시는 캡슐 바닥에 발을 두고, HP바는 머리 위.
+		// 서버 z는 지면이라 GetServerZOffset(= 캡슐 반높이 × 배율)만큼 올려 세운다.
+		const FBoxSphereBounds Bounds = SkinMesh->GetBounds();
+		const float MeshHeight = Bounds.Origin.Z + Bounds.BoxExtent.Z;
+		UCapsuleComponent* Capsule = GetCapsuleComponent();
+		// 반경은 배율을 곱하기 전 값으로 넣는다(액터 배율이 곱해져 BodyRadiusCm가 됨)
+		const float Scale = Row->Scale > 0.f ? Row->Scale : 1.f;
+		const float Radius = Row->BodyRadiusCm > 0 ? Row->BodyRadiusCm / Scale : Capsule->GetUnscaledCapsuleRadius();
+		const float HalfHeight = FMath::Max(MeshHeight * 0.5f, Radius);
+		Capsule->SetCapsuleSize(Radius, HalfHeight);
+		GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight));
+		HpBarComponent->SetRelativeLocation(FVector(0.f, 0.f, MeshHeight + 25.f));
+	}
+	else if (SkinMesh && GetMesh()->GetSkeletalMeshAsset() != SkinMesh)
+	{
+		GetMesh()->SetSkeletalMeshAsset(SkinMesh);
+	}
+
+	// 손에 든 무기: 메시의 WeaponSocket에 쥔 위치·배율이 들어 있어 그대로 붙인다(배율은 액터 배율을 따라감)
+	if (UStaticMesh* Weapon = Row->WeaponMesh.LoadSynchronous())
+	{
+		static const FName WeaponSocketName(TEXT("WeaponSocket"));
+		if (!GetMesh()->DoesSocketExist(WeaponSocketName))
+		{
+			UE_LOG(LogJMGame, Warning, TEXT("NpcCharacter: %d mesh has no WeaponSocket - weapon not attached"), TemplateId);
+		}
+		else
+		{
+			WeaponComponent = NewObject<UStaticMeshComponent>(this, TEXT("Weapon"));
+			WeaponComponent->SetStaticMesh(Weapon);
+			WeaponComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			WeaponComponent->SetGenerateOverlapEvents(false);
+			WeaponComponent->SetupAttachment(GetMesh(), WeaponSocketName);
+			WeaponComponent->RegisterComponent();
+		}
 	}
 
 	// 크기: 액터 전체에 곱한다(캡슐·메시·HP 막대 위치가 함께 변한다). 서버 판정은 같은 행의 BodyRadiusCm를 쓴다.

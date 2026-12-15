@@ -19,6 +19,11 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Engine/Engine.h"
+#include "Character/NpcCharacter.h"
+#include "UnrealClient.h"
+#include "Data/MonsterTableRow.h"
+#include "Game/JMGameInstance.h"
+#include "Protocol/JMProtocol.h"
 
 ATestPlayer::ATestPlayer()
 {
@@ -103,6 +108,10 @@ void ATestPlayer::RunAutoCommand(const FString& Command)
 	else if (Verb == TEXT("face")) bFaceCameraOnAttack = Num(1, 1) != 0.f;
 	else if (Verb == TEXT("move")) AutoMoveInput = FVector2D(Num(1, 0), Num(2, 0));
 	else if (Verb == TEXT("pause")) UGameplayStatics::SetGamePaused(this, true);
+	// monster <종류> <동작> [값] = TestMonster, slomo <배율> = 시간 배율, shot <이름> = Saved/Screenshots에 화면 저장(UI 없이)
+	else if (Verb == TEXT("monster") && Args.IsValidIndex(2)) TestMonster(static_cast<int32>(Num(1, 0)), Args[2], Num(3, 0));
+	else if (Verb == TEXT("slomo")) UGameplayStatics::SetGlobalTimeDilation(this, FMath::Max(Num(1, 1), 0.01f));
+	else if (Verb == TEXT("shot") && Args.IsValidIndex(1)) FScreenshotRequest::RequestScreenshot(Args[1], false, false);
 	else if (Verb == TEXT("cam"))
 	{
 		if (APlayerController* PC = Cast<APlayerController>(GetController()))
@@ -310,4 +319,113 @@ void ATestPlayer::TestFx(const FString& Name)
 		FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
 	if (Comp) TestFxComponents.Add(Comp);
 	UE_LOG(LogJMPlayer, Log, TEXT("TestFx: %s %s"), *Name, Comp ? TEXT("spawned") : TEXT("spawn failed"));
+}
+
+void ATestPlayer::TestMonster(int32 TemplateId, const FString& Action, float Value)
+{
+	UWorld* World = GetWorld();
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	if (World == nullptr || DataManager == nullptr) return;
+	TestMonsters.RemoveAll([](const TWeakObjectPtr<ANpcCharacter>& M) { return !M.IsValid(); });
+
+	if (Action.Equals(TEXT("spawn"), ESearchCase::IgnoreCase))
+	{
+		const UJMGameInstance* GameInst = Cast<UJMGameInstance>(GetGameInstance());
+		const FMonsterTableRow* Row = DataManager->FindMonster(TemplateId);
+		if (GameInst == nullptr || GameInst->NpcCharacterClass == nullptr || Row == nullptr)
+		{
+			UE_LOG(LogJMPlayer, Warning, TEXT("TestMonster: no NpcCharacterClass or MonsterTable row %d"), TemplateId);
+			return;
+		}
+		// 내 앞 3m부터 앞으로 2.5m씩 한 줄로 세우고 나를 보게 한다(옆에서 보면 크기가 한눈에 비교됨). 서버처럼 z는 지면 높이로 준다.
+		const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
+		const FVector Base = GetActorLocation() + Fwd * (300.f + 250.f * TestMonsters.Num());
+		FHitResult Hit;
+		const bool bGround = World->LineTraceSingleByChannel(Hit, Base + FVector(0, 0, 500), Base - FVector(0, 0, 2000), ECC_Visibility);
+		const FVector Ground = bGround ? Hit.ImpactPoint : Base - FVector(0, 0, GetDefaultHalfHeight());
+		const float Yaw = (-Fwd).Rotation().Yaw;
+
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		ANpcCharacter* Npc = World->SpawnActor<ANpcCharacter>(GameInst->NpcCharacterClass, Ground, FRotator(0, Yaw, 0), Params);
+		if (Npc == nullptr) return;
+		Protocol::ObjectInfo Info;
+		Info.set_id(900000 + ++TestMonsterSerial);
+		Info.set_object_type(Protocol::OBJECT_TYPE_MONSTER);
+		Info.set_template_id(TemplateId);
+		Info.mutable_position()->set_x(Ground.X);
+		Info.mutable_position()->set_y(Ground.Y);
+		Info.mutable_position()->set_z(Ground.Z);
+		Info.mutable_position()->set_yaw(Yaw);
+		Info.mutable_stat()->set_hp(Row->MaxHp);
+		Info.mutable_stat()->set_max_hp(Row->MaxHp);
+		Info.mutable_stat()->set_move_speed(Row->MoveSpeed);
+		Info.mutable_stat()->set_attack_speed(Row->AttackSpeed);
+		Npc->SetPlayerData(Info);
+		TestMonsters.Add(Npc);
+		// spawn의 값 = 크기 비교용 배율(0이면 MonsterTable.Scale 그대로)
+		if (Value > 0.f)
+		{
+			const float OldOffset = Npc->GetServerZOffset();
+			Npc->SetActorScale3D(FVector(Value));
+			Npc->AddActorWorldOffset(FVector(0.f, 0.f, Npc->GetServerZOffset() - OldOffset));
+		}
+		UE_LOG(LogJMPlayer, Log, TEXT("TestMonster: spawned %d at (%.0f, %.0f, %.0f)"), TemplateId, Ground.X, Ground.Y, Ground.Z);
+		return;
+	}
+
+	for (const TWeakObjectPtr<ANpcCharacter>& Weak : TestMonsters)
+	{
+		ANpcCharacter* Npc = Weak.Get();
+		if (Npc == nullptr) continue;
+		const int32 Id = static_cast<int32>(Npc->GetObjectInfo().template_id());
+		if (TemplateId != 0 && Id != TemplateId) continue;
+
+		if (Action.Equals(TEXT("attack"), ESearchCase::IgnoreCase))
+		{
+			const FMonsterTableRow* Row = DataManager->FindMonster(Id);
+			Npc->OnAttack(Row ? DataManager->FindSkillById(Row->SkillId) : nullptr);
+		}
+		else if (Action.Equals(TEXT("hit"), ESearchCase::IgnoreCase))
+		{
+			// 이미 죽은 몬스터에는 피격을 넣지 않는다(HP 0을 1로 되살리지 않게)
+			const int32 CurHp = static_cast<int32>(Npc->GetObjectInfo().stat().hp());
+			if (CurHp > 0)
+				Npc->OnDamaged(10, FMath::Max(1, CurHp - 10));
+		}
+		else if (Action.Equals(TEXT("dead"), ESearchCase::IgnoreCase))
+		{
+			Npc->OnDamaged(static_cast<int32>(Npc->GetObjectInfo().stat().hp()), 0);
+			Npc->OnDead();
+		}
+		else if (Action.Equals(TEXT("move"), ESearchCase::IgnoreCase) || Action.Equals(TEXT("stop"), ESearchCase::IgnoreCase))
+		{
+			// 몬스터는 서버가 보낸 속도로 외삽해 움직인다 — 같은 방식으로 지금 자리에서 바라보는 쪽으로 Value cm/s
+			const float Speed = Action.Equals(TEXT("stop"), ESearchCase::IgnoreCase) ? 0.f : Value;
+			const FVector Loc = Npc->GetActorLocation();
+			const FVector Dir = Npc->GetActorForwardVector().GetSafeNormal2D();
+			Protocol::PositionInfo Pos;
+			Pos.set_x(Loc.X);
+			Pos.set_y(Loc.Y);
+			Pos.set_z(Loc.Z - Npc->GetServerZOffset());
+			Pos.set_yaw(Npc->GetActorRotation().Yaw);
+			Pos.set_v_x(Dir.X * Speed);
+			Pos.set_v_y(Dir.Y * Speed);
+			Npc->SetDestInfo(Pos);
+		}
+		else if (Action.Equals(TEXT("scale"), ESearchCase::IgnoreCase) && Value > 0.f)
+		{
+			// 크기 비교용: 액터 배율만 바꾸고 발을 지면에 다시 맞춘다(서버 판정 반경과 무관, 실제 값은 MonsterTable.Scale)
+			const float OldOffset = Npc->GetServerZOffset();
+			Npc->SetActorScale3D(FVector(Value));
+			Npc->AddActorWorldOffset(FVector(0.f, 0.f, Npc->GetServerZOffset() - OldOffset));
+		}
+		else if (Action.Equals(TEXT("clear"), ESearchCase::IgnoreCase))
+		{
+			Npc->Destroy();
+		}
+	}
+	// clear는 지운 것만 목록에서 뺀다(종류를 지정하면 다른 종류는 남아 계속 명령을 받음)
+	if (Action.Equals(TEXT("clear"), ESearchCase::IgnoreCase))
+		TestMonsters.RemoveAll([](const TWeakObjectPtr<ANpcCharacter>& M) { return !M.IsValid() || M->IsActorBeingDestroyed(); });
 }

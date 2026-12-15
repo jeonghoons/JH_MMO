@@ -1686,7 +1686,7 @@ _PIE_EXEC_EXACT = {"csvprofile", "stat", "togglefullscreen", "give", "equip", "s
                    "questtalk", "questrequest", "questlog", "questshow", "questclose",
                    "highresshot", "shot", "uitoggle",
                    "cursormode", "freelook", "rclick", "lclick", "rclickobject", "playermenu", "interactshow",
-                   "interact", "quickslotset", "quickslot", "tradeoffer"}   # A7.4 시연 자동 플레이(D-311): F·숫자 키·칸 끌어 놓기·거래 제시와 같은 요청   # shot showui = UI 포함 캡처, uitoggle = 창 열기·닫기(D-270 UI 확인), cursormode~interactshow = UI6 커서 모드 우클릭(D-274) / 2026-11-22 무기별 사전 점검: PIE 화면을 Saved/Screenshots에 파일로 남김
+                   "interact", "quickslotset", "quickslot", "tradeoffer", "testmonster", "slomo"}   # A7.4 시연 자동 플레이(D-311): F·숫자 키·칸 끌어 놓기·거래 제시와 같은 요청   # shot showui = UI 포함 캡처, uitoggle = 창 열기·닫기(D-270 UI 확인), cursormode~interactshow = UI6 커서 모드 우클릭(D-274) / 2026-11-22 무기별 사전 점검: PIE 화면을 Saved/Screenshots에 파일로 남김
 _PIE_EXEC_PREFIX = ("t.", "r.", "sg.", "grass.", "foliage.", "jm.")
 
 
@@ -1735,6 +1735,12 @@ def run_step(name, step, args=None):
         importlib.reload(equip_layout)
         importlib.reload(env_layout)
         return env_layout.run(step, args)
+    if step.startswith("mn_"):
+        # 몬스터 외형(GP1, D-343 — VARCO 리깅 메시·동작 반입, 키 동작 제작): jm_kit.monster
+        import importlib
+        from jm_kit import monster
+        importlib.reload(monster)
+        return monster.run(step, args)
     if step.startswith("eq_"):
         # 장비 에셋 폴더 정리(IT0, D-241): jm_kit.equip_layout — 맵과 무관하므로 name은 비워도 됨
         import importlib

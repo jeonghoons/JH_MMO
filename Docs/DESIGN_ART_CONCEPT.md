@@ -122,13 +122,14 @@ VARCO에는 플로우 속 플로우(서브플로우)가 없으므로 플로우�
   - 그래서 에디터에서 스켈레탈 메시 병합으로 **메시 1개, 머티리얼 1~2개**로 굽습니다. 뼈대는 매니퀸 그대로라 플레이어 동작을 공유합니다.
   - 의상 생성은 장비와 같은 공정입니다(의상 문구, 3만 폴리, `garment` 맞춤). 체형은 매니퀸 비율로 고정됩니다.
 - **동물형 = VARCO 통짜 캐릭터 → `Rig`(`quadruped`) → `Animate`**
-  - `Generate3D`의 `tPose`는 1로 둡니다. 리깅·동작은 0포인트입니다.
+  - `Generate3D`의 `tPose`는 **사람형 뼈대(사람·괴수형)에만 1**로 둡니다. 네발 동물에 1을 주면 두 발로 선 사람형 T자세로 만들어져 네발 리그에 쓸 수 없습니다(2026-12-15 늑대 1회 낭비) — 네발은 0. 리깅은 0포인트, 동작(`Animate`)은 1개 10포인트입니다(2026-12-15 요금). **VARCO 동작의 몸 전체 이동(높이 포함)은 뼈대 위 `Root` 노드에 있는데 UE FBX 가져오기가 이 노드를 버립니다** — 그대로 쓰면 사망이 공중에 뜨고 걷기의 위아래 흔들림이 사라지며 발이 묻힙니다(2026-12-15). 같은 동작의 GLB에서 `.claude/skills/varco-gear/scripts/glb_root_delta.py`로 Root 이동을 뽑아 `world_step` `mn_root_fix`(jm_kit.monster)로 UE 뿌리 뼈에 더합니다(한 시퀀스에 한 번만). `inPlace`는 이동·공격·피격은 1, 사망은 0(쓰러지며 밀려나는 거리 50cm 안팎이 남음).
   - VARCO 동물 동작은 걷기·대기·사망뿐이고(개·말·사슴·고양이), **공격·피격 동작이 없습니다**. 공격 동작이 있는 것은 고릴라·늑대인간·드래곤 등 일부뿐입니다.
 - **동물 문구:** `full body, standing neutral pose, side three-quarter view, one creature only, plain white background` + 공통 화풍 끝말
-- **게임 연결은 ROADMAP NPC1에서 합니다.** 지금 클라이언트(`ANpcCharacter::ApplyMonsterAppearance`)는 같은 뼈대 안에서 메시만 바꾸므로, 뼈대가 다른 NPC를 넣으려면 아래 작업이 필요합니다.
-  - 뼈대별 애니메이션 블루프린트와 `MonsterTable` 외형 열
-  - 사람형 병합 구현과 드로우콜 측정
-  - 동물 공격 동작의 출처 결정
+- **게임 연결(2026-12-15 GP1, D-344)**: 뼈대가 다른 몬스터는 공용 템플릿 AnimBP `ABP_MonsterBase` 하나와 `MonsterTable` 외형 열(`AnimClass`·`Locomotion`·`HitMontage`·`DeathMontage`·`WeaponMesh`)로 붙입니다 — 몬스터마다 블렌드스페이스·몽타주 3개만 만들면 됩니다.
+  - 동작 출처: 늑대 = VARCO 네발 동작 + 직접 만든 물기·피격, 짐승인 = VARCO 괴수형 동작, 수비병 = 매니퀸 동작 리타깃 + VARCO 사망. VARCO 동작은 방향이 돌아가 있어 `jm_kit/monster.py` `mn_crop`으로 다시 자릅니다.
+  - 달리기 재생 배율은 발 디딤 속도(`mn_foot_speed`)로 서버 이동 속도 400cm/s에 맞춥니다. VARCO 달리기는 보폭이 짧아 배율이 1.7~3배까지 필요했습니다.
+  - 드로우콜(서버 없는 TestLevel, 같은 시점, 10마리): Rampage 1,229 → VARCO 한 종 655(수비병은 검 포함 687), 몬스터가 없을 때 562. 대신 삼각형은 VARCO 쪽이 마리당 약 2배입니다(Rampage 약 4.7만 → 약 9.9만).
+  - 사람형 의상 굽기 도구는 GP5(마을 NPC)에서 만듭니다.
 
 ## 8. 열린 항목 (다음 단계에서 결정)
 - 프로토타입 의상(VARCO, 고사실 프롬프트)은 시험용일 뿐이고, 장비는 반실사 스타일로 새로 생성한다(MC2.2).

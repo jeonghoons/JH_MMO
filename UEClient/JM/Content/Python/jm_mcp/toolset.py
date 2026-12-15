@@ -825,6 +825,27 @@ class AnimBuilderTools(unreal.ToolsetDefinition):
 
     @toolset_registry.tool_call
     @staticmethod
+    def anim_create_template_locomotion_abp(package_path: str, parent_class_path: str, blendspace_variable: str,
+                                            x_variable: str, slot_name: str) -> str:
+        """스켈레톤 없는 공용 템플릿 AnimBP를 만든다(GP1 ABP_MonsterBase, D-344).
+
+        AnimGraph = BlendSpacePlayer(BlendSpace 핀 ← blendspace_variable, X ← x_variable) → Slot(slot_name) → 결과.
+
+        Args:
+            package_path: 예 /Game/Character/Monster/ABP_MonsterBase.
+            parent_class_path: 부모 클래스(예 /Script/JM.MonsterAnimInstance).
+            blendspace_variable: 블렌드스페이스 변수(예 LocomotionBlendSpace).
+            x_variable: X 변수(예 GroundSpeed).
+            slot_name: 슬롯(예 DefaultSlot).
+
+        Returns:
+            결과 텍스트.
+        """
+        return unreal.AnimAssetBuilder.create_template_locomotion_anim_blueprint(package_path, parent_class_path, blendspace_variable,
+                                                                                 x_variable, slot_name)
+
+    @toolset_registry.tool_call
+    @staticmethod
     def anim_set_montage_marker(montage_path: str, notify_kind: str, time_sec: float | None = None) -> str:
         """몽타주의 표식 노티파이(SkillHit = 판정 시점, SwingEnd = 휘두르기 끝 = 이동 잠금 해제)를 읽거나 단다.
 

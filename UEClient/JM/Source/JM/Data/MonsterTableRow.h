@@ -3,11 +3,15 @@
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
 #include "Engine/SkeletalMesh.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
+#include "Animation/BlendSpace.h"
+#include "Engine/StaticMesh.h"
 #include "MonsterTableRow.generated.h"
 
 // Common/DataTable/MonsterTable.csv 의 한 행. 컬럼명은 CSV 헤더와 1:1이다. RowName = 몬스터 종류 ID(1001~) = ObjectInfo.template_id.
 // 스탯·행동 열은 서버가 권위를 갖고(클라이언트는 ObjectInfo로 받은 값을 쓴다) 여기서는 임포트만 한다.
-// 클라이언트가 실제로 쓰는 것은 외형 열(Scale, Mesh)이다 (MN1, D-198).
+// 클라이언트가 실제로 쓰는 것은 외형 열(Scale, Mesh, AnimClass, Locomotion, HitMontage, DeathMontage, WeaponMesh)이다 (MN1 D-198, GP1 D-344).
 USTRUCT(BlueprintType)
 struct FMonsterTableRow : public FTableRowBase
 {
@@ -36,6 +40,14 @@ struct FMonsterTableRow : public FTableRowBase
 	// 무리 호출 반경·원거리 후퇴 거리(서버 AI용 — 클라이언트는 쓰지 않는다, D-334)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 CallRadiusCm = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 KeepRangeCm = 0;
-	// 이 종류의 스켈레탈 메시(스킨). 스켈레톤은 BP_Npc의 AnimBP와 같아야 한다. 비면 BP_Npc의 기본 메시를 그대로 쓴다.
+	// 이 종류의 스켈레탈 메시(스킨). AnimClass가 비면 스켈레톤이 BP_Npc의 AnimBP와 같아야 한다. 비면 BP_Npc의 기본 메시를 그대로 쓴다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<USkeletalMesh> Mesh;
+	// 뼈대가 다른 몬스터(GP1, D-344): 공용 템플릿 ABP_MonsterBase + 이 종류의 이동 블렌드스페이스(속도 축, cm/s)와 피격·사망 몽타주.
+	// AnimClass가 비면 BP_Npc의 AnimBP·몽타주를 그대로 쓴다(Rampage 계열). 공격 몽타주는 SkillTable.Montage.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftClassPtr<UAnimInstance> AnimClass;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UBlendSpace> Locomotion;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UAnimMontage> HitMontage;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UAnimMontage> DeathMontage;
+	// 손에 든 무기(정적 메시) — 메시의 WeaponSocket 소켓에 붙인다(소켓에 쥔 위치·배율이 들어 있음, jm_kit mn_weapon_socket). 비면 없음
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UStaticMesh> WeaponMesh;
 };
