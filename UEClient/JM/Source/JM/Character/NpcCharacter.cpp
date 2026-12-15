@@ -107,6 +107,8 @@ void ANpcCharacter::ApplyMonsterAppearance(int32 TemplateId)
 		UE_LOG(LogJMGame, Warning, TEXT("NpcCharacter: MonsterTable has no row %d - default appearance"), TemplateId);
 		return;
 	}
+	// 외형 로드가 실패해 아래에서 일찍 끝나도 조준 기준은 서버와 같은 값을 쓴다(GP6, D-347)
+	BodyRadiusCm = static_cast<float>(Row->BodyRadiusCm);
 
 	// 스킨: 메시를 바꾼다. 방 입장 전에 UJMDataManager::PreloadGameAssets가 미리 로드해 둔다.
 	// AnimClass가 비면 BP_Npc와 같은 스켈레톤의 스킨이라 BP_Npc의 AnimBP·몽타주를 그대로 쓴다(Rampage 계열).

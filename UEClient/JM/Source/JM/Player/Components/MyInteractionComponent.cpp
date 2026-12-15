@@ -15,6 +15,8 @@
 #include "UI/WidgetNames.h"
 #include "UI/PlayerMenuWidget.h"
 #include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "JMLog.h"
 #include "Engine/World.h"
 
 UMyInteractionComponent::UMyInteractionComponent()
@@ -372,6 +374,17 @@ void UMyInteractionComponent::TickAutoWalk()
 		}
 		ArriveCm = FMath::Max(50.f, (Inventory ? static_cast<float>(Inventory->GetShopRangeCm()) : 300.f) - 30.f - 30.f);
 	}
+	else if (AutoWalk.Kind == EPickKind::DevMonster)
+	{
+		const AJMCharacterBase* Monster = ObjectManager->FindObject(AutoWalk.Id);
+		if (Monster == nullptr || Monster->IsDeadActor())
+		{
+			StopAutoWalk(TEXT("대상이 보이지 않아 멈췄습니다."));
+			return;
+		}
+		TickDevApproach(*Monster);
+		return;
+	}
 	else
 	{
 		const UJMObjectManager::FPortalEntry* Portal = ObjectManager->FindPortal(AutoWalk.Id);
@@ -421,6 +434,79 @@ void UMyInteractionComponent::TickAutoWalk()
 	}
 	Me->AddMovementInput((Target - MyLocation).GetSafeNormal2D(), 1.f);
 	Me->MoveSync->SetDesiredInput(FVector2D(0.f, 1.f));   // 이동 상태(RUN)·이동 패킷 전송은 방향키 입력과 같은 경로
+}
+
+void UMyInteractionComponent::DevApproachMonster(int32 ObjectId, float DistCm, int32 CastSlot)
+{
+	StartAutoWalk(EPickKind::DevMonster, ObjectId);
+	if (!IsAutoWalking()) return;
+	AutoWalk.DevDistCm = FMath::Max(DistCm, 0.f);
+	AutoWalk.DevCastSlot = CastSlot;
+}
+
+void UMyInteractionComponent::TickDevApproach(const AJMCharacterBase& Monster)
+{
+	AJMMyPlayer* Me = GetMyPlayer();
+	const FVector Target = Monster.GetActorLocation();
+	if (AutoWalk.bDevFaced)
+	{
+		// 앞 틱에 돌린 시점(카메라)이 반영된 뒤 조준을 계산한다 — 같은 틱이면 크로스헤어가 옛 방향을 본다
+		const int32 Id = AutoWalk.Id;
+		const int32 CastSlot = AutoWalk.DevCastSlot;
+		StopAutoWalk();
+		UE_LOG(LogJMPlayer, Log, TEXT("[ApproachMonster] id=%d 시전 직전 %.1fcm\n%s"), Id, FVector::Dist2D(Me->GetActorLocation(), Target), *Me->CastComp->DevAimProbe(CastSlot));
+		Me->CastComp->CastSkillSlot(CastSlot);
+		return;
+	}
+	const bool bWaitStill = AutoWalk.DevCastSlot >= 0;
+	const bool bMonsterStill = Monster.GetVelocity().SizeSquared2D() < 1.f;
+	const FVector MyLocation = Me->GetActorLocation();
+	const float Dist = FVector::Dist2D(MyLocation, Target);
+	const float Error = Dist - AutoWalk.DevDistCm;   // 양수 = 더 다가가야 함
+	constexpr float ToleranceCm = 3.f;
+	constexpr float SlowZoneCm = 60.f;
+
+	const bool bTimeout = GetWorld()->GetTimeSeconds() - AutoWalk.StartTime > AutoWalkTimeoutSec;
+	if ((FMath::Abs(Error) <= ToleranceCm && (!bWaitStill || bMonsterStill)) || bTimeout)
+	{
+		const int32 Id = AutoWalk.Id;
+		const float Want = AutoWalk.DevDistCm;
+		const int32 CastSlot = AutoWalk.DevCastSlot;
+		if (CastSlot >= 0 && !bTimeout)
+		{
+			AutoWalk.bDevFaced = true;   // 다음 틱에 시전(자동 걷기는 그때 끝냄)
+			Me->MoveSync->SetDesiredInput(FVector2D::Zero());
+		}
+		else
+		{
+			StopAutoWalk();
+		}
+		if (UCharacterMovementComponent* MoveComp = Me->GetCharacterMovement()) MoveComp->StopMovementImmediately();
+		// 크로스헤어가 몬스터 위에 오게 몸과 카메라를 몬스터 쪽으로(높낮이는 그대로)
+		const FVector ToTarget = Target - MyLocation;
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(ToTarget.Y, ToTarget.X));
+		Me->SetActorRotation(FRotator(0.f, Yaw, 0.f));
+		if (AController* Controller = Me->GetController())
+		{
+			FRotator Control = Controller->GetControlRotation();
+			Control.Yaw = Yaw;
+			Controller->SetControlRotation(Control);
+		}
+		Me->SyncTransformToInfo();
+		Me->MoveSync->RequestSend();
+		UE_LOG(LogJMPlayer, Log, TEXT("[ApproachMonster] id=%d 목표 %.0fcm → 실제 %.1fcm%s"), Id, Want, Dist, bTimeout ? TEXT(" (시간 초과)") : TEXT(""));
+		return;
+	}
+	if (Me->CastComp->IsMoveLocked() || FMath::Abs(Error) <= ToleranceCm)   // 자리에 왔으면 몬스터가 멈출 때까지 선다
+	{
+		Me->MoveSync->SetDesiredInput(FVector2D::Zero());
+		return;
+	}
+	// 가까우면 물러나고, 마지막 SlowZoneCm는 입력을 줄여 지나치지 않게 한다
+	const FVector Dir = (Target - MyLocation).GetSafeNormal2D() * (Error > 0.f ? 1.f : -1.f);
+	const float Scale = FMath::Clamp(FMath::Abs(Error) / SlowZoneCm, 0.1f, 1.f);
+	Me->AddMovementInput(Dir, Scale);
+	Me->MoveSync->SetDesiredInput(FVector2D(0.f, 1.f));
 }
 
 void UMyInteractionComponent::UpdateHoverCursor()

@@ -146,6 +146,13 @@ public:
     void AutoAttack(int32 Count = 30, int32 Slot = 0);
     UFUNCTION(Exec)
     void AttackStats(int32 Reset = 1);
+    // 조준 거리 점검(GP6): "AimProbe [slot]" = 가까운 몬스터마다 거리·클라이언트 기준(사거리+몸 반경)·서버 허용 거리와 지금 고를 대상 id,
+    // "ApproachMonster <id> <cm> [slot]" = 그 몬스터 중심까지 XY 거리 cm에 서서(가까우면 물러남) 그쪽을 본다. 이동은 평소 이동 패킷으로 간다.
+    // slot을 주면 몬스터가 멈춰 있는 순간 도착으로 보고 조준 점검을 남긴 뒤 그 칸을 시전한다.
+    UFUNCTION(Exec)
+    void AimProbe(int32 Slot = 0);
+    UFUNCTION(Exec)
+    void ApproachMonster(int32 ObjectId, float DistCm, int32 Slot = -1);
     // 등록된 창을 열고 닫는다(WidgetNames — Inventory·Party·Quest …). UI 확인용(D-270, 키 입력 없이 PIE 확인)
     UFUNCTION(Exec)
     void UIToggle(const FString& WidgetName);

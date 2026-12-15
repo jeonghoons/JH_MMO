@@ -570,6 +570,21 @@ void UJMCheatManager::AttackStats(int32 Reset)
 		UE_LOG(LogJMCheat, Log, TEXT("%s"), *MyPlayer->DevAttackStats(Reset != 0));
 }
 
+void UJMCheatManager::AimProbe(int32 Slot)
+{
+	if (const AJMMyPlayer* MyPlayer = Cast<AJMMyPlayer>(GetMyPawn()))
+		UE_LOG(LogJMCheat, Log, TEXT("%s"), *MyPlayer->DevAimProbe(Slot));
+}
+
+void UJMCheatManager::ApproachMonster(int32 ObjectId, float DistCm, int32 Slot)
+{
+	if (AJMMyPlayer* MyPlayer = Cast<AJMMyPlayer>(GetMyPawn()))
+	{
+		MyPlayer->DevApproachMonster(ObjectId, DistCm, Slot);
+		UE_LOG(LogJMCheat, Log, TEXT("ApproachMonster: id=%d dist=%.0f slot=%d"), ObjectId, DistCm, Slot);
+	}
+}
+
 void UJMCheatManager::UIToggle(const FString& WidgetName)
 {
 	if (UJMUIManager* UIManager = GetGI() ? GetGI()->GetSubsystem<UJMUIManager>() : nullptr)

@@ -87,6 +87,9 @@ public:
 	// 개발용(콘솔 AutoAttack·AttackStats): 시전할 수 있게 되는 첫 프레임마다 Slot을 Count번 시전한다 / 보낸·확정·거부 수를 글로 돌려준다.
 	void DevAutoAttack(int32 Count, int32 Slot);
 	FString DevAttackStats(bool bReset);
+	// 개발용(콘솔 AimProbe·ApproachMonster, GP6): 조준 거리 점검 글 / 몬스터까지 정확한 XY 거리에 서기
+	FString DevAimProbe(int32 Slot) const;
+	void DevApproachMonster(int32 ObjectId, float DistCm, int32 CastSlot);
 	// 내 부활(SC_REVIVE): 서버 위치로 옮기고 이후 이동에 실을 보정 순번을 받는다.
 	void OnMyRevive(const Protocol::PositionInfo& Pos, int32 Hp, uint32 Seq);
 	// 내 순간이동(SC_TELEPORT, L5 포털): 서버 위치로 옮기고 이후 이동에 실을 보정 순번을 받는다.

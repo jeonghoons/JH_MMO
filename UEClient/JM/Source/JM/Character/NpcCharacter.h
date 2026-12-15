@@ -29,6 +29,9 @@ public:
 	// 이동 블렌드스페이스(MonsterTable.Locomotion, GP1 D-344) — UMonsterAnimInstance가 읽는다. 공용 템플릿을 쓰지 않으면 nullptr
 	class UBlendSpace* GetLocomotionBlendSpace() const { return LocomotionBlendSpace; }
 
+	// 서버 판정에 더하는 몸 반경(MonsterTable.BodyRadiusCm). 행이 없으면 0(서버 값과 다를 수 있음 — 경고 로그가 남음)
+	float GetBodyRadiusCm() const { return BodyRadiusCm; }
+
 	// 마지막으로 우리 편이 때린 뒤 HP바를 유지하는 시간(대상이 우리 편이면 계속 보임)
 	UPROPERTY(EditAnywhere, Category = "UI")
 	float HpBarShowSec = 10.f;
@@ -44,6 +47,7 @@ private:
 	// MonsterTable의 이 종류(template_id) 행대로 메시(스킨)와 크기 배율을 적용한다. 스폰 때 한 번 (MN1, D-198)
 	void ApplyMonsterAppearance(int32 TemplateId);
 	bool bAppearanceApplied = false;
+	float BodyRadiusCm = 0.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UBlendSpace> LocomotionBlendSpace;

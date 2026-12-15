@@ -8,7 +8,8 @@ class AJMMyPlayer;
 struct FMovementTableRow;
 
 // 커서 모드 상호작용 대상(UI6, D-274)
-enum class EPickKind : uint8 { None, Npc, Player, Portal };
+// DevMonster = 개발 명령 ApproachMonster의 자동 걷기 목표(피킹은 고르지 않음, GP6)
+enum class EPickKind : uint8 { None, Npc, Player, Portal, DevMonster };
 struct FPickResult
 {
 	EPickKind Kind = EPickKind::None;
@@ -52,6 +53,9 @@ public:
 
 	// 개발용(InteractShow): 커서 모드·둘러보기·자동 걷기·마우스 아래 대상을 글로
 	FString DevInteractState() const;
+	// 개발용(ApproachMonster, GP6): 몬스터 중심까지 XY 거리 DistCm에 서도록 직선으로 걷고(가까우면 물러남), 서면 몬스터 쪽을 본다.
+	// CastSlot >= 0이면 몬스터가 멈춰 있을 때만 도착으로 보고, 도착한 그 프레임에 조준 점검을 남기고 그 칸을 시전한다(움직이는 늑대 경계 시험)
+	void DevApproachMonster(int32 ObjectId, float DistCm, int32 CastSlot);
 
 private:
 	AJMMyPlayer* GetMyPlayer() const;
@@ -62,6 +66,8 @@ private:
 	void OpenPlayerMenu(int32 PlayerId);
 	void StartAutoWalk(EPickKind Kind, int32 Id);
 	void TickAutoWalk();
+	// DevMonster 목표: 설 거리까지 다가가거나 물러나고, 도착하면 멈춰 몬스터 쪽을 본다
+	void TickDevApproach(const class AJMCharacterBase& Monster);
 	void UpdateHoverCursor();
 
 	// 줍기 안내 대상(가장 가까운 드랍)과 다음 검사까지 남은 시간
@@ -81,6 +87,9 @@ private:
 		double StartTime = 0.0;          // 월드 초
 		double CheckTime = 0.0;
 		FVector CheckLocation = FVector::ZeroVector;
+		float DevDistCm = 0.f;           // DevMonster: 설 거리
+		int32 DevCastSlot = -1;          // DevMonster: 도착하면 시전할 칸(-1 = 시전 안 함)
+		bool bDevFaced = false;          // DevMonster: 몬스터 쪽으로 돌았다 — 카메라가 따라온 다음 틱에 시전한다
 	};
 	FAutoWalk AutoWalk;
 	// 커서 모양 갱신 주기

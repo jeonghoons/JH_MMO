@@ -44,6 +44,12 @@ public:
 	void NoteSkillCooldown(int32 SkillId, int32 CooldownMs);
 	void DevAutoAttack(int32 Count, int32 Slot);
 	FString DevAttackStats(bool bReset);
+	// 개발용 조준 점검(GP6): 시야 안 몬스터마다 거리·클라이언트 기준·서버 허용 거리, 그리고 Slot 시전이 지금 고를 대상 id
+	FString DevAimProbe(int32 Slot) const;
+
+	// 대상 지정 스킬이 이 몬스터를 대상으로 잡는 최대 중심 거리(XY) = 사거리 + 몸 반경(GP6, D-347).
+	// 서버는 여기에 사거리 10% 여유를 더 둔다(RoomCombat::CastSkill) — 클라이언트에는 여유를 두지 않는다.
+	static float AimRangeCm(const FSkillTableRow& Skill, const class ANpcCharacter& Target);
 
 	// Room 변경(SC_ROOM_CHANGE): 응답 대기 중인 시전·조준·잠금·범위 표시·자동 공격을 정리한다.
 	void ResetForRoomChange();

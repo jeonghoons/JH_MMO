@@ -410,6 +410,8 @@ void AJMMyPlayer::CancelLocalAim() { CastComp->EndLocalAim(true); }
 void AJMMyPlayer::NoteSkillCooldown(int32 SkillId, int32 CooldownMs) { CastComp->NoteSkillCooldown(SkillId, CooldownMs); }
 void AJMMyPlayer::DevAutoAttack(int32 Count, int32 Slot) { CastComp->DevAutoAttack(Count, Slot); }
 FString AJMMyPlayer::DevAttackStats(bool bReset) { return CastComp->DevAttackStats(bReset); }
+FString AJMMyPlayer::DevAimProbe(int32 Slot) const { return CastComp->DevAimProbe(Slot); }
+void AJMMyPlayer::DevApproachMonster(int32 ObjectId, float DistCm, int32 CastSlot) { Interaction->DevApproachMonster(ObjectId, DistCm, CastSlot); }
 
 void AJMMyPlayer::OnDead()
 {

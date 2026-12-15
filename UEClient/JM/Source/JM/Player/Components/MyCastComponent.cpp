@@ -75,6 +75,11 @@ const FSkillTableRow* UMyCastComponent::FindMySkill(int32 Slot) const
 	return DataManager->FindSkillBySlot(Me->GetWeaponType(), Slot);
 }
 
+float UMyCastComponent::AimRangeCm(const FSkillTableRow& Skill, const ANpcCharacter& Target)
+{
+	return Skill.CastRange + Target.GetBodyRadiusCm();
+}
+
 // 화면 중앙(크로스헤어)을 지나는 카메라 레이로 시전 방향/대상/지면 지점을 구한다.
 bool UMyCastComponent::ComputeAim(const FSkillTableRow& Skill, FAimResult& Out) const
 {
@@ -108,7 +113,7 @@ bool UMyCastComponent::ComputeAim(const FSkillTableRow& Skill, FAimResult& Out) 
 			if (Npc == nullptr || Npc->IsDeadActor()) continue;
 
 			const float DistSq = FVector::DistSquaredXY(Self, Npc->GetActorLocation());
-			if (DistSq > FMath::Square(Skill.CastRange)) continue;   // 사거리 밖
+			if (DistSq > FMath::Square(AimRangeCm(Skill, *Npc))) continue;   // 사거리 + 몸 반경 밖
 			if (DistSq < BestDistSq) { BestDistSq = DistSq; Best = Npc; }
 		}
 		if (Best == nullptr)
@@ -542,6 +547,30 @@ FString UMyCastComponent::DevAttackStats(bool bReset)
 		StatCastSent = StatCastConfirmed = StatCastRejected = StatCastTimeout = 0;
 		for (int32& Value : StatCastRejectedBy) Value = 0;
 	}
+	return Out;
+}
+
+FString UMyCastComponent::DevAimProbe(int32 Slot) const
+{
+	const FSkillTableRow* Skill = FindMySkill(Slot);
+	const UJMObjectManager* ObjectManager = GetObjectManager();
+	if (Skill == nullptr || ObjectManager == nullptr) return FString::Printf(TEXT("[AimProbe] slot=%d 스킬 없음"), Slot);
+
+	const FVector Self = GetMyPlayer()->GetActorLocation();
+	FString Out = FString::Printf(TEXT("[AimProbe] slot=%d castRange=%.0f"), Slot, Skill->CastRange);
+	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->GetObjects())
+	{
+		const ANpcCharacter* Npc = Cast<ANpcCharacter>(Pair.Value.Get());
+		if (Npc == nullptr || Npc->IsDeadActor()) continue;
+		const float Dist = FVector::DistXY(Self, Npc->GetActorLocation());
+		if (Dist > Skill->CastRange * 1.5f + 500.f) continue;   // 먼 몬스터는 생략
+		Out += FString::Printf(TEXT("\n  id=%d tmpl=%d dist=%.1f client=%.0f server=%.0f speed=%.0f"),
+			Pair.Key, Npc->GetObjectInfo().template_id(), Dist, AimRangeCm(*Skill, *Npc),
+			Skill->CastRange * 1.1f + Npc->GetBodyRadiusCm(), Npc->GetVelocity().Size2D());
+	}
+	FAimResult Aim;
+	const bool bAim = ComputeAim(*Skill, Aim);
+	Out += FString::Printf(TEXT("\n  aim=%s target=%d yaw=%.1f"), bAim ? TEXT("ok") : TEXT("none"), Aim.TargetId, Aim.Yaw);
 	return Out;
 }
 
