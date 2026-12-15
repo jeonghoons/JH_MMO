@@ -826,23 +826,24 @@ class AnimBuilderTools(unreal.ToolsetDefinition):
     @toolset_registry.tool_call
     @staticmethod
     def anim_create_template_locomotion_abp(package_path: str, parent_class_path: str, blendspace_variable: str,
-                                            x_variable: str, slot_name: str) -> str:
-        """스켈레톤 없는 공용 템플릿 AnimBP를 만든다(GP1 ABP_MonsterBase, D-344).
+                                            x_variable: str, slot_name: str, play_rate_variable: str | None = None) -> str:
+        """스켈레톤 없는 공용 템플릿 AnimBP를 만든다(GP1 ABP_MonsterBase, D-344·D-346).
 
-        AnimGraph = BlendSpacePlayer(BlendSpace 핀 ← blendspace_variable, X ← x_variable) → Slot(slot_name) → 결과.
+        AnimGraph = BlendSpacePlayer(BlendSpace 핀 ← blendspace_variable, X ← x_variable, PlayRate ← play_rate_variable) → Slot(slot_name) → 결과.
 
         Args:
             package_path: 예 /Game/Character/Monster/ABP_MonsterBase.
             parent_class_path: 부모 클래스(예 /Script/JM.MonsterAnimInstance).
             blendspace_variable: 블렌드스페이스 변수(예 LocomotionBlendSpace).
-            x_variable: X 변수(예 GroundSpeed).
+            x_variable: X 변수(예 LocomotionSpeed).
             slot_name: 슬롯(예 DefaultSlot).
+            play_rate_variable: 재생 배율 변수(예 LocomotionPlayRate). 비우면 1 고정.
 
         Returns:
             결과 텍스트.
         """
         return unreal.AnimAssetBuilder.create_template_locomotion_anim_blueprint(package_path, parent_class_path, blendspace_variable,
-                                                                                 x_variable, slot_name)
+                                                                                 x_variable, play_rate_variable or "", slot_name)
 
     @toolset_registry.tool_call
     @staticmethod

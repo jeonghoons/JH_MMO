@@ -127,7 +127,8 @@ VARCO에는 플로우 속 플로우(서브플로우)가 없으므로 플로우�
 - **동물 문구:** `full body, standing neutral pose, side three-quarter view, one creature only, plain white background` + 공통 화풍 끝말
 - **게임 연결(2026-12-15 GP1, D-344)**: 뼈대가 다른 몬스터는 공용 템플릿 AnimBP `ABP_MonsterBase` 하나와 `MonsterTable` 외형 열(`AnimClass`·`Locomotion`·`HitMontage`·`DeathMontage`·`WeaponMesh`)로 붙입니다 — 몬스터마다 블렌드스페이스·몽타주 3개만 만들면 됩니다.
   - 동작 출처: 늑대 = VARCO 네발 동작 + 직접 만든 물기·피격, 짐승인 = VARCO 괴수형 동작, 수비병 = 매니퀸 동작 리타깃 + VARCO 사망. VARCO 동작은 방향이 돌아가 있어 `jm_kit/monster.py` `mn_crop`으로 다시 자릅니다.
-  - 달리기 재생 배율은 발 디딤 속도(`mn_foot_speed`)로 서버 이동 속도 400cm/s에 맞춥니다. VARCO 달리기는 보폭이 짧아 배율이 1.7~3배까지 필요했습니다.
+  - 짐승인 공격은 `GPunch`의 한 손 강타 구간입니다(2026-12-15 교체). 양손을 번갈아 치면 0.4초 피해가 어느 손인지 흐려지고, 머리 위 양손 내려찍기·두 손 동시 후보는 몸을 젖혀 포효처럼 읽혔습니다. 후보는 GLB 손목 높이를 훑어 찾고 TestLevel 전시로 고릅니다.
+  - 이동 재생 배율은 실행 중 자동입니다(D-346). 블렌드스페이스에는 동작별 자연 속도(크기 1, 발 디딤 속도)만 두고 `UMonsterAnimInstance`가 '실제 속도 ÷ 크기 ÷ 가장 빠른 샘플'로 배율을 정합니다 — 서버 `MoveSpeed`·`Scale`을 바꿔도 고칠 것이 없고, 동작 파일을 바꾸면 `jm_kit/monster.py` `mn_fit_locomotion`(`dry_run` false)을 한 번 돌립니다. VARCO 달리기는 보폭이 짧아 400cm/s에서 배율이 1.7~2.9배이고, 3배를 넘으면 경고 로그가 더 빠른 걸음 동작을 넣을 때라고 알립니다.
   - 드로우콜(서버 없는 TestLevel, 같은 시점, 10마리): Rampage 1,229 → VARCO 한 종 655(수비병은 검 포함 687), 몬스터가 없을 때 562. 대신 삼각형은 VARCO 쪽이 마리당 약 2배입니다(Rampage 약 4.7만 → 약 9.9만).
   - 사람형 의상 굽기 도구는 GP5(마을 NPC)에서 만듭니다.
 

@@ -105,7 +105,7 @@ def info(name):
             "bones_from_anim": bones, "anims": anims}
 
 
-SHEET_PREFIX = "MN_"
+SHEET_PREFIX = "MN_Sheet_"   # MN_View_(전시)와 겹치지 않게 — "MN_"이면 촬영이 전시를 지움(2026-12-15)
 SHEET_ORIGIN = (0.0, 6000.0, 0.0)   # TestLevel 바닥 위, 장비 미리보기(원점 근처)·전시(mn_showcase, Y 3000)와 겹치지 않는 곳
 
 
@@ -287,8 +287,13 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
         pos = [unreal.Vector(p.x - dx * f / n, p.y - dy * f / n, p.z) for f, p in enumerate(pos)]
     keys[root] = (pos, rot, scl)
     if EAL.does_asset_exist(out_path):
-        EAL.delete_asset(out_path)
-    seq = EAL.duplicate_asset(src_path, out_path)
+        # 지우고 다시 만들지 않고 키만 덮어쓴다 — 몽타주가 참조하는 시퀀스를 지우면 강제 삭제로 디스크 파일이 남음(2026-12-15)
+        seq = unreal.load_asset(out_path)
+        have = {str(b) for b in lib.get_animation_track_names(seq)}
+        if have != set(bones):
+            raise RuntimeError(f"뼈 트랙이 달라 덮어쓸 수 없음: {out_path}")
+    else:
+        seq = EAL.duplicate_asset(src_path, out_path)
     c = seq.get_editor_property("controller")
     c.open_bracket(unreal.Text("JM crop"), True)
     c.set_frame_rate(unreal.FrameRate(fps, 1), True)
@@ -1016,6 +1021,95 @@ def showcase(rows, origin=(0.0, 3000.0, 0.0), spacing=220.0, row_gap=320.0, scal
     return {"placed": placed, "camera": cam}
 
 
+def foot_speed(name, seq, samples=60, stance_cm=3.0, bones=None):
+    """제자리 이동 동작의 자연 속도: 땅에 닿은 발(가장 낮은 높이 근처)이 뒤로 미끄러지는 속도(cm/s, 크기 1·배율 1).
+    게임 속도 v·크기 s에서 발이 미끄러지지 않는 재생 배율 = v / (속도 × s)."""
+    mesh = unreal.load_asset(_mesh_path(name))
+    if not seq.startswith("/"):
+        seq = f"{_dir(name)}/Anims/AS_{name}_{seq}"
+    length = unreal.load_asset(seq).get_play_length()
+    a = EAS().spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, -3000, 0))
+    try:
+        c = a.skeletal_mesh_component
+        c.set_skeletal_mesh_asset(mesh)
+        c.set_update_animation_in_editor(True)
+        bones = bones or [str(b) for b in c.get_all_socket_names() if any(k in str(b).lower() for k in ("foot", "ankle"))]
+        base = a.get_actor_location()
+        track = {b: [] for b in bones}
+        for i in range(samples + 1):
+            t = length * i / samples
+            unreal.AnimAssetBuilder.pose_component_at_time(c, seq, float(t))
+            for b in bones:
+                p = c.get_socket_location(b) - base
+                track[b].append((t, p.x, p.y, p.z))
+    finally:
+        EAS().destroy_actor(a)
+    out = {"length": round(length, 3), "feet": {}}
+    for b, pts in track.items():
+        zmin = min(p[3] for p in pts)
+        # 디딤 판정 높이: 뒤꿈치→발끝으로 구르는 걷기는 발목이 디딤 중에도 올라가 3cm 안에 표본이 없음(2026-12-15 수비병 걷기)
+        # — 표본이 한 바퀴의 1/6보다 적으면 문턱을 넓혀 다시 잰다
+        for cut in (stance_cm, stance_cm * 2, stance_cm * 3.4):
+            speeds = []
+            for p0, p1 in zip(pts, pts[1:]):
+                if p0[3] < zmin + cut and p1[3] < zmin + cut:
+                    speeds.append(((p1[1] - p0[1]) ** 2 + (p1[2] - p0[2]) ** 2) ** 0.5 / (p1[0] - p0[0]))
+            if len(speeds) >= samples // 6:
+                break
+        speeds.sort()
+        xs = [p[1] for p in pts]
+        ys = [p[2] for p in pts]
+        out["feet"][b] = {"stance_samples": len(speeds), "stance_cm": round(cut, 1),
+                          "swing_range_cm": round(max(max(xs) - min(xs), max(ys) - min(ys)), 1),
+                          "lift_cm": round(max(p[3] for p in pts) - zmin, 1),
+                          "median_cm_s": round(speeds[len(speeds) // 2], 1) if speeds else None}
+    meds = [f["median_cm_s"] for f in out["feet"].values() if f["median_cm_s"]]
+    out["natural_cm_s"] = round(sum(meds) / len(meds), 1) if meds else None   # 발별 중앙값의 평균 = 이 동작의 자연 속도
+    return out
+
+
+def fit_locomotion(name, dry_run=True):
+    """이동 블렌드스페이스 BS_<name>_Locomotion의 샘플을 동작별 자연 속도(크기 1·재생 배율 1)에 다시 놓는다(GP1, D-346).
+    재생 배율은 실행 중 UMonsterAnimInstance가 '실제 속도 ÷ 크기 ÷ 가장 빠른 샘플 속도'로 계산하므로 여기서는 모두 1로 둔다
+    — 서버 MoveSpeed·MonsterTable.Scale이 바뀌어도 고칠 것이 없고, 동작 파일을 바꾸면 이 함수만 다시 돌린다.
+    대기(동작 이름에 Idle)는 0, 같은 동작이 여러 번 있으면 하나만 남기고, 축 최대값 = 가장 빠른 샘플."""
+    path = f"{_dir(name)}/Anims/BS_{name}_Locomotion"
+    bs = unreal.load_asset(path)
+    if bs is None:
+        raise RuntimeError(f"블렌드스페이스 없음: {path}")
+    placed, seen, new = [], set(), []
+    for s in bs.get_editor_property("sample_data"):
+        anim = s.get_editor_property("animation")
+        if anim is None or anim.get_path_name() in seen:
+            continue
+        seen.add(anim.get_path_name())
+        if "idle" in anim.get_name().lower():
+            x = 0.0
+        else:
+            x = foot_speed(name, anim.get_path_name()).get("natural_cm_s")
+            if not x:
+                raise RuntimeError(f"자연 속도를 못 잼(땅에 닿은 발 없음): {anim.get_name()}")
+        placed.append((x, anim))
+    placed.sort(key=lambda p: p[0])
+    for x, anim in placed:
+        b = unreal.BlendSample()
+        b.set_editor_property("animation", anim)
+        b.set_editor_property("sample_value", unreal.Vector(float(x), 0.0, 0.0))
+        b.set_editor_property("rate_scale", 1.0)
+        new.append(b)
+    top = max(p[0] for p in placed)
+    out = {"path": path, "samples": [[a.get_name(), x] for x, a in placed], "axis_max": top, "saved": False}
+    if dry_run:
+        return out
+    params = list(bs.get_editor_property("blend_parameters"))
+    params[0].set_editor_property("max", float(top))
+    params[0].set_editor_property("min", 0.0)
+    bs.set_editor_property("blend_parameters", params)
+    bs.set_editor_property("sample_data", new)
+    out["saved"] = bool(EAL.save_loaded_asset(bs, False))
+    return out
+
+
 def EAS():
     return unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
@@ -1058,47 +1152,11 @@ def run(step, args):
         finally:
             EAS().destroy_actor(a)
     if step == "mn_foot_speed":
-        # 제자리 이동 동작의 자연 속도: 땅에 닿은 발(가장 낮은 높이 근처)이 뒤로 미끄러지는 속도(cm/s, 배율 1).
-        # 게임 속도 v·배율 s에서 발이 미끄러지지 않는 재생 배율 = v / (속도 × s)
-        mesh = unreal.load_asset(_mesh_path(args["name"]))
-        seq = args["seq"]
-        if not seq.startswith("/"):
-            seq = f"{_dir(args['name'])}/Anims/AS_{args['name']}_{seq}"
-        length = unreal.load_asset(seq).get_play_length()
-        n = int(args.get("samples", 60))
-        a = EAS().spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, -3000, 0))
-        try:
-            c = a.skeletal_mesh_component
-            c.set_skeletal_mesh_asset(mesh)
-            c.set_update_animation_in_editor(True)
-            bones = args.get("bones") or [str(b) for b in c.get_all_socket_names()
-                                          if any(k in str(b).lower() for k in ("foot", "ankle"))]
-            base = a.get_actor_location()
-            track = {b: [] for b in bones}
-            for i in range(n + 1):
-                t = length * i / n
-                unreal.AnimAssetBuilder.pose_component_at_time(c, seq, float(t))
-                for b in bones:
-                    p = c.get_socket_location(b) - base
-                    track[b].append((t, p.x, p.y, p.z))
-            out = {"length": round(length, 3), "feet": {}}
-            for b, pts in track.items():
-                zmin = min(p[3] for p in pts)
-                speeds = []
-                for p0, p1 in zip(pts, pts[1:]):
-                    if p0[3] < zmin + float(args.get("stance_cm", 3.0)) and p1[3] < zmin + float(args.get("stance_cm", 3.0)):
-                        dt = p1[0] - p0[0]
-                        speeds.append(((p1[1] - p0[1]) ** 2 + (p1[2] - p0[2]) ** 2) ** 0.5 / dt)
-                speeds.sort()
-                xs = [p[1] for p in pts]
-                ys = [p[2] for p in pts]
-                out["feet"][b] = {"stance_samples": len(speeds),
-                                  "swing_range_cm": round(max(max(xs) - min(xs), max(ys) - min(ys)), 1),
-                                  "lift_cm": round(max(p[3] for p in pts) - zmin, 1),
-                                  "median_cm_s": round(speeds[len(speeds) // 2], 1) if speeds else None}
-            return out
-        finally:
-            EAS().destroy_actor(a)
+        # 제자리 이동 동작의 자연 속도(cm/s, 크기 1·배율 1) — foot_speed 참고
+        return foot_speed(args["name"], args["seq"], int(args.get("samples", 60)), float(args.get("stance_cm", 3.0)), args.get("bones"))
+    if step == "mn_fit_locomotion":
+        # 이동 블렌드스페이스 샘플을 동작별 자연 속도에 다시 놓기(동작 파일을 바꾼 뒤 한 번) — fit_locomotion 참고. dry_run 기본 true
+        return fit_locomotion(args["name"], bool(args.get("dry_run", True)))
     if step == "mn_facing":
         # 폴더 안 모든 시퀀스의 몸 방향(도, +Y = 90)을 step초마다: [시각, 골반→머리, 발→발끝, 골반 좌우 수직]
         # VARCO 동작은 돌며 움직여 동작마다 방향이 달랐음(2026-12-15 짐승인) — 채택 전 점검용

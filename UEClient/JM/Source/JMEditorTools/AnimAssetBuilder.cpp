@@ -1130,7 +1130,7 @@ FString UAnimAssetBuilder::RewirePlayerBase(const FString& BlueprintPath, const 
 }
 
 FString UAnimAssetBuilder::CreateTemplateLocomotionAnimBlueprint(const FString& PackagePath, const FString& ParentClassPath, const FString& BlendSpaceVariable,
-	const FString& XVariable, const FString& SlotName)
+	const FString& XVariable, const FString& PlayRateVariable, const FString& SlotName)
 {
 	FString Folder, Name;
 	if (!SplitPackagePath(PackagePath, Folder, Name)) return Fail(TEXT("bad package path: ") + PackagePath);
@@ -1157,11 +1157,15 @@ FString UAnimAssetBuilder::CreateTemplateLocomotionAnimBlueprint(const FString& 
 	UAnimGraphNode_BlendSpacePlayer* Player = C1.CreateNode();
 	Player->NodePosX = RX - 700; Player->NodePosY = RY;
 	C1.Finalize();
-	// BlendSpace 핀은 기본으로 숨겨져 있다(PinHiddenByDefault) — 보이게 하고 노드를 다시 만든다
-	bool bPinShown = false;
+	// BlendSpace 핀은 기본으로 숨겨져 있다(PinHiddenByDefault) — 보이게 하고 노드를 다시 만든다(PlayRate 핀도 같은 방식)
+	bool bPinShown = false, bRatePinShown = PlayRateVariable.IsEmpty();
 	for (FOptionalPinFromProperty& P : Player->ShowPinForProperties)
+	{
 		if (P.PropertyName == TEXT("BlendSpace")) { P.bShowPin = true; bPinShown = true; }
+		if (!PlayRateVariable.IsEmpty() && P.PropertyName == TEXT("PlayRate")) { P.bShowPin = true; bRatePinShown = true; }
+	}
 	if (!bPinShown) return Fail(TEXT("BlendSpace pin option not found"));
+	if (!bRatePinShown) return Fail(TEXT("PlayRate pin option not found"));
 	Player->ReconstructNode();
 
 	FGraphNodeCreator<UAnimGraphNode_Slot> C2(*AnimGraph);
@@ -1175,14 +1179,19 @@ FString UAnimAssetBuilder::CreateTemplateLocomotionAnimBlueprint(const FString& 
 	if (!Connect(AnimGraph, VBS->GetValuePin(), Player->FindPin(TEXT("BlendSpace"), EGPD_Input), Err)) return Fail(Err);
 	UK2Node_VariableGet* VX = MakeVariableGet(AnimGraph, XVariable, RX - 1050, RY + 60);
 	if (!Connect(AnimGraph, VX->GetValuePin(), Player->FindPin(TEXT("X"), EGPD_Input), Err)) return Fail(Err);
+	if (!PlayRateVariable.IsEmpty())
+	{
+		UK2Node_VariableGet* VRate = MakeVariableGet(AnimGraph, PlayRateVariable, RX - 1050, RY + 160);
+		if (!Connect(AnimGraph, VRate->GetValuePin(), Player->FindPin(TEXT("PlayRate"), EGPD_Input), Err)) return Fail(Err);
+	}
 	if (!Connect(AnimGraph, FindPosePin(Player, EGPD_Output), FindPosePin(Slot, EGPD_Input, TEXT("Source")), Err)) return Fail(Err);
 	if (!Connect(AnimGraph, FindPosePin(Slot, EGPD_Output), FindPosePin(Roots[0], EGPD_Input), Err)) return Fail(Err);
 
 	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
 	const FString Compile = CompileBlueprint(BP);
 	if (Compile.StartsWith(TEXT("COMPILE ERROR"))) return Fail(Compile);
-	FString Out = FString::Printf(TEXT("created template %s parent=%s\n  BlendSpacePlayer(BlendSpace <- %s, X <- %s) -> Slot %s -> result\n"),
-		*BP->GetPathName(), *Parent->GetName(), *BlendSpaceVariable, *XVariable, *SlotName);
+	FString Out = FString::Printf(TEXT("created template %s parent=%s\n  BlendSpacePlayer(BlendSpace <- %s, X <- %s, PlayRate <- %s) -> Slot %s -> result\n"),
+		*BP->GetPathName(), *Parent->GetName(), *BlendSpaceVariable, *XVariable, PlayRateVariable.IsEmpty() ? TEXT("1") : *PlayRateVariable, *SlotName);
 	Out += Compile;
 	if (!SaveAsset(BP)) return Fail(TEXT("save failed: ") + BP->GetPathName());
 	return Out + TEXT("saved\n");
