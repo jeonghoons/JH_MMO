@@ -81,6 +81,28 @@ git -C $W add -- <고칠 파일 목록> && git -C $W diff --cached --stat   # �
 - 끝나면 `git worktree remove --force $W`로 지웁니다(변경이 남아 있어 `--force`가 필요 — 패치를 적용한 뒤에만).
 - 쓰기 모드를 처음 쓸 때는 작은 파일 하나로 동작을 먼저 확인합니다(2026-12-14 기준 미확인).
 
+## 4b. 에디터 MCP로 PIE 맡기기 (D-356)
+
+```bash
+codex exec --sandbox read-only -c 'approval_policy="never"' -m gpt-6.2-astra -c 'model_reasoning_effort="high"' \
+  -c 'mcp_servers.unreal.url="http://127.0.0.1:8000/mcp"' -c 'mcp_servers.unreal.default_tools_approval_mode="approve"' \
+  -o $D/<장면>-result.md - < $D/<장면>-request.md > $D/<장면>-log.txt 2>&1
+```
+
+- 승인 모드를 빼면 MCP 호출이 모두 `MCP tool call requires approval, but approval policy is never`로 막힙니다(2026-12-16 연결 시험).
+- Codex 설정 파일은 고치지 않고, 호출할 때 `-c`로만 붙입니다.
+- 승인을 자동으로 하므로 에셋 수정도 기술적으로는 가능합니다. 요청문에 금지를 적고, 호출 앞뒤로 `snap`(§2)을 비교합니다.
+- 준비는 Claude가 합니다: 잠금, 계정 조회, 서버 실행, `TestLogin.txt`, PIE 창 수. 끝나면 Claude가 정리합니다.
+- Codex가 돌리는 동안 Claude는 unreal MCP를 부르지 않습니다.
+- 캡처는 에디터가 `Saved/Screenshots/`에 쓰므로, 읽기 전용 샌드박스에서도 Codex가 읽을 수 있습니다.
+- 장면 하나 = 세션 하나입니다. 한 장면에 MCP 호출이 수천 번 나오고 1~2시간 걸리므로(2026-12-16 장면 D 6,854회) `timeout`을 넉넉히 줍니다(5400초).
+- 요청문에 앞 장면의 도구 함정을 적어 넘깁니다. 2026-12-16에 나온 함정은 네 가지입니다.
+  - `Shot showui`는 첫 창만 찍습니다.
+  - `ApproachMonster` 뒤에는 `pp_aim`으로 조준을 맞춥니다. 카메라가 대상을 향하지 않으면 정지·사거리 안에서도 `target=0`이 나옵니다.
+  - `pp_rec`은 두 창이 녹화기 하나를 함께 씁니다.
+  - 같은 던전에 다시 들어간 뒤에는 `pp_rec`의 내 HP 글자가 멈춥니다.
+- PIE 창 하나만 끊는 시험(접속 해제 등)은 Codex가 할 수 없습니다. Claude가 원시 소켓으로 돌리고, Codex에게는 기록 판정만 맡깁니다.
+
 ## 5. 기록
 
 그 작업의 `Docs/TESTING.md` 행에 한 줄을 넣습니다(AGENTS.md "협업 방식" 검증).
