@@ -137,6 +137,15 @@ SKILL_ASSET_FILL = {
            "Fx": "/Game/FX/Proj/P_Proj_Rock.P_Proj_Rock",
            "ProjMesh": "/Game/ParagonRampage/Characters/Heroes/Rampage/Meshes/Rocks/SM_Rock_To_Hold.SM_Rock_To_Hold",
            "HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},
+    # 사냥터 세 갈래 길(D-353, 제안 §4): 비어 있던 몬스터 기본 공격·보스 패턴의 명중 효과 — 피해가 확정된 SC_DAMAGE에서만 재생
+    9001: {"HitFx": "/Game/FX/Hit/P_Hit_Slash.P_Hit_Slash"},              # 늑대 물기
+    9002: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},              # 짐승인 주먹
+    9003: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt_Crit.P_Hit_Blunt_Crit"},    # 숲 군주 기본 공격
+    9004: {"HitFx": "/Game/FX/Hit/P_Hit_Slash_Heavy.P_Hit_Slash_Heavy"},  # 수비병 양손검
+    9005: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt_Crit.P_Hit_Blunt_Crit"},    # 던전 군주 기본 공격
+    9103: {"HitFx": "/Game/FX/Hit/P_Hit_Rock.P_Hit_Rock"},                # 보스 장판
+    9104: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},              # 보스 돌진
+    9107: {"HitFx": "/Game/FX/Hit/P_Hit_Rock.P_Hit_Rock"},                # 던전 군주 큰 원
     9106: {"Montage": "/Game/Character/Rampage/AM_Rampage_Cast.AM_Rampage_Cast",
            "Fx": "/Game/ParagonRampage/FX/Particles/Rampage_v001_IceBlue/FX/P_Rampage_Ice_Rock_Flying.P_Rampage_Ice_Rock_Flying",
            "HitFx": "/Game/FX/Hit/P_Hit_Arrow_Light.P_Hit_Arrow_Light"},
@@ -152,7 +161,7 @@ MONSTERS = {
 }
 # 몬스터 AI 유형(D-334): MonsterTable의 AI 성향 열(없는 몬스터는 0 = 무리 호출 없음·근접형)
 MONSTER_AI = {
-    1001: {"CallRadiusCm": 600},     # 초원 하급: 맞으면 가까운 1~2마리를 부름(스폰 반경 1200, 한 지점 5마리)
+    1001: {"CallRadiusCm": 1000},    # 초원 하급: 맞으면 반경 10m 안 동료를 부름(스폰 반경 1200 — 6m에서는 무리 수 차이가 합류 수로 이어지지 않아 D-355), 서 3·동 6·북 5(D-354)
     1004: {"CallRadiusCm": 800},     # 던전 일반: 같은 지점 2마리를 함께(스폰 반경 250)
     1006: {"KeepRangeCm": 500},      # 원거리: 대상이 5m 안이면 물러남(기본 공격 사거리 10m)
 }
@@ -255,11 +264,24 @@ POTION_DROP = {  # 몬스터: [(아이템, 만분율, 최소, 최대)]
 }
 POTION_DROP[1006] = POTION_DROP[1002]
 
-QUEST_NPC = 1003   # 경비대장(NpcTable) — 세 퀘스트 모두 이 NPC에게서 받고 완료한다 (Q1, D-259)
+QUEST_NPC = 1003   # 경비대장(NpcTable) — 모든 퀘스트를 이 NPC에게서 받고 완료한다 (Q1, D-259)
 QUESTS = [
     # id, 이름, NPC, 종류, 대상, 수량, 권장 레벨, 경험치, 골드, 보상 아이템, 수량, 설명(클라이언트 전용 — 서버는 읽지 않는다. 쉼표를 쓰지 않는다)
-    (1, "초원 정리", QUEST_NPC, "Kill", 1001, 15, 1, 1000, 300, 8001, 5, "마을 밖 초원의 하급 몬스터를 15마리 처치하세요."),
-    (2, "뿔 모으기", QUEST_NPC, "Collect", 8052, 10, 10, 5000, 1000, 4201, 1, "뒤틀린 뿔 10개를 모아 경비대장에게 가져오세요. 완료하면 뿔을 가져갑니다."),
+    # 진행이 DB에 ID로 저장되므로 기존 ID는 바꾸지 않고, 목록은 클라이언트가 권장 레벨순으로 보여 준다(D-348).
+    # 경험치 = 그 레벨의 레벨업 하나 정도(PlayerStatTable.ExpToNext), 4~8은 사냥터 세 갈래 길 계단식 의뢰(D-353).
+    (1, "초원 늑대 토벌", QUEST_NPC, "Kill", 1001, 15, 1, 1000, 300, 8001, 5, "마을 밖 초원의 늑대를 15마리 처치하세요."),
+    (4, "경비대의 가죽 보급", QUEST_NPC, "Collect", 8051, 10, 3, 1500, 300, 8001, 5,
+     "거친 가죽 조각 10개를 경비대장에게 가져오세요. 완료하면 가죽을 가져가니 상점에 팔기 전에 모아 두세요. 모자라면 다른 모험가와 거래할 수 있습니다. 받은 골드로 상점에서 활이나 양손검을 사 보세요."),
+    (5, "수레길 늑대 무리", QUEST_NPC, "Kill", 1001, 30, 5, 2500, 500, 8002, 5,
+     "늑대를 30마리 처치하세요. 동문 수레길의 늑대는 큰 무리로 다니니 동료와 함께 가면 수월합니다."),
+    (6, "숲 입구 정찰", QUEST_NPC, "Kill", 1002, 5, 7, 3500, 700, 8003, 3,
+     "북문 태양기를 지나 숲 입구의 짐승인을 5마리 처치하세요. 한 대가 아프니 물약을 챙기세요."),
+    (2, "뿔 모으기", QUEST_NPC, "Collect", 8052, 10, 10, 5000, 1000, 4201, 1,
+     "뒤틀린 뿔 10개를 모아 경비대장에게 가져오세요. 숲의 짐승인과 돌을 던지는 짐승인 모두 뿔을 떨어뜨립니다. 완료하면 뿔을 가져갑니다."),
+    (7, "숲의 돌팔매", QUEST_NPC, "Kill", 1006, 3, 15, 7500, 1500, 8004, 3,
+     "숲에서 돌을 던지는 짐승인을 3마리 처치하세요. 뒤로 물러나며 던지니 먼저 노리세요."),
+    (8, "숲 군주의 송곳니", QUEST_NPC, "Kill", 1003, 1, 20, 10000, 2000, 8003, 5,
+     "숲의 우두머리를 처치하세요. 시야 안의 파티원이 처치해도 인정됩니다."),
     (3, "던전의 군주", QUEST_NPC, "Kill", 1005, 1, 20, 10000, 3000, 8004, 5, "던전의 우두머리를 처치하세요. 같은 던전의 파티원이 처치해도 인정됩니다."),
 ]
 QUEST_HEADER = ["Name", "DisplayName", "NpcId", "Kind", "TargetId", "Count", "RecommendLevel", "RewardExp", "RewardGold",
@@ -744,7 +766,7 @@ def item_shop_drop_plans():
     # DropTable: 몬스터별 전부 다시 씀 (IT3). 1006은 1002와 같은 행을 맨 뒤에 덧붙인다(기존 행 번호 그대로)
     plans.append(full_table("DropTable.csv", ["Name", "MonsterId", "ItemId", "DropRate", "MinCount", "MaxCount"], drop_rows()))
     # QuestTable: 전체 다시 씀 (Q1 — 서버·UE 공용, Description은 클라이언트 전용)
-    plans.append(full_table("QuestTable.csv", QUEST_HEADER, [list(q) for q in QUESTS]))
+    plans.append(full_table("QuestTable.csv", QUEST_HEADER, [list(q) for q in sorted(QUESTS)]))
     return plans
 
 

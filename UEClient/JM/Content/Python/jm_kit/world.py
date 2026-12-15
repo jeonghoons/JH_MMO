@@ -1686,7 +1686,7 @@ _PIE_EXEC_EXACT = {"csvprofile", "stat", "togglefullscreen", "give", "equip", "s
                    "questtalk", "questrequest", "questlog", "questshow", "questclose",
                    "highresshot", "shot", "uitoggle",
                    "cursormode", "freelook", "rclick", "lclick", "rclickobject", "playermenu", "interactshow",
-                   "interact", "quickslotset", "quickslot", "tradeoffer", "testmonster", "slomo"}   # A7.4 시연 자동 플레이(D-311): F·숫자 키·칸 끌어 놓기·거래 제시와 같은 요청   # shot showui = UI 포함 캡처, uitoggle = 창 열기·닫기(D-270 UI 확인), cursormode~interactshow = UI6 커서 모드 우클릭(D-274) / 2026-11-22 무기별 사전 점검: PIE 화면을 Saved/Screenshots에 파일로 남김
+                   "interact", "quickslotset", "quickslot", "tradeoffer", "testmonster", "testfx", "slomo"}   # A7.4 시연 자동 플레이(D-311): F·숫자 키·칸 끌어 놓기·거래 제시와 같은 요청   # shot showui = UI 포함 캡처, uitoggle = 창 열기·닫기(D-270 UI 확인), cursormode~interactshow = UI6 커서 모드 우클릭(D-274) / 2026-11-22 무기별 사전 점검: PIE 화면을 Saved/Screenshots에 파일로 남김
 _PIE_EXEC_PREFIX = ("t.", "r.", "sg.", "grass.", "foliage.", "jm.")
 
 
@@ -1728,6 +1728,12 @@ def run_step(name, step, args=None):
         from jm_kit import weapon_norm
         importlib.reload(weapon_norm)
         return weapon_norm.run(step, args)
+    if step.startswith("ws_"):
+        # 길가 표식(GP4, D-353 — 동문 수레길 바퀴 자국 데칼): jm_kit.wayside
+        import importlib
+        from jm_kit import wayside
+        importlib.reload(wayside)
+        return wayside.run(name, step, args)
     if step.startswith("env_"):
         # 환경 에셋 폴더 정리(D-245): jm_kit.env_layout
         import importlib

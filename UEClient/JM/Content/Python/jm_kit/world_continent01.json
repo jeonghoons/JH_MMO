@@ -1190,6 +1190,12 @@
         ],
         "group": "village"
       },
+      {"kind": "prop", "label": "WayW_LeatherCrate_1", "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate", "x": -144.5, "y": -113.0, "yaw": 30.0, "width_m": 1.6, "collide": false, "group": "wayside"},
+      {"kind": "prop", "label": "WayW_LeatherCrate_2", "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate", "x": -142.6, "y": -115.2, "yaw": -20.0, "width_m": 1.3, "collide": false, "group": "wayside"},
+      {"kind": "prop", "label": "WayE_Cart", "mesh": "/Game/Environment/Village/Props/Cart/SM_Cart", "x": -143.0, "y": 113.0, "yaw": 65.0, "width_m": 3.2, "collide": false, "group": "wayside"},
+      {"kind": "prop", "label": "WayE_Crates", "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels", "x": -140.5, "y": 116.5, "yaw": 200.0, "width_m": 2.4, "collide": false, "group": "wayside"},
+      {"kind": "prop", "label": "WayN_Banner_L", "mesh": "/Game/Environment/Village/Props/Banner/SM_Banner", "x": 63.0, "y": -6.5, "yaw": 90.0, "height_m": 6.5, "collide": false, "group": "wayside"},
+      {"kind": "prop", "label": "WayN_Banner_R", "mesh": "/Game/Environment/Village/Props/Banner/SM_Banner", "x": 63.0, "y": 6.5, "yaw": 90.0, "height_m": 6.5, "collide": false, "group": "wayside"},
       {
         "kind": "prop",
         "label": "GateWCrates",
@@ -2208,5 +2214,10 @@
         "target_point": 103
       }
     ]
+  }
+,
+  "wayside": {
+    "_note": "GP4 D-353 길가 표식 — ws_ruts가 읽음. 동문 수레길 바퀴 자국 데칼: 문 밖에서 동쪽 초원 한가운데까지, skip은 끊긴 자리(데칼 번호)",
+    "ruts": {"road": "east", "from_m": 4, "to_m": 125, "len_m": 8, "width_m": 3.2, "skip": [6, 12]}
   }
 }

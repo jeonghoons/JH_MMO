@@ -251,14 +251,21 @@ TArray<int32> UJMQuestManager::GetWindowQuestIds() const
 		}
 		return Ids;
 	}
-	// 목록 모드: 진행 중 먼저, 그다음 완료(각각 ID 순)
+	// 목록 모드: 진행 중 먼저, 그다음 완료(각각 권장 레벨순)
 	Ids = GetActiveQuestIds();
 	TArray<int32> Done;
 	for (const TPair<int32, FJMQuest>& Pair : Quests)
 	{
 		if (Pair.Value.State == Protocol::QUEST_STATE_COMPLETED) Done.Add(Pair.Key);
 	}
-	Done.Sort();
+	if (const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr)
+	{
+		DataManager->SortQuestIds(Done);
+	}
+	else
+	{
+		Done.Sort();
+	}
 	Ids.Append(Done);
 	return Ids;
 }
@@ -270,7 +277,15 @@ TArray<int32> UJMQuestManager::GetActiveQuestIds() const
 	{
 		if (Pair.Value.State == Protocol::QUEST_STATE_ACTIVE) Ids.Add(Pair.Key);
 	}
-	Ids.Sort();
+	// 권장 레벨순(HUD 추적기도 이 순서)
+	if (const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr)
+	{
+		DataManager->SortQuestIds(Ids);
+	}
+	else
+	{
+		Ids.Sort();
+	}
 	return Ids;
 }
 

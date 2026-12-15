@@ -9,7 +9,14 @@ import movekit as mk
 
 SC_DAMAGE, SC_MONSTER_ATTACK = 2009, 2047
 STONE, MAGIC = 9006, 9106
-STONE_HIT_S, STONE_SPEED, CALL_RADIUS = 1.8, 1500.0, 600.0
+STONE_HIT_S, STONE_SPEED = 1.8, 1500.0
+def _call_radius():
+    """초원 늑대 1001의 무리 호출 반경 — MonsterTable에서 읽는다(GP4 D-355에서 600 → 1000, 숫자를 시험에 박지 않음)."""
+    import csv
+    data = os.environ.get("JH_DATA_DIR") or os.path.join(HERE, "..", "..", "..", "..", "Common", "DataTable")
+    with open(os.path.join(data, "MonsterTable.csv"), encoding="utf-8") as f:
+        return float(next(r for r in csv.DictReader(f) if r["Name"] == "1001")["CallRadiusCm"])
+CALL_RADIUS = _call_radius()
 T0 = time.time()
 RESULTS = []
 
@@ -186,7 +193,7 @@ def t_ranged(port):
     c.pump(0.5)
 
 
-# ---- ② 무리 호출: 같은 스폰 지점·600 안만 합류, 불려 온 몬스터는 다시 부르지 않음 ----
+# ---- ② 무리 호출: 같은 스폰 지점·CALL_RADIUS 안만 합류, 불려 온 몬스터는 다시 부르지 않음 ----
 def t_pack(port):
     c = AiClient("Test3", port).enter()
     c.pump(1.5)

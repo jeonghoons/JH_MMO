@@ -54,8 +54,11 @@ public:
 
 	// 퀘스트 ID(QuestTable의 RowName)로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (Q1)
 	const FQuestTableRow* FindQuest(int32 QuestId) const;
-	// 그 NPC(NpcTable ID)가 주는 퀘스트 ID들(ID 순). 없으면 빈 배열
+	// 그 NPC(NpcTable ID)가 주는 퀘스트 ID들(권장 레벨순 — SortQuestIds). 없으면 빈 배열
 	TArray<int32> GetQuestIdsByNpc(int32 NpcTemplateId) const;
+	// 퀘스트 ID들을 권장 레벨순으로, 같으면 ID 순으로 정렬한다. 표에 없는 ID는 맨 뒤(ID 순).
+	// 진행은 DB에 ID로 저장되므로 ID는 그대로 두고 보여 주는 순서만 정한다(D-348).
+	void SortQuestIds(TArray<int32>& Ids) const;
 
 	// 보스 단계 행(MonsterPhaseTable의 RowName = SC_BOSS_PHASE.phase_row_id)으로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (보스 전투, D-338)
 	const FMonsterPhaseTableRow* FindMonsterPhase(int32 PhaseRowId) const;

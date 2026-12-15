@@ -260,8 +260,20 @@ TArray<int32> UJMDataManager::GetQuestIdsByNpc(int32 NpcTemplateId) const
 	{
 		if (Row.NpcId == NpcTemplateId) Ids.Add(FCString::Atoi(*Key.ToString()));
 	});
-	Ids.Sort();
+	SortQuestIds(Ids);
 	return Ids;
+}
+
+void UJMDataManager::SortQuestIds(TArray<int32>& Ids) const
+{
+	Ids.Sort([this](int32 A, int32 B)
+	{
+		const FQuestTableRow* RowA = FindQuest(A);
+		const FQuestTableRow* RowB = FindQuest(B);
+		const int32 LevelA = RowA ? RowA->RecommendLevel : MAX_int32;
+		const int32 LevelB = RowB ? RowB->RecommendLevel : MAX_int32;
+		return LevelA != LevelB ? LevelA < LevelB : A < B;
+	});
 }
 
 int64 UJMDataManager::GetExpToNext(int32 Level) const

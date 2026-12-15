@@ -14,6 +14,7 @@
 #   err     (DevCommands=false, DbSaveDelayMs=400) TOO_FAR · 없는 NPC·상점 NPC·없는 퀘스트 id NO_QUEST
 #           · 요청 연타(한 번만 수락, 나머지 TOO_FREQUENT/BUSY/NOT_FINISHED) · 1:1 거래 중 IN_TRADE · 더미 봇 NOT_ALLOWED · 사망 DEAD · 깨진 패킷 뒤에도 서버 정상
 #   fail    (DbItemFailEvery=2) 롤백된 수락·완료는 DB_ERROR이고 DB·메모리가 그대로, 다시 요청하면 성공
+#   ladder  (DevCommands=true, 원본 테이블 — 사냥터 세 갈래 길 GP4) 표 8행·새 의뢰 4~8 수락 → 4번 가죽 9개 NOT_ENOUGH_ITEM · 10개 회수 + 보상·경험치
 # 판정 줄은 "PASS <이름>" / "FAIL <이름>: 이유". 묶음 끝에서 DB 합계(아이템 수량 합, 보유 골드 + 수령함 골드)가 "개발 지급 + 퀘스트 보상 − 회수(·버린 것)"만큼만 변했는지 본다.
 # 공용 코드: DG3b movekit·DG2 party_test·DG3c dungeon_test·DG4 dg4_test(던전 길 따라 걷기)·A4.3 auction_test(아이템·경매 요청)·B2 growth_test(경험치·처치).
 import math, os, sys, time
@@ -813,7 +814,41 @@ def t_fail():
     expect_totals("db-totals", start)
 
 
-CASES = {"main": t_main, "cut": t_cut, "dungeon": t_dungeon, "mail": t_mail, "err": t_err, "fail": t_fail}
+def t_ladder():
+    """사냥터 세 갈래 길(GP4, D-353): 새 의뢰 4~8이 서버에 실리고 받을 수 있는지 + 4번 가죽 수집의 제출·회수·보상(DevCommands=true, 원본 테이블).
+    처치형(5~8)은 1번·3번과 같은 처치 인정 경로(종류만 봄)라 수락까지만 본다."""
+    LEATHER = 8051
+    start = begin()
+    c = Q("Test3").enter()
+    cs = [c]
+    pump_all(cs, 0.5)
+    check("ladder-table", sorted(QUEST) == [1, 2, 3, 4, 5, 6, 7, 8] and int(QUEST[4]["TargetId"]) == LEATHER and QUEST[4]["Kind"] == "Collect",
+          f"표 {sorted(QUEST)} 4번 {QUEST.get(4)}")
+    to_quest_npc(c)
+    got = {q: accept(c, q, cs) for q in (4, 5, 6, 7, 8)}
+    check("ladder-accept", all(v == ("ok", Q_ACTIVE, 0) for v in got.values()), f"{got}")
+    check("ladder-accept-db", all(db_quest("Test3", q) == "1,0,0" for q in got), f"{[(q, db_quest('Test3', q)) for q in got]}")
+
+    exp_r, gold_r, item_r, cnt_r = reward_of(4)
+    need = int(QUEST[4]["Count"])
+    at.give(c, LEATHER, need - 1, cs)
+    check("ladder-collect-9", complete(c, 4, cs) == R_NOT_ENOUGH_ITEM and bag_sum(c, LEATHER) == need - 1 and db_quest("Test3", 4) == "1,0,0", f"가죽 {bag_sum(c, LEATHER)}")
+    at.give(c, LEATHER, 1, cs)
+    lv0, exp0, gold0, have0 = c.level, c.exp, c.gold, bag_sum(c, item_r)
+    check("ladder-collect-10", complete(c, 4, cs) == ("ok", Q_DONE, 0), "완료 응답이 다름")
+    pump_all(cs, 0.8)
+    EXPECT["items"] += cnt_r - need; EXPECT["gold"] += gold_r
+    check("ladder-collect-taken", bag_sum(c, LEATHER) == 0 and db_item_sum("Test3", LEATHER) == 0, f"가죽 {bag_sum(c, LEATHER)} DB {db_item_sum('Test3', LEATHER)}")
+    check("ladder-collect-reward", bag_sum(c, item_r) == have0 + cnt_r and c.gold == gold0 + gold_r, f"보상 {have0} → {bag_sum(c, item_r)}, 골드 {gold0} → {c.gold}")
+    want_lv, want_exp = after_exp(lv0, exp0, exp_r)
+    check("ladder-collect-exp", (c.level, c.exp) == (want_lv, want_exp), f"레벨·경험치 {(lv0, exp0)} → {(c.level, c.exp)} 기대 {(want_lv, want_exp)}")
+    check("ladder-collect-db", db_quest("Test3", 4) == "2,0,1", f"{db_quest('Test3', 4)!r}")
+    check("ladder-others-active", all(c.quests.get(q) == (Q_ACTIVE, 0) for q in (5, 6, 7, 8)), f"{c.quests}")
+    close_all(cs)
+    expect_totals("ladder-db-totals", start)
+
+
+CASES = {"main": t_main, "cut": t_cut, "dungeon": t_dungeon, "mail": t_mail, "err": t_err, "fail": t_fail, "ladder": t_ladder}
 if __name__ == "__main__":
     for name in sys.argv[2:]:
         try:
