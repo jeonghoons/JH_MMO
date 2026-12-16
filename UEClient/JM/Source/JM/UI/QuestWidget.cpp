@@ -6,6 +6,7 @@
 #include "Data/ItemTableRow.h"
 #include "Data/QuestTableRow.h"
 #include "Managers/JMDataManager.h"
+#include "Managers/JMObjectManager.h"
 #include "Managers/JMQuestManager.h"
 #include "UI/ListRow.h"
 #include "UI/WindowFrame.h"
@@ -59,7 +60,7 @@ void UQuestWidget::Refresh()
 	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const bool bAtNpc = Quest->IsAtNpc();
 
-	if (Frame) Frame->SetTitle(FText::FromString(bAtNpc ? TEXT("퀘스트 — 대화") : TEXT("퀘스트 목록")));
+	if (Frame) Frame->SetTitle(FText::FromString(TEXT("퀘스트")));   // 제목은 이름만(U6)
 
 	RowQuestIds = Quest->GetWindowQuestIds();
 	SetShown(TxtEmpty, RowQuestIds.Num() == 0);
@@ -98,8 +99,8 @@ void UQuestWidget::Refresh()
 		FLinearColor Color = TextColor;
 		if (bReady) { Text = FString::Printf(TEXT("? %s"), *Name); Color = ReadyColor; }
 		else if (State == Protocol::QUEST_STATE_NONE) Text = FString::Printf(TEXT("! %s"), *Name);
-		else if (State == Protocol::QUEST_STATE_ACTIVE) Text = FString::Printf(TEXT("%s (%d/%d)"), *Name, Quest->GetProgress(QuestId), QuestRow ? QuestRow->Count : 0);
-		else { Text = FString::Printf(TEXT("%s · 완료"), *Name); Color = DoneColor; }
+		else if (State == Protocol::QUEST_STATE_ACTIVE) Text = FString::Printf(TEXT("%s  %d/%d"), *Name, Quest->GetProgress(QuestId), QuestRow ? QuestRow->Count : 0);
+		else { Text = FString::Printf(TEXT("%s  완료"), *Name); Color = DoneColor; }
 		Row->SetRow(Text, QuestId == Selected, Color);
 		Row->SetVisibility(ESlateVisibility::Visible);
 	}
@@ -126,10 +127,6 @@ FString UQuestWidget::BuildDetailText(int32 QuestId) const
 	if (Quest == nullptr || Row == nullptr) return FString::Printf(TEXT("퀘스트 %d"), QuestId);
 
 	const Protocol::QuestState State = Quest->GetState(QuestId);
-	const TCHAR* StateText = Quest->IsReadyToComplete(QuestId) ? TEXT("완료할 수 있음 — 의뢰한 NPC에게 돌아가세요")
-		: State == Protocol::QUEST_STATE_NONE ? TEXT("받지 않음")
-		: State == Protocol::QUEST_STATE_ACTIVE ? TEXT("진행 중")
-		: TEXT("완료함");
 
 	const FString Goal = Row->Kind == EQuestKind::Collect
 		? FString::Printf(TEXT("%s 모으기"), *ItemName(DataManager, Row->TargetId))
@@ -139,11 +136,25 @@ FString UQuestWidget::BuildDetailText(int32 QuestId) const
 	else if (Row->Kind == EQuestKind::Collect) Progress = FString::Printf(TEXT("  %d개"), Row->Count);
 	else Progress = FString::Printf(TEXT("  %d마리"), Row->Count);
 
-	FString Reward = FString::Printf(TEXT("경험치 %lld · 골드 %lld"), Row->RewardExp, Row->RewardGold);
-	if (Row->RewardItemId != 0) Reward += FString::Printf(TEXT(" · %s ×%d"), *ItemName(DataManager, Row->RewardItemId), Row->RewardItemCount);
+	// 콜론 나열 대신 소제목 + 줄(U6). 목표를 채웠으면 NPC 앞이 아닐 때만 돌아갈 곳을 알린다
+	FString ReturnLine;
+	if (Quest->IsReadyToComplete(QuestId) && !Quest->IsAtNpc())
+	{
+		const UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr;
+		FString NpcName = ObjectManager ? ObjectManager->FindNpcNameByTemplate(Row->NpcId) : FString();
+		if (NpcName.IsEmpty())
+		{
+			// 의뢰 NPC가 시야 밖이면(사냥터·던전) 액터가 없으므로 NPC 표의 이름을 쓴다
+			const FNpcTableRow* NpcRow = DataManager->FindNpc(Row->NpcId);
+			NpcName = NpcRow ? NpcRow->DisplayName : FString(TEXT("의뢰한 NPC"));
+		}
+		ReturnLine = FString::Printf(TEXT("\n%s에게 돌아가세요."), *NpcName);
+	}
+	FString Reward = FString::Printf(TEXT("경험치 %s\n골드 %s"), *JMUIStyle::GoldText(Row->RewardExp), *JMUIStyle::GoldText(Row->RewardGold));
+	if (Row->RewardItemId != 0) Reward += FString::Printf(TEXT("\n%s %d개"), *ItemName(DataManager, Row->RewardItemId), Row->RewardItemCount);
 
-	return FString::Printf(TEXT("%s   권장 Lv.%d\n\n%s\n\n목표: %s%s\n보상: %s\n상태: %s"),
-		*Row->DisplayName, Row->RecommendLevel, *Row->Description, *Goal, *Progress, *Reward, StateText);
+	return FString::Printf(TEXT("%s\n권장 레벨 %d\n\n%s\n\n목표\n%s%s%s\n\n보상\n%s"),
+		*Row->DisplayName, Row->RecommendLevel, *Row->Description, *Goal, *Progress, *ReturnLine, *Reward);
 }
 
 void UQuestWidget::OnRowClicked(int32 Index)

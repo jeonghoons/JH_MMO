@@ -35,8 +35,11 @@ bool UNameplateWidget::Initialize()
 	{
 		UVerticalBox* Box = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 		WidgetTree->RootWidget = Box;
-		TxtMarker = MakeLine(WidgetTree, Box, 26, 2, FLinearColor(1.f, 0.82f, 0.15f));
-		TxtName = MakeLine(WidgetTree, Box, 13, 1, FLinearColor(0.85f, 0.95f, 1.f));
+		// 색은 토큰(UI11): 표식 = 강조 금색, 이름 = 본문 색 + 진한 그림자(게임 화면 위 글자)
+		TxtMarker = MakeLine(WidgetTree, Box, 26, 2, JMUIStyle::Color(this, JMUIStyle::Token::TextHighlight, FLinearColor(1.f, 0.82f, 0.15f)));
+		TxtName = MakeLine(WidgetTree, Box, 14, 1, JMUIStyle::Color(this, JMUIStyle::Token::TextPrimary, FLinearColor(0.92f, 0.9f, 0.85f)));
+		JMUIStyle::ApplyShadow(this, TxtMarker, true);
+		JMUIStyle::ApplyShadow(this, TxtName, true);
 	}
 	if (bFirst) SetVisibility(ESlateVisibility::HitTestInvisible);
 	return bFirst;

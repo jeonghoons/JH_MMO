@@ -5,6 +5,7 @@
 #include "Data/ItemTableRow.h"
 #include "Player/QuickSlot.h"
 #include "UI/JMUserWidget.h"
+#include "UI/BarTrail.h"
 #include "CombatHudWidget.generated.h"
 
 class USkillSlotWidget;
@@ -53,6 +54,10 @@ public:
 	bool CloseSystemMenu();
 
 protected:
+	// 게임 화면 위 글자 — 진한 그림자(UI11)
+	virtual bool UseStrongShadow() const override { return true; }
+	// 꾸밈(UI11 U1): 바 틀·HP 지연 바, 퀘스트 추적기 받침, 상호작용 키 상자, 메뉴 단축키 글자 — WBP를 고치지 않고 C++로 붙인다
+	virtual void NativeOnInitialized() override;
 	// ---- 메뉴 버튼 줄(UI8, D-277) — 글자 버튼, 커서 모드(Ctrl)에서 누른다. 단축키 안내는 WBP 툴팁 ----
 	UFUNCTION()
 	void OnMenuInventoryClicked();
@@ -200,4 +205,14 @@ private:
 
 	// 마지막으로 받은 칸 내용(쿨타임을 어느 칸에 표시할지 찾는 데 쓴다)
 	TArray<FQuickSlot> CurrentQuickSlots;
+
+	// 꾸밈(UI11 U1, NativeOnInitialized에서 만듦). 받침이 있으면 보이기·숨기기는 받침으로 한다
+	FBarTrail HpTrail;
+	UPROPERTY(Transient)
+	TObjectPtr<class UBorder> TrackerBg;
+	UPROPERTY(Transient)
+	TObjectPtr<class UWidget> InteractBox;
+	UPROPERTY(Transient)
+	TObjectPtr<class UTextBlock> TxtInteractKey;
+	void AddMenuKey(class UButton* Button, const TCHAR* Key);
 };

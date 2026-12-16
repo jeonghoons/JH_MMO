@@ -1,6 +1,7 @@
 ﻿#include "UI/ReviveWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
+#include "UI/UIStyle.h"
 #include "Network/JMNetworkManager.h"
 
 void UReviveWidget::NativeConstruct()
@@ -9,6 +10,7 @@ void UReviveWidget::NativeConstruct()
 
 	if (BtnRevive)
 	{
+		JMUIStyle::ApplyButtonStyle(this, BtnRevive, true);   // 하나뿐인 동작 = 주 버튼(UI11)
 		BtnRevive->OnClicked.AddUniqueDynamic(this, &UReviveWidget::OnReviveClicked);
 	}
 }
@@ -36,8 +38,8 @@ void UReviveWidget::Refresh()
 	{
 		ShownSeconds = Remain;
 		TxtMessage->SetText(Remain > 0
-			? FText::FromString(FString::Printf(TEXT("쓰러졌습니다. %d초 뒤 부활할 수 있습니다."), Remain))
-			: FText::FromString(TEXT("쓰러졌습니다. 부활하시겠습니까?")));
+			? FText::FromString(FString::Printf(TEXT("쓰러졌습니다.\n%d초 후 부활할 수 있습니다."), Remain))
+			: FText::FromString(TEXT("쓰러졌습니다.")));
 	}
 	if (BtnRevive)
 	{

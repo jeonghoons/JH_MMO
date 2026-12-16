@@ -56,13 +56,64 @@ def title_bar(w=256, h=36):
     return img
 
 
-def button(w=96, h=32, hover=False):
+# 버튼 상태별 바탕(UI11 U0): 보통·호버·누름·비활성 + 주 버튼(구매·확인 — 밝은 금) 보통·호버
+BUTTON_FILL = {
+    "normal": ((77, 64, 49, 255), (47, 40, 34, 255)),
+    "hover": ((138, 109, 58, 255), (93, 74, 42, 255)),
+    "pressed": ((40, 34, 28, 255), (66, 54, 40, 255)),      # 위가 어두움 = 눌려 들어감
+    "disabled": ((52, 48, 44, 255), (40, 37, 34, 255)),
+    "primary": ((214, 176, 102, 255), (150, 112, 52, 255)),
+    "primary_hover": ((240, 206, 132, 255), (176, 134, 64, 255)),
+}
+
+
+def button(w=96, h=32, hover=False, state=None):
+    state = state or ("hover" if hover else "normal")
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    top, bottom = ((138, 109, 58, 255), (93, 74, 42, 255)) if hover else ((77, 64, 49, 255), (47, 40, 34, 255))
+    top, bottom = BUTTON_FILL[state]
     noise_fill(img, (2, 2, w - 2, h - 2), top, bottom, seed=5)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=4, outline=GOLD, width=2)
-    d.line([(4, 3), (w - 5, 3)], fill=GOLD_HI, width=1)
+    rim = {"disabled": (96, 84, 66, 255), "primary": GOLD_HI, "primary_hover": (255, 236, 190, 255)}.get(state, GOLD)
+    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=4, outline=rim, width=2)
+    if state == "pressed":
+        d.line([(4, h - 4), (w - 5, h - 4)], fill=GOLD_DK, width=1)
+    elif state != "disabled":
+        d.line([(4, 3), (w - 5, 3)], fill=(255, 245, 215, 255) if state.startswith("primary") else GOLD_HI, width=1)
+    return img
+
+
+def tab(w=96, h=32, selected=True):
+    # 밑줄 탭(UI11 U0, B안): 바탕 투명, 고른 탭 = 아래 금 밑줄 3px + 아주 옅은 금빛, 호버 = 옅은 밑줄 1px. 9-slice 여백 8
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if selected:
+        for y in range(h - 14, h - 3):
+            a = int(40 * (y - (h - 14)) / 11)
+            d.line([(2, y), (w - 3, y)], fill=(201, 163, 95, a))
+        d.rectangle([2, h - 3, w - 3, h - 1], fill=GOLD)
+    else:
+        d.line([(2, h - 1), (w - 3, h - 1)], fill=(201, 163, 95, 150))
+    return img
+
+
+def row_selected(w=64, h=32):
+    # 고른 목록 줄(UI11 U0, C안 왼쪽 강조선): 흰 선 3px + 회색 바탕 — 위젯이 Row_Selected 색을 곱해 선 = 그 색, 바탕 = 그 색의 45%
+    img = Image.new("RGBA", (w, h), (115, 115, 115, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 2, h - 1], fill=(255, 255, 255, 255))
+    return img
+
+
+def slot_hover(size=64):
+    # 칸 호버(UI11 U0): 칸과 같은 모양에 안쪽 빛 — 흰색이라 등급 색을 곱해도 됨
+    img = slot(size)
+    glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.rectangle([4, 4, size - 5, size - 5], outline=(255, 255, 255, 200), width=4)
+    glow = glow.filter(ImageFilter.GaussianBlur(3))
+    img.alpha_composite(glow)
+    d = ImageDraw.Draw(img)
+    d.rectangle([1, 1, size - 2, size - 2], outline=(255, 255, 255, 255), width=2)
     return img
 
 
@@ -104,6 +155,127 @@ def nine(img, w, h, m=24):
     return out
 
 
+def bar_frame(w=64, h=24):
+    # 상태 바 틀(UI11 U1): 어두운 홈 + 금 테두리 1px + 위 그늘. 9-slice 여백 6
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=3, fill=(14, 12, 10, 230), outline=(110, 84, 48, 255), width=1)
+    d.rounded_rectangle([1, 1, w - 2, h - 2], radius=2, outline=(201, 163, 95, 200), width=1)
+    d.line([(3, 2), (w - 4, 2)], fill=(0, 0, 0, 160))
+    return img
+
+
+def bar_fill(w=64, h=24):
+    # 상태 바 채움(UI11 U1): 흰색 세로 2단(위 밝음 → 아래 72%) + 위 하이라이트 — 위젯이 바 색을 곱한다. 9-slice 여백 4
+    # 가장자리 2px는 투명 — 바가 가득 차도 아래 틀(BarFrame)의 금테가 보이게
+    e = 2
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(e, h - e):
+        t = (y - e) / (h - 2 * e - 1)
+        v = int(255 * (1.0 - 0.28 * t)) if t > 0.45 else 255
+        for x in range(e, w - e):
+            px[x, y] = (v, v, v, 255)
+    d = ImageDraw.Draw(img)
+    d.line([(e, e), (w - e - 1, e)], fill=(255, 255, 255, 255))
+    d.line([(e, h - e - 1), (w - e - 1, h - e - 1)], fill=(150, 150, 150, 255))
+    return img
+
+
+def keycap(size=28):
+    # 키 상자(UI11 U1 — [F] 상호작용·메뉴 단축키): 어두운 판 + 금 테두리 + 아래 두꺼운 그늘. 9-slice 여백 7
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 2, size - 1, size - 1], radius=5, fill=(10, 8, 6, 220))
+    d.rounded_rectangle([0, 0, size - 1, size - 3], radius=5, fill=(48, 40, 32, 240), outline=GOLD, width=1)
+    d.line([(4, 2), (size - 5, 2)], fill=(234, 215, 164, 120))
+    return img
+
+
+def fade_panel(w=128, h=32, side="left"):
+    # 게임 화면 위 글자 받침(UI11 U1 — 퀘스트 추적기·알림 띠): 가운데 어둡고 한쪽(side)으로 투명해짐. 9-slice 없이 늘임
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    for x in range(w):
+        t = x / (w - 1)
+        a = t if side == "left" else 1 - t          # left = 왼쪽이 투명
+        a = int(170 * min(1.0, a * 1.6))
+        for y in range(h):
+            px[x, y] = (8, 6, 4, a)
+    return img
+
+
+COOLDOWN_GRID = 8          # 8×8 = 64장(SkillSlotWidget의 CooldownFrames와 같게)
+
+
+def cooldown_atlas(cell=64):
+    # 쿨타임 원형 쓸기(UI11 U1): 칸 i = 남은 비율 1 - i/63. 위(12시)에서 시계 방향으로 남은 만큼 어둡게 + 경계 금선.
+    # 위젯이 UV 영역으로 한 칸만 보여 준다(머티리얼 없이)
+    import math
+    n = COOLDOWN_GRID * COOLDOWN_GRID
+    big = 4                                   # 4배로 그린 뒤 줄여 경계를 부드럽게
+    atlas = Image.new("RGBA", (cell * COOLDOWN_GRID, cell * COOLDOWN_GRID), (0, 0, 0, 0))
+    for i in range(n):
+        remain = 1.0 - i / (n - 1)
+        c = cell * big
+        img = Image.new("RGBA", (c, c), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        if remain > 0:
+            # PIL 각도: 0 = 3시, 시계 방향. 12시(-90)부터 남은 만큼 — 지나간 부분은 밝게, 남은 부분이 어둡게
+            start = -90 + 360 * (1 - remain)
+            d.pieslice([-c, -c, 2 * c, 2 * c], start=start, end=270, fill=(0, 0, 0, 170))
+            if remain < 1.0:
+                ang = math.radians(start)
+                d.line([(c / 2, c / 2), (c / 2 + math.cos(ang) * c, c / 2 + math.sin(ang) * c)], fill=(234, 215, 164, 200), width=big * 2)
+        img = img.resize((cell, cell), Image.LANCZOS)
+        atlas.alpha_composite(img, ((i % COOLDOWN_GRID) * cell, (i // COOLDOWN_GRID) * cell))
+    return atlas
+
+
+def sheet_u0():
+    # U0 확인용 시트(out/sheet_u0.png): 버튼 6상태·탭·고른 줄·칸 호버를 창 바탕 위에
+    bg = nine(window(), 760, 300)
+    d = ImageDraw.Draw(bg)
+    for i, st in enumerate(BUTTON_FILL):
+        bg.alpha_composite(nine(button(state=st), 110, 34, 8), (24 + i * 120, 24))
+        d.text((30 + i * 120, 62), st, fill=(230, 220, 200, 255))
+    for i, sel in enumerate((True, False, False)):
+        t = nine(tab(selected=sel), 96, 32, 8) if i < 2 else Image.new("RGBA", (96, 32))
+        bg.alpha_composite(t, (24 + i * 100, 96))
+        d.text((44 + i * 100, 104), ["selected", "hover", "normal"][i], fill=(236, 220, 176, 255))
+    tint_sel = Image.new("RGBA", (300, 32), (201, 163, 95, 255))
+    rs = row_selected().resize((300, 32))
+    from PIL import ImageChops
+    bg.alpha_composite(ImageChops.multiply(rs, tint_sel), (24, 150))
+    d.text((40, 158), "row selected (x Row_Selected)", fill=(243, 220, 152, 255))
+    bg.alpha_composite(Image.new("RGBA", (300, 32), (58, 52, 46, 255)), (24, 186))
+    d.text((40, 194), "row", fill=(241, 236, 226, 255))
+    for i, (img, gr) in enumerate(((slot(), "Rare"), (slot_hover(), "Rare"), (slot(), "Epic"), (slot_hover(), "Epic"))):
+        bg.alpha_composite(tint(img, GRADE[gr]), (360 + i * 76, 150))
+    bg.save(os.path.join(OUT, "sheet_u0.png"))
+
+
+def sheet_u1():
+    # U1 확인용 시트(out/sheet_u1.png): HP·MP·EXP 바(틀 + 채움 × 색 + 지연 바), 키 상자, 받침
+    from PIL import ImageChops
+    bg = Image.new("RGBA", (760, 240), (150, 140, 110, 255))
+    d = ImageDraw.Draw(bg)
+    for i, (col, ratio, trail) in enumerate((((200, 40, 40), 0.62, 0.8), ((50, 110, 220), 0.7, 0.7), ((220, 180, 70), 0.425, 0.425))):
+        y = 20 + i * 36
+        bg.alpha_composite(nine(bar_frame(), 380, 24, 6), (20, y))
+        if trail > ratio:
+            bg.alpha_composite(nine(bar_fill(), int(372 * trail), 18, 4), (24, y + 3))
+        fill = ImageChops.multiply(nine(bar_fill(), int(372 * ratio), 18, 4), Image.new("RGBA", (int(372 * ratio), 18), col + (255,)))
+        bg.alpha_composite(fill, (24, y + 3))
+    bg.alpha_composite(fade_panel().resize((300, 90)), (440, 20))
+    for i, t in enumerate(["Quest", "Wolf 3/10", "Boss 0/1"]):
+        d.text((560, 26 + i * 26), t, fill=(240, 235, 225, 255))
+    bg.alpha_composite(nine(keycap(), 30, 30, 7), (20, 150))
+    d.text((31, 158), "F", fill=(243, 220, 152, 255))
+    d.text((60, 158), "Auction: keeper", fill=(240, 235, 225, 255))
+    bg.save(os.path.join(OUT, "sheet_u1.png"))
+
+
 def main():
     win, tb, bt, sl = window(), title_bar(), button(), slot()
     win.save(os.path.join(OUT, "T_UI_Window.png"))
@@ -111,6 +283,21 @@ def main():
     bt.save(os.path.join(OUT, "T_UI_Button.png"))
     button(hover=True).save(os.path.join(OUT, "T_UI_Button_Hover.png"))
     sl.save(os.path.join(OUT, "T_UI_Slot.png"))
+    # UI11 U0
+    for st, name in (("pressed", "Pressed"), ("disabled", "Disabled"), ("primary", "Primary"), ("primary_hover", "Primary_Hover")):
+        button(state=st).save(os.path.join(OUT, f"T_UI_Button_{name}.png"))
+    tab(selected=True).save(os.path.join(OUT, "T_UI_Tab_Selected.png"))
+    tab(selected=False).save(os.path.join(OUT, "T_UI_Tab_Hover.png"))
+    row_selected().save(os.path.join(OUT, "T_UI_Row_Selected.png"))
+    slot_hover().save(os.path.join(OUT, "T_UI_Slot_Hover.png"))
+    sheet_u0()
+    # UI11 U1
+    bar_frame().save(os.path.join(OUT, "T_UI_BarFrame.png"))
+    bar_fill().save(os.path.join(OUT, "T_UI_BarFill.png"))
+    keycap().save(os.path.join(OUT, "T_UI_KeyCap.png"))
+    fade_panel(side="left").save(os.path.join(OUT, "T_UI_FadePanel.png"))
+    cooldown_atlas().save(os.path.join(OUT, "T_UI_CooldownAtlas.png"))
+    sheet_u1()
     # 모의 창
     mock = Image.new("RGBA", (900, 560), (96, 110, 84, 255))
     panel = nine(win, 520, 500)

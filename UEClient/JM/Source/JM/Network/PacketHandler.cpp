@@ -1,4 +1,4 @@
-#include "Network/PacketHandler.h"
+﻿#include "Network/PacketHandler.h"
 #include "JMLog.h"
 #include "JMNetworkManager.h"
 #include "SendBuffer.h"
@@ -125,11 +125,11 @@ namespace
 	{
 		switch (Result)
 		{
-		case Protocol::LOGIN_RESULT_NO_ACCOUNT:			return FText::FromString(TEXT("존재하지 않는 ID입니다."));
-		case Protocol::LOGIN_RESULT_WRONG_PASSWORD:		return FText::FromString(TEXT("비밀번호가 틀렸습니다."));
-		case Protocol::LOGIN_RESULT_ALREADY_LOGGED_IN:	return FText::FromString(TEXT("이미 로그인되어 있습니다."));
-		case Protocol::LOGIN_RESULT_SERVER_ERROR:		return FText::FromString(TEXT("서버 오류로 로그인하지 못했습니다."));
-		case Protocol::LOGIN_RESULT_BUSY:				return FText::FromString(TEXT("이전 접속을 정리하는 중입니다. 잠시 후 다시 로그인해 주세요."));
+		case Protocol::LOGIN_RESULT_NO_ACCOUNT:			return FText::FromString(TEXT("등록되지 않은 아이디입니다."));
+		case Protocol::LOGIN_RESULT_WRONG_PASSWORD:		return FText::FromString(TEXT("비밀번호가 일치하지 않습니다."));
+		case Protocol::LOGIN_RESULT_ALREADY_LOGGED_IN:	return FText::FromString(TEXT("이미 접속 중인 계정입니다."));
+		case Protocol::LOGIN_RESULT_SERVER_ERROR:		return FText::FromString(TEXT("로그인하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+		case Protocol::LOGIN_RESULT_BUSY:				return FText::FromString(TEXT("이전 접속을 종료하는 중입니다. 잠시 후 다시 로그인해 주세요."));
 		default:										return FText::FromString(TEXT("로그인에 실패했습니다."));
 		}
 	}
@@ -140,18 +140,18 @@ namespace
 		switch (Result)
 		{
 		case Protocol::EQUIP_RESULT_NO_ITEM:		return FText::FromString(TEXT("존재하지 않는 아이템입니다."));
-		case Protocol::EQUIP_RESULT_WRONG_SLOT:		return FText::FromString(TEXT("그 슬롯에는 장착할 수 없는 아이템입니다."));
+		case Protocol::EQUIP_RESULT_WRONG_SLOT:		return FText::FromString(TEXT("해당 부위에 장착할 수 없는 아이템입니다."));
 		case Protocol::EQUIP_RESULT_ACTING:			return FText::FromString(TEXT("공격 중에는 장비를 바꿀 수 없습니다."));
-		case Protocol::EQUIP_RESULT_DEAD:			return FText::FromString(TEXT("사망 중에는 장비를 바꿀 수 없습니다."));
-		case Protocol::EQUIP_RESULT_TOO_FREQUENT:	return FText::FromString(TEXT("장비를 너무 자주 바꾸고 있습니다. 잠시 후 다시 시도하세요."));
-		case Protocol::EQUIP_RESULT_NOT_IN_ROOM:	return FText::FromString(TEXT("게임에 들어간 뒤에 장비를 바꿀 수 있습니다."));
+		case Protocol::EQUIP_RESULT_DEAD:			return FText::FromString(TEXT("쓰러진 상태에서는 장비를 바꿀 수 없습니다."));
+		case Protocol::EQUIP_RESULT_TOO_FREQUENT:	return FText::FromString(TEXT("잠시 후 다시 시도해 주세요."));
+		case Protocol::EQUIP_RESULT_NOT_IN_ROOM:	return FText::FromString(TEXT("지금은 장비를 바꿀 수 없습니다."));
 		case Protocol::EQUIP_RESULT_NEED_SWORD:		return FText::FromString(TEXT("방패는 한손검을 들었을 때만 착용할 수 있습니다."));
 		case Protocol::EQUIP_RESULT_NOT_OWNED:		return FText::FromString(TEXT("인벤토리에 없는 아이템입니다."));
 		case Protocol::EQUIP_RESULT_LEVEL_TOO_LOW:	return FText::FromString(TEXT("레벨이 낮아 장착할 수 없습니다."));
-		case Protocol::EQUIP_RESULT_INVENTORY_FULL:	return FText::FromString(TEXT("인벤토리에 빈 칸이 없어 장비를 해제할 수 없습니다."));
+		case Protocol::EQUIP_RESULT_INVENTORY_FULL:	return FText::FromString(TEXT("인벤토리 공간이 부족해 장비를 해제할 수 없습니다."));
 		case Protocol::EQUIP_RESULT_IN_TRADE:		return FText::FromString(TEXT("거래에 올린 아이템은 장착할 수 없습니다."));
-		case Protocol::EQUIP_RESULT_DB_ERROR:		return FText::FromString(TEXT("서버 오류로 장비를 바꾸지 못했습니다."));
-		case Protocol::EQUIP_RESULT_NOT_ALLOWED:	return FText::FromString(TEXT("이 계정은 장비를 바꿀 수 없습니다."));
+		case Protocol::EQUIP_RESULT_DB_ERROR:		return FText::FromString(TEXT("장비를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요."));
+		case Protocol::EQUIP_RESULT_NOT_ALLOWED:	return FText::FromString(TEXT("이 계정에서는 장비를 바꿀 수 없습니다."));
 		default:									return FText::FromString(TEXT("장비를 바꾸지 못했습니다."));
 		}
 	}
@@ -161,24 +161,24 @@ namespace
 	{
 		switch (Result)
 		{
-		case Protocol::ITEM_RESULT_NOT_IN_ROOM:		return FText::FromString(TEXT("게임에 들어간 뒤에 할 수 있습니다."));
-		case Protocol::ITEM_RESULT_DEAD:			return FText::FromString(TEXT("사망 중에는 할 수 없습니다."));
-		case Protocol::ITEM_RESULT_NOT_ALLOWED:		return FText::FromString(TEXT("허용되지 않은 요청입니다."));
+		case Protocol::ITEM_RESULT_NOT_IN_ROOM:		return FText::FromString(TEXT("지금은 이용할 수 없습니다."));
+		case Protocol::ITEM_RESULT_DEAD:			return FText::FromString(TEXT("쓰러진 상태에서는 할 수 없습니다."));
+		case Protocol::ITEM_RESULT_NOT_ALLOWED:		return FText::FromString(TEXT("할 수 없는 행동입니다."));
 		case Protocol::ITEM_RESULT_NO_ITEM:			return FText::FromString(TEXT("존재하지 않는 아이템입니다."));
-		case Protocol::ITEM_RESULT_TOO_FAR:			return FText::FromString(TEXT("너무 멀리 있습니다."));
-		case Protocol::ITEM_RESULT_NOT_OWNER:		return FText::FromString(TEXT("아직 주울 수 없는 아이템입니다."));
-		case Protocol::ITEM_RESULT_INVENTORY_FULL:	return FText::FromString(TEXT("인벤토리에 빈 칸이 없습니다."));
-		case Protocol::ITEM_RESULT_GOLD_FULL:		return FText::FromString(TEXT("골드를 더 가질 수 없습니다."));
-		case Protocol::ITEM_RESULT_IN_TRADE:		return FText::FromString(TEXT("거래에 올린 아이템입니다."));
+		case Protocol::ITEM_RESULT_TOO_FAR:			return FText::FromString(TEXT("거리가 너무 멉니다."));
+		case Protocol::ITEM_RESULT_NOT_OWNER:		return FText::FromString(TEXT("아직 다른 플레이어에게 줍기 우선권이 있습니다."));
+		case Protocol::ITEM_RESULT_INVENTORY_FULL:	return FText::FromString(TEXT("인벤토리 공간이 부족합니다."));
+		case Protocol::ITEM_RESULT_GOLD_FULL:		return FText::FromString(TEXT("이 금액을 받으면 골드 보유 한도를 넘습니다."));
+		case Protocol::ITEM_RESULT_IN_TRADE:		return FText::FromString(TEXT("거래에 올려 둔 아이템입니다."));
 		case Protocol::ITEM_RESULT_NOT_USABLE:		return FText::FromString(TEXT("사용할 수 없는 아이템입니다."));
 		case Protocol::ITEM_RESULT_HP_FULL:			return FText::FromString(TEXT("HP가 가득 차 있습니다."));
-		case Protocol::ITEM_RESULT_COOLDOWN:		return FText::FromString(TEXT("아직 다시 사용할 수 없습니다."));
+		case Protocol::ITEM_RESULT_COOLDOWN:		return FText::FromString(TEXT("재사용 대기 중입니다."));
 		case Protocol::ITEM_RESULT_LEVEL_TOO_LOW:	return FText::FromString(TEXT("레벨이 낮아 사용할 수 없습니다."));
-		case Protocol::ITEM_RESULT_DB_ERROR:		return FText::FromString(TEXT("서버 오류로 처리하지 못했습니다."));
-		case Protocol::ITEM_RESULT_BAD_SLOT:		return FText::FromString(TEXT("옮길 수 없는 칸입니다."));
+		case Protocol::ITEM_RESULT_DB_ERROR:		return FText::FromString(TEXT("처리하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+		case Protocol::ITEM_RESULT_BAD_SLOT:		return FText::FromString(TEXT("그 칸으로 옮길 수 없습니다."));
 		case Protocol::ITEM_RESULT_NOT_ENOUGH_GOLD:	return FText::FromString(TEXT("골드가 부족합니다."));
 		case Protocol::ITEM_RESULT_NOT_SELLABLE:	return FText::FromString(TEXT("팔 수 없는 아이템입니다."));
-		default:									return FText::FromString(TEXT("요청을 처리하지 못했습니다."));
+		default:									return FText::FromString(TEXT("처리하지 못했습니다."));
 		}
 	}
 
@@ -210,8 +210,8 @@ void FPacketHandler::Handle_SC_SIGNUP(TSharedPtr<FNetworkSession>& session, Prot
 {
 	UE_LOG(LogJMNet, Log, TEXT("SignUp Result: %d"), pkt.result());
 	ShowSystemMessage(session, pkt.result()
-		? FText::FromString(TEXT("가입되었습니다. 로그인해 주세요."))
-		: FText::FromString(TEXT("가입하지 못했습니다. 이미 있는 ID인지 확인해 주세요.")));
+		? FText::FromString(TEXT("계정을 만들었습니다. 로그인해 주세요."))
+		: FText::FromString(TEXT("계정을 만들지 못했습니다.")));
 
 	// 가입 창 → 로그인 창으로 돌아가 아이디를 채운다(UI7)
 	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
@@ -311,8 +311,8 @@ void FPacketHandler::Handle_SC_KICK(TSharedPtr<FNetworkSession>& session, Protoc
 	if (NetManager == nullptr) return;
 
 	const FText Message = (pkt.reason() == Protocol::KICK_REASON_DUPLICATE_LOGIN)
-		? FText::FromString(TEXT("다른 곳에서 같은 계정으로 로그인해 접속이 끊겼습니다."))
-		: FText::FromString(TEXT("서버가 접속을 끊었습니다."));
+		? FText::FromString(TEXT("다른 곳에서 같은 계정으로 로그인해 접속이 종료되었습니다."))
+		: FText::FromString(TEXT("서버와의 연결이 끊겼습니다."));
 	NetManager->ReturnToLogin(Message);
 }
 
@@ -355,10 +355,10 @@ static FText MoveResultText(Protocol::MoveResult Result)
 {
 	switch (Result)
 	{
-	case Protocol::MOVE_RESULT_DUNGEON_FULL:	return FText::FromString(TEXT("인스턴스가 가득 차 들어갈 수 없습니다."));
+	case Protocol::MOVE_RESULT_DUNGEON_FULL:	return FText::FromString(TEXT("지금은 던전이 모두 사용 중입니다. 잠시 후 다시 입장해 주세요."));
 	case Protocol::MOVE_RESULT_NOT_LEADER:	return FText::FromString(TEXT("파티장만 입장할 수 있습니다."));
 	case Protocol::MOVE_RESULT_DUNGEON_CLEARED:	return FText::FromString(TEXT("이미 클리어한 던전입니다."));
-	case Protocol::MOVE_RESULT_TIMEOUT:		return FText::FromString(TEXT("처리 중인 작업이 끝나지 않아 이동하지 못했습니다. 다시 시도해 주세요."));
+	case Protocol::MOVE_RESULT_TIMEOUT:		return FText::FromString(TEXT("이동하지 못했습니다. 잠시 후 다시 시도해 주세요."));
 	case Protocol::MOVE_RESULT_NOT_AVAILABLE:	return FText::FromString(TEXT("지금은 갈 수 없는 곳입니다."));
 	default:							return FText::FromString(TEXT("이동하지 못했습니다."));
 	}
@@ -447,7 +447,7 @@ void FPacketHandler::Handle_SC_ITEM_RESULT(TSharedPtr<FNetworkSession>& session,
 	}
 	if (bShopRequest && pkt.result() == Protocol::ITEM_RESULT_NO_ITEM)
 	{
-		ShowSystemMessage(session, FText::FromString(TEXT("상점에서 처리할 수 없는 요청입니다.")));
+		ShowSystemMessage(session, FText::FromString(TEXT("아이템과 수량을 확인하세요.")));
 		return;
 	}
 	ShowSystemMessage(session, ItemResultText(pkt.result()));

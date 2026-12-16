@@ -36,20 +36,20 @@ namespace
 		case Protocol::TRADE_RESULT_SUCCESS:		return FText::FromString(TEXT("거래가 완료되었습니다."));
 		case Protocol::TRADE_RESULT_NO_TARGET:		return FText::FromString(TEXT("거래할 수 없는 대상입니다."));
 		case Protocol::TRADE_RESULT_TOO_FAR:		return FText::FromString(TEXT("상대와 너무 멀리 떨어져 있습니다."));
-		case Protocol::TRADE_RESULT_TARGET_BUSY:	return FText::FromString(TEXT("상대가 다른 거래를 하고 있습니다."));
+		case Protocol::TRADE_RESULT_TARGET_BUSY:	return FText::FromString(TEXT("상대가 이미 거래 중입니다."));
 		case Protocol::TRADE_RESULT_DECLINED:		return FText::FromString(TEXT("상대가 거래를 거절했습니다."));
-		case Protocol::TRADE_RESULT_TIMEOUT:		return FText::FromString(TEXT("시간이 지나 거래가 취소되었습니다."));
+		case Protocol::TRADE_RESULT_TIMEOUT:		return FText::FromString(TEXT("제한 시간이 지나 거래가 취소되었습니다."));
 		case Protocol::TRADE_RESULT_CANCELLED:		return FText::FromString(TEXT("거래가 취소되었습니다."));
-		case Protocol::TRADE_RESULT_DEAD:			return FText::FromString(TEXT("사망하여 거래가 취소되었습니다."));
-		case Protocol::TRADE_RESULT_DISCONNECTED:	return FText::FromString(TEXT("상대가 떠나 거래가 취소되었습니다."));
-		case Protocol::TRADE_RESULT_MOVED:			return FText::FromString(TEXT("상대나 내가 다른 곳으로 이동해 거래가 취소되었습니다."));
-		case Protocol::TRADE_RESULT_LOCKED:			return FText::FromString(TEXT("잠금을 풀어야 제시를 바꿀 수 있습니다."));
-		case Protocol::TRADE_RESULT_INVALID_OFFER:	return FText::FromString(TEXT("올릴 수 없는 제시입니다."));
-		case Protocol::TRADE_RESULT_INVENTORY_FULL:	return FText::FromString(TEXT("받는 쪽 인벤토리에 빈 칸이 부족합니다."));
-		case Protocol::TRADE_RESULT_GOLD_FULL:		return FText::FromString(TEXT("받는 쪽이 골드를 더 가질 수 없습니다."));
-		case Protocol::TRADE_RESULT_BUSY:			return FText::FromString(TEXT("지금은 할 수 없습니다. 잠시 후 다시 시도해 주세요."));
-		case Protocol::TRADE_RESULT_NOT_ALLOWED:	return FText::FromString(TEXT("지금은 할 수 없는 요청입니다."));
-		case Protocol::TRADE_RESULT_DB_ERROR:		return FText::FromString(TEXT("서버 오류로 거래하지 못했습니다. 바뀐 것은 없습니다."));
+		case Protocol::TRADE_RESULT_DEAD:			return FText::FromString(TEXT("캐릭터가 쓰러져 거래가 취소되었습니다."));
+		case Protocol::TRADE_RESULT_DISCONNECTED:	return FText::FromString(TEXT("상대의 접속이 끊겨 거래가 취소되었습니다."));
+		case Protocol::TRADE_RESULT_MOVED:			return FText::FromString(TEXT("지역을 이동해 거래가 취소되었습니다."));
+		case Protocol::TRADE_RESULT_LOCKED:			return FText::FromString(TEXT("거래 내용을 바꾸려면 잠금을 푸세요."));
+		case Protocol::TRADE_RESULT_INVALID_OFFER:	return FText::FromString(TEXT("거래에 올릴 수 없습니다."));
+		case Protocol::TRADE_RESULT_INVENTORY_FULL:	return FText::FromString(TEXT("받는 쪽 인벤토리 공간이 부족합니다."));
+		case Protocol::TRADE_RESULT_GOLD_FULL:		return FText::FromString(TEXT("골드를 받는 캐릭터의 보유 한도를 넘습니다."));
+		case Protocol::TRADE_RESULT_BUSY:			return FText::FromString(TEXT("잠시 후 다시 시도해 주세요."));
+		case Protocol::TRADE_RESULT_NOT_ALLOWED:	return FText::FromString(TEXT("지금은 거래할 수 없습니다."));
+		case Protocol::TRADE_RESULT_DB_ERROR:		return FText::FromString(TEXT("거래하지 못했습니다. 아이템과 골드는 그대로입니다."));
 		default:									return FText::FromString(TEXT("거래를 진행할 수 없습니다."));
 		}
 	}

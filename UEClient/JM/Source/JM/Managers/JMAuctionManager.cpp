@@ -24,26 +24,26 @@ namespace
 	{
 		switch (Result)
 		{
-		case Protocol::AUCTION_RESULT_DEAD: return FText::FromString(TEXT("사망 중에는 경매장을 이용할 수 없습니다."));
-		case Protocol::AUCTION_RESULT_NO_LISTING: return FText::FromString(TEXT("판매가 끝난 물품입니다."));
-		case Protocol::AUCTION_RESULT_ALREADY_CLOSED: return FText::FromString(TEXT("판매가 끝난 물품입니다."));
-		case Protocol::AUCTION_RESULT_SOLD: return FText::FromString(TEXT("이미 판매 완료되었습니다."));
+		case Protocol::AUCTION_RESULT_DEAD: return FText::FromString(TEXT("쓰러진 상태에서는 경매장을 이용할 수 없습니다."));
+		case Protocol::AUCTION_RESULT_NO_LISTING: return FText::FromString(TEXT("더 이상 판매 중인 아이템이 아닙니다."));
+		case Protocol::AUCTION_RESULT_ALREADY_CLOSED: return FText::FromString(TEXT("더 이상 판매 중인 아이템이 아닙니다."));
+		case Protocol::AUCTION_RESULT_SOLD: return FText::FromString(TEXT("이미 팔린 아이템입니다."));
 		case Protocol::AUCTION_RESULT_NOT_ENOUGH_COUNT: return FText::FromString(FString::Printf(TEXT("남은 수량은 %lld개입니다."), Remain));
-		case Protocol::AUCTION_RESULT_LISTING_BUSY: return FText::FromString(TEXT("처리 중인 물품입니다. 잠시 뒤에 다시 시도해 주세요."));
-		case Protocol::AUCTION_RESULT_OWN_ITEM: return FText::FromString(TEXT("내가 등록한 물품은 구매할 수 없습니다."));
+		case Protocol::AUCTION_RESULT_LISTING_BUSY: return FText::FromString(TEXT("처리 중인 아이템입니다. 잠시 후 다시 시도해 주세요."));
+		case Protocol::AUCTION_RESULT_OWN_ITEM: return FText::FromString(TEXT("내가 등록한 아이템은 구매할 수 없습니다."));
 		case Protocol::AUCTION_RESULT_NOT_ENOUGH_GOLD: return FText::FromString(TEXT("골드가 부족합니다."));
-		case Protocol::AUCTION_RESULT_LISTING_LIMIT: return FText::FromString(TEXT("더 등록할 수 없습니다."));
-		case Protocol::AUCTION_RESULT_BAD_PRICE: return FText::FromString(TEXT("1개당 가격이 범위를 벗어났거나 합계가 너무 큽니다."));
-		case Protocol::AUCTION_RESULT_NO_ITEM: return FText::FromString(TEXT("등록할 수 없는 아이템이거나 수량이 맞지 않습니다."));
+		case Protocol::AUCTION_RESULT_LISTING_LIMIT: return FText::FromString(TEXT("아이템을 더 등록할 수 없습니다."));
+		case Protocol::AUCTION_RESULT_BAD_PRICE: return FText::FromString(TEXT("개당 가격과 총액을 확인하세요."));
+		case Protocol::AUCTION_RESULT_NO_ITEM: return FText::FromString(TEXT("등록할 아이템과 수량을 확인하세요."));
 		case Protocol::AUCTION_RESULT_IN_TRADE: return FText::FromString(TEXT("거래에 올린 아이템은 등록할 수 없습니다."));
-		case Protocol::AUCTION_RESULT_INVENTORY_FULL: return FText::FromString(TEXT("인벤토리에 빈 칸이 없습니다."));
-		case Protocol::AUCTION_RESULT_GOLD_FULL: return FText::FromString(TEXT("골드를 더 가질 수 없습니다."));
-		case Protocol::AUCTION_RESULT_DB_ERROR: return FText::FromString(TEXT("서버 오류로 처리하지 못했습니다. 다시 시도해 주세요."));
-		case Protocol::AUCTION_RESULT_TOO_FAR: return FText::FromString(TEXT("등록·취소·수령은 경매 관리인 가까이에서만 할 수 있습니다."));
+		case Protocol::AUCTION_RESULT_INVENTORY_FULL: return FText::FromString(TEXT("인벤토리 공간이 부족합니다."));
+		case Protocol::AUCTION_RESULT_GOLD_FULL: return FText::FromString(TEXT("이 금액을 받으면 골드 보유 한도를 넘습니다."));
+		case Protocol::AUCTION_RESULT_DB_ERROR: return FText::FromString(TEXT("처리하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+		case Protocol::AUCTION_RESULT_TOO_FAR: return FText::FromString(TEXT("경매 관리인에게 가서 다시 시도하세요."));
 		case Protocol::AUCTION_RESULT_IN_DUNGEON: return FText::FromString(TEXT("던전 안에서는 경매장을 이용할 수 없습니다."));
-		case Protocol::AUCTION_RESULT_TRY_LATER: return FText::FromString(TEXT("요청이 몰려 있습니다. 잠시 뒤에 다시 시도해 주세요."));
-		case Protocol::AUCTION_RESULT_NO_MAIL: return FText::FromString(TEXT("이미 받았거나 없는 우편입니다."));
-		default: return FText::FromString(TEXT("경매장 요청을 처리할 수 없습니다."));
+		case Protocol::AUCTION_RESULT_TRY_LATER: return FText::FromString(TEXT("잠시 후 다시 시도해 주세요."));
+		case Protocol::AUCTION_RESULT_NO_MAIL: return FText::FromString(TEXT("받을 수 없는 수령품입니다."));
+		default: return FText::FromString(TEXT("지금은 경매장을 이용할 수 없습니다."));
 		}
 	}
 
@@ -153,12 +153,12 @@ void UJMAuctionManager::HandleResult(const Protocol::SC_AUCTION_RESULT_PACKET& P
 		switch (Request)
 		{
 		case Protocol::CS_AUCTION_REGISTER:
-			StatusText = TEXT("등록했습니다.");
+			StatusText = TEXT("경매장에 등록했습니다.");
 			RegisterCandidate = 0;
 			RequestMy();
 			break;
 		case Protocol::CS_AUCTION_BUY:
-			StatusText = TEXT("구매했습니다. 산 물건은 경매 관리인에게서 수령하세요.");
+			StatusText = TEXT("구매했습니다. 마을 경매 관리인의 수령함에서 받으세요.");
 			if (Bought)
 			{
 				Bought->Count = FMath::Max<int64>(0, Remain);
@@ -166,11 +166,11 @@ void UJMAuctionManager::HandleResult(const Protocol::SC_AUCTION_RESULT_PACKET& P
 			}
 			break;
 		case Protocol::CS_AUCTION_CANCEL:
-			StatusText = TEXT("등록을 취소했습니다. 아이템은 수령함으로 돌아갔습니다.");
+			StatusText = TEXT("등록을 취소했습니다. 수령함에서 아이템을 받으세요.");
 			RequestMy();
 			break;
 		case Protocol::CS_MAIL_CLAIM:
-			StatusText = TEXT("수령했습니다.");
+			StatusText = TEXT("받았습니다.");
 			RequestMy();
 			break;
 		default:
@@ -342,12 +342,12 @@ void UJMAuctionManager::HandleMailNotice(const Protocol::SC_MAIL_NOTICE_PACKET& 
 	const FString ItemName = Item ? Item->DisplayName.ToString() : FString::Printf(TEXT("아이템 %d"), Pkt.item_id());
 	if (Pkt.kind() == Protocol::MAIL_KIND_SALE_GOLD)
 	{
-		Message = FString::Printf(TEXT("경매에 올린 물품이 팔렸습니다: %s ×%lld. 대금 %s골드를 경매 관리인의 수령함에서 받으세요."),
+		Message = FString::Printf(TEXT("%s %lld개가 팔렸습니다. 마을 경매 관리인의 수령함에서 %s골드를 받으세요."),
 			*ItemName, static_cast<int64>(Pkt.count()), *JMUIStyle::GoldText(Pkt.gold()));
 	}
 	else if (Pkt.kind() == Protocol::MAIL_KIND_EXPIRED)
 	{
-		Message = FString::Printf(TEXT("경매에 올린 %s ×%lld의 등록 기간이 끝났습니다. 경매 관리인의 수령함에서 돌려받으세요."),
+		Message = FString::Printf(TEXT("%s %lld개를 팔지 못해 등록이 끝났습니다. 마을 경매 관리인의 수령함에서 돌려받으세요."),
 			*ItemName, static_cast<int64>(Pkt.count()));
 	}
 

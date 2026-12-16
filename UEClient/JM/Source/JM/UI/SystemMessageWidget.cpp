@@ -1,6 +1,7 @@
 ﻿#include "UI/SystemMessageWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
+#include "UI/UIStyle.h"
 #include "Components/Border.h"
 #include "UI/JMUIManager.h"
 
@@ -10,6 +11,7 @@ void USystemMessageWidget::NativeConstruct()
 
 	if (BtnOk)
 	{
+		JMUIStyle::ApplyButtonStyle(this, BtnOk, true);   // 하나뿐인 동작 = 주 버튼(UI11)
 		BtnOk->OnClicked.AddUniqueDynamic(this, &USystemMessageWidget::OnOkClicked);
 	}
 }

@@ -17,6 +17,10 @@ class JM_API UInventoryWidget : public UJMUserWidget
 	GENERATED_BODY()
 
 protected:
+	// 공통 창 틀(UI11 U2 — WBP_Window, 이름 Frame): 제목·닫기·끌기
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<class UWindowFrame> Frame;
+	FDelegateHandle FrameCloseHandle;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 

@@ -14,19 +14,19 @@ namespace
 	{
 		switch (Result)
 		{
-		case Protocol::QUEST_RESULT_NOT_IN_ROOM:		return FText::FromString(TEXT("게임에 들어간 뒤에 할 수 있습니다."));
-		case Protocol::QUEST_RESULT_DEAD:				return FText::FromString(TEXT("사망 중에는 할 수 없습니다."));
-		case Protocol::QUEST_RESULT_NOT_ALLOWED:		return FText::FromString(TEXT("이 계정은 퀘스트를 할 수 없습니다."));
-		case Protocol::QUEST_RESULT_NO_QUEST:			return FText::FromString(TEXT("이 NPC에게서 받을 수 없는 퀘스트입니다."));
-		case Protocol::QUEST_RESULT_TOO_FAR:			return FText::FromString(TEXT("NPC에게서 너무 멀리 있습니다."));
+		case Protocol::QUEST_RESULT_NOT_IN_ROOM:		return FText::FromString(TEXT("지금은 이용할 수 없습니다."));
+		case Protocol::QUEST_RESULT_DEAD:				return FText::FromString(TEXT("쓰러진 상태에서는 할 수 없습니다."));
+		case Protocol::QUEST_RESULT_NOT_ALLOWED:		return FText::FromString(TEXT("이 계정에서는 퀘스트를 진행할 수 없습니다."));
+		case Protocol::QUEST_RESULT_NO_QUEST:			return FText::FromString(TEXT("이 NPC에게서는 받을 수 없는 퀘스트입니다."));
+		case Protocol::QUEST_RESULT_TOO_FAR:			return FText::FromString(TEXT("NPC에게 더 가까이 가세요."));
 		case Protocol::QUEST_RESULT_IN_TRADE:			return FText::FromString(TEXT("거래 중에는 할 수 없습니다."));
 		case Protocol::QUEST_RESULT_ALREADY_DONE:		return FText::FromString(TEXT("이미 완료한 퀘스트입니다."));
-		case Protocol::QUEST_RESULT_NOT_FINISHED:		return FText::FromString(TEXT("아직 목표를 채우지 못했습니다."));
-		case Protocol::QUEST_RESULT_NOT_ENOUGH_ITEM:	return FText::FromString(TEXT("가져올 아이템이 모자랍니다."));
-		case Protocol::QUEST_RESULT_INVENTORY_FULL:		return FText::FromString(TEXT("인벤토리에 빈 칸이 없어 보상을 받을 수 없습니다."));
-		case Protocol::QUEST_RESULT_GOLD_FULL:			return FText::FromString(TEXT("골드를 더 가질 수 없어 보상을 받을 수 없습니다."));
-		case Protocol::QUEST_RESULT_DB_ERROR:			return FText::FromString(TEXT("서버 오류로 처리하지 못했습니다."));
-		default:										return FText::FromString(TEXT("퀘스트 요청을 처리하지 못했습니다."));
+		case Protocol::QUEST_RESULT_NOT_FINISHED:		return FText::FromString(TEXT("아직 목표를 달성하지 못했습니다."));
+		case Protocol::QUEST_RESULT_NOT_ENOUGH_ITEM:	return FText::FromString(TEXT("필요한 아이템이 부족합니다."));
+		case Protocol::QUEST_RESULT_INVENTORY_FULL:		return FText::FromString(TEXT("인벤토리 공간이 부족해 보상을 받을 수 없습니다."));
+		case Protocol::QUEST_RESULT_GOLD_FULL:			return FText::FromString(TEXT("보상 골드를 받으면 보유 한도를 넘습니다."));
+		case Protocol::QUEST_RESULT_DB_ERROR:			return FText::FromString(TEXT("처리하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+		default:										return FText::FromString(TEXT("지금은 퀘스트를 진행할 수 없습니다."));
 		}
 	}
 
@@ -96,11 +96,11 @@ void UJMQuestManager::HandleUpdate(const Protocol::QuestInfo& Info)
 	const FString Name = QuestName(QuestId);
 	if (Quest.State == Protocol::QUEST_STATE_ACTIVE && OldState == Protocol::QUEST_STATE_NONE)
 	{
-		Announce(FString::Printf(TEXT("'%s' 퀘스트를 받았습니다."), *Name), FString::Printf(TEXT("퀘스트 수락: %s"), *Name));
+		Announce(FString::Printf(TEXT("'%s' 퀘스트를 받았습니다."), *Name), FString::Printf(TEXT("%s\n퀘스트를 받았습니다."), *Name));
 	}
 	else if (Quest.State == Protocol::QUEST_STATE_COMPLETED && OldState != Protocol::QUEST_STATE_COMPLETED)
 	{
-		Announce(FString::Printf(TEXT("'%s' 퀘스트를 완료했습니다."), *Name), FString::Printf(TEXT("퀘스트 완료: %s"), *Name));
+		Announce(FString::Printf(TEXT("'%s' 퀘스트를 완료했습니다."), *Name), FString::Printf(TEXT("%s\n퀘스트를 완료했습니다."), *Name));
 	}
 	else if (Quest.State == Protocol::QUEST_STATE_ACTIVE && !bWasReady && IsReadyToComplete(QuestId))
 	{
@@ -109,9 +109,15 @@ void UJMQuestManager::HandleUpdate(const Protocol::QuestInfo& Info)
 		if (const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr) Row = DataManager->FindQuest(QuestId);
 		const UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr;
 		FString NpcName = (Row && ObjectManager) ? ObjectManager->FindNpcNameByTemplate(Row->NpcId) : FString();
-		if (NpcName.IsEmpty()) NpcName = TEXT("의뢰한 NPC");
-		Announce(FString::Printf(TEXT("'%s' 목표를 채웠습니다. %s에게 돌아가세요."), *Name, *NpcName),
-			FString::Printf(TEXT("%s 목표 달성 — %s에게 돌아가세요"), *Name, *NpcName));
+		if (NpcName.IsEmpty())
+		{
+			// 의뢰 NPC가 시야 밖이면(사냥터·던전) 액터가 없으므로 NPC 표의 이름을 쓴다
+			const UJMDataManager* Data = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+			const FNpcTableRow* NpcRow = (Data && Row) ? Data->FindNpc(Row->NpcId) : nullptr;
+			NpcName = NpcRow ? NpcRow->DisplayName : FString(TEXT("의뢰한 NPC"));
+		}
+		Announce(FString::Printf(TEXT("'%s' 목표를 달성했습니다. %s에게 돌아가세요."), *Name, *NpcName),
+			FString::Printf(TEXT("%s\n%s에게 돌아가세요."), *Name, *NpcName));
 	}
 	OnQuestChanged.Broadcast();
 }

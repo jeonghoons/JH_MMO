@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
@@ -17,6 +17,9 @@ public:
 	// SC_CHAT 수신 시 호출. "보낸 사람: 내용" 한 줄을 기록에 추가한다.
 	void AddChatMessage(const FString& SenderName, const FString& Message);
 protected:
+	// 게임 화면 위 글자 — 진한 그림자(UI11)
+	virtual bool UseStrongShadow() const override { return true; }
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 	// UJMUIManager::OnChatLine 구독(CC9, D-327)

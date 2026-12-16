@@ -26,10 +26,7 @@ void UTabButton::Setup(int32 InIndex, const FText& Label)
 void UTabButton::SetSelected(bool bInSelected)
 {
 	bSelected = bInSelected;
-	if (TxtLabel == nullptr) return;
-	const FLinearColor Color = bSelected ? JMUIStyle::Color(this, JMUIStyle::Token::TextHighlight, FLinearColor(1.f, 0.85f, 0.3f))
-		: JMUIStyle::Color(this, TEXT("ButtonText"), FLinearColor(0.87f, 0.78f, 0.55f));
-	TxtLabel->SetColorAndOpacity(FSlateColor(Color));
+	JMUIStyle::ApplyTabStyle(this, BtnTab, TxtLabel, bSelected);
 }
 
 void UTabButton::HandleClicked()

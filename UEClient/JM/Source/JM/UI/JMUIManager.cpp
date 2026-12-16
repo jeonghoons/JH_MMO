@@ -80,6 +80,7 @@ void UJMUIManager::ToggleWidget(FName WidgetName)
         if (Info.bIsWindow)
         {
             OpenedWindows.AddUnique(WidgetName);
+            if (UJMUserWidget* JMWidget = Cast<UJMUserWidget>(Info.WidgetInstance)) JMWidget->PlayOpenFade();	// UI11
         }
     }
     // 현재 위젯이 켜져 있다면 -> 끕니다.
@@ -102,7 +103,11 @@ void UJMUIManager::SetWidgetVisible(FName WidgetName, bool bVisible)
     FWidgetInfo* Info = ManagedWidgets.Find(WidgetName);
     if (Info == nullptr || Info->WidgetInstance == nullptr) return;
 
+    const bool bWasVisible = Info->WidgetInstance->IsVisible();
     Info->WidgetInstance->SetVisibility(bVisible ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+    // 창이 새로 열릴 때만 0.1초 페이드(UI11) — 이미 열린 창을 다시 보이게 하면 깜빡이지 않게
+    if (Info->bIsWindow && bVisible && !bWasVisible)
+        if (UJMUserWidget* JMWidget = Cast<UJMUserWidget>(Info->WidgetInstance)) JMWidget->PlayOpenFade();
     if (Info->bIsWindow)
     {
         if (bVisible) OpenedWindows.AddUnique(WidgetName);

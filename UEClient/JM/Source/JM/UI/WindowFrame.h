@@ -20,6 +20,8 @@ class JM_API UWindowFrame : public UJMUserWidget
 
 public:
 	void SetTitle(const FText& InTitle);
+	// 닫기 X를 숨긴다(거래 창처럼 닫기 대신 창 안의 취소·거절로만 끝나는 창, UI11)
+	void SetCloseVisible(bool bVisible);
 
 	FOnWindowFrameClose OnCloseClicked;
 

@@ -124,12 +124,18 @@ void UMyInteractionComponent::UpdateInteractPrompt()
 	if (UJMObjectManager* PromptTarget = GameInstance->GetSubsystem<UJMObjectManager>())
 	{
 		FText Prompt;
-		if (Nearest) Prompt = FText::FromString(FString::Printf(TEXT("[F] 줍기: %s"), *Nearest->GetDisplayText().ToString()));
+		if (Nearest) Prompt = FText::FromString(FString::Printf(TEXT("[F] %s 줍기"), *Nearest->GetDisplayText().ToString()));
 		else if (NearestNpcId != 0 && ObjectManager && ObjectManager->GetNpcKind(NearestNpcId) == static_cast<int32>(Protocol::NPC_KIND_AUCTION))
-			Prompt = FText::FromString(FString::Printf(TEXT("[F] 경매장: %s"), *ObjectManager->GetNpcName(NearestNpcId)));
+			Prompt = FText::FromString(TEXT("[F] 경매장 이용"));
 		else if (NearestNpcId != 0 && ObjectManager && ObjectManager->GetNpcKind(NearestNpcId) == static_cast<int32>(Protocol::NPC_KIND_QUEST))
-			Prompt = FText::FromString(FString::Printf(TEXT("[F] 대화: %s"), *ObjectManager->GetNpcName(NearestNpcId)));
-		else if (NearestNpcId != 0 && ObjectManager) Prompt = FText::FromString(FString::Printf(TEXT("[F] 상점: %s"), *ObjectManager->GetNpcName(NearestNpcId)));
+		{
+			// 누구에게 말을 거는지 보이게(퀘스트가 "경비대장에게 돌아가세요"라고 한 이름과 맞춤). 받침에 따라 와/과
+			const FString NpcName = ObjectManager->GetNpcName(NearestNpcId);
+			const TCHAR Last = NpcName.IsEmpty() ? 0 : NpcName[NpcName.Len() - 1];
+			const bool bBatchim = Last >= 0xAC00 && Last <= 0xD7A3 && (Last - 0xAC00) % 28 != 0;
+			Prompt = FText::FromString(FString::Printf(TEXT("[F] %s%s 대화"), *NpcName, bBatchim ? TEXT("과") : TEXT("와")));
+		}
+		else if (NearestNpcId != 0 && ObjectManager) Prompt = FText::FromString(TEXT("[F] 상점 이용"));
 		// 포털 종류(SC_PORTAL_LIST의 kind — 서버가 정함, DG3c-2): 던전 입구·출구는 문구를 따로 둔다.
 		else if (NearestPortalId != 0 && NearestPortalKind == Protocol::PORTAL_KIND_DUNGEON_ENTER) Prompt = FText::FromString(TEXT("[F] 던전 입장"));
 		else if (NearestPortalId != 0 && NearestPortalKind == Protocol::PORTAL_KIND_DUNGEON_EXIT) Prompt = FText::FromString(TEXT("[F] 던전 나가기"));
@@ -369,7 +375,7 @@ void UMyInteractionComponent::TickAutoWalk()
 	{
 		if (!ObjectManager->GetNpcLocation(AutoWalk.Id, Target))
 		{
-			StopAutoWalk(TEXT("대상이 보이지 않아 멈췄습니다."));
+			StopAutoWalk(TEXT("대상을 놓쳐 자동 이동을 멈췄습니다."));
 			return;
 		}
 		ArriveCm = FMath::Max(50.f, (Inventory ? static_cast<float>(Inventory->GetShopRangeCm()) : 300.f) - 30.f - 30.f);
@@ -379,7 +385,7 @@ void UMyInteractionComponent::TickAutoWalk()
 		const AJMCharacterBase* Monster = ObjectManager->FindObject(AutoWalk.Id);
 		if (Monster == nullptr || Monster->IsDeadActor())
 		{
-			StopAutoWalk(TEXT("대상이 보이지 않아 멈췄습니다."));
+			StopAutoWalk(TEXT("대상을 놓쳐 자동 이동을 멈췄습니다."));
 			return;
 		}
 		TickDevApproach(*Monster);
@@ -390,7 +396,7 @@ void UMyInteractionComponent::TickAutoWalk()
 		const UJMObjectManager::FPortalEntry* Portal = ObjectManager->FindPortal(AutoWalk.Id);
 		if (Portal == nullptr)
 		{
-			StopAutoWalk(TEXT("대상이 보이지 않아 멈췄습니다."));
+			StopAutoWalk(TEXT("대상을 놓쳐 자동 이동을 멈췄습니다."));
 			return;
 		}
 		Target = Portal->Location;
@@ -413,7 +419,7 @@ void UMyInteractionComponent::TickAutoWalk()
 	const double Now = GetWorld()->GetTimeSeconds();
 	if (Now - AutoWalk.StartTime > AutoWalkTimeoutSec)
 	{
-		StopAutoWalk(TEXT("자동 이동 시간이 지나 멈췄습니다."));
+		StopAutoWalk(TEXT("제한 시간 안에 도착하지 못해 자동 이동을 멈췄습니다."));
 		return;
 	}
 	// 막힘: 막힘 판정 시간 동안 30cm도 못 갔으면 멈춘다(직선 이동이라 벽·물체를 돌아가지 않음)
@@ -421,7 +427,7 @@ void UMyInteractionComponent::TickAutoWalk()
 	{
 		if (FVector::Dist2D(MyLocation, AutoWalk.CheckLocation) < 30.f)
 		{
-			StopAutoWalk(TEXT("길이 막혀 멈췄습니다."));
+			StopAutoWalk(TEXT("길이 막혀 자동 이동을 멈췄습니다."));
 			return;
 		}
 		AutoWalk.CheckTime = Now;

@@ -13,18 +13,18 @@ namespace
 		switch (Result)
 		{
 		case Protocol::PARTY_RESULT_NO_TARGET:			return FText::FromString(TEXT("초대할 수 없는 대상입니다."));
-		case Protocol::PARTY_RESULT_OTHER_CHANNEL:		return FText::FromString(TEXT("다른 채널에 있는 사람은 초대할 수 없습니다."));
-		case Protocol::PARTY_RESULT_TARGET_IN_PARTY:	return FText::FromString(TEXT("상대가 이미 파티에 들어 있습니다."));
-		case Protocol::PARTY_RESULT_TARGET_BUSY:		return FText::FromString(TEXT("상대가 다른 초대에 답하는 중입니다."));
+		case Protocol::PARTY_RESULT_OTHER_CHANNEL:		return FText::FromString(TEXT("다른 채널에 있는 캐릭터는 초대할 수 없습니다."));
+		case Protocol::PARTY_RESULT_TARGET_IN_PARTY:	return FText::FromString(TEXT("이미 다른 파티에 속한 캐릭터입니다."));
+		case Protocol::PARTY_RESULT_TARGET_BUSY:		return FText::FromString(TEXT("상대가 이미 다른 파티 초대를 받았습니다."));
 		case Protocol::PARTY_RESULT_PARTY_FULL:			return FText::FromString(TEXT("파티가 가득 찼습니다."));
 		case Protocol::PARTY_RESULT_NOT_LEADER:			return FText::FromString(TEXT("파티장만 초대할 수 있습니다."));
-		case Protocol::PARTY_RESULT_IN_DUNGEON:			return FText::FromString(TEXT("던전 안에서는 초대하거나 초대받을 수 없습니다."));
+		case Protocol::PARTY_RESULT_IN_DUNGEON:			return FText::FromString(TEXT("던전 안에서는 파티 초대를 주고받을 수 없습니다."));
 		case Protocol::PARTY_RESULT_DECLINED:			return FText::FromString(TEXT("상대가 파티 초대를 거절했습니다."));
 		case Protocol::PARTY_RESULT_TIMEOUT:			return FText::FromString(TEXT("응답 시간이 지나 파티 초대가 취소되었습니다."));
-		case Protocol::PARTY_RESULT_NO_INVITE:			return FText::FromString(TEXT("파티 초대가 취소되었거나 이미 끝났습니다."));
-		case Protocol::PARTY_RESULT_NOT_IN_PARTY:		return FText::FromString(TEXT("파티에 들어 있지 않습니다."));
+		case Protocol::PARTY_RESULT_NO_INVITE:			return FText::FromString(TEXT("이미 끝난 파티 초대입니다."));
+		case Protocol::PARTY_RESULT_NOT_IN_PARTY:		return FText::FromString(TEXT("파티가 없습니다."));
 		case Protocol::PARTY_RESULT_TOO_FREQUENT:		return FText::FromString(TEXT("잠시 후 다시 초대해 주세요."));
-		default:										return FText::FromString(TEXT("파티 요청을 처리하지 못했습니다."));
+		default:										return FText::FromString(TEXT("잠시 후 다시 시도해 주세요."));
 		}
 	}
 }

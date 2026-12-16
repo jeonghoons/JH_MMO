@@ -12,6 +12,82 @@
 #include "Components/Button.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "UI/JMUIManager.h"
+#include "UI/UIStyle.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/Border.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+
+void UCombatHudWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();	// 공용 글꼴·버튼·그림자(ApplyTree)
+
+	// 상태 바: 틀 + 2단 채움, HP는 지연 바
+	HpTrail.Attach(this, HpBar);
+	JMUIStyle::StyleBar(this, MpBar);
+	JMUIStyle::StyleBar(this, ExpBar);
+
+	// 퀘스트 추적기: 오른쪽이 어둡고 왼쪽으로 사라지는 받침
+	TrackerBg = JMUIStyle::WrapInBorder(this, TxtQuestTracker, TEXT("FadePanel"), FMargin(48.f, 8.f, 14.f, 10.f));
+
+	// 상호작용 안내: [키 상자 F] + 글 — 안내 문구 앞의 "[F] "는 SetInteractPrompt가 떼어 키 상자에 넣는다
+	if (TxtInteract && WidgetTree)
+	{
+		UHorizontalBox* Box = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		if (JMUIStyle::ReplaceInParent(TxtInteract, Box))
+		{
+			FSlateBrush KeyBrush;
+			if (JMUIStyle::MakeBrush(this, TEXT("KeyCap"), KeyBrush))
+			{
+				UBorder* KeyCap = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+				KeyCap->SetBrush(KeyBrush);
+				KeyCap->SetPadding(FMargin(9.f, 3.f, 9.f, 5.f));
+				KeyCap->SetHorizontalAlignment(HAlign_Center);
+				TxtInteractKey = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+				FSlateFontInfo Info = TxtInteract->GetFont();
+				JMUIStyle::ApplyFont(this, Info, JMUIStyle::Body);
+				TxtInteractKey->SetFont(Info);
+				TxtInteractKey->SetColorAndOpacity(FSlateColor(JMUIStyle::Color(this, JMUIStyle::Token::TextHighlight, FLinearColor(1.f, 0.85f, 0.3f))));
+				KeyCap->SetContent(TxtInteractKey);
+				if (UHorizontalBoxSlot* KeySlot = Box->AddChildToHorizontalBox(KeyCap))
+				{
+					KeySlot->SetVerticalAlignment(VAlign_Center);
+					KeySlot->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+				}
+			}
+			if (UHorizontalBoxSlot* TextSlot = Box->AddChildToHorizontalBox(TxtInteract)) TextSlot->SetVerticalAlignment(VAlign_Center);
+			InteractBox = Box;
+		}
+	}
+
+	// 메뉴 버튼: 글 옆에 단축키를 작게(UI8 버튼 + CLIENT_INTERNALS §7 키 배치)
+	AddMenuKey(BtnMenuInventory, TEXT("I"));
+	AddMenuKey(BtnMenuQuest, TEXT("L"));
+	AddMenuKey(BtnMenuParty, TEXT("P"));
+	AddMenuKey(BtnMenuAuction, TEXT("K"));
+	AddMenuKey(BtnMenuSystem, TEXT("Esc"));
+}
+
+void UCombatHudWidget::AddMenuKey(UButton* Button, const TCHAR* Key)
+{
+	UTextBlock* Label = Button ? Cast<UTextBlock>(Button->GetContent()) : nullptr;
+	if (Label == nullptr || WidgetTree == nullptr) return;
+	UHorizontalBox* Box = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Button->SetContent(Box);	// 글자는 버튼에서 빠지고 상자 안으로 옮긴다
+	if (UHorizontalBoxSlot* LabelSlot = Box->AddChildToHorizontalBox(Label)) LabelSlot->SetVerticalAlignment(VAlign_Center);
+	UTextBlock* KeyText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+	KeyText->SetText(FText::FromString(Key));
+	FSlateFontInfo Info = Label->GetFont();
+	JMUIStyle::ApplyTextStyle(this, Info, JMUIStyle::Body, JMUIStyle::Token::FontSizeSmall);
+	KeyText->SetFont(Info);
+	KeyText->SetColorAndOpacity(FSlateColor(JMUIStyle::Color(this, JMUIStyle::Token::TextMuted, FLinearColor(0.6f, 0.6f, 0.6f))));
+	JMUIStyle::ApplyShadow(this, KeyText, true);
+	if (UHorizontalBoxSlot* KeySlot = Box->AddChildToHorizontalBox(KeyText))
+	{
+		KeySlot->SetVerticalAlignment(VAlign_Center);
+		KeySlot->SetPadding(FMargin(6.f, 1.f, 0.f, 0.f));
+	}
+}
 
 void UCombatHudWidget::NativeConstruct()
 {
@@ -93,7 +169,11 @@ void UCombatHudWidget::ShowNotice(const FText& Message)
 	FNoticeLine& Line = Notices.AddDefaulted_GetRef();
 	Line.Text = Message.ToString();
 	Line.EndSec = FPlatformTime::Seconds() + FMath::Max(0.5f, NoticeDurationSec);
-	while (Notices.Num() > FMath::Max(1, NoticeMaxLines)) Notices.RemoveAt(0);
+	// 알림 하나가 여러 줄일 수 있으므로(퀘스트 이름 + 문장, U6) 건수가 아니라 실제 줄 수로 자른다. 가장 새 알림은 남긴다
+	auto LineCount = [](const FNoticeLine& N) { int32 C = 1; for (TCHAR Ch : N.Text) if (Ch == TEXT('\n')) ++C; return C; };
+	int32 Total = 0;
+	for (const FNoticeLine& N : Notices) Total += LineCount(N);
+	while (Notices.Num() > 1 && Total > FMath::Max(1, NoticeMaxLines)) { Total -= LineCount(Notices[0]); Notices.RemoveAt(0); }
 	RefreshNotice();
 }
 
@@ -139,9 +219,10 @@ void UCombatHudWidget::RefreshQuestTracker()
 				: FString::Printf(TEXT("%s  %d/%d"), *Row->DisplayName, Quest->GetProgress(QuestId), Row->Count);
 		}
 	}
-	if (!Text.IsEmpty()) Text = FString(TEXT("[퀘스트]\n")) + Text;
+	if (!Text.IsEmpty()) Text = FString(TEXT("퀘스트\n")) + Text;
 	TxtQuestTracker->SetText(FText::FromString(Text));
-	TxtQuestTracker->SetVisibility(Text.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	UWidget* Shown = TrackerBg ? static_cast<UWidget*>(TrackerBg) : static_cast<UWidget*>(TxtQuestTracker);
+	Shown->SetVisibility(Text.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 }
 
 void UCombatHudWidget::RefreshMailNotice()
@@ -149,13 +230,14 @@ void UCombatHudWidget::RefreshMailNotice()
 	if (TxtMail == nullptr) return;
 	const UJMAuctionManager* Auction = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMAuctionManager>() : nullptr;
 	const bool bShow = Auction && Auction->HasMailNotice();
-	TxtMail->SetText(FText::FromString(TEXT("수령함에 받을 것이 있습니다")));
+	TxtMail->SetText(FText::FromString(TEXT("경매장 수령함을 확인하세요.")));
 	TxtMail->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UCombatHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	HpTrail.Tick(InDeltaTime);
 	// 클리어 뒤 남은 시간만 시간이 흐르면 바뀐다.
 	if (DungeonStateValue == Protocol::DUNGEON_STATE_CLEARED) RefreshDungeonText();
 	// 알림 줄은 떠 있는 동안만 시간에 따라 흐려지고 사라진다.
@@ -218,7 +300,7 @@ void UCombatHudWidget::OnSysSettingsClicked()
 {
 	CloseSystemMenu();
 	if (UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr)
-		UIManager->ShowNotice(FText::FromString(TEXT("설정은 아직 준비 중입니다")));
+		UIManager->ShowNotice(FText::FromString(TEXT("설정은 준비 중입니다.")));
 }
 
 void UCombatHudWidget::OnSysLoginClicked()
@@ -251,7 +333,7 @@ void UCombatHudWidget::RefreshDungeonText()
 		const int32 Remain = FMath::Max(FMath::CeilToInt32(DungeonClearEndSec - FPlatformTime::Seconds()), 0);
 		if (Remain == ShownDungeonSec) return;
 		ShownDungeonSec = Remain;
-		TxtDungeon->SetText(FText::FromString(FString::Printf(TEXT("던전 클리어 — %d초 뒤 마을로 이동"), Remain)));
+		TxtDungeon->SetText(FText::FromString(FString::Printf(TEXT("던전 클리어\n%d초 후 마을로 이동합니다."), Remain)));
 		TxtDungeon->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}
 	else if (DungeonStateValue == Protocol::DUNGEON_STATE_IN_PROGRESS)
@@ -366,28 +448,46 @@ void UCombatHudWidget::SetItemCooldownRemain(int32 ItemId, int32 RemainMs, int32
 void UCombatHudWidget::SetInteractPrompt(const FText& Prompt)
 {
 	if (TxtInteract == nullptr) return;
-	TxtInteract->SetText(Prompt);
-	TxtInteract->SetVisibility(Prompt.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	// "[F] 경매장: 이름" → 키 상자 "F" + "경매장: 이름"(키 상자가 있을 때만 뗀다)
+	FString Text = Prompt.ToString();
+	FString Key;
+	if (TxtInteractKey && Text.StartsWith(TEXT("[")))
+	{
+		const int32 Close = Text.Find(TEXT("]"));
+		if (Close > 1)
+		{
+			Key = Text.Mid(1, Close - 1);
+			Text = Text.Mid(Close + 1).TrimStart();
+		}
+	}
+	if (TxtInteractKey)
+	{
+		TxtInteractKey->SetText(FText::FromString(Key));
+		if (UWidget* KeyCap = TxtInteractKey->GetParent()) KeyCap->SetVisibility(Key.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+	TxtInteract->SetText(FText::FromString(Text));
+	UWidget* Shown = InteractBox ? InteractBox.Get() : static_cast<UWidget*>(TxtInteract);
+	Shown->SetVisibility(Prompt.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 }
 
 void UCombatHudWidget::SetHp(int32 Hp, int32 MaxHp)
 {
 	Hp = FMath::Max(Hp, 0);
-	if (HpBar) HpBar->SetPercent(MaxHp > 0 ? static_cast<float>(Hp) / MaxHp : 0.f);
-	if (TxtHp) TxtHp->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Hp, MaxHp)));
+	HpTrail.SetPercent(MaxHp > 0 ? static_cast<float>(Hp) / MaxHp : 0.f);
+	if (TxtHp) TxtHp->SetText(FText::FromString(FString::Printf(TEXT("%s / %s"), *JMUIStyle::GoldText(Hp), *JMUIStyle::GoldText(MaxHp))));
 }
 
 void UCombatHudWidget::SetIdentity(const FString& Name, int32 Level)
 {
 	if (TxtName) TxtName->SetText(FText::FromString(Name));
-	if (TxtLevel) TxtLevel->SetText(Level > 0 ? FText::FromString(FString::Printf(TEXT("Lv. %d"), Level)) : FText::GetEmpty());
+	if (TxtLevel) TxtLevel->SetText(Level > 0 ? FText::FromString(FString::Printf(TEXT("Lv.%d"), Level)) : FText::GetEmpty());
 }
 
 void UCombatHudWidget::SetMp(int32 Mp, int32 MaxMp)
 {
 	Mp = FMath::Max(Mp, 0);
 	if (MpBar) MpBar->SetPercent(MaxMp > 0 ? static_cast<float>(Mp) / MaxMp : 0.f);
-	if (TxtMp) TxtMp->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), Mp, MaxMp)));
+	if (TxtMp) TxtMp->SetText(FText::FromString(FString::Printf(TEXT("%s / %s"), *JMUIStyle::GoldText(Mp), *JMUIStyle::GoldText(MaxMp))));
 }
 
 void UCombatHudWidget::SetExp(int64 Exp, int32 Level)
@@ -412,7 +512,7 @@ void UCombatHudWidget::SetExp(int64 Exp, int32 Level)
 	Exp = FMath::Clamp<int64>(Exp, 0, ExpToNext);
 	const float Ratio = static_cast<float>(static_cast<double>(Exp) / static_cast<double>(ExpToNext));
 	if (ExpBar) ExpBar->SetPercent(Ratio);
-	if (TxtExp) TxtExp->SetText(FText::FromString(FString::Printf(TEXT("%lld / %lld (%.1f%%)"), Exp, ExpToNext, Ratio * 100.f)));
+	if (TxtExp) TxtExp->SetText(FText::FromString(FString::Printf(TEXT("%.1f%%"), Ratio * 100.f)));
 }
 
 void UCombatHudWidget::SetQuickSlots(const TArray<FQuickSlot>& QuickSlots, EWeaponType WeaponType)

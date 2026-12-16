@@ -8,7 +8,8 @@
 
 // Common/DataTable/NpcTable.csv 의 한 행. 컬럼명은 CSV 헤더와 1:1이다. RowName = NPC 종류 ID(1001~) = ObjectInfo.template_id.
 // 이름·상점·경매·체형·장착 외형은 서버가 권위를 갖고 ObjectInfo로 보낸다(클라이언트는 임포트만 한다).
-// 클라이언트가 실제로 쓰는 것은 외형 열(Mesh, IdleAnim)뿐이다 (GP5, D-351).
+// 클라이언트가 쓰는 것은 외형 열(Mesh, IdleAnim)과, 의뢰 NPC가 시야 밖일 때 퀘스트 안내("○○에게 돌아가세요.")의 DisplayName이다.
+// 보이는 NPC의 이름은 서버가 보낸 ObjectInfo.name이 우선한다 (GP5, D-351, UI11 U6).
 USTRUCT(BlueprintType)
 struct FNpcTableRow : public FTableRowBase
 {

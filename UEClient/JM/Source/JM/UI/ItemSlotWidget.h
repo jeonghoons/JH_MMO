@@ -44,6 +44,21 @@ public:
 	FOnItemSlotDrop OnDropped;         // 다른 칸에서 끌어다 이 칸에 놓음
 
 protected:
+	// 칸 호버(UI11): 칸 바탕을 빛나는 칸(SlotHover)으로 바꾼다 — 색(등급·빈 칸)은 그대로
+	// 아이템 툴팁(UI11 U2): 아이템이 있는 칸에 호버하면 TooltipClass(WBP_Tooltip)로 만든 툴팁을 붙인다 — Slate가 커서 옆(칸 밖)에 띄움
+	UPROPERTY(EditDefaultsOnly, Category = "Tooltip")
+	TSubclassOf<class UTooltipBox> TooltipClass;
+	UPROPERTY(Transient)
+	TObjectPtr<class UTooltipBox> Tooltip;
+	void RefreshTooltip();
+	// 상점 품목 칸: 툴팁에 수량 대신 구매가를 보인다(상점은 칸의 수량 자리에 값을 넣어 그림)
+	int64 TooltipBuyPrice = 0;
+public:
+	void SetTooltipBuyPrice(int64 BuyPrice) { TooltipBuyPrice = BuyPrice; }
+protected:
+	virtual void NativeDestruct() override;
+	virtual void NativeOnMouseEnter(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual void NativeOnMouseLeave(const FPointerEvent& InMouseEvent) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual void NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation) override;
 	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;

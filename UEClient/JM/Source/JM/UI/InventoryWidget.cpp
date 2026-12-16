@@ -1,4 +1,6 @@
 ﻿#include "UI/InventoryWidget.h"
+#include "UI/WindowFrame.h"
+#include "UI/UIStyle.h"
 #include "JMLog.h"
 #include "UI/ItemSlotWidget.h"
 #include "UI/JMUIManager.h"
@@ -34,7 +36,7 @@ namespace
 	constexpr int32 EquipPartCount = 7;   // Protocol::EquipPart 1~7
 
 	// 빈 장착 칸에 보이는 슬롯 이름. 인덱스 = EquipPart - 1
-	const TCHAR* const EquipPartLabels[EquipPartCount] = { TEXT("머리"), TEXT("상의"), TEXT("하의"), TEXT("장갑"), TEXT("신발"), TEXT("무기"), TEXT("보조") };
+	const TCHAR* const EquipPartLabels[EquipPartCount] = { TEXT("머리"), TEXT("상의"), TEXT("하의"), TEXT("장갑"), TEXT("신발"), TEXT("무기"), TEXT("방패") };
 }
 
 void UInventoryWidget::NativeConstruct()
@@ -45,6 +47,7 @@ void UInventoryWidget::NativeConstruct()
 	{
 		BtnClose->OnClicked.AddUniqueDynamic(this, &UInventoryWidget::OnCloseClicked);
 	}
+	if (Frame) FrameCloseHandle = Frame->OnCloseClicked.AddUObject(this, &UInventoryWidget::OnCloseClicked);
 	if (BtnDrop)
 	{
 		BtnDrop->OnClicked.AddUniqueDynamic(this, &UInventoryWidget::OnDropClicked);
@@ -64,6 +67,7 @@ void UInventoryWidget::NativeConstruct()
 
 void UInventoryWidget::NativeDestruct()
 {
+	if (Frame) Frame->OnCloseClicked.Remove(FrameCloseHandle);
 	if (UGameInstance* GameInstance = GetGameInstance())
 	{
 		if (UJMInventoryManager* Inventory = GameInstance->GetSubsystem<UJMInventoryManager>())
@@ -306,7 +310,7 @@ void UInventoryWidget::Refresh()
 	// 버리기는 인벤토리 칸의 아이템을 골랐을 때만 누를 수 있다.
 	if (BtnDrop) BtnDrop->SetIsEnabled(SelectedItem != nullptr && SelectedItem->EquipPart == 0);
 
-	if (TxtGold) TxtGold->SetText(FText::AsNumber(Inventory->GetGold()));
+	if (TxtGold) TxtGold->SetText(FText::FromString(JMUIStyle::GoldText(Inventory->GetGold())));
 	if (TxtSlots) TxtSlots->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), BagBySlot.Num(), Inventory->GetMaxSlots())));
 	if (TxtSelected)
 	{
@@ -315,7 +319,7 @@ void UInventoryWidget::Refresh()
 		{
 			const FItemTableRow* Row = DataManager ? DataManager->FindItemById(SelectedItem->ItemId) : nullptr;
 			const FString Name = Row ? Row->DisplayName.ToString() : FString::FromInt(SelectedItem->ItemId);
-			Text = FText::FromString(SelectedItem->Count >= 2 ? FString::Printf(TEXT("%s x%lld"), *Name, SelectedItem->Count) : Name);
+			Text = FText::FromString(SelectedItem->Count >= 2 ? FString::Printf(TEXT("%s %lld개"), *Name, SelectedItem->Count) : Name);
 		}
 		TxtSelected->SetText(Text);
 	}

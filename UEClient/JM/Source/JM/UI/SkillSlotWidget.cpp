@@ -7,6 +7,50 @@
 #include "Data/ItemTableRow.h"
 #include "Blueprint/DragDropOperation.h"
 #include "UI/ItemSlotWidget.h"
+#include "UI/UIStyle.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/OverlaySlot.h"
+#include "Components/PanelWidget.h"
+
+void USkillSlotWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();	// 공용 글꼴·그림자(ApplyTree)
+	// 쿨타임: BarCooldown(아래에서 위로 차는 막대) 자리에 원형 이미지를 넣고 막대는 숨긴다
+	FSlateBrush Atlas;
+	UPanelWidget* Parent = BarCooldown ? BarCooldown->GetParent() : nullptr;
+	if (Parent && WidgetTree && JMUIStyle::MakeBrush(this, TEXT("CooldownAtlas"), Atlas))
+	{
+		ImgCooldown = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+		ImgCooldown->SetBrush(Atlas);
+		Parent->InsertChildAt(Parent->GetChildIndex(BarCooldown), ImgCooldown);
+		if (UOverlaySlot* CooldownSlot = Cast<UOverlaySlot>(ImgCooldown->Slot))
+		{
+			CooldownSlot->SetHorizontalAlignment(HAlign_Fill);
+			CooldownSlot->SetVerticalAlignment(VAlign_Fill);
+		}
+		BarCooldown->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	// 키 숫자 아래 작은 키 상자
+	JMUIStyle::WrapInBorder(this, TxtKey, TEXT("KeyCap"), FMargin(5.f, 0.f, 5.f, 2.f));
+}
+
+void USkillSlotWidget::SetCooldownRatio(float Remain01)
+{
+	if (ImgCooldown == nullptr)
+	{
+		if (BarCooldown) BarCooldown->SetPercent(Remain01);
+		return;
+	}
+	const int32 Count = CooldownGrid * CooldownGrid;
+	const int32 Frame = FMath::Clamp(FMath::RoundToInt((1.f - Remain01) * (Count - 1)), 0, Count - 1);
+	if (Frame == ShownCooldownFrame) return;
+	ShownCooldownFrame = Frame;
+	FSlateBrush Brush = ImgCooldown->GetBrush();
+	const float Step = 1.f / CooldownGrid;
+	const FVector2f Min((Frame % CooldownGrid) * Step, (Frame / CooldownGrid) * Step);
+	Brush.SetUVRegion(FBox2f(Min, Min + FVector2f(Step, Step)));
+	ImgCooldown->SetBrush(Brush);
+}
 
 void USkillSlotWidget::NativeConstruct()
 {
@@ -110,7 +154,7 @@ void USkillSlotWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 		return;
 	}
 
-	if (BarCooldown) BarCooldown->SetPercent(static_cast<float>(Remain / CooldownDuration));
+	SetCooldownRatio(static_cast<float>(Remain / CooldownDuration));
 	if (TxtCooldown)
 	{
 		FNumberFormattingOptions Format;
@@ -122,6 +166,13 @@ void USkillSlotWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 void USkillSlotWidget::ShowCooldown(bool bVisible)
 {
 	const ESlateVisibility NewVisibility = bVisible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
-	if (BarCooldown) BarCooldown->SetVisibility(NewVisibility);
+	if (ImgCooldown) ImgCooldown->SetVisibility(NewVisibility);
+	else if (BarCooldown) BarCooldown->SetVisibility(NewVisibility);
+	if (!bVisible) ShownCooldownFrame = -1;
+	else if (ShownCooldownFrame < 0 && CooldownDuration > 0.0)
+	{
+		// 다음 틱 전에 그려져도 아틀라스 전체가 보이지 않게 지금 남은 비율로 첫 프레임을 정함(복원 50%도 맞게)
+		SetCooldownRatio(static_cast<float>((CooldownEndTime - FPlatformTime::Seconds()) / CooldownDuration));
+	}
 	if (TxtCooldown) TxtCooldown->SetVisibility(NewVisibility);
 }

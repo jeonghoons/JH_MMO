@@ -108,7 +108,7 @@ void UPartyWidget::Refresh()
 		const FJMPartyMember& Member = Members[Index];
 		const bool bLeader = Member.ObjectId == Party->GetLeaderId();
 		// 내 줄은 강조색
-		Row->SetRow(FString::Printf(TEXT("%s %s   Lv.%d   %s"), bLeader ? TEXT("[파티장]") : TEXT("[파티원]"), *Member.Name, Member.Level, RoomKindText(Member.Kind)),
+		Row->SetRow(FString::Printf(TEXT("%s   Lv.%d   %s%s"), *Member.Name, Member.Level, RoomKindText(Member.Kind), bLeader ? TEXT("   파티장") : TEXT("")),   // 대괄호 머리 없앰(U6)
 			false, Member.ObjectId == MyId ? MyColor : TextColor);
 		Row->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}

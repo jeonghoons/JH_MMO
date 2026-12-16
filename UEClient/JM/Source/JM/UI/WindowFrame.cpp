@@ -154,3 +154,8 @@ void UWindowFrame::ApplyOffset(const FVector2D& Offset, bool bSave)
 	UJMUIManager* UIManager = GameInstance ? GameInstance->GetSubsystem<UJMUIManager>() : nullptr;
 	if (Owner && UIManager) UIManager->SetWindowOffset(Owner->GetClass()->GetFName(), Clamped);
 }
+
+void UWindowFrame::SetCloseVisible(bool bVisible)
+{
+	if (BtnClose) BtnClose->SetVisibility(bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+}

@@ -72,6 +72,11 @@ protected:
 	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
+	// 공통 창 틀(UI11 U3 — WBP_Window, 이름 Frame): 제목·닫기·끌기
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<class UWindowFrame> Frame;
+	FDelegateHandle FrameCloseHandle;
+
 	// 목록 줄·필터 버튼의 글자 크기
 	UPROPERTY(EditAnywhere, Category = "Auction")
 	int32 RowFontSize = 13;
@@ -169,6 +174,10 @@ protected:
 	TObjectPtr<class UTextBlock> TxtPage;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<class UTextBlock> TxtSearchInfo;
+
+	// 골드 부족 경고 한 줄(U6) — 이 줄만 경고색. 없으면 정보 줄 끝에 붙인다
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<class UTextBlock> TxtSearchWarn;
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<class UButton> BtnBuy;
 

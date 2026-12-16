@@ -44,11 +44,8 @@ void UListRow::SetClickable(bool bInClickable)
 
 void UListRow::UpdateBackground()
 {
-	if (RowButton == nullptr) return;
-	const FLinearColor Color = bSelected ? JMUIStyle::Color(this, JMUIStyle::Token::RowSelected, FLinearColor(0.55f, 0.40f, 0.10f))
-		: bClickable ? JMUIStyle::Color(this, JMUIStyle::Token::Row, FLinearColor(0.10f, 0.10f, 0.12f))
-		: FLinearColor::Transparent;
-	RowButton->SetBackgroundColor(Color);
+	// 바탕(UI11): 공용 목록 줄 모양 — 보통·호버·고른 줄 왼쪽 강조선
+	JMUIStyle::ApplyRowStyle(this, RowButton, bSelected, bClickable);
 }
 
 void UListRow::HandleClicked()

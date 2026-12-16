@@ -2,6 +2,8 @@
 
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/Button.h"
+#include "Components/ButtonSlot.h"
+#include "UI/UIStyle.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/TextBlock.h"
@@ -20,6 +22,17 @@ void UPlayerMenuWidget::NativeOnInitialized()
 	if (BtnTrade) BtnTrade->OnClicked.AddDynamic(this, &UPlayerMenuWidget::OnTradeClicked);
 	if (BtnParty) BtnParty->OnClicked.AddDynamic(this, &UPlayerMenuWidget::OnPartyClicked);
 	if (BtnClose) BtnClose->OnClicked.AddDynamic(this, &UPlayerMenuWidget::OnCloseClicked);
+	// 항목은 목록 줄 모양(UI11): 줄 바탕·호버, 글자는 왼쪽 정렬
+	for (UButton* Button : { BtnTrade.Get(), BtnParty.Get(), BtnClose.Get() })
+	{
+		if (Button == nullptr) continue;
+		JMUIStyle::ApplyRowStyle(this, Button, false);
+		if (UButtonSlot* ContentSlot = Button->GetContent() ? Cast<UButtonSlot>(Button->GetContent()->Slot) : nullptr)
+		{
+			ContentSlot->SetHorizontalAlignment(HAlign_Left);
+			ContentSlot->SetPadding(FMargin(10.f, 4.f));
+		}
+	}
 }
 
 const AJMPlayer* UPlayerMenuWidget::FindTarget() const

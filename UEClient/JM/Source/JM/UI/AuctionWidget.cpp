@@ -1,5 +1,6 @@
 ﻿#include "UI/AuctionWidget.h"
 #include "UI/UIStyle.h"
+#include "UI/WindowFrame.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/ButtonSlot.h"
@@ -19,14 +20,12 @@
 
 namespace
 {
-	const FLinearColor RowColor(0.10f, 0.10f, 0.12f, 1.f);
-	const FLinearColor RowSelectedColor(0.55f, 0.40f, 0.10f, 1.f);
 	const FLinearColor MineTextColor(1.f, 0.85f, 0.3f, 1.f);
 	const FLinearColor ClosedTextColor(0.42f, 0.42f, 0.42f, 1.f);
 	// 검색어 최대 글자 수(서버 AUCTION_KEYWORD_MAX)·표시용 합계 상한(검증은 서버 — GoldMax)
 	constexpr int32 KeywordMaxLen = 20;
 	constexpr int64 TotalPriceMax = 2000000000LL;
-	const TCHAR* const SortNames[] = { TEXT("1개당 가격"), TEXT("가격"), TEXT("남은 시간") };
+	const TCHAR* const SortNames[] = { TEXT("개당 가격"), TEXT("총액"), TEXT("남은 시간") };
 
 	FString DigitsOnly(const FString& Text)
 	{
@@ -56,7 +55,7 @@ void UAuctionRowButton::SetRow(const FString& Text, bool bSelected, const FLinea
 		Label->SetText(FText::FromString(Text));
 		Label->SetColorAndOpacity(FSlateColor(TextColor));
 	}
-	SetBackgroundColor(bSelected ? RowSelectedColor : RowColor);
+	JMUIStyle::ApplyRowStyle(this, this, bSelected);   // 공용 목록 줄 모양(UI11)
 }
 
 void UAuctionRowButton::SetColumns(const FString& Unit, const FString& Total, const FString& Remain, const FLinearColor& TextColor)
@@ -101,6 +100,11 @@ void UAuctionWidget::NativeConstruct()
 	Super::NativeConstruct();
 
 	if (BtnClose) BtnClose->OnClicked.AddUniqueDynamic(this, &UAuctionWidget::OnCloseClicked);
+	if (Frame) FrameCloseHandle = Frame->OnCloseClicked.AddUObject(this, &UAuctionWidget::OnCloseClicked);
+	// 구매·등록·수령은 이 창의 주 동작(UI11 — 밝은 금 버튼)
+	JMUIStyle::ApplyButtonStyle(this, BtnBuy, true);
+	JMUIStyle::ApplyButtonStyle(this, BtnRegister, true);
+	JMUIStyle::ApplyButtonStyle(this, BtnClaim, true);
 	if (BtnTabSearch) BtnTabSearch->OnClicked.AddUniqueDynamic(this, &UAuctionWidget::OnTabSearchClicked);
 	if (BtnTabRegister) BtnTabRegister->OnClicked.AddUniqueDynamic(this, &UAuctionWidget::OnTabRegisterClicked);
 	if (BtnTabMy) BtnTabMy->OnClicked.AddUniqueDynamic(this, &UAuctionWidget::OnTabMyClicked);
@@ -150,6 +154,7 @@ void UAuctionWidget::NativeConstruct()
 
 void UAuctionWidget::NativeDestruct()
 {
+	if (Frame) Frame->OnCloseClicked.Remove(FrameCloseHandle);
 	if (UJMAuctionManager* Auction = GetAuctionManager())
 	{
 		Auction->OnAuctionChanged.Remove(AuctionChangedHandle);
@@ -332,19 +337,27 @@ void UAuctionWidget::Refresh()
 	const int64 Gold = Inventory ? Inventory->GetGold() : 0;
 	const bool bAtNpc = Auction->IsAtNpc();
 
-	if (TxtTitle) TxtTitle->SetText(FText::FromString(bAtNpc ? TEXT("경매장") : TEXT("경매장 — 조회")));
+	// 제목은 이름만(U6) — 조회 전용인 것은 등록·내 등록·수령함 탭의 안내 줄과 꺼진 버튼으로 보인다
+	const FText AuctionTitle = FText::FromString(TEXT("경매장"));
+	if (TxtTitle) TxtTitle->SetText(AuctionTitle);
+	if (Frame) Frame->SetTitle(AuctionTitle);
 	if (TxtGold) TxtGold->SetText(FText::FromString(FString::Printf(TEXT("%s G"), *JMUIStyle::GoldText(Gold))));
 	if (TxtStatus) TxtStatus->SetText(FText::FromString(Auction->GetStatusText()));
 
-	// ---- 탭: 고른 탭의 패널만 보이고, 고른 탭의 버튼은 눌린 것처럼 꺼 둔다 ----
+	// ---- 탭: 고른 탭의 패널만 보이고, 고른 탭은 금 밑줄(UI11 밑줄 탭 — 다시 눌러도 아무 일 없음) ----
 	SetShown(PanelSearch, ActiveTab == ETab::Search);
 	SetShown(PanelRegister, ActiveTab == ETab::Register);
 	SetShown(PanelMy, ActiveTab == ETab::My);
 	SetShown(PanelMail, ActiveTab == ETab::Mail);
-	if (BtnTabSearch) BtnTabSearch->SetIsEnabled(ActiveTab != ETab::Search);
-	if (BtnTabRegister) BtnTabRegister->SetIsEnabled(ActiveTab != ETab::Register);
-	if (BtnTabMy) BtnTabMy->SetIsEnabled(ActiveTab != ETab::My);
-	if (BtnTabMail) BtnTabMail->SetIsEnabled(ActiveTab != ETab::Mail);
+	{
+		UButton* const Tabs[] = { BtnTabSearch, BtnTabRegister, BtnTabMy, BtnTabMail };
+		const ETab TabIds[] = { ETab::Search, ETab::Register, ETab::My, ETab::Mail };
+		for (int32 i = 0; i < 4; ++i)
+		{
+			if (Tabs[i] == nullptr) continue;
+			JMUIStyle::ApplyTabStyle(this, Tabs[i], Cast<UTextBlock>(Tabs[i]->GetContent()), ActiveTab == TabIds[i]);
+		}
+	}
 
 	// ---- 검색 ----
 	const bool bCanSearch = Auction->CanSearch();
@@ -355,7 +368,7 @@ void UAuctionWidget::Refresh()
 	{
 		// 검색 간격이 남으면 남은 초를 붙인다
 		const int32 WaitSec = FMath::CeilToInt(Auction->SearchWaitSec());
-		TxtSearchBtn->SetText(FText::FromString(bCanSearch ? FString(TEXT("검색")) : FString::Printf(TEXT("검색 · %d초"), FMath::Max(1, WaitSec))));
+		TxtSearchBtn->SetText(FText::FromString(bCanSearch ? FString(TEXT("검색")) : FString::Printf(TEXT("%d초 후 검색"), FMath::Max(1, WaitSec))));
 	}
 	// 열 머리: 정렬 중인 열에 방향 표시
 	UTextBlock* const SortTexts[] = { TxtSortUnit, TxtSortTotal, TxtSortRemain };
@@ -384,7 +397,7 @@ void UAuctionWidget::Refresh()
 
 	const int32 Page = Auction->GetPage();
 	const int32 PageCount = Auction->GetPageCount();
-	if (TxtPage) TxtPage->SetText(FText::FromString(FString::Printf(TEXT("%d / %d쪽 · 총 %s건"), Page, PageCount, *JMUIStyle::GoldText(Auction->GetSearchTotal()))));
+	if (TxtPage) TxtPage->SetText(FText::FromString(FString::Printf(TEXT("%s건    %d / %d"), *JMUIStyle::GoldText(Auction->GetSearchTotal()), Page, PageCount)));
 	if (BtnPrev) BtnPrev->SetIsEnabled(Page > 1);
 	if (BtnNext) BtnNext->SetIsEnabled(Auction->CanNextPage());
 
@@ -411,14 +424,24 @@ void UAuctionWidget::Refresh()
 	if (TxtSearchInfo)
 	{
 		FString Info;
-		if (Auction->IsWaitingMore()) Info = TEXT("다음 목록을 불러오는 중입니다");
-		else if (Selected == nullptr) Info = !Auction->HasSearchResult() ? TEXT("") : Listings.Num() == 0 ? TEXT("검색 결과가 없습니다") : TEXT("살 물품을 고르세요");
-		else if (Selected->bMine) Info = TEXT("내가 올린 물품입니다");
+		bool bWarn = false;
+		if (Auction->IsWaitingMore()) Info = TEXT("목록을 불러오는 중입니다.");
+		else if (Selected == nullptr) Info = !Auction->HasSearchResult() ? TEXT("") : Listings.Num() == 0 ? TEXT("검색 결과가 없습니다.") : TEXT("구매할 아이템을 선택하세요.");
+		else if (Selected->bMine) Info = TEXT("내가 등록한 아이템입니다.");
 		else
 		{
-			Info = FString::Printf(TEXT("%s · 1개당 %s G · 합계 %s G"), *ItemName(Selected->ItemId), *JMUIStyle::GoldText(Selected->UnitPrice), *JMUIStyle::GoldText(BuyTotal));
-			if (Qty >= 1 && Gold < BuyTotal) Info += TEXT(" · 골드 부족");
+			// 한 줄에 정보 하나(U6): 목록의 수량은 남은 수량이라 사려는 수량을 따로 보인다
+			Info = FString::Printf(TEXT("%s %d개\n구매 금액    %s G"), *ItemName(Selected->ItemId), Qty, *JMUIStyle::GoldText(BuyTotal));
+			bWarn = Qty >= 1 && Gold < BuyTotal;
 		}
+		// 경고 문장만 빨갛게(아이템 이름·금액 줄은 그대로). 경고 칸이 없는 WBP면 정보 줄 끝에 붙인다
+		if (TxtSearchWarn)
+		{
+			TxtSearchWarn->SetText(FText::FromString(TEXT("골드가 부족합니다.")));
+			TxtSearchWarn->SetColorAndOpacity(FSlateColor(JMUIStyle::Color(this, JMUIStyle::Token::TextWarning, FLinearColor(0.88f, 0.42f, 0.35f))));
+			TxtSearchWarn->SetVisibility(bWarn ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		}
+		else if (bWarn) Info += TEXT("\n골드가 부족합니다.");
 		TxtSearchInfo->SetText(FText::FromString(Info));
 	}
 	if (BtnBuy) BtnBuy->SetIsEnabled(Selected != nullptr && !Selected->bMine && Qty >= 1 && Qty <= Selected->Count && Gold >= BuyTotal && bCanAct);
@@ -448,15 +471,25 @@ void UAuctionWidget::Refresh()
 	if (TxtRegisterInfo)
 	{
 		FString Info;
-		if (!bAtNpc) Info = TEXT("등록은 마을의 경매 관리인 앞에서 할 수 있습니다");
-		else if (RegItem == nullptr) Info = TEXT("등록할 아이템을 인벤토리에서 우클릭하세요");
+		if (!bAtNpc) Info = TEXT("경매 관리인 앞에서 등록할 수 있습니다.");
+		else if (RegItem == nullptr) Info = TEXT("인벤토리에서 등록할 아이템을 우클릭하세요.");
 		else
 		{
-			Info = FString::Printf(TEXT("등록: %s %lld / %lld개 · 1개당 %s G · 합계 %s G"), *ItemName(RegItem->ItemId), RegCount, RegItem->Count, *JMUIStyle::GoldText(RegPrice), *JMUIStyle::GoldText(RegTotal));
-			if (RegTotal > TotalPriceMax) Info += TEXT(" · 합계가 너무 큽니다");
+			// 보유 수량을 함께 보여 넘치게 적었을 때 버튼이 꺼진 이유가 보이게(승인 시트)
+			Info = FString::Printf(TEXT("%s  %lld / %lld개\n총액    %s G"), *ItemName(RegItem->ItemId), RegCount, RegItem->Count, *JMUIStyle::GoldText(RegTotal));
+			const bool bPriceTyped = EditRegPrice && !EditRegPrice->GetText().IsEmpty();   // 빈칸이면 힌트가 보이므로 안내하지 않음, "0"은 안내
+			if (RegTotal > TotalPriceMax) Info += TEXT("\n총액이 너무 높습니다. 가격이나 수량을 낮추세요.");
+			else if (bPriceTyped && !bPriceOk)
+			{
+				// 가격 범위는 잘못 적었을 때만 보인다(힌트는 입력하면 사라짐)
+				const int64 MinPrice = FMath::Max<int64>(1, Auction->GetMinPrice());
+				Info += Auction->GetMaxPrice() > 0
+					? FString::Printf(TEXT("\n%s~%s G 사이로 입력하세요."), *JMUIStyle::GoldText(MinPrice), *JMUIStyle::GoldText(Auction->GetMaxPrice()))
+					: FString::Printf(TEXT("\n%s G 이상으로 입력하세요."), *JMUIStyle::GoldText(MinPrice));
+			}
 		}
 		if (bAtNpc && MaxListings > 0)
-			Info += FString::Printf(TEXT("\n내 등록 %d / %d건 · 1개당 가격 %s ~ %s G%s"), MyCount, MaxListings, *JMUIStyle::GoldText(Auction->GetMinPrice()), *JMUIStyle::GoldText(Auction->GetMaxPrice()), bListingFull ? TEXT(" · 더 등록할 수 없습니다") : TEXT(""));
+			Info += FString::Printf(TEXT("\n등록 %d / %d건%s"), MyCount, MaxListings, bListingFull ? TEXT("\n아이템을 더 등록할 수 없습니다.") : TEXT(""));
 		TxtRegisterInfo->SetText(FText::FromString(Info));
 	}
 	if (BtnRegister) BtnRegister->SetIsEnabled(RegItem != nullptr && RegCount >= 1 && RegCount <= RegItem->Count && bPriceOk && !bListingFull && bCanAct);
@@ -470,9 +503,9 @@ void UAuctionWidget::Refresh()
 	});
 	if (TxtMyInfo)
 	{
-		FString Info = MaxListings > 0 ? FString::Printf(TEXT("내 등록 %d / %d건"), MyCount, MaxListings) : FString::Printf(TEXT("내 등록 %d건"), MyCount);
-		if (!bAtNpc) Info += TEXT(" — 취소는 경매 관리인 앞에서 할 수 있습니다");
-		else if (MyCount > 0) Info += TEXT(" — 취소하면 아이템은 수령함으로 돌아갑니다");
+		FString Info = MaxListings > 0 ? FString::Printf(TEXT("등록 %d / %d건"), MyCount, MaxListings) : FString::Printf(TEXT("등록 %d건"), MyCount);
+		if (!bAtNpc) Info += TEXT("\n경매 관리인 앞에서 취소할 수 있습니다.");
+		else if (MyCount > 0) Info += TEXT("\n취소한 아이템은 수령함으로 돌아갑니다.");
 		TxtMyInfo->SetText(FText::FromString(Info));
 	}
 	if (BtnCancel) BtnCancel->SetIsEnabled(bAtNpc && SelectedMyListingId != 0 && bCanAct);
@@ -485,19 +518,20 @@ void UAuctionWidget::Refresh()
 		FString Text;
 		switch (M.Kind)
 		{
-		case Protocol::MAIL_KIND_SALE_GOLD: Text = FString::Printf(TEXT("판매 대금      %s G"), *JMUIStyle::GoldText(M.Gold)); break;
-		case Protocol::MAIL_KIND_BOUGHT_ITEM: Text = FString::Printf(TEXT("구매품      %s x%lld"), *ItemName(M.ItemId), M.Count); break;
-		case Protocol::MAIL_KIND_EXPIRED: Text = FString::Printf(TEXT("만료 반환      %s x%lld"), *ItemName(M.ItemId), M.Count); break;
-		case Protocol::MAIL_KIND_CANCELLED: Text = FString::Printf(TEXT("취소 반환      %s x%lld"), *ItemName(M.ItemId), M.Count); break;
-		default: Text = FString::Printf(TEXT("우편 %lld"), M.MailId); break;
+		case Protocol::MAIL_KIND_SALE_GOLD: Text = FString::Printf(TEXT("판매 금액    %s G"), *JMUIStyle::GoldText(M.Gold)); break;
+		case Protocol::MAIL_KIND_BOUGHT_ITEM: Text = FString::Printf(TEXT("구매    %s %lld개"), *ItemName(M.ItemId), M.Count); break;
+		case Protocol::MAIL_KIND_EXPIRED: Text = FString::Printf(TEXT("기간 만료    %s %lld개"), *ItemName(M.ItemId), M.Count); break;
+		case Protocol::MAIL_KIND_CANCELLED: Text = FString::Printf(TEXT("등록 취소    %s %lld개"), *ItemName(M.ItemId), M.Count); break;
+		default: Text = TEXT("수령품"); break;
 		}
 		Row.SetRow(Text, M.MailId == SelectedMailId, FLinearColor::White);
 		ApplyRowIcon(Row, M.Kind == Protocol::MAIL_KIND_SALE_GOLD ? 0 : M.ItemId);
 	});
 	if (TxtMailInfo)
 	{
-		FString Info = FString::Printf(TEXT("수령함 %d건%s"), Mails.Num(), Auction->HasMoreMail() ? TEXT(" · 더 있음") : TEXT(""));
-		if (!bAtNpc) Info += TEXT(" — 수령은 경매 관리인 앞에서 할 수 있습니다");
+		// 더 있으면 보이는 건수 + 1 이상(U6)
+		FString Info = Auction->HasMoreMail() ? FString::Printf(TEXT("수령함 %d건 이상"), Mails.Num() + 1) : FString::Printf(TEXT("수령함 %d건"), Mails.Num());
+		if (!bAtNpc) Info += TEXT("\n경매 관리인 앞에서 받을 수 있습니다.");
 		TxtMailInfo->SetText(FText::FromString(Info));
 	}
 	if (BtnClaim) BtnClaim->SetIsEnabled(bAtNpc && SelectedMailId != 0 && bCanAct);
@@ -538,10 +572,11 @@ void UAuctionWidget::ShowTab(int32 TabIndex)
 	SetTab(static_cast<ETab>(FMath::Clamp(TabIndex, 0, 3)), true);
 }
 
-void UAuctionWidget::OnTabSearchClicked() { SetTab(ETab::Search, true); }
-void UAuctionWidget::OnTabRegisterClicked() { SetTab(ETab::Register, true); }
-void UAuctionWidget::OnTabMyClicked() { SetTab(ETab::My, true); }
-void UAuctionWidget::OnTabMailClicked() { SetTab(ETab::Mail, true); }
+// 고른 탭을 다시 눌러도 아무 일 없음(예전에는 고른 탭 버튼을 꺼 두었음 — 밑줄 탭은 켜 둔 채 여기서 거름)
+void UAuctionWidget::OnTabSearchClicked() { if (ActiveTab != ETab::Search) SetTab(ETab::Search, true); }
+void UAuctionWidget::OnTabRegisterClicked() { if (ActiveTab != ETab::Register) SetTab(ETab::Register, true); }
+void UAuctionWidget::OnTabMyClicked() { if (ActiveTab != ETab::My) SetTab(ETab::My, true); }
+void UAuctionWidget::OnTabMailClicked() { if (ActiveTab != ETab::Mail) SetTab(ETab::Mail, true); }
 
 void UAuctionWidget::OnCloseClicked()
 {
@@ -597,8 +632,8 @@ bool UAuctionWidget::IsStackItem(int32 ItemId) const
 
 void UAuctionWidget::FillListingRow(UAuctionRowButton& Row, const FJMAuctionListing& Listing, bool bSelected, bool bMarkMine) const
 {
-	// 이름은 스택 아이템만 "이름(남은 수량)" (D-281). 끝난 줄은 회색 + "판매 완료", 내 등록은 노란 글자.
-	const FString Name = IsStackItem(Listing.ItemId) ? FString::Printf(TEXT("%s(%s)"), *ItemName(Listing.ItemId), *JMUIStyle::GoldText(Listing.Count)) : ItemName(Listing.ItemId);
+	// 이름은 스택 아이템만 "이름 남은 수량개" (D-281, 괄호는 U6에서 뺌). 끝난 줄은 회색 + "판매 완료", 내 등록은 노란 글자.
+	const FString Name = IsStackItem(Listing.ItemId) ? FString::Printf(TEXT("%s %s개"), *ItemName(Listing.ItemId), *JMUIStyle::GoldText(Listing.Count)) : ItemName(Listing.ItemId);
 	const FLinearColor Color = Listing.bClosed ? ClosedTextColor : (bMarkMine && Listing.bMine) ? MineTextColor : FLinearColor::White;
 	Row.SetRow(Name, bSelected, Color);
 	Row.SetColumns(JMUIStyle::GoldText(Listing.UnitPrice), JMUIStyle::GoldText(Listing.TotalPrice()), Listing.bClosed ? FString(TEXT("판매 완료")) : RemainText(Listing.RemainSec), Color);

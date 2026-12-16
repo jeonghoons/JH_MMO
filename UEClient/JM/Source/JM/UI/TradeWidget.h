@@ -20,6 +20,10 @@ class JM_API UTradeWidget : public UJMUserWidget
 	GENERATED_BODY()
 
 protected:
+	// 공통 창 틀(UI11 U2 — WBP_Window, 이름 Frame): 제목·닫기·끌기
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<class UWindowFrame> Frame;
+	FDelegateHandle FrameCloseHandle;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 	// 인벤토리 칸을 창의 빈 곳에 놓아도 올린다

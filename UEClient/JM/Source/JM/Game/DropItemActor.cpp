@@ -1,4 +1,5 @@
 ﻿#include "Game/DropItemActor.h"
+#include "UI/UIStyle.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -171,7 +172,7 @@ FText ADropItemActor::GetDisplayText() const
 {
 	if (IsGold())
 	{
-		return FText::FromString(FString::Printf(TEXT("골드 %lld"), Count));
+		return FText::FromString(FString::Printf(TEXT("%s G"), *JMUIStyle::GoldText(Count)));
 	}
 
 	FString Name = FString::FromInt(ItemId);
@@ -185,7 +186,7 @@ FText ADropItemActor::GetDisplayText() const
 			}
 		}
 	}
-	return FText::FromString(Count >= 2 ? FString::Printf(TEXT("%s x%lld"), *Name, Count) : Name);
+	return FText::FromString(Count >= 2 ? FString::Printf(TEXT("%s %lld개"), *Name, Count) : Name);
 }
 
 void ADropItemActor::Tick(float DeltaTime)

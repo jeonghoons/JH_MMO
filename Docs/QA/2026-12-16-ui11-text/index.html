@@ -1,0 +1,225 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>UI 문구 다듬기 — 전후 대조</title><style>body{background:#16120e;color:#e9e2d4;font-family:"Malgun Gothic",sans-serif;margin:24px;max-width:1280px}
+h1{color:#d9b56a;font-size:22px}h2{color:#d9b56a;font-size:17px;margin-top:30px;border-bottom:1px solid #5a4830;padding-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #3d3226;padding:6px 8px;vertical-align:top}
+th{background:#2a221a;color:#cdb68a;text-align:left}td.loc{color:#8f8576;font-size:11px;width:200px;word-break:break-all}
+td.b{color:#c9a9a0;width:30%}td.a{color:#f1ecdf;width:30%;background:#1f2a1c}td.n{color:#a79d8c;font-size:12px}tr.same td.a{background:none;color:#6f675b}
+.rules li{margin:4px 0}.mock{display:flex;gap:24px;flex-wrap:wrap}.mk{flex:1;min-width:300px}.mk h3{font-size:13px;color:#cdb68a;margin:4px 0}
+.win{background:#241d16;border:2px solid #8a6d3c;border-radius:4px;width:300px;font-size:13px}.win .t{background:#33281c;color:#e6c98a;padding:6px 10px;border-bottom:1px solid #8a6d3c}
+.win .c{padding:10px}.row{display:flex;justify-content:space-between;padding:3px 6px}.sel{background:#3a3020;border-left:3px solid #c9a35f}
+.info{color:#cfc6b4;margin-top:8px;border-top:1px solid #4a3c2a;padding-top:6px}.red{color:#e06a5a}.btn{display:inline-block;margin-top:8px;padding:4px 14px;background:#c9a35f;color:#261c0e;border-radius:3px}.btn.off{background:#5a5040;color:#9a917e}
+.mut{color:#8f8576}.lbl{display:flex;justify-content:space-between}</style></head><body>
+<h1>UI 문구 다듬기 (UI11 U6) — 전후 대조 초안</h1><p>★ 표시는 다른 계열 검토자(Codex Astra)의 제안을 반영한 줄입니다. 모두 174줄, 그대로 두는 줄 4개(회색). 고칠 줄은 표의 "바꿀 문구"를 직접 고쳐 말씀해 주시면 됩니다. 예시 값(늑대 가죽·30 G 등)은 실제 화면에서 바뀌는 자리입니다.</p>
+<h2>문구 규칙</h2><ul class="rules"><li>제목·라벨은 이름만 씁니다. 상태를 가운뎃점으로 이어 붙이지 않습니다. 상태는 색(골드 부족 = 빨강)·꺼진 버튼·아래 안내 줄 한 줄로 보입니다.</li><li>한 줄에 정보 하나. 여러 값은 줄을 나누고 라벨 왼쪽·값 오른쪽.</li><li>알림·팝업·채팅·안내 줄은 문장 + 마침표(결과는 "~했습니다.", 조작 안내는 "~하세요."). 칸 글·버튼은 짧은 명사형, 마침표 없음.</li><li>쓰지 않는 기호: 엠대시, ×·x, 콜론 나열, 대괄호 머리, 괄호, 말줄임표. 수량 "3개", 금액 "1,234 G".</li><li>개발 용어(서버 오류·요청·인스턴스·방·클라이언트)를 보이지 않습니다. 고칠 수 없는 실패는 "잠시 후 다시 시도해 주세요."</li><li>창 아래 상주 도움말은 지웁니다.</li></ul>
+<h2>용어집</h2><table><tr><th>통일할 말</th><th>대신 쓰지 않을 말</th></tr><tr><td>아이템</td><td class="b">물건, 물품</td></tr><tr><td>거래 · 올리기</td><td class="b">제시, 교환</td></tr><tr><td>수령함 · 수령품 · 받기</td><td class="b">우편, 수령</td></tr><tr><td>신발</td><td class="b">장화</td></tr><tr><td>방패</td><td class="b">보조</td></tr><tr><td>아이디</td><td class="b">ID</td></tr><tr><td>던전</td><td class="b">인스턴스, 방</td></tr><tr><td>쓰러진 상태</td><td class="b">사망 중</td></tr><tr><td>인벤토리 공간이 부족합니다</td><td class="b">인벤토리에 빈 칸이 없습니다</td></tr><tr><td>잠시 후</td><td class="b">잠시 뒤에</td></tr><tr><td>골드(문장) · G(숫자 뒤)</td><td class="b">대금, 골드 1234</td></tr><tr><td>골드 보유 한도를 넘습니다</td><td class="b">골드를 더 가질 수 없습니다, 한도에 도달했습니다</td></tr></table>
+<h2>반영 뒤 화면 (2026-12-16 서버 PIE, Test1)</h2>
+<p>반영·빌드 뒤 캡처입니다. Codex 3·4차 지적(경매 등록 보유 수량, 가격 0 안내, 시야 밖 NPC 이름, 알림 3줄, 수량 x, 경고 한 줄만 빨강, 채팅 줄바꿈)을 고친 뒤입니다.
+시트와 다르게 반영한 한 곳: 경매 등록 칸의 "합계"는 같은 칸의 오류 문장과 정렬 열에 맞춰 "총액"으로 씁니다. 퀘스트 상세 칸은 긴 설명 + 돌아갈 곳 + 아이템 보상이 함께 나와도 잘리지 않게 높이를 280에서 320으로 늘렸습니다.</p>
+<p>아직 화면으로 보지 못한 것(마지막 2인 확인·사용자 PIE에서): 골드 부족 빨간 줄, 경매 등록·수령함 줄, 상점 구매·판매 안내 줄, 툴팁(마우스 호버), 거래 창, 긴 경매 알림의 채팅 줄바꿈, 목표 달성 뒤 "경비대장에게 돌아가세요." 줄.</p>
+<figure><img src="img/after_party_quest_inventory.png" style="max-width:100%"><figcaption>파티(안내 세 줄)·퀘스트(빈 목록)·인벤토리, HUD "Lv.30"</figcaption></figure>
+<figure><img src="img/after_auction_search.png" style="max-width:100%"><figcaption>경매장 조회: 제목 "경매장"만, "4초 후 검색", "0건  1 / 1", "검색 결과가 없습니다." 검색 칸의 큰 회색 힌트는 U6 이전부터 있던 입력 칸 모양</figcaption></figure>
+<figure><img src="img/after_quest_npc.png" style="max-width:100%"><figcaption>경비대장 대화: 상세는 소제목 + 줄, 보상 "골드 300"·"HP 물약 5개"</figcaption></figure>
+<figure><img src="img/after_quest_notice.png" style="max-width:100%"><figcaption>수락 알림 두 줄, 채팅 줄, 추적기, 목록 줄 "뿔 모으기  0/10"</figcaption></figure>
+<figure><img src="img/after_quest_log.png" style="max-width:100%"><figcaption>퀘스트 기록(L): 두 줄 설명 + 아이템 보상, 상호작용 안내 "F 경비대장과 대화"(받침에 따라 과/와). 이 캡처 뒤 상세 칸 높이를 늘림</figcaption></figure>
+<figure><img src="img/after_shop.png" style="max-width:100%"><figcaption>상점: "구매 목록", 안내 줄 두 개, 상주 도움말 없음, "F 상점 이용"</figcaption></figure>
+<h2>배치가 바뀌는 곳 (왼쪽 지금 · 오른쪽 바꾼 뒤, 그림은 설명용 목업)</h2>
+<div class="mk"><h3>경매장 · 검색 탭 (골드 부족)</h3><div class="mock"><div class="win"><div class="t">경매장 · 조회</div><div class="c"><div class="row sel"><span>늑대 가죽(30)</span><span>10</span></div><div class="row"><span>뒤틀린 뿔(5)</span><span>12</span></div><div class="info">늑대 가죽 · 1개당 10 G · 합계 30 G · 골드 부족</div><span class="btn off">구매</span> <span class="mut">2 / 5쪽 · 총 48건</span></div></div><div class="win"><div class="t">경매장</div><div class="c"><div class="row sel"><span>늑대 가죽 30개</span><span>10</span></div><div class="row"><span>뒤틀린 뿔 5개</span><span>12</span></div><div class="info">늑대 가죽 3개<div class="lbl"><span>구매 금액</span><span class="red">30 G</span></div><span class="red">골드가 부족합니다.</span></div><span class="btn off">구매</span> <span class="mut">48건 &nbsp; 2 / 5</span></div></div></div></div>
+<div class="mk"><h3>경매장 · 등록 탭</h3><div class="mock"><div class="win"><div class="t">경매장</div><div class="c"><div class="info">등록: 늑대 가죽 3 / 5개 · 1개당 10 G · 합계 30 G<br>내 등록 3 / 10건 · 1개당 가격 1 ~ 99,999 G</div><span class="btn">등록</span></div></div><div class="win"><div class="t">경매장</div><div class="c"><div class="mut">가격 칸 힌트: 개당 가격</div><div class="info">늑대 가죽 3개<div class="lbl"><span>총액</span><span>30 G</span></div>등록 3 / 10건</div><span class="btn">등록</span></div></div></div></div>
+<div class="mk"><h3>상점 · 구매</h3><div class="mock"><div class="win"><div class="t">상점</div><div class="c"><div class="row sel"><span>HP 물약</span><span>10 G</span></div><div class="info">구매: HP 물약  10 G × 3 = 30 G</div><span class="btn">구매</span><div class="mut" style="margin-top:8px;font-size:11px">구매: 물건을 고르고 수량을 적은 뒤 [구매] / 판매: 인벤토리에서 우클릭으로 고른 뒤 [판매] — 판 물건은 되살 수 없습니다</div></div></div><div class="win"><div class="t">상점</div><div class="c"><div class="row sel"><span>HP 물약</span><span>10 G</span></div><div class="info">HP 물약 3개<div class="lbl"><span>구매 금액</span><span>30 G</span></div></div><span class="btn">구매</span></div></div></div></div>
+<div class="mk"><h3>퀘스트 상세</h3><div class="mock"><div class="win"><div class="t">퀘스트 — 대화</div><div class="c">초원 늑대 토벌   권장 Lv.5<br><br>마을 밖 초원의 늑대를 15마리 처치하세요.<br><br>목표: 몬스터 처치  15 / 15<br>보상: 경험치 300 · 골드 100<br>상태: 완료할 수 있음 — 의뢰한 NPC에게 돌아가세요</div></div><div class="win"><div class="t">퀘스트</div><div class="c"><b style="color:#e6c98a">초원 늑대 토벌</b><br><span class="mut">권장 레벨 5</span><br><br>마을 밖 초원의 늑대를 15마리 처치하세요.<br><br><span style="color:#cdb68a">목표</span><br>몬스터 처치  15 / 15<br><span class="mut">(NPC 앞이 아닐 때만) 경비대장에게 돌아가세요.</span><br><br><span style="color:#cdb68a">보상</span><br>경험치 300<br>100 G</div></div></div></div>
+<h2>경매장 — 창</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:340</td><td class="b">경매장 · 조회</td><td class="a">경매장</td><td class="n">제목은 이름만. 조회 전용인 것은 등록·내 등록·수령함 탭의 안내 줄과 꺼진 버튼으로 보임</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:370</td><td class="b">검색 · 3초</td><td class="a">3초 후 검색</td><td class="n">★ 버튼 이름이 남아야 무엇을 기다리는지 앎</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:399</td><td class="b">2 / 5쪽 · 총 48건</td><td class="a">48건    2 / 5</td><td class="n">★ 건수와 쪽을 칸으로 나눔</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:426</td><td class="b">다음 목록을 불러오는 중입니다</td><td class="a">목록을 불러오는 중입니다.</td><td class="n">상태 줄은 문장 + 마침표</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:427</td><td class="b">검색 결과가 없습니다</td><td class="a">검색 결과가 없습니다.</td><td class="n">마침표</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:427</td><td class="b">살 물품을 고르세요</td><td class="a">구매할 아이템을 선택하세요.<br>(건수는 아래 쪽 칸 옆에 &quot;48건&quot;)</td><td class="n">★ 건수는 줄을 골라도 남게</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:428</td><td class="b">내가 올린 물품입니다</td><td class="a">내가 등록한 아이템입니다.</td><td class="n">용어 통일: 물품 → 아이템, 올린 → 등록한</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:431</td><td class="b">늑대 가죽 · 1개당 10 G · 합계 30 G · 골드 부족</td><td class="a">늑대 가죽 3개<br>구매 금액    30 G<br>(모자라면) 골드가 부족합니다.</td><td class="n">★ 목록의 30개는 남은 수량, 사려는 수량은 3개. 버튼이 꺼진 이유를 글로</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:463</td><td class="b">등록은 마을의 경매 관리인 앞에서 할 수 있습니다</td><td class="a">경매 관리인 앞에서 등록할 수 있습니다.</td><td class="n">짧게 + 마침표</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:464</td><td class="b">등록할 아이템을 인벤토리에서 우클릭하세요</td><td class="a">인벤토리에서 등록할 아이템을 우클릭하세요.</td><td class="n">어순 자연스럽게 + 마침표</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:467</td><td class="b">등록: 늑대 가죽 3 / 5개 · 1개당 10 G · 합계 30 G</td><td class="a">늑대 가죽  3 / 5개<br>합계  30 G</td><td class="n">줄을 나눔. 콜론 머리 없앰</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:468</td><td class="b"> · 합계가 너무 큽니다</td><td class="a">총액이 너무 높습니다. 가격이나 수량을 낮추세요.</td><td class="n">★ 고칠 방법까지</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:471</td><td class="b">내 등록 3 / 10건 · 1개당 가격 1 ~ 99,999 G · 더 등록할 수 없습니다</td><td class="a">등록 3 / 10건<br>(가격이 범위를 벗어나면) 1~99,999 G 사이로 입력하세요.<br>(가득 차면) 아이템을 더 등록할 수 없습니다.</td><td class="n">★ 범위 안내는 잘못 입력했을 때</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:485</td><td class="b">내 등록 3 / 10건</td><td class="a">등록 3 / 10건</td><td class="n">탭 이름이 이미 &quot;내 등록&quot;</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:486</td><td class="b"> — 취소는 경매 관리인 앞에서 할 수 있습니다</td><td class="a">(다음 줄) 경매 관리인 앞에서 취소할 수 있습니다.</td><td class="n">엠대시 없앰, 줄 나눔</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:487</td><td class="b"> — 취소하면 아이템은 수령함으로 돌아갑니다</td><td class="a">(다음 줄) 취소한 아이템은 수령함으로 돌아갑니다.</td><td class="n">엠대시 없앰</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:500</td><td class="b">판매 대금      30 G</td><td class="a">판매 금액  30 G</td><td class="n">★ &quot;대금&quot;은 용어집 제외어. 검은사막도 &quot;판매 금액&quot;</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:501</td><td class="b">구매품      늑대 가죽 x3</td><td class="a">구매  늑대 가죽 3개</td><td class="n">x 수량 → 3개</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:502</td><td class="b">만료 반환      늑대 가죽 x3</td><td class="a">기간 만료  늑대 가죽 3개</td><td class="n">&quot;만료 반환&quot; 한자어 줄임 풀기</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:503</td><td class="b">취소 반환      늑대 가죽 x3</td><td class="a">등록 취소  늑대 가죽 3개</td><td class="n"></td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:504</td><td class="b">우편 12</td><td class="a">수령품</td><td class="n">용어 통일: 우편 → 수령함, 번호 노출 안 함</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:511</td><td class="b">수령함 5건 · 더 있음</td><td class="a">수령함 6건 이상</td><td class="n">★ 5건을 보여 주고 더 있으면 최소 6건</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:512</td><td class="b"> — 수령은 경매 관리인 앞에서 할 수 있습니다</td><td class="a">(다음 줄) 경매 관리인 앞에서 받을 수 있습니다.</td><td class="n">엠대시 없앰</td></tr>
+<tr class=""><td class="loc">UI/AuctionWidget.cpp:614</td><td class="b">늑대 가죽(30)</td><td class="a">늑대 가죽 30개</td><td class="n">괄호 없앰</td></tr>
+<tr class=""><td class="loc">WBP_Auction TxtColName</td><td class="b">아이템 명</td><td class="a">아이템</td><td class="n"></td></tr>
+<tr class=""><td class="loc">WBP_Auction TxtSortTotal</td><td class="b">가격</td><td class="a">총액</td><td class="n">★ 실행 중 덮어쓰는 AuctionWidget.cpp:28 이름도 함께</td></tr>
+<tr class=""><td class="loc">WBP_Auction TxtPage</td><td class="b">1 / 1쪽</td><td class="a">1 / 1</td><td class="n"></td></tr>
+<tr class=""><td class="loc">WBP_Auction EditSearch</td><td class="b">글자 &quot;아이템 이름&quot;(힌트와 같은 값이 입력값으로 들어 있음)</td><td class="a">입력값 비움, 힌트 &quot;아이템 이름 검색&quot;</td><td class="n">입력칸에 회색 힌트만</td></tr>
+<tr class=""><td class="loc">WBP_Auction EditRegPrice</td><td class="b">글자 &quot;1개당 가격&quot;</td><td class="a">입력값 비움, 힌트 &quot;개당 가격&quot;</td><td class="n">★ 범위는 잘못 입력했을 때 안내 줄로</td></tr>
+<tr class=""><td class="loc">WBP_Auction TxtRegisterHelp</td><td class="b">경매 관리인 앞에서 인벤토리 아이템을 우클릭해 고른 뒤 … 수령함에서 받습니다. (4문장)</td><td class="a">지움</td><td class="n">상주 도움말 없앰. 필요한 안내는 상태 줄 한 줄</td></tr>
+<tr class=""><td class="loc">WBP_Auction TxtClaim</td><td class="b">수령</td><td class="a">받기</td><td class="n">버튼은 동사</td></tr>
+</table>
+<h2>경매장 — 알림·결과</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:156</td><td class="b">등록했습니다.</td><td class="a">경매장에 등록했습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:161</td><td class="b">구매했습니다. 산 물건은 경매 관리인에게서 수령하세요.</td><td class="a">구매했습니다. 마을 경매 관리인의 수령함에서 받으세요.</td><td class="n">★ 어디로 가야 하는지</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:169</td><td class="b">등록을 취소했습니다. 아이템은 수령함으로 돌아갔습니다.</td><td class="a">등록을 취소했습니다. 수령함에서 아이템을 받으세요.</td><td class="n">★ 처음 수령함에 들어가므로 &quot;돌아갔습니다&quot; 어색</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:173</td><td class="b">수령했습니다.</td><td class="a">받았습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:345</td><td class="b">경매에 올린 물품이 팔렸습니다: 늑대 가죽 ×3. 대금 30골드를 경매 관리인의 수령함에서 받으세요.</td><td class="a">늑대 가죽 3개가 팔렸습니다. 마을 경매 관리인의 수령함에서 30골드를 받으세요.</td><td class="n">★ 콜론·× 없앰, 짧게</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:350</td><td class="b">경매에 올린 늑대 가죽 ×3의 등록 기간이 끝났습니다. 경매 관리인의 수령함에서 돌려받으세요.</td><td class="a">늑대 가죽 3개를 팔지 못해 등록이 끝났습니다. 마을 경매 관리인의 수령함에서 돌려받으세요.</td><td class="n">★ 판매 알림과 바로 구별</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:27</td><td class="b">사망 중에는 경매장을 이용할 수 없습니다.</td><td class="a">쓰러진 상태에서는 경매장을 이용할 수 없습니다.</td><td class="n">&quot;사망 중&quot; → 부활 창과 같은 &quot;쓰러진&quot;</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:28/29</td><td class="b">판매가 끝난 물품입니다.</td><td class="a">더 이상 판매 중인 아이템이 아닙니다.</td><td class="n">★ 닫힌 등록까지 포함하는 뜻</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:30</td><td class="b">이미 판매 완료되었습니다.</td><td class="a">이미 팔린 아이템입니다.</td><td class="n">★</td></tr>
+<tr class="same"><td class="loc">Managers/JMAuctionManager.cpp:31</td><td class="b">남은 수량은 3개입니다.</td><td class="a">그대로</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:32</td><td class="b">처리 중인 물품입니다. 잠시 뒤에 다시 시도해 주세요.</td><td class="a">처리 중인 아이템입니다. 잠시 후 다시 시도해 주세요.</td><td class="n">&quot;잠시 뒤에&quot; → &quot;잠시 후&quot; 통일</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:33</td><td class="b">내가 등록한 물품은 구매할 수 없습니다.</td><td class="a">내가 등록한 아이템은 구매할 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:35</td><td class="b">더 등록할 수 없습니다.</td><td class="a">아이템을 더 등록할 수 없습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:36</td><td class="b">1개당 가격이 범위를 벗어났거나 합계가 너무 큽니다.</td><td class="a">개당 가격과 총액을 확인하세요.</td><td class="n">★ 개당 가격이 맞아도 총액 때문에 남</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:37</td><td class="b">등록할 수 없는 아이템이거나 수량이 맞지 않습니다.</td><td class="a">등록할 아이템과 수량을 확인하세요.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:39</td><td class="b">인벤토리에 빈 칸이 없습니다.</td><td class="a">인벤토리 공간이 부족합니다.</td><td class="n">같은 뜻 문구 통일(아이템·퀘스트·장비도)</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:40</td><td class="b">골드를 더 가질 수 없습니다.</td><td class="a">이 금액을 받으면 골드 보유 한도를 넘습니다.</td><td class="n">★ 이미 가득 찬 게 아니라 받으면 넘는 것</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:41</td><td class="b">서버 오류로 처리하지 못했습니다. 다시 시도해 주세요.</td><td class="a">처리하지 못했습니다. 잠시 후 다시 시도해 주세요.</td><td class="n">&quot;서버 오류&quot; 노출 안 함</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:42</td><td class="b">등록·취소·수령은 경매 관리인 가까이에서만 할 수 있습니다.</td><td class="a">경매 관리인에게 가서 다시 시도하세요.</td><td class="n">★ 할 일을 알려 줌</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:44</td><td class="b">요청이 몰려 있습니다. 잠시 뒤에 다시 시도해 주세요.</td><td class="a">잠시 후 다시 시도해 주세요.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:45</td><td class="b">이미 받았거나 없는 우편입니다.</td><td class="a">받을 수 없는 수령품입니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMAuctionManager.cpp:46</td><td class="b">경매장 요청을 처리할 수 없습니다.</td><td class="a">지금은 경매장을 이용할 수 없습니다.</td><td class="n">&quot;요청&quot; 개발 용어</td></tr>
+</table>
+<h2>상점</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">UI/ShopWidget.cpp:140</td><td class="b">살 물건을 고르세요</td><td class="a">살 아이템을 고르세요.</td><td class="n">★ &quot;아이템&quot;만 통일</td></tr>
+<tr class=""><td class="loc">UI/ShopWidget.cpp:146</td><td class="b">구매: HP 물약  10 G × 3 = 30 G</td><td class="a">HP 물약 3개<br>구매 금액    30 G</td><td class="n">★ 상점 칸은 이름을 숨겨서 이름이 필요</td></tr>
+<tr class=""><td class="loc">UI/ShopWidget.cpp:172</td><td class="b">팔 아이템을 인벤토리에서 우클릭하세요</td><td class="a">인벤토리에서 판매할 아이템을 우클릭하세요.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">UI/ShopWidget.cpp:178</td><td class="b">판매: 숲 군주의 송곳니 — 팔 수 없는 아이템입니다</td><td class="a">숲 군주의 송곳니<br>판매할 수 없는 아이템입니다.</td><td class="n">엠대시·콜론 없앰, 줄 나눔</td></tr>
+<tr class=""><td class="loc">UI/ShopWidget.cpp:180</td><td class="b">판매: 늑대 가죽  5 G × 3 / 10개 = 15 G</td><td class="a">늑대 가죽 3개<br>판매 금액    15 G<br>판매한 아이템은 되살 수 없습니다.</td><td class="n">★ &quot;3 / 10개&quot; 모호, 되사기 불가 안내는 남김</td></tr>
+<tr class=""><td class="loc">WBP_Shop TxtBuyLabel</td><td class="b">파는 물건</td><td class="a">구매 목록</td><td class="n">★ &quot;판매 목록&quot;은 내가 팔 것으로 읽힘</td></tr>
+<tr class=""><td class="loc">WBP_Shop TxtHelp</td><td class="b">구매: 물건을 고르고 수량을 적은 뒤 [구매] / 판매: 인벤토리에서 우클릭으로 고른 뒤 [판매] — 판 물건은 되살 수 없습니다</td><td class="a">지움(되사기 불가 안내는 판매 안내 줄로)</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:450</td><td class="b">상점에서 처리할 수 없는 요청입니다.</td><td class="a">아이템과 수량을 확인하세요.</td><td class="n">★ 상점 전체가 닫힌 것으로 읽히지 않게</td></tr>
+</table>
+<h2>거래</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">UI/TradeWidget.cpp:19</td><td class="b">교환 처리 중</td><td class="a">거래 확정 중</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">UI/TradeWidget.cpp:22</td><td class="b">제시 중</td><td class="a">준비 중</td><td class="n">★ 아무것도 올리지 않아도 뜸</td></tr>
+<tr class=""><td class="loc">WBP_Trade TxtMyLabel</td><td class="b">내 제시</td><td class="a">나</td><td class="n">상대 쪽은 상대 이름이 나옴</td></tr>
+<tr class=""><td class="loc">WBP_Trade TxtHelp</td><td class="b">올리기: 인벤토리에서 우클릭 또는 끌어다 놓기 / 내리기: 올린 칸 우클릭</td><td class="a">내 칸이 비었을 때만 &quot;인벤토리의 아이템을 우클릭해 올리세요.&quot;</td><td class="n">★ 안내를 그 동작을 할 때로</td></tr>
+<tr class=""><td class="loc">WBP_Trade EditCount</td><td class="b">글자 &quot;수량&quot;(힌트와 같은 값)</td><td class="a">입력값 비움, 힌트 &quot;수량&quot;</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:39</td><td class="b">상대가 다른 거래를 하고 있습니다.</td><td class="a">상대가 이미 거래 중입니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:41</td><td class="b">시간이 지나 거래가 취소되었습니다.</td><td class="a">제한 시간이 지나 거래가 취소되었습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:43</td><td class="b">사망하여 거래가 취소되었습니다.</td><td class="a">캐릭터가 쓰러져 거래가 취소되었습니다.</td><td class="n">&quot;쓰러진&quot; 통일</td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:44</td><td class="b">상대가 떠나 거래가 취소되었습니다.</td><td class="a">상대의 접속이 끊겨 거래가 취소되었습니다.</td><td class="n">★ 이동은 다음 줄의 사유</td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:45</td><td class="b">상대나 내가 다른 곳으로 이동해 거래가 취소되었습니다.</td><td class="a">지역을 이동해 거래가 취소되었습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:46</td><td class="b">잠금을 풀어야 제시를 바꿀 수 있습니다.</td><td class="a">거래 내용을 바꾸려면 잠금을 푸세요.</td><td class="n">★ 골드도 포함</td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:47</td><td class="b">올릴 수 없는 제시입니다.</td><td class="a">거래에 올릴 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:48</td><td class="b">받는 쪽 인벤토리에 빈 칸이 부족합니다.</td><td class="a">받는 쪽 인벤토리 공간이 부족합니다.</td><td class="n">같은 뜻 문구 통일</td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:49</td><td class="b">받는 쪽이 골드를 더 가질 수 없습니다.</td><td class="a">골드를 받는 캐릭터의 보유 한도를 넘습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:50</td><td class="b">지금은 할 수 없습니다. 잠시 후 다시 시도해 주세요.</td><td class="a">잠시 후 다시 시도해 주세요.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:51</td><td class="b">지금은 할 수 없는 요청입니다.</td><td class="a">지금은 거래할 수 없습니다.</td><td class="n">&quot;요청&quot; 개발 용어</td></tr>
+<tr class=""><td class="loc">Managers/JMTradeManager.cpp:52</td><td class="b">서버 오류로 거래하지 못했습니다. 바뀐 것은 없습니다.</td><td class="a">거래하지 못했습니다. 아이템과 골드는 그대로입니다.</td><td class="n">&quot;서버 오류&quot; 노출 안 함</td></tr>
+</table>
+<h2>인벤토리·툴팁·장비</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">UI/InventoryWidget.cpp:39</td><td class="b">보조</td><td class="a">방패</td><td class="n">칸 이름 = 툴팁 이름</td></tr>
+<tr class=""><td class="loc">UI/TooltipBox.cpp:53</td><td class="b">장화</td><td class="a">신발</td><td class="n">칸 이름 = 툴팁 이름</td></tr>
+<tr class=""><td class="loc">UI/TooltipBox.cpp:80</td><td class="b">상의 · 가죽</td><td class="a">가죽 상의</td><td class="n">게임에서 흔한 &quot;등급 + 부위&quot; 한 덩어리</td></tr>
+<tr class=""><td class="loc">UI/TooltipBox.cpp:92-96</td><td class="b">구매 30 G · 판매 10 G / 3개 · 판매 10 G / 팔 수 없음</td><td class="a">상점: 구매가 30 G / 판매가 10 G<br>인벤토리 묶음: 수량 3개 / 개당 판매가 10 G<br>판매 불가</td><td class="n">★ 3개 전체가 10 G로 읽히지 않게(실제는 줄마다 라벨·값)</td></tr>
+<tr class=""><td class="loc">Game/DropItemActor.cpp:174</td><td class="b">골드 1234</td><td class="a">1,234 G</td><td class="n">★ 금액 표시는 G</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:143</td><td class="b">그 슬롯에는 장착할 수 없는 아이템입니다.</td><td class="a">해당 부위에 장착할 수 없는 아이템입니다.</td><td class="n">슬롯 → 부위</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:145</td><td class="b">사망 중에는 장비를 바꿀 수 없습니다.</td><td class="a">쓰러진 상태에서는 장비를 바꿀 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:146</td><td class="b">장비를 너무 자주 바꾸고 있습니다. 잠시 후 다시 시도하세요.</td><td class="a">잠시 후 다시 시도해 주세요.</td><td class="n">어미 통일</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:147</td><td class="b">게임에 들어간 뒤에 장비를 바꿀 수 있습니다.</td><td class="a">지금은 장비를 바꿀 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:151</td><td class="b">인벤토리에 빈 칸이 없어 장비를 해제할 수 없습니다.</td><td class="a">인벤토리 공간이 부족해 장비를 해제할 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:153</td><td class="b">서버 오류로 장비를 바꾸지 못했습니다.</td><td class="a">장비를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:154</td><td class="b">이 계정은 장비를 바꿀 수 없습니다.</td><td class="a">이 계정에서는 장비를 바꿀 수 없습니다.</td><td class="n">★ 제한 단위는 계정</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:164</td><td class="b">게임에 들어간 뒤에 할 수 있습니다.</td><td class="a">지금은 이용할 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:165</td><td class="b">사망 중에는 할 수 없습니다.</td><td class="a">쓰러진 상태에서는 할 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:166</td><td class="b">허용되지 않은 요청입니다.</td><td class="a">할 수 없는 행동입니다.</td><td class="n">&quot;요청&quot; 개발 용어</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:168</td><td class="b">너무 멀리 있습니다.</td><td class="a">거리가 너무 멉니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:169</td><td class="b">아직 주울 수 없는 아이템입니다.</td><td class="a">아직 다른 플레이어에게 줍기 우선권이 있습니다.</td><td class="n">★ 기다리는 이유</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:170</td><td class="b">인벤토리에 빈 칸이 없습니다.</td><td class="a">인벤토리 공간이 부족합니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:171</td><td class="b">골드를 더 가질 수 없습니다.</td><td class="a">이 금액을 받으면 골드 보유 한도를 넘습니다.</td><td class="n">★ 이미 가득 찬 게 아니라 받으면 넘는 것</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:172</td><td class="b">거래에 올린 아이템입니다.</td><td class="a">거래에 올려 둔 아이템입니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:175</td><td class="b">아직 다시 사용할 수 없습니다.</td><td class="a">재사용 대기 중입니다.</td><td class="n">게임에서 흔한 표현</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:177</td><td class="b">서버 오류로 처리하지 못했습니다.</td><td class="a">처리하지 못했습니다. 잠시 후 다시 시도해 주세요.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:178</td><td class="b">옮길 수 없는 칸입니다.</td><td class="a">그 칸으로 옮길 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:181</td><td class="b">요청을 처리하지 못했습니다.</td><td class="a">처리하지 못했습니다.</td><td class="n"></td></tr>
+</table>
+<h2>퀘스트</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">UI/QuestWidget.cpp:62</td><td class="b">퀘스트 — 대화 / 퀘스트 목록</td><td class="a">퀘스트</td><td class="n">제목은 이름만</td></tr>
+<tr class=""><td class="loc">UI/QuestWidget.cpp:66</td><td class="b">이 NPC에게서 받을 퀘스트가 없습니다.</td><td class="a">이 NPC에게서 받을 퀘스트가 없습니다.</td><td class="n">★ 대화 중인 NPC 하나의 목록이라 원문이 맞음</td></tr>
+<tr class=""><td class="loc">UI/QuestWidget.cpp:101</td><td class="b">초원 늑대 토벌 (3/15)</td><td class="a">초원 늑대 토벌  3/15</td><td class="n">괄호 없앰</td></tr>
+<tr class=""><td class="loc">UI/QuestWidget.cpp:102</td><td class="b">초원 늑대 토벌 · 완료</td><td class="a">초원 늑대 토벌  완료</td><td class="n">가운뎃점 없앰(회색 글자 유지)</td></tr>
+<tr class=""><td class="loc">UI/QuestWidget.cpp:145</td><td class="b">초원 늑대 토벌   권장 Lv.5<br><br>설명<br><br>목표: 늑대 처치  3 / 15<br>보상: 경험치 300 · 골드 100<br>상태: 진행 중</td><td class="a">초원 늑대 토벌<br>권장 레벨 5<br><br>설명<br><br>목표<br>늑대 처치  3 / 15<br><br>보상<br>경험치 300<br>골드 100</td><td class="n">콜론 나열을 소제목 + 줄로. 상태 줄은 아래 &quot;완료 가능&quot;일 때만</td></tr>
+<tr class=""><td class="loc">UI/QuestWidget.cpp:129</td><td class="b">완료할 수 있음 — 의뢰한 NPC에게 돌아가세요</td><td class="a">(목표 아래, NPC와 대화 중이 아닐 때만) 경비대장에게 돌아가세요.</td><td class="n">★ 그 NPC 앞에서는 생략</td></tr>
+<tr class="same"><td class="loc">UI/QuestWidget.cpp:135</td><td class="b">뒤틀린 뿔 모으기</td><td class="a">그대로</td><td class="n">★ 퀘스트 이름 &quot;뿔 모으기&quot;와 맞음</td></tr>
+<tr class=""><td class="loc">UI/QuestWidget.cpp:143</td><td class="b"> · 가죽 장갑 ×1</td><td class="a">(보상 아래 줄) 가죽 장갑 1개</td><td class="n">× 없앰</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:99</td><td class="b">알림 띠 &quot;퀘스트 수락: 초원 늑대 토벌&quot;</td><td class="a">초원 늑대 토벌<br>퀘스트를 받았습니다.</td><td class="n">★ 이름은 이름만, 알림은 문장</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:103</td><td class="b">알림 띠 &quot;퀘스트 완료: 초원 늑대 토벌&quot;</td><td class="a">초원 늑대 토벌<br>퀘스트를 완료했습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:113</td><td class="b">&#x27;뿔 모으기&#x27; 목표를 채웠습니다. 경비대장에게 돌아가세요.</td><td class="a">&#x27;뿔 모으기&#x27; 목표를 달성했습니다. 경비대장에게 돌아가세요.</td><td class="n">&quot;채웠습니다&quot; 번역투</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:114</td><td class="b">알림 띠 &quot;뿔 모으기 목표 달성 — 경비대장에게 돌아가세요&quot;</td><td class="a">뿔 모으기<br>경비대장에게 돌아가세요.</td><td class="n">★ 다음 목적지가 더 유용</td></tr>
+<tr class="same"><td class="loc">UI/CombatHudWidget.cpp:214</td><td class="b">초원 늑대 토벌  완료 가능</td><td class="a">그대로</td><td class="n">★ 보상 전이라 &quot;완료&quot;(보상까지 받음)와 달라야 함</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:17</td><td class="b">게임에 들어간 뒤에 할 수 있습니다.</td><td class="a">지금은 이용할 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:18</td><td class="b">사망 중에는 할 수 없습니다.</td><td class="a">쓰러진 상태에서는 할 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:19</td><td class="b">이 계정은 퀘스트를 할 수 없습니다.</td><td class="a">이 계정에서는 퀘스트를 진행할 수 없습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:20</td><td class="b">이 NPC에게서 받을 수 없는 퀘스트입니다.</td><td class="a">이 NPC에게서는 받을 수 없는 퀘스트입니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:21</td><td class="b">NPC에게서 너무 멀리 있습니다.</td><td class="a">NPC에게 더 가까이 가세요.</td><td class="n">★ 할 일</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:24</td><td class="b">아직 목표를 채우지 못했습니다.</td><td class="a">아직 목표를 달성하지 못했습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:25</td><td class="b">가져올 아이템이 모자랍니다.</td><td class="a">필요한 아이템이 부족합니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:26</td><td class="b">인벤토리에 빈 칸이 없어 보상을 받을 수 없습니다.</td><td class="a">인벤토리 공간이 부족해 보상을 받을 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:27</td><td class="b">골드를 더 가질 수 없어 보상을 받을 수 없습니다.</td><td class="a">보상 골드를 받으면 보유 한도를 넘습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:28</td><td class="b">서버 오류로 처리하지 못했습니다.</td><td class="a">처리하지 못했습니다. 잠시 후 다시 시도해 주세요.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMQuestManager.cpp:29</td><td class="b">퀘스트 요청을 처리하지 못했습니다.</td><td class="a">지금은 퀘스트를 진행할 수 없습니다.</td><td class="n"></td></tr>
+</table>
+<h2>퀘스트 설명 (QuestTable.csv)</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">Quest 2</td><td class="b">뒤틀린 뿔 10개를 모아 경비대장에게 가져오세요. 숲의 짐승인과 돌을 던지는 짐승인 모두 뿔을 떨어뜨립니다. 완료하면 뿔을 가져갑니다.</td><td class="a">경비대장에게 뒤틀린 뿔 10개를 건네세요. 숲의 짐승인과 돌을 던지는 짐승인에게서 얻을 수 있습니다.</td><td class="n">★ 두 종류 모두 떨어뜨림, &quot;건네세요&quot;가 회수 뜻 포함</td></tr>
+<tr class=""><td class="loc">Quest 3</td><td class="b">던전의 우두머리를 처치하세요. 같은 던전의 파티원이 처치해도 인정됩니다.</td><td class="a">던전의 우두머리를 처치하세요. 같은 던전에 있는 파티원이 처치해도 됩니다.</td><td class="n">★ 처치할 때 같은 던전이 기준</td></tr>
+<tr class=""><td class="loc">Quest 4</td><td class="b">거친 가죽 조각 10개를 경비대장에게 가져오세요. 완료하면 가죽을 가져가니 상점에 팔기 전에 모아 두세요. 모자라면 다른 모험가와 거래할 수 있습니다. 받은 골드로 상점에서 활이나 양손검을 사 보세요.</td><td class="a">경비대장에게 거친 가죽 조각 10개를 건네세요. 모자란 가죽은 다른 모험가와 거래해도 됩니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Quest 5</td><td class="b">늑대를 30마리 처치하세요. 동문 수레길의 늑대는 큰 무리로 다니니 동료와 함께 가면 수월합니다.</td><td class="a">늑대를 30마리 처치하세요. 동문 수레길에는 늑대가 무리 지어 다닙니다.</td><td class="n">★ 동문에서만 인정되는 것처럼 읽히지 않게</td></tr>
+<tr class=""><td class="loc">Quest 6</td><td class="b">북문 태양기를 지나 숲 입구의 짐승인을 5마리 처치하세요. 한 대가 아프니 물약을 챙기세요.</td><td class="a">북문의 태양기를 지나 숲 입구의 짐승인을 5마리 처치하세요. 공격이 강하니 물약을 챙기세요.</td><td class="n">★ 길 표식 유지</td></tr>
+<tr class=""><td class="loc">Quest 7</td><td class="b">숲에서 돌을 던지는 짐승인을 3마리 처치하세요. 뒤로 물러나며 던지니 먼저 노리세요.</td><td class="a">숲에서 돌을 던지는 짐승인을 3마리 처치하세요. 거리를 벌리며 공격하니 먼저 노리세요.</td><td class="n">★ &quot;던지는…던지니&quot; 반복</td></tr>
+<tr class=""><td class="loc">Quest 8</td><td class="b">숲의 우두머리를 처치하세요. 시야 안의 파티원이 처치해도 인정됩니다.</td><td class="a">숲의 우두머리를 처치하세요. 살아 있는 동안 가까운 파티원이 처치해도 됩니다.</td><td class="n">★ 쓰러져 있으면 인정 안 됨</td></tr>
+</table>
+<h2>파티</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">UI/PartyWidget.cpp:111</td><td class="b">[파티장] 김모험   Lv.5   마을</td><td class="a">김모험   Lv.5   마을   파티장  (파티장 줄은 금색 글자)</td><td class="n">대괄호 머리 없앰</td></tr>
+<tr class=""><td class="loc">WBP_Party TxtEmpty</td><td class="b">파티가 없습니다.<br>Ctrl → 상대 우클릭 → 파티 초대<br>채팅: /파티초대 이름</td><td class="a">파티가 없습니다.<br>Ctrl로 커서를 켠 뒤 상대를 우클릭해 초대하세요.<br>/파티초대 김모험</td><td class="n">★ &quot;Ctrl + 우클릭&quot;은 동시 누름으로 읽힘</td></tr>
+<tr class=""><td class="loc">Managers/JMPartyManager.cpp:16</td><td class="b">다른 채널에 있는 사람은 초대할 수 없습니다.</td><td class="a">다른 채널에 있는 캐릭터는 초대할 수 없습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMPartyManager.cpp:17</td><td class="b">상대가 이미 파티에 들어 있습니다.</td><td class="a">이미 다른 파티에 속한 캐릭터입니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMPartyManager.cpp:18</td><td class="b">상대가 다른 초대에 답하는 중입니다.</td><td class="a">상대가 이미 다른 파티 초대를 받았습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMPartyManager.cpp:21</td><td class="b">던전 안에서는 초대하거나 초대받을 수 없습니다.</td><td class="a">던전 안에서는 파티 초대를 주고받을 수 없습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMPartyManager.cpp:24</td><td class="b">파티 초대가 취소되었거나 이미 끝났습니다.</td><td class="a">이미 끝난 파티 초대입니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Managers/JMPartyManager.cpp:25</td><td class="b">파티에 들어 있지 않습니다.</td><td class="a">파티가 없습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Managers/JMPartyManager.cpp:27</td><td class="b">파티 요청을 처리하지 못했습니다.</td><td class="a">잠시 후 다시 시도해 주세요.</td><td class="n">★ 초대·탈퇴 공통 오류</td></tr>
+</table>
+<h2>HUD·상호작용·채팅</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">Player/Components/MyInteractionComponent.cpp:127</td><td class="b">[F] 줍기: 늑대 가죽</td><td class="a">[F] 늑대 가죽 줍기</td><td class="n">콜론 없앰</td></tr>
+<tr class=""><td class="loc">Player/Components/MyInteractionComponent.cpp:129</td><td class="b">[F] 경매장: 경매 관리인</td><td class="a">[F] 경매장 이용</td><td class="n">이름은 머리 위 이름표에 있음</td></tr>
+<tr class=""><td class="loc">Player/Components/MyInteractionComponent.cpp:131</td><td class="b">[F] 대화: 경비대장</td><td class="a">[F] 경비대장과 대화</td><td class="n">★ 누구에게 말을 거는지(받침에 따라 와/과)</td></tr>
+<tr class=""><td class="loc">Player/Components/MyInteractionComponent.cpp:132</td><td class="b">[F] 상점: 잡화 상인</td><td class="a">[F] 상점 이용</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Player/Components/MyInteractionComponent.cpp:372</td><td class="b">대상이 보이지 않아 멈췄습니다.</td><td class="a">대상을 놓쳐 자동 이동을 멈췄습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Player/Components/MyInteractionComponent.cpp:416</td><td class="b">자동 이동 시간이 지나 멈췄습니다.</td><td class="a">제한 시간 안에 도착하지 못해 자동 이동을 멈췄습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Player/Components/MyInteractionComponent.cpp:424</td><td class="b">길이 막혀 멈췄습니다.</td><td class="a">길이 막혀 자동 이동을 멈췄습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">UI/CombatHudWidget.cpp:229</td><td class="b">수령함에 받을 것이 있습니다</td><td class="a">경매장 수령함을 확인하세요.</td><td class="n">★ 골드만 들어와도 켜짐</td></tr>
+<tr class=""><td class="loc">UI/CombatHudWidget.cpp:299</td><td class="b">설정은 아직 준비 중입니다</td><td class="a">설정은 준비 중입니다.</td><td class="n">★ 기능 이름 필요</td></tr>
+<tr class=""><td class="loc">UI/CombatHudWidget.cpp:332</td><td class="b">던전 클리어 — 10초 뒤 마을로 이동</td><td class="a">던전 클리어<br>10초 후 마을로 이동합니다.</td><td class="n">★ 마침표</td></tr>
+<tr class=""><td class="loc">WBP_CombatHud BtnMenuSystem 툴팁</td><td class="b">설정 · 로그인 화면으로 · 게임 종료</td><td class="a">메뉴</td><td class="n">가운뎃점 나열 없앰</td></tr>
+<tr class=""><td class="loc">UI/ChatWidget.cpp:137</td><td class="b">사용법: /파티초대 캐릭터이름</td><td class="a">초대할 캐릭터 이름을 입력하세요.<br>/파티초대 김모험</td><td class="n">★ 입력 예시 한 줄</td></tr>
+<tr class=""><td class="loc">UI/ChatWidget.cpp:147</td><td class="b">알 수 없는 명령입니다.</td><td class="a">알 수 없는 명령어입니다.</td><td class="n"></td></tr>
+</table>
+<h2>로그인·접속·이동</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">WBP_Login EditAccountId 등 5칸</td><td class="b">입력값에 힌트와 같은 글자가 들어 있음</td><td class="a">입력값 비움(회색 힌트만)</td><td class="n">처음 누르면 글자를 지워야 하던 문제</td></tr>
+<tr class=""><td class="loc">WBP_Login EditSignUpPasswordConfirm</td><td class="b">비밀번호를 한 번 더</td><td class="a">비밀번호 확인</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:128</td><td class="b">존재하지 않는 ID입니다.</td><td class="a">등록되지 않은 아이디입니다.</td><td class="n">ID → 아이디</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:129</td><td class="b">비밀번호가 틀렸습니다.</td><td class="a">비밀번호가 일치하지 않습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:130</td><td class="b">이미 로그인되어 있습니다.</td><td class="a">이미 접속 중인 계정입니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:131</td><td class="b">서버 오류로 로그인하지 못했습니다.</td><td class="a">로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:132</td><td class="b">이전 접속을 정리하는 중입니다. 잠시 후 다시 로그인해 주세요.</td><td class="a">이전 접속을 종료하는 중입니다. 잠시 후 다시 로그인해 주세요.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:213</td><td class="b">가입되었습니다. 로그인해 주세요.</td><td class="a">계정을 만들었습니다. 로그인해 주세요.</td><td class="n">버튼 &quot;계정 만들기&quot;와 맞춤</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:214</td><td class="b">가입하지 못했습니다. 이미 있는 ID인지 확인해 주세요.</td><td class="a">계정을 만들지 못했습니다.</td><td class="n">★ 원인을 모름(성공 여부만 받음)</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:314</td><td class="b">다른 곳에서 같은 계정으로 로그인해 접속이 끊겼습니다.</td><td class="a">다른 곳에서 같은 계정으로 로그인해 접속이 종료되었습니다.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:315</td><td class="b">서버가 접속을 끊었습니다.</td><td class="a">서버와의 연결이 끊겼습니다.</td><td class="n"></td></tr>
+<tr class=""><td class="loc">Network/JMNetworkManager.cpp:221</td><td class="b">서버에 연결할 수 없습니다. 서버를 켠 뒤 다시 시도해 주세요.</td><td class="a">서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.</td><td class="n">&quot;서버를 켠 뒤&quot; 개발자 말투</td></tr>
+<tr class=""><td class="loc">Network/JMNetworkManager.cpp:609/622</td><td class="b">서버가 알려 준 레벨 DevMap이 클라이언트에 없습니다.</td><td class="a">지역 정보를 불러오지 못했습니다.</td><td class="n">개발 용어(자세한 내용은 로그)</td></tr>
+<tr class=""><td class="loc">Network/JMNetworkManager.cpp:630 외</td><td class="b">이동하는 중... / 방에 입장하는 중...</td><td class="a">이동 중 / 입장 중</td><td class="n">말줄임표·&quot;방&quot; 없앰</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:358</td><td class="b">인스턴스가 가득 차 들어갈 수 없습니다.</td><td class="a">지금은 던전이 모두 사용 중입니다. 잠시 후 다시 입장해 주세요.</td><td class="n">★</td></tr>
+<tr class=""><td class="loc">Network/PacketHandler.cpp:361</td><td class="b">처리 중인 작업이 끝나지 않아 이동하지 못했습니다. 다시 시도해 주세요.</td><td class="a">이동하지 못했습니다. 잠시 후 다시 시도해 주세요.</td><td class="n">★</td></tr>
+</table>
+<h2>부활</h2><table><tr><th>위치</th><th>지금</th><th>바꿀 문구</th><th>이유</th></tr>
+<tr class=""><td class="loc">UI/ReviveWidget.cpp:41</td><td class="b">쓰러졌습니다. 3초 뒤 부활할 수 있습니다.</td><td class="a">쓰러졌습니다.<br>3초 후 부활할 수 있습니다.</td><td class="n">두 줄</td></tr>
+<tr class=""><td class="loc">UI/ReviveWidget.cpp:42</td><td class="b">쓰러졌습니다. 부활하시겠습니까?</td><td class="a">쓰러졌습니다.</td><td class="n">묻지 않음. 버튼이 할 일을 말함</td></tr>
+<tr class="same"><td class="loc">WBP_Revive TxtRevive</td><td class="b">부활</td><td class="a">그대로</td><td class="n">★ 던전에서는 던전 안에서 부활하므로 &quot;마을에서&quot;는 틀림</td></tr>
+</table>
+</body></html>

@@ -1,4 +1,6 @@
 ﻿#include "UI/ShopWidget.h"
+#include "UI/WindowFrame.h"
+#include "UI/UIStyle.h"
 #include "UI/ItemSlotWidget.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
@@ -22,6 +24,10 @@ void UShopWidget::NativeConstruct()
 	if (BtnBuy) BtnBuy->OnClicked.AddUniqueDynamic(this, &UShopWidget::OnBuyClicked);
 	if (BtnSell) BtnSell->OnClicked.AddUniqueDynamic(this, &UShopWidget::OnSellClicked);
 	if (BtnClose) BtnClose->OnClicked.AddUniqueDynamic(this, &UShopWidget::OnCloseClicked);
+	if (Frame) FrameCloseHandle = Frame->OnCloseClicked.AddUObject(this, &UShopWidget::OnCloseClicked);
+	// 사기·팔기는 이 창의 주 동작(UI11 — 밝은 금 버튼)
+	JMUIStyle::ApplyButtonStyle(this, BtnBuy, true);
+	JMUIStyle::ApplyButtonStyle(this, BtnSell, true);
 	if (EditBuyCount) EditBuyCount->OnTextChanged.AddUniqueDynamic(this, &UShopWidget::OnCountChanged);
 	if (EditSellCount) EditSellCount->OnTextChanged.AddUniqueDynamic(this, &UShopWidget::OnCountChanged);
 
@@ -38,6 +44,7 @@ void UShopWidget::NativeConstruct()
 
 void UShopWidget::NativeDestruct()
 {
+	if (Frame) Frame->OnCloseClicked.Remove(FrameCloseHandle);
 	if (UJMShopManager* Shop = GetShopManager())
 	{
 		Shop->OnShopChanged.Remove(ShopChangedHandle);
@@ -81,8 +88,10 @@ void UShopWidget::Refresh()
 	const UJMDataManager* DataManager = GameInstance->GetSubsystem<UJMDataManager>();
 	const UJMInventoryManager* Inventory = GameInstance->GetSubsystem<UJMInventoryManager>();
 
-	if (TxtTitle) TxtTitle->SetText(FText::FromString(Shop->GetNpcName().IsEmpty() ? FString(TEXT("상점")) : Shop->GetNpcName()));
-	if (TxtGold) TxtGold->SetText(FText::FromString(FString::Printf(TEXT("%lld G"), Inventory ? Inventory->GetGold() : 0)));
+	const FText ShopTitle = FText::FromString(Shop->GetNpcName().IsEmpty() ? FString(TEXT("상점")) : Shop->GetNpcName());
+	if (TxtTitle) TxtTitle->SetText(ShopTitle);
+	if (Frame) Frame->SetTitle(ShopTitle);
+	if (TxtGold) TxtGold->SetText(FText::FromString(FString::Printf(TEXT("%s G"), *JMUIStyle::GoldText(Inventory ? Inventory->GetGold() : 0))));
 
 	// ---- 파는 품목: 칸의 숫자 = 1개 값 ----
 	const TArray<FJMShopEntry>& Entries = Shop->GetEntries();
@@ -114,6 +123,7 @@ void UShopWidget::Refresh()
 			Shown.ItemDbId = Entries[Index].ItemId;
 			Shown.ItemId = Entries[Index].ItemId;
 			Shown.Count = Entries[Index].BuyPrice;
+			ItemSlot->SetTooltipBuyPrice(Entries[Index].BuyPrice);
 			ItemSlot->SetItem(&Shown, DataManager ? DataManager->FindItemById(Entries[Index].ItemId) : nullptr);
 			ItemSlot->SetSelected(SelectedItemId == Entries[Index].ItemId);
 			ItemSlot->SetVisibility(ESlateVisibility::Visible);
@@ -127,13 +137,14 @@ void UShopWidget::Refresh()
 	{
 		if (Selected == nullptr)
 		{
-			TxtBuyInfo->SetText(FText::FromString(TEXT("살 물건을 고르세요")));
+			TxtBuyInfo->SetText(FText::FromString(TEXT("살 아이템을 고르세요.")));
 		}
 		else
 		{
 			const FItemTableRow* Row = DataManager ? DataManager->FindItemById(Selected->ItemId) : nullptr;
 			const FString Name = Row ? Row->DisplayName.ToString() : FString::FromInt(Selected->ItemId);
-			TxtBuyInfo->SetText(FText::FromString(FString::Printf(TEXT("구매: %s  %lld G × %d = %lld G"), *Name, Selected->BuyPrice, BuyCount, Selected->BuyPrice * BuyCount)));
+			// 상점 칸은 이름을 숨기므로 이름은 여기서 보인다(한 줄에 정보 하나 — U6)
+			TxtBuyInfo->SetText(FText::FromString(FString::Printf(TEXT("%s %d개\n구매 금액    %s G"), *Name, BuyCount, *JMUIStyle::GoldText(Selected->BuyPrice * BuyCount))));
 		}
 	}
 	if (BtnBuy) BtnBuy->SetIsEnabled(Selected != nullptr && BuyCount >= 1);
@@ -159,15 +170,16 @@ void UShopWidget::Refresh()
 	{
 		if (SellItem == nullptr)
 		{
-			TxtSellInfo->SetText(FText::FromString(TEXT("팔 아이템을 인벤토리에서 우클릭하세요")));
+			TxtSellInfo->SetText(FText::FromString(TEXT("인벤토리에서 판매할 아이템을 우클릭하세요.")));
 		}
 		else
 		{
 			const FString Name = SellRow ? SellRow->DisplayName.ToString() : FString::FromInt(SellItem->ItemId);
 			if (SellPrice <= 0)
-				TxtSellInfo->SetText(FText::FromString(FString::Printf(TEXT("판매: %s — 팔 수 없는 아이템입니다"), *Name)));
+				TxtSellInfo->SetText(FText::FromString(FString::Printf(TEXT("%s\n판매할 수 없는 아이템입니다."), *Name)));
 			else
-				TxtSellInfo->SetText(FText::FromString(FString::Printf(TEXT("판매: %s  %d G × %d / %lld개 = %lld G"), *Name, SellPrice, SellCount, SellItem->Count, static_cast<int64>(SellPrice) * SellCount)));
+				// 되사기 불가 안내는 판매할 때만(창 아래 상주 도움말은 지움 — U6)
+				TxtSellInfo->SetText(FText::FromString(FString::Printf(TEXT("%s %d개\n판매 금액    %s G\n판매한 아이템은 되살 수 없습니다."), *Name, SellCount, *JMUIStyle::GoldText(static_cast<int64>(SellPrice) * SellCount))));
 		}
 	}
 	if (BtnSell) BtnSell->SetIsEnabled(SellItem != nullptr && SellPrice > 0 && SellCount >= 1 && SellCount <= SellItem->Count);

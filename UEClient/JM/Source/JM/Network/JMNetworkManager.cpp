@@ -1,4 +1,4 @@
-#include "JMNetworkManager.h"
+﻿#include "JMNetworkManager.h"
 #include "JMLog.h"
 #include "NetworkSession.h"
 #include "Sockets.h"
@@ -218,7 +218,7 @@ void UJMNetworkManager::FinishConnect(FSocket* Socket, int32 Result)
 	UE_LOG(LogJMNet, Warning, TEXT("Connection failed: %s"), ConnectResultName(Result));
 	if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
 	{
-		UIManager->ShowSystemMessage(FText::FromString(TEXT("서버에 연결할 수 없습니다. 서버를 켠 뒤 다시 시도해 주세요.")));
+		UIManager->ShowSystemMessage(FText::FromString(TEXT("서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.")));
 	}
 }
 
@@ -606,7 +606,7 @@ void UJMNetworkManager::EnterGame(const FString& MapName)
 	{
 		UE_LOG(LogJMNet, Error, TEXT("[Network] EnterGame: level not found '%s'"), *PackageName);
 		if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
-			UIManager->ShowSystemMessage(FText::FromString(FString::Printf(TEXT("서버가 알려 준 레벨 %s이 클라이언트에 없습니다."), *MapName)));
+			UIManager->ShowSystemMessage(FText::FromString(TEXT("지역 정보를 불러오지 못했습니다.")));   // 자세한 이름은 위 로그
 		return;
 	}
 	SwitchGameMapLevel(FName(*MapName));
@@ -619,7 +619,7 @@ void UJMNetworkManager::TravelToRoomLevel(const FString& MapName)
 	if (MapName.IsEmpty() || !FPackageName::DoesPackageExist(PackageName))
 	{
 		UE_LOG(LogJMNet, Error, TEXT("[Network] TravelToRoomLevel: level not found '%s'"), *PackageName);
-		ReturnToLogin(FText::FromString(FString::Printf(TEXT("서버가 알려 준 레벨 %s이 클라이언트에 없습니다."), *MapName)));
+		ReturnToLogin(FText::FromString(TEXT("지역 정보를 불러오지 못했습니다.")));
 		return;
 	}
 
@@ -627,7 +627,7 @@ void UJMNetworkManager::TravelToRoomLevel(const FString& MapName)
 	// 이 창은 레벨 전환(ClearWidgets) 때 사라지고, 새 레벨의 AJMPlayerController::BeginPlay가 다시 띄운다.
 	if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
 	{
-		UIManager->ShowSystemMessage(FText::FromString(TEXT("이동하는 중...")), ESystemMessageType::Waiting);
+		UIManager->ShowSystemMessage(FText::FromString(TEXT("이동 중")), ESystemMessageType::Waiting);
 	}
 	PendingTravelLevel = FName(*MapName);
 	PendingTravelFrames = 2;

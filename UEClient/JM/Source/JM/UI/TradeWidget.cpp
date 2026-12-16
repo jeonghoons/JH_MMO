@@ -1,4 +1,6 @@
 ﻿#include "UI/TradeWidget.h"
+#include "UI/WindowFrame.h"
+#include "UI/UIStyle.h"
 #include "UI/ItemSlotWidget.h"
 #include "Blueprint/DragDropOperation.h"
 #include "Components/PanelWidget.h"
@@ -14,10 +16,10 @@ namespace
 {
 	FText OfferStatusText(const FJMTradeOffer& Offer, bool bConfirming)
 	{
-		if (bConfirming) return FText::FromString(TEXT("교환 처리 중"));
+		if (bConfirming) return FText::FromString(TEXT("거래 확정 중"));
 		if (Offer.bConfirmed) return FText::FromString(TEXT("확정"));
 		if (Offer.bLocked) return FText::FromString(TEXT("잠금"));
-		return FText::FromString(TEXT("제시 중"));
+		return FText::FromString(TEXT("준비 중"));
 	}
 
 	void SetShown(UWidget* Widget, bool bShown)
@@ -41,6 +43,11 @@ void UTradeWidget::NativeConstruct()
 	if (BtnLock) BtnLock->OnClicked.AddUniqueDynamic(this, &UTradeWidget::OnLockClicked);
 	if (BtnConfirm) BtnConfirm->OnClicked.AddUniqueDynamic(this, &UTradeWidget::OnConfirmClicked);
 	if (BtnCancel) BtnCancel->OnClicked.AddUniqueDynamic(this, &UTradeWidget::OnCancelClicked);
+	// 거래는 창 안의 취소·거절로만 끝낸다 — 틀의 닫기 X는 숨김(UI11)
+	if (Frame) Frame->SetCloseVisible(false);
+	// 확정·수락은 주 동작(밝은 금 버튼)
+	JMUIStyle::ApplyButtonStyle(this, BtnConfirm, true);
+	JMUIStyle::ApplyButtonStyle(this, BtnAccept, true);
 	if (EditGold) EditGold->OnTextCommitted.AddUniqueDynamic(this, &UTradeWidget::OnGoldCommitted);
 	if (EditCount) EditCount->OnTextCommitted.AddUniqueDynamic(this, &UTradeWidget::OnCountCommitted);
 
@@ -176,7 +183,12 @@ void UTradeWidget::Refresh()
 			const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 			const FItemTableRow* Row = DataManager ? DataManager->FindItemById(Selected->ItemId) : nullptr;
 			const FString Name = Row ? Row->DisplayName.ToString() : FString::FromInt(Selected->ItemId);
-			Text = FText::FromString(FString::Printf(TEXT("%s x%lld"), *Name, Selected->Count));
+			Text = FText::FromString(FString::Printf(TEXT("%s %lld개"), *Name, Selected->Count));
+		}
+		else if (bCanEdit && Mine.Items.Num() == 0)
+		{
+			// 올리는 법은 내 칸이 비었을 때만 안내(창 아래 상주 도움말은 지움 — U6)
+			Text = FText::FromString(TEXT("인벤토리의 아이템을 우클릭해 올리세요."));
 		}
 		TxtSelected->SetText(Text);
 	}

@@ -36,6 +36,10 @@ public:
 	void SetCooldownRemain(int32 RemainMs, int32 TotalMs);
 
 protected:
+	// 게임 화면 위 글자 — 진한 그림자(UI11)
+	virtual bool UseStrongShadow() const override { return true; }
+	// 꾸밈(UI11 U1): 쿨타임 원형 쓸기 이미지(BarCooldown 대신 — 아틀라스 한 칸을 UV로 보임), 키 숫자 아래 키 상자
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
@@ -68,6 +72,13 @@ protected:
 	TObjectPtr<class UTextBlock> TxtCount;
 
 private:
+	// 쿨타임 원형(UI11): CooldownAtlas 8×8 = 64칸, 칸 i = 남은 비율 1 - i/63 (SourceArt/UI/draw_ui_frame.py cooldown_atlas)
+	static constexpr int32 CooldownGrid = 8;
+	UPROPERTY(Transient)
+	TObjectPtr<class UImage> ImgCooldown;
+	int32 ShownCooldownFrame = -1;
+	void SetCooldownRatio(float Remain01);
+
 	void ShowCooldown(bool bVisible);
 	void ShowIcon(const TSoftObjectPtr<UTexture2D>& Icon);
 
