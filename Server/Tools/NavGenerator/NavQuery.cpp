@@ -11,7 +11,7 @@
 //   near <id> <x> <y> <z> <수평 범위> <높이 범위>      가장 가까운 폴리곤 (서버 AdjustPositionToNavMesh = 50 400, CanMove 시작점 = 200 300)
 //   path <id> <x1> <y1> <z1> <x2> <y2> <z2>            서버 FindPath와 같음 (범위 100 200)
 //   route <id> <x1> <y1> <z1> <x2> <y2> <z2>           path와 같고, 꺾임점을 pt 줄로 덧붙임
-//   move <id> <x1> <y1> <z1> <x2> <y2> <z2> <허용 cm>  서버 CanMove와 같음 (범위 200 300) — NavmeshManager::CanMove를 고치면 여기도 같이 고친다
+//   move <id> <x1> <y1> <z1> <x2> <y2> <z2> <허용 cm>  서버 CanMove와 같음 (범위 200 300, 바닥 높이 outFloorZ 포함 — SV8) — NavmeshManager::CanMove를 고치면 여기도 같이 고친다
 
 namespace
 {
@@ -108,7 +108,7 @@ int RunQueryMode(const std::string& navPath, const std::string& queryPath)
 					std::cout << "pt," << id << "," << i << "," << -sp[i * 3 + 2] << "," << sp[i * 3] << "," << sp[i * 3 + 1] << ",0,0,0" << std::endl;
 		}
 		else if (kind == "move") {
-			// 출력: ok(서버 CanMove 결과), 막힌 비율 t, 막힌 점과 목표의 수평 거리, 돌아가는 길 규칙으로 통과했는지(1), 0, 0, 0
+			// 출력: ok(서버 CanMove 결과), 막힌 비율 t, 막힌 점과 목표의 수평 거리, 돌아가는 길 규칙으로 통과했는지(1), 바닥 높이 z(통과했을 때 — 서버 outFloorZ), 0, 0
 			float x1, y1, z1, x2, y2, z2, tol;
 			ss >> x1 >> y1 >> z1 >> x2 >> y2 >> z2 >> tol;
 			float slack = 2.0f * tol;   // 서버 값. 시험용으로 줄 끝에 다른 값을 줄 수 있다
@@ -119,10 +119,13 @@ int RunQueryMode(const std::string& navPath, const std::string& queryPath)
 			query->findNearestPoly(s, ext, &filter, &sr, ns);
 			if (!sr) { std::cout << "move," << id << ",0,-1,-1,0,0,0,0" << std::endl; continue; }
 
+			// 목표 쪽 질의 높이는 시작점 바닥 ± 300으로 자른다(서버와 같음 — 목표 z는 그대로 믿지 않음)
+			const float ef[3] = { e[0], std::clamp(e[1], ns[1] - ext[1], ns[1] + ext[1]), e[2] };
+			float floorZ = ns[1];   // 바닥 조회가 실패하면 시작점 바닥(서버와 같음)
 			float t = 0, hn[3]; dtPolyRef rp[256]; int rn = 0;
 			const dtStatus st = query->raycast(sr, ns, e, &filter, &t, hn, rp, &rn, 256);
 			bool ok = false; float hitDist = 0;
-			if (dtStatusSucceed(st)) {
+			if (dtStatusSucceed(st) && !dtStatusDetail(st, DT_BUFFER_TOO_SMALL) && rn > 0) {
 				if (t >= 1.0f) ok = true;
 				else {
 					float hp[3]; dtVlerp(hp, ns, e, t);
@@ -130,15 +133,16 @@ int RunQueryMode(const std::string& navPath, const std::string& queryPath)
 					hitDist = sqrtf(dx * dx + dz * dz);
 					ok = hitDist < tol;
 				}
+				float cp[3];
+				if (ok && dtStatusSucceed(query->closestPointOnPoly(rp[rn - 1], ef, cp, nullptr))) floorZ = cp[1];
 			}
 			// 서버 CanMove의 보완 규칙(D-186)과 같은 내용: 목표가 걷는 영역에서 허용치 안이고 돌아가는 길이 직선 이동 + 허용치 × 2 이하면 통과
 			int detour = 0;
 			if (!ok) {
 				const float dext[3] = { tol, 300.0f, tol };
-				dtPolyRef dr = 0; float nd[3];
-				query->findNearestPoly(e, dext, &filter, &dr, nd);
-				const float ddx = nd[0] - e[0], ddz = nd[2] - e[2];
-				if (dr && ddx * ddx + ddz * ddz <= tol * tol) {
+				dtPolyRef dr = 0; float nd[3] = { 0, 0, 0 };
+				query->findNearestPoly(ef, dext, &filter, &dr, nd);
+				if (dr && (nd[0] - e[0]) * (nd[0] - e[0]) + (nd[2] - e[2]) * (nd[2] - e[2]) <= tol * tol) {
 					dtPolyRef dp[32]; int dn = 0;
 					const dtStatus ps = query->findPath(sr, dr, ns, nd, &filter, dp, &dn, 32);
 					if (!dtStatusFailed(ps) && !dtStatusDetail(ps, DT_PARTIAL_RESULT) && dn > 0 && dp[dn - 1] == dr) {
@@ -149,12 +153,12 @@ int RunQueryMode(const std::string& navPath, const std::string& queryPath)
 							for (int i = 1; i < cn; ++i) { const float ax = cs[i * 3] - cs[(i - 1) * 3], az = cs[i * 3 + 2] - cs[(i - 1) * 3 + 2]; len += sqrtf(ax * ax + az * az); }
 							const float ex = cs[(cn - 1) * 3] - nd[0], ez = cs[(cn - 1) * 3 + 2] - nd[2];
 							const float mx = e[0] - s[0], mz = e[2] - s[2];
-							if (ex * ex + ez * ez <= 1.0f && len <= sqrtf(mx * mx + mz * mz) + slack) { ok = true; detour = 1; }
+							if (ex * ex + ez * ez <= 1.0f && len <= sqrtf(mx * mx + mz * mz) + slack) { ok = true; detour = 1; floorZ = nd[1]; }
 						}
 					}
 				}
 			}
-			std::cout << "move," << id << "," << (ok ? 1 : 0) << "," << (t > 1.0f ? 1.0f : t) << "," << hitDist << "," << detour << ",0,0,0" << std::endl;
+			std::cout << "move," << id << "," << (ok ? 1 : 0) << "," << (t > 1.0f ? 1.0f : t) << "," << hitDist << "," << detour << "," << floorZ << ",0,0" << std::endl;
 		}
 	}
 

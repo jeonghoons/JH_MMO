@@ -245,7 +245,7 @@ namespace
 
 			LOG_INFO("metrics",
 				"sessions={} rooms={} players={} monsters={} in/s={:.0f} out/s={:.0f} sendCalls/s={:.0f} bufsPerSend={:.2f} atk(req/ok per s)={:.1f}/{:.1f} zones(total created/hits)={}/{} "
-				"move(total ok/speed/nav/bad/stale/rate)={}/{}/{}/{}/{}/{} "
+				"move(total ok/speed/nav/bad/stale/rate zfix zdiffMax)={}/{}/{}/{}/{}/{} {} {}cm "
 				"tickLate(avg/p50/p95/p99/max ms)={:.1f}/{:.1f}/{:.1f}/{:.1f}/{:.1f} tickBody(avg/p50/p95/p99/max ms)={:.2f}/{:.2f}/{:.2f}/{:.2f}/{:.2f} "
 				"viewPlayers(avg/p99/max)={:.1f}/{:.0f}/{:.0f} viewObjects(avg/p99/max)={:.1f}/{:.0f}/{:.0f} sendQ(total/sessionMax)={}/{} logDrop={} "
 				"viewAudit(must/missing mustNot/extra)={}/{} {}/{} aoi(nodes/depth)={}/{} "
@@ -270,7 +270,7 @@ namespace
 				"dbWait(p50/p99/max ms queueMax)={:.1f}/{:.1f}/{:.1f} {} moveBatch(packets/entries/early per s)={:.0f}/{:.0f}/{:.0f} acceptFails={}",
 				NetStats::Sessions.load(), rooms, players, Metrics::Monsters.load(), inPs, outPs, sendCallsPs, bufsPerSend, atkReqPs, atkOkPs, Metrics::ZonesCreated.load(), Metrics::ZoneHits.load(),
 				Metrics::MoveAccepted.load(), Metrics::MoveRejectSpeed.load(), Metrics::MoveRejectNav.load(), Metrics::MoveRejectInvalid.load(),
-				Metrics::MoveDroppedStale.load(), Metrics::MoveDroppedRate.load(),
+				Metrics::MoveDroppedStale.load(), Metrics::MoveDroppedRate.load(), Metrics::MoveHeightFixed.load(), Metrics::MoveHeightDiffMaxCm.exchange(0),
 				late.avg / 1000.0, late.p50 / 1000.0, late.p95 / 1000.0, late.p99 / 1000.0, late.max / 1000.0,
 				body.avg / 1000.0, body.p50 / 1000.0, body.p95 / 1000.0, body.p99 / 1000.0, body.max / 1000.0,
 				viewP.avg, viewP.p99, viewP.max, viewO.avg, viewO.p99, viewO.max,

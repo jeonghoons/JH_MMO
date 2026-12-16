@@ -26,10 +26,6 @@
 // 시작 마커 z = 지면 + 100cm(캐릭터 중심 높이). 내비메시 보정은 지면 높이를 주므로 캐릭터를 세울 때 이만큼 올린다
 static constexpr float START_UP_CM = 100.f;
 
-// 더미 봇의 캐릭터 중심 높이 = 바닥 + 플레이어 캡슐 반높이(BP_Player·BP_MyPlayer CapsuleHalfHeight 96, 메시 Z −88).
-// 원격 캐릭터는 중력 없이 받은 z에 그대로 서므로 시작 마커의 +100을 쓰면 4cm 떠 보인다(A5.1). 봇(DummyClient `Bot/BotMovement.cpp` SendMove)과 같은 값
-static constexpr float DUMMY_STAND_UP_CM = 96.f;
-
 // [Debug] DummySpawnZone 원 안에서 내비메시 위의 점을 고른다(핫존·시야 경계 시험). 구역이 없거나 다 찼거나 못 찾으면 false
 bool RoomTransfer::PickDummyZonePosition(Protocol::PositionInfo& out)
 {
@@ -401,8 +397,9 @@ void RoomTransfer::PlaceNewPlayer(const shared_ptr<Player>& player)
 	{
 		// 더미 봇([Debug]): DummySpawnZone이 있으면 그 안, DummyRoom=spread면 PickDummySpreadPosition, 그 밖에 구역이 있는 마을 Room은 시작 지점(실제 규칙),
 		// 그 밖(사냥터 Room·구역이 없는 Room)은 걷는 영역 전체에서 무작위(다른 구역 Room의 땅 = 마을 안은 피한다).
-		// 세 경우 모두 높이는 내비메시 바닥이므로 캐릭터 중심 높이(바닥 + DUMMY_STAND_UP_CM)로 올린다 —
-		// 클라이언트는 받은 z를 캡슐 중심으로 쓰므로 바닥 그대로면 원격 캐릭터가 땅에 묻혀 보인다(A5.1).
+		// 세 경우 모두 높이는 내비메시 바닥이므로 서기 높이(바닥 + MovementTable.ServerStandUpCm = 캡슐 반높이 96)로 올린다 —
+		// 클라이언트는 받은 z를 캡슐 중심으로 쓰므로 바닥 그대로면 원격 캐릭터가 땅에 묻혀 보인다(A5.1). 시작 마커의 +100을 쓰면 4cm 뜬다.
+		// 봇(DummyClient `Bot/BotMovement.cpp` SendMove)도 같은 값을 쓴다.
 		Protocol::PositionInfo dummyPos;
 		bool picked = false;
 		if (PickDummyZonePosition(dummyPos))
@@ -420,7 +417,7 @@ void RoomTransfer::PlaceNewPlayer(const shared_ptr<Player>& player)
 		}
 		if (picked)
 		{
-			dummyPos.set_z(dummyPos.z() + DUMMY_STAND_UP_CM);
+			dummyPos.set_z(dummyPos.z() + DataManager::GetMovementData(PLAYER_MOVEMENT_ID)->standUpCm);   // 서버 시작 때 행 존재를 확인했다
 			pos = dummyPos;
 		}
 	}

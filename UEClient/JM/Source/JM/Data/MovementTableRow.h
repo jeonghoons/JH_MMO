@@ -53,6 +53,9 @@ struct FMovementTableRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ServerAimMinIntervalMs = 200;
 	// 이동 잠금(SkillTable.MoveLockMs) 동안 서버가 인정하는 이동 거리 합계(서버 전용, D-199)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerMoveLockSlackCm = 120.f;
+	// 이동 높이(SV8, 서버 전용): 서기 높이 = 내비메시 바닥 + ServerStandUpCm(캡슐 반높이), 이동 z가 이 높이에서 ServerHeightToleranceCm 넘게 어긋나면 서버가 바로잡음
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerStandUpCm = 96.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerHeightToleranceCm = 150.f;
 
 	// 커서 모드 우클릭(UI6, D-274, 클라 전용): 직선 자동 걷기 시간 상한·막힘 판정 시간, 고를 수 있는 대상 최대 거리·커서와의 화면 거리(1080 기준)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 AutoWalkTimeoutMs = 10000;

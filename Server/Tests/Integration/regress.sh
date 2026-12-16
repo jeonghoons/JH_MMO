@@ -36,7 +36,7 @@ for W in $WHAT; do
     growth_err)    DEV=false; WANT=9 ;;
     auction_plain) PORT=8888; NORANGE=true; WANT=4 ;;
     auction_race)  PORT=8888; NORANGE=true; WANT=2 ;;
-    raw)           PORT=8888; NORANGE=true; WANT=8 ;;
+    raw)           PORT=8888; NORANGE=true; WANT=9 ;;   # move_test 3(SV8 height 포함) + dg4 6
     net)           PORT=8888; NORANGE=true; WANT=5 ;;
     login)         PORT=8888; NORANGE=true; WANT=6 ;;
     shutdown)
@@ -113,8 +113,8 @@ EOF
     auction_plain) (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py basic partial rejects dungeon) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     auction_race)  (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py race cancelrace) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     raw)
-      # DG3b: 시작 지점·거래 중 이동(PortalNoRange를 켜면 거리 거부를 보는 basic의 일부가 달라지므로 거리와 무관한 것만)
-      (cd "$SC" && python -I -X utf8 move_test.py starts trade) 2>&1 | tee -a "$RUN/test_out.txt"
+      # DG3b: 시작 지점·거래 중 이동(PortalNoRange를 켜면 거리 거부를 보는 basic의 일부가 달라지므로 거리와 무관한 것만), SV8: 어긋난 z 바로잡기
+      (cd "$SC" && python -I -X utf8 move_test.py starts trade height) 2>&1 | tee -a "$RUN/test_out.txt"
       # DG4: 혼자 입장·격리·로딩 대기 중 끊김·중복 로그인·파티 동반 입장·던전 안 부활
       (cd "$SC" && python -I -X utf8 dg4_test.py solo isolate cut_load dup_load party revive) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     net)

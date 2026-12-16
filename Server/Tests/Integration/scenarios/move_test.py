@@ -9,6 +9,7 @@
 #   cut_a     (MoveHandoffDelayMs 800) 포털 요청 0.3초 뒤(서비스 → 떠나기 사이) 접속을 끊음 → 곧바로 다시 로그인됨
 #   cut_b     (MoveHandoffDelayMs 800) 포털 요청 1.2초 뒤(떠나기 → 들어오기 사이) 접속을 끊음 → 곧바로 다시 로그인됨
 #   trade     Test1·Test2가 같은 포털 앞에서 거래를 연 뒤 Test1이 포털 → 양쪽 SC_TRADE_END(MOVED), Test2는 마을에 남음
+#   height    (SV8) Test1이 Test2 시야 안에서 50m 위 z로 한 걸음 → 통과하고 Test2가 그 자리에서 서기 높이로 봄, 제자리 패킷의 높이는 쌓이지 않음, 그 뒤 정상 이동도 보정 없이 통과
 #   revive    (DummyRoom=field, DummySpawnZone=보스 옆) 더미가 사냥터에서 죽은 뒤 부활 요청 → 마을 Room(SC_ROOM_CHANGE → 내 SC_ADD_OBJECT → SC_PORTAL_LIST → SC_REVIVE), 시작 지점 근처, 다시 포털로 나감
 import math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -232,10 +233,55 @@ def t_revive():
     c.close()
 
 
+def t_height():
+    c1 = mk.Client("Test1").enter()
+    c2 = mk.Client("Test2").enter()
+    try:
+        c1.corrections = 0
+        # 시작 지점이 다르면 Test1이 Test2 쪽으로 걸어가 시야에 들어간다(마을은 평지라 z는 그대로)
+        if c1.id not in c2.objects:
+            c1.walk_to(c2.x, c2.y, stop_cm=300)
+            c2.pump_until(lambda: c1.id in c2.objects, 5.0, "Test2 시야의 Test1")
+        stand_z = c1.z            # 서버가 준 정직한 높이(시작 마커 = 바닥 + 100, 서버 서기 높이 = 내비메시 바닥 + 96과 몇 cm 차이)
+        corr0 = c1.corrections
+
+        def seen_at(x, y, what):
+            # Test2가 Test1을 그 x·y에서 볼 때까지 기다린다 — 서버가 이동을 조용히 버리면 여기서 실패한다
+            c2.pump_until(lambda: math.hypot(c2.objects[c1.id][1] - x, c2.objects[c1.id][2] - y) < 5, 3.0, what)
+            return c2.objects[c1.id][3]
+
+        # ① 50m 위 z로 한 걸음 → 받아들여지고 높이는 서기 높이로
+        time.sleep(0.3)
+        c1.x += 80
+        c1.send_move(c1.x, c1.y, stand_z + 5000)
+        z = z_fixed = seen_at(c1.x, c1.y, "50m 위 이동을 Test2가 봄")
+        check("fixed", abs(z - stand_z) <= 20, f"Test2가 본 Test1 z {z:.0f} (서기 높이 {stand_z:.0f} ± 20이어야 함)")
+        # ② 제자리 패킷의 높이는 받지 않는다(허용치 안의 +140을 여러 번 보내도 쌓이지 않음)
+        for k in range(4):
+            time.sleep(0.2)
+            c1.send_move(c1.x, c1.y, stand_z + 140 * (k + 1))
+        c1.pump(0.3); c2.pump(0.6)
+        z = c2.objects[c1.id][3]
+        check("still", abs(z - z_fixed) < 1, f"제자리 패킷 뒤 z {z:.0f} (바로잡은 z {z_fixed:.0f} 그대로여야 함)")
+        # ③ 그 뒤 정상 이동은 보정 없이 통과하고 받은 z 그대로
+        for _ in range(5):
+            time.sleep(0.2)
+            c1.x += 60
+            c1.send_move(c1.x, c1.y, stand_z, 300.0, 0.0)
+            c1.pump(0.05)
+        c1.send_move(c1.x, c1.y, stand_z)
+        z = seen_at(c1.x, c1.y, "정상 이동을 Test2가 봄")
+        c1.pump(0.5)
+        check("nocorr", c1.corrections == corr0, f"보정 {c1.corrections - corr0}번(0이어야 함 — 높이는 조용히 바로잡음)")
+        check("standz", abs(z - stand_z) < 1, f"정상 이동 뒤 z {z:.0f} != 보낸 z {stand_z:.0f}")
+    finally:
+        c1.close(); c2.close()
+
+
 CASES = {
     "basic": t_basic, "starts": t_starts, "notavail": t_notavail, "wait": t_wait, "timeout": t_timeout,
     "cut_wait": lambda: cut_case(0.3, True), "cut_a": lambda: cut_case(0.3, False), "cut_b": lambda: cut_case(1.2, False),
-    "trade": t_trade, "revive": t_revive,
+    "trade": t_trade, "revive": t_revive, "height": t_height,
 }
 
 if __name__ == "__main__":

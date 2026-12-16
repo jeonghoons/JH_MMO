@@ -26,7 +26,7 @@ void SendMove(Bot& b, long long now, float nx, float ny, float yaw, Protocol::Mo
 	Protocol::PositionInfo* p = mv.mutable_pos_info();
 	// 높이는 새 위치의 바닥 기준(A5.1): 실제 클라이언트처럼 딛고 선 높이를 보낸다. 서버는 받은 z를 저장하고 다음 이동의 시작점을 그 위아래 3m에서 찾으므로,
 	// 처음 z를 계속 보내면 언덕·내리막에서 이동이 모두 거부된다. 메시가 없거나 바닥을 못 찾으면 지금 z
-	// z는 실제 클라이언트처럼 캐릭터 중심 높이(바닥 + 캡슐 반높이 96cm — BP_Player CapsuleHalfHeight, 서버 Room.cpp DUMMY_STAND_UP_CM과 같은 값).
+	// z는 실제 클라이언트처럼 캐릭터 중심 높이(바닥 + 캡슐 반높이 96cm — BP_Player CapsuleHalfHeight, `MovementTable.ServerStandUpCm`과 같은 값. 봇은 그 표를 읽지 않으므로 바꾸면 함께).
 	// 바닥 그대로 보내면 다른 클라이언트 화면에서 땅에 묻힌다
 	constexpr float STAND_UP_CM = 96.f;
 	float nz = b.z, ground = 0.f;

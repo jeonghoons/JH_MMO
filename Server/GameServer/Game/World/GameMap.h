@@ -120,7 +120,7 @@ public:
         return false;
     }
     bool IsInSafeZone(const Protocol::PositionInfo& pos) const { return IsInSafeZone(pos.x(), pos.y()); }
-    bool CanMove(const Protocol::PositionInfo& from, const Protocol::PositionInfo& to, float edgeToleranceCm = 100.f) const;
+    bool CanMove(const Protocol::PositionInfo& from, const Protocol::PositionInfo& to, float edgeToleranceCm = 100.f, float* outFloorZ = nullptr) const;
     bool IsOutOfBounds(const Protocol::PositionInfo& pos) const;
 
     NavmeshManager* GetNavManager() { return _navManager.get(); }

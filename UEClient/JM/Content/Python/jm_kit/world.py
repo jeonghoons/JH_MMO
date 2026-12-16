@@ -1204,6 +1204,36 @@ def asset_audit(paths=None, dirs=None):
 _PROBE = "PROBE_"
 
 
+def ground_z(args):
+    """지금 에디터 레벨에서 점마다 플레이어 캡슐을 위에서 떨어뜨려 멈춘 캡슐 중심 높이(cm)를 잰다(SV8 이동 높이 허용치 측정).
+    정직한 클라이언트가 보내는 z(캡슐 중심)와 같은 값이다. 충돌 대상은 WorldStatic·WorldDynamic(지형·소품 충돌 도형).
+    args = {"points": [[x, y, z_from, z_to], ...] cm, "radius": 42, "half_height": 96}. 못 맞으면 null.
+    점이 많으면 "in_file"(같은 형식의 JSON 목록)과 "out_file"(결과 z 목록 JSON)을 쓴다 — 그때 반환은 개수만."""
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    r = float(args.get("radius", 42.0))
+    hh = float(args.get("half_height", 96.0))
+    types = [unreal.ObjectTypeQuery.OBJECT_TYPE_QUERY1, unreal.ObjectTypeQuery.OBJECT_TYPE_QUERY2]
+    points = args.get("points", [])
+    if args.get("in_file"):
+        with open(args["in_file"], encoding="utf-8") as f:
+            points = json.load(f)
+    out = []
+    for x, y, z0, z1 in points:
+        hit = unreal.SystemLibrary.capsule_trace_single_for_objects(
+            world, unreal.Vector(x, y, z0), unreal.Vector(x, y, z1), r, hh, types, False, [], unreal.DrawDebugTrace.NONE, True)
+        if hit is None:
+            out.append(None)
+            continue
+        t = hit.to_tuple()
+        # FHitResult: blocking_hit, initial_overlap, time, distance, location(캡슐 중심), impact_point, ...
+        out.append(round(t[4].z, 1) if t[0] and not t[1] else None)
+    if args.get("out_file"):
+        with open(args["out_file"], "w", encoding="utf-8") as f:
+            json.dump(out, f)
+        return {"level": world.get_name(), "count": len(out), "hit": sum(1 for z in out if z is not None)}
+    return {"level": world.get_name(), "z": out}
+
+
 def probe(name, items):
     """메시를 레벨에 임시로 놓아 모습을 본다(라벨 PROBE_*, 충돌 없음). items = [{"mesh", "x", "y"(m), "scale", "yaw"}].
     다시 부르면 기존 PROBE_ 액터를 지우고 놓는다. 빈 목록이면 지우기만 한다. 저장 전에 반드시 지울 것."""
@@ -2109,6 +2139,8 @@ def run_step(name, step, args=None):
         from jm_kit import equip_layout
         importlib.reload(equip_layout)
         return equip_layout.run(step, args)
+    if step == "ground_z":
+        return ground_z(args)
     if step == "probe":
         return probe(name, args.get("items"))
     if step == "dress":

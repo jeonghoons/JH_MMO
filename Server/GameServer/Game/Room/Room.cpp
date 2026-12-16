@@ -12,6 +12,7 @@
 #include "Game/Room/RoomTrade.h"
 #include "Game/Room/RoomTransfer.h"
 #include "Network/Session.h"
+#include "Network/NetStats.h"
 #include "Packet/PacketHandler.h"
 #include "Game/Object/Player.h"
 #include "Game/Object/Monster.h"
@@ -585,11 +586,34 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 	}
 
 	// 5) 지형: 현재 위치에서 목표까지 내비메시 위로 막힘 없이 갈 수 있어야 한다(경계 밖 ServerNavToleranceCm까지 허용).
-	if (dist > 0.f && !_gameMap.CanMove(currentPos, position, rule->navToleranceCm))
+	if (dist > 0.f)
 	{
-		Metrics::MoveRejectNav.fetch_add(1);
-		reject();
-		return;
+		float floorZ = 0.f;
+		if (!_gameMap.CanMove(currentPos, position, rule->navToleranceCm, &floorZ))
+		{
+			Metrics::MoveRejectNav.fetch_add(1);
+			reject();
+			return;
+		}
+
+		// 6) 높이(SV8, D-377): 서기 높이(바닥 + ServerStandUpCm)에서 ServerHeightToleranceCm 넘게 어긋난 z는 조용히 서기 높이로 바로잡는다.
+		//    보정은 보내지 않는다 — 실제 지면과 내비메시가 크게 다른 곳에서 정직한 클라이언트가 끌림을 반복하지 않게. 서버 판정은 x·y만 본다.
+		//    차이는 double로 재고 지표에 넣기 전에 자른다(유한한 float라도 long long을 넘을 수 있다).
+		const double diff = std::fabs(static_cast<double>(position.z()) - (floorZ + rule->standUpCm));
+		NetStats::UpdateMax(Metrics::MoveHeightDiffMaxCm, static_cast<long long>(std::min(diff, 1e9)));
+		const float resolvedZ = rule->ResolveMoveZ(position.z(), floorZ);
+		if (resolvedZ != position.z())
+		{
+			Metrics::MoveHeightFixed.fetch_add(1);
+			LOG_DEBUG("Move", "높이 바로잡음 player={} z {:.0f} -> {:.0f} (바닥 {:.0f}, 차이 {:.0f})", player->GetId(), position.z(), resolvedZ, floorZ, position.z() - resolvedZ);
+			position.set_z(resolvedZ);
+		}
+	}
+	else
+	{
+		// 제자리(방향·상태만 바뀜): 지형 검사를 하지 않으므로 높이도 받지 않고 서버가 아는 높이를 그대로 쓴다.
+		// 받으면 제자리 패킷마다 허용치만큼 높이가 쌓여 바닥에서 멀어진다(Codex sv8-r1 지적).
+		position.set_z(currentPos.z());
 	}
 
 	player->SpendMoveBudget(dist);

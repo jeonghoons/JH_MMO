@@ -583,6 +583,16 @@ struct MovementData
 	int equipMinIntervalMs;    // 같은 캐릭터의 장착 요청 최소 간격 (MC3.2)
 	int aimMinIntervalMs;      // 같은 캐릭터의 스킬 조준 켜기 요청 최소 간격 — 끄기는 제한하지 않는다 (MC4.2d-1)
 	float moveLockSlackCm;     // 이동 잠금(SkillTable.MoveLockMs) 동안 인정하는 이동 거리 합계. 시전 순간 서버가 아는 위치는 마지막 이동 패킷(최대 전송 간격만큼 전)이라 그 차이를 받아 준다 (D-199)
+	float standUpCm;           // 서기 높이: 플레이어 z(캡슐 중심) = 내비메시 바닥 + 이 값(BP_Player 캡슐 반높이). 더미 배치도 이 값을 쓴다 (SV8)
+	float heightToleranceCm;   // 이동 z가 서기 높이에서 이만큼 넘게 어긋나면 서버가 서기 높이로 바로잡는다(보정은 보내지 않음, SV8)
+
+	// 통과한 이동의 저장 z(SV8): 클라이언트 z가 서기 높이(floorZ + standUpCm) ± heightToleranceCm 안이면 그대로, 밖이면 서기 높이.
+	// 안을 그대로 두는 까닭: 서버 내비메시는 높이를 성기게 찍어(지형과 최대 약 20cm) 바닥으로 덮어쓰면 다른 사람 화면에서 뜨거나 묻힌다.
+	float ResolveMoveZ(float clientZ, float floorZ) const
+	{
+		const float standZ = floorZ + standUpCm;
+		return std::fabs(clientZ - standZ) > heightToleranceCm ? standZ : clientZ;
+	}
 };
 
 // MovementTable에서 플레이어 기본값을 담은 행 (클라이언트 UJMDataManager도 같은 행을 쓴다)

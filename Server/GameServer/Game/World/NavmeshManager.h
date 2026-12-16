@@ -27,7 +27,10 @@ public:
 	bool IsOutOfBounds(const Protocol::PositionInfo& pos);
 
 	// 시작점에서 목표까지 내비메시 위로 막힘 없이 갈 수 있는가. 목표가 내비메시 경계 밖 edgeToleranceCm(수평 거리) 이내면 허용한다.
-	bool CanMove(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos, float edgeToleranceCm = 100.f);
+	// outFloorZ(선택, SV8): 통과하면 목표 x·y의 내비메시 바닥 높이(UE z). 시작점에서 이어 간 폴리곤에서 읽으므로 층이 겹친 곳에서도
+	// 이어진 바닥을 고른다. 직선 통과면 목표 z와 무관하고, 돌아가는 길 규칙은 목표 폴리곤을 목표 z(시작점 바닥 ± 300으로 자름) 근처에서 고른다.
+	// 목표가 경계 밖이면 그 폴리곤의 가장 가까운 점 높이.
+	bool CanMove(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos, float edgeToleranceCm = 100.f, float* outFloorZ = nullptr);
 
 	bool FindPath(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos, std::vector<Protocol::PositionInfo>& outPath);
 	

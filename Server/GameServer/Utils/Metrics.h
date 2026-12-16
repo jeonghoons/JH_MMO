@@ -142,6 +142,8 @@ namespace Metrics
 	inline std::atomic<long long> MoveDroppedStale{ 0 };   // 보정 전에 보낸 이동(옛 순번)
 	inline std::atomic<long long> MoveDroppedRate{ 0 };    // 너무 잦은 이동
 	inline std::atomic<long long> MoveDroppedDead{ 0 };    // 사망 중 이동 (A2.4)
+	inline std::atomic<long long> MoveHeightFixed{ 0 };    // 통과한 이동 중 z가 서기 높이 허용치 밖이라 서버가 바로잡은 수(SV8 — 보정은 보내지 않음, 정직한 클라이언트면 0)
+	inline std::atomic<long long> MoveHeightDiffMaxCm{ 0 }; // 통과한 이동의 |클라이언트 z - 서기 높이| 최대(구간 최대, 리포터가 읽으며 0으로) — 허용치를 정하는 측정용(SV8)
 
 	// 플레이어 사망·부활(A2.4, Room::PlayerRevive). 모두 누적
 	inline std::atomic<long long> PlayerDeaths{ 0 };

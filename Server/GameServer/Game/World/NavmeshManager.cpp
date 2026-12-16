@@ -153,8 +153,16 @@ bool NavmeshManager::IsOutOfBounds(const Protocol::PositionInfo& pos)
 	return (nearestRef == 0); 
 }
 
-bool NavmeshManager::CanMove(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos, float edgeToleranceCm)
+bool NavmeshManager::CanMove(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos, float edgeToleranceCm, float* outFloorZ)
 {
+	// 통과한 폴리곤 위에서 목표 x·y에 가장 가까운 점의 높이(목표가 폴리곤 위면 그 자리 높이)를 바닥으로 준다(SV8).
+	// 조회가 실패하면 시작점 바닥 높이를 준다(NavQuery move와 같은 규칙).
+	auto setFloor = [&](dtPolyRef ref, const float* dPos, float fallback) {
+		if (outFloorZ == nullptr) return;
+		float closest[3];
+		*outFloorZ = dtStatusSucceed(_navQuery->closestPointOnPoly(ref, dPos, closest, nullptr)) ? closest[1] : fallback;
+	};
+
 	if (!_navQuery) return false;
 
 	float dStart[3], dDest[3];
@@ -170,6 +178,12 @@ bool NavmeshManager::CanMove(const Protocol::PositionInfo& startPos, const Proto
 		return false;
 	}
 
+	// 목표 높이는 클라이언트 값이라 그대로 믿지 않는다(SV8) — 목표 쪽 폴리곤 질의 높이를 시작점 바닥 ± 시작점 세로 탐색 범위(300)로 자른다.
+	// 정직한 클라이언트(바닥 + 캡슐 반높이 근처)는 자르기 전과 같아 기존 판정이 그대로이고(시작점 바닥으로 바꾸면 경사·가장자리에서
+	// 다른 폴리곤이 골라져 돌아가는 길 판정이 바뀜 — sv8-r1 비교 시험), 50m 위 같은 엉터리 z는 이 범위로 묶인다.
+	// raycast는 수평으로만 보고, closestPointOnPoly는 폴리곤 위면 x·z만 본다. 높이를 쓰는 곳은 아래 돌아가는 길의 목표 폴리곤 찾기뿐이다.
+	const float dDestFlat[3] = { dDest[0], std::clamp(dDest[1], nearestStart[1] - extents[1], nearestStart[1] + extents[1]), dDest[2] };
+
 	float t = 0; // 충돌 발생 지점 비율 (0.0 ~ 1.0)
 	float hitNormal[3];
 	dtPolyRef path[256];
@@ -177,8 +191,9 @@ bool NavmeshManager::CanMove(const Protocol::PositionInfo& startPos, const Proto
 
 	dtStatus status = _navQuery->raycast(startRef, nearestStart, dDest, &_filter, &t, hitNormal, path, &pathCount, 256);
 
-	if (dtStatusSucceed(status)) {
-		if (t >= 1.0f) return true;
+	// 경로가 잘렸으면(DT_BUFFER_TOO_SMALL) 마지막 기록 폴리곤이 도착 폴리곤이 아니므로 직선 통과로 보지 않고 아래 돌아가는 길 규칙으로 넘긴다
+	if (dtStatusSucceed(status) && !dtStatusDetail(status, DT_BUFFER_TOO_SMALL) && pathCount > 0) {
+		if (t >= 1.0f) { setFloor(path[pathCount - 1], dDestFlat, nearestStart[1]); return true; }
 
 		float hitPos[3];
 		dtVlerp(hitPos, nearestStart, dDest, t);
@@ -187,6 +202,7 @@ bool NavmeshManager::CanMove(const Protocol::PositionInfo& startPos, const Proto
 		// 3D 거리로 재면 높이 차이만으로 여유를 다 써 버려 경계에 붙은 이동까지 거부된다(S1에서 발견).
 		const float dx = hitPos[0] - dDest[0], dz = hitPos[2] - dDest[2];
 		if (dx * dx + dz * dz < edgeToleranceCm * edgeToleranceCm) {
+			setFloor(path[pathCount - 1], dDestFlat, nearestStart[1]);
 			return true;
 		}
 	}
@@ -198,7 +214,7 @@ bool NavmeshManager::CanMove(const Protocol::PositionInfo& startPos, const Proto
 	const float destExtents[3] = { edgeToleranceCm, 300.0f, edgeToleranceCm };
 	dtPolyRef destRef = 0;
 	float nearestDest[3];
-	_navQuery->findNearestPoly(dDest, destExtents, &_filter, &destRef, nearestDest);
+	_navQuery->findNearestPoly(dDestFlat, destExtents, &_filter, &destRef, nearestDest);
 	if (!destRef) return false;
 
 	const float ddx = nearestDest[0] - dDest[0], ddz = nearestDest[2] - dDest[2];
@@ -228,7 +244,9 @@ bool NavmeshManager::CanMove(const Protocol::PositionInfo& startPos, const Proto
 	const float mx = dDest[0] - dStart[0], mz = dDest[2] - dStart[2];
 	const float moveLen = sqrtf(mx * mx + mz * mz);
 	// 여유 = 시작점·목표가 각각 경계 밖으로 나갈 수 있는 거리(허용치)의 합
-	return detourLen <= moveLen + 2.0f * edgeToleranceCm;
+	if (detourLen > moveLen + 2.0f * edgeToleranceCm) return false;
+	if (outFloorZ != nullptr) *outFloorZ = nearestDest[1];
+	return true;
 }
 
 bool NavmeshManager::FindPath(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos, std::vector<Protocol::PositionInfo>& outPath)
