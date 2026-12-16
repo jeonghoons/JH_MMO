@@ -43,7 +43,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-320** (2026-11-30) 서버·봇은 exe 기준으로 `Server/Data/Config/ServerConfig.ini`를 찾음(`--config` 가능), `[Paths]` DataRoot·DataTable, 데이터 `Server/Data/`. 출력: `Saved/`(지워도 됨)·`PerfResults/`(보관)·`PerfArchive/`(옛 zip 풀 곳), 모두 git 제외
 - **D-321** (2026-11-30) protobuf = vcpkg(버전은 `Server/vcpkg.json` + baseline 한 곳) + 서버·UE 모두 36.x. UE 헤더·lib은 `setup_deps.ps1`이 같은 빌드에서 복사, (UE 생성 코드는 D-324) 생성 코드 2벌(`GameServer/Protocol/Generated`·`UEClient/JM/ThirdParty/JMProtocol`), `Common/Protocol`엔 `.proto`만
 - **D-322** (2026-11-30) 측정 원자료는 커밋하지 않음: 과거분은 zip(보관 위치 D-325), 새 측정은 `Server/PerfResults/`, 인용 표·그림은 `Docs/benchmark/`. 옛 스크립트는 새 이름·경로로 고치되 실행 내용은 그대로(`PerfArchive/`에 풀면 동작)
-- **D-323** (2026-11-30) 시험은 `Server/Tests/`(`Integration/` 원시 소켓 각본·회귀 62개, `Load/` 봇 부하, `Unit/` SV2), `Server/Scripts/`는 개발 절차만(`Setup/`·`MapExport.bat`)
+- **D-323** (2026-11-30) 시험은 `Server/Tests/`(`Integration/` 원시 소켓 각본·회귀 67개 — SV10에서 `net` 5 추가, `Load/` 봇 부하, `Unit/` GoogleTest 단위 시험 — SV10에서 시작), `Server/Scripts/`는 개발 절차만(`Setup/`·`MapExport.bat`)
 - **D-325** (2026-12-01) 측정 원자료 zip·봇 패키지 zip은 GitHub Release에 공개 게시하지 않음: 원자료는 서버 PC 저장소 밖 `JH_MMO_Archive/`에 보관(2026-12-01 이전 커밋에 원본이 남음), 봇 패키지는 필요할 때 `make_botpack.ps1`로 만들어 노트북에 직접 옮김. 노트북 결과도 zip으로 사용자가 옮김
 - **D-324** (2026-11-30) UE 생성 코드는 JM 모듈(한 DLL) 안에서 컴파일: 파일은 `UEClient/JM/ThirdParty/JMProtocol/`, `Source/JM/Protocol/JMProtocol_*.cpp`가 `THIRD_PARTY_INCLUDES` + `check`·`verify` 치우기로 감싸 컴파일, 게임 코드는 `Protocol/JMProtocol.h`만. 외부 헤더 손수정 없음(전용 모듈은 별도 DLL이라 protobuf 전역 두 벌 위험)
 - **D-326** (2026-12-01) CC2 클라이언트 접속: 서버 주소는 `DefaultGame.ini` `[/Script/JM.JMNetworkManager]` `ServerHost`·`ServerPort`·`ConnectTimeoutSec`(5초), 명령줄 `-ServerHost=`·`-ServerPort=`가 우선. 접속은 백그라운드 스레드(논블로킹 Connect + 마감), 결과만 게임 스레드로. 연결되지 않은 동안 로그인 화면은 아무 요청도 보내지 않음(로그인·가입 버튼 꺼짐, 요청 보관 없음), 시험용 자동 로그인은 연결된 순간 실행
@@ -174,6 +174,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-213** (2026-11-19) CP1 시간 오차: 클라이언트 사전 검사(사망·앞 동작 중·쿨타임·응답 대기 → 보내지 않음) + 서버 `[Network] AttackEarlyToleranceMs` = 100(그 이하로 남은 앞 동작·쿨타임은 통과, 남은 시간을 다음 잠금·쿨타임에 더해 주기는 그대로. 무기 교체 잠금·피격 경직·몬스터 제외)
 - **D-214** (2026-11-19) 시험용 지연: 클라이언트 콘솔 변수 `jm.NetLagMs`·`jm.NetLagJitterMs`(출시 빌드 제외), 측정용 `AutoAttack`·`AttackStats`
 - **D-229** (2026-11-21) DG4 던전 구도·제작 방식: 꺾이는 외길(시작 방 14m → 방1 20m → 통로 → 방2 20m → 통로 → 우두머리 방 30m, 통로 폭 7m·문 4m, 전체 약 95 × 75m, 걷는 길 약 155m). 벽·바닥은 상자 + 월드 정렬 CC0 석재 재질(`M_Dungeon_Surface`), 그 앞에 Ruins 석판·기둥을 장식으로(모두 `NoCollision`), 충돌은 상자만. 천장 없음(밤하늘), 벽 높이 8m. 정의는 `scripts/dg4_layout.py`가 생성, 조립은 `jm_kit.dungeon`(`world_step dg_build`). 대륙용 `blockout`·`dress`는 쓰지 않음
+- **D-364** (2026-12-16) SV10 네트워크 코어: 수신 버퍼 정리는 남은 길이를 먼저 구해 `memmove`. 접속 받기 실패는 즉시 3번 다시 → 멈춤(Error 1번) → 로비 1초 주기 잡이 다시 걸기, 받기 전 끊긴 연결(`WSAECONNRESET`)은 세지 않고 바로 다시(64회 상한), 리슨 핸들·실패 계수·멈춤 상태는 `_listenLock`으로 `Close()`와 직렬화, 지표 `acceptFails`. 단위 시험은 GoogleTest를 vcpkg로(UE로는 복사 안 함), 회귀에 조각 수신 묶음 `net` 5개(67개) + `acceptFails=0` 판정. 구현 Fable, 검토 Codex 3바퀴
 
 ## 데이터
 

@@ -210,6 +210,8 @@ int main(int argc, char* argv[])
 	// 연결 정리(A5.0): 받지 않는 클라이언트의 송신 큐 상한(D-221)과 유휴 세션 검사(D-220)
 	Session::SetSendQueueLimit(GServerConfig.sendQueueLimit);
 	GLobby->StartIdleCheck(service);
+	// 접속 받기 멈춤 검사(SV10): 받기를 걸지 못해 멈췄으면 1초마다 다시 건다
+	GLobby->StartAcceptStallCheck(service);
 	Metrics::StartReporter();
 	
 	vector<thread> threads;

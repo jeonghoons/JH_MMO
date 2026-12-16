@@ -1,9 +1,10 @@
 {
-  "$comment": "서버 외부 라이브러리 버전의 단일 출처(CC4e·D-321). 기준선은 vcpkg-configuration.json. UE 쪽 protobuf도 같은 버전을 Scripts/Setup/setup_deps.ps1이 이 파일대로 받아 ProtobufCore에 복사한다(CC4f). 7.36.x = protobuf 36.x C++ 런타임.",
+  "$comment": "서버 외부 라이브러리 버전의 단일 출처(CC4e·D-321). gtest는 서버 단위 시험(Tests/Unit, SV10)용이고 버전은 기준선을 따른다. 기준선은 vcpkg-configuration.json. UE 쪽 protobuf도 같은 버전을 Scripts/Setup/setup_deps.ps1이 이 파일대로 받아 ProtobufCore에 복사한다(CC4f). 7.36.x = protobuf 36.x C++ 런타임.",
   "name": "jh-mmo-server",
   "version-string": "0",
   "dependencies": [
-    "protobuf"
+    "protobuf",
+    "gtest"
   ],
   "overrides": [
     { "name": "protobuf", "version": "7.36.2", "port-version": 1 }

@@ -3,6 +3,7 @@
 #   2) UE 모듈 UEClient/JM/Source/ProtobufCore/ 에 헤더(Include/)와 release lib(Lib/ + libs.txt)를 복사한다 — 서버와 항상 같은 버전
 #   3) git 훅 폴더를 켠다(core.hooksPath = .githooks — 커밋 전 프로토콜 검사)
 # 사용: powershell -NoProfile -ExecutionPolicy Bypass -File Server\Scripts\Setup\setup_deps.ps1
+# UE로는 protobuf와 그 의존만 넘긴다 — 서버 단위 시험용 GoogleTest(gtest·gmock, SV10)는 같은 vcpkg.json으로 받지만 UE 모듈에는 넣지 않는다.
 # vcpkg 프로그램은 환경변수 VCPKG_ROOT, 없으면 Visual Studio에 들어 있는 것(VC\vcpkg)을 쓴다. UE는 항상 release CRT(/MD)라 release lib만 복사한다.
 $ErrorActionPreference = 'Stop'
 
@@ -33,10 +34,12 @@ foreach ($d in 'Include', 'Lib') {
     $p = Join-Path $Dst $d
     if (Test-Path $p) { Remove-Item $p -Recurse -Force }
 }
-Copy-Item (Join-Path $Installed 'include') (Join-Path $Dst 'Include') -Recurse
+# 서버 전용 GoogleTest 헤더(gtest·gmock 폴더)는 빼고 복사한다
+New-Item (Join-Path $Dst 'Include') -ItemType Directory | Out-Null
+Get-ChildItem (Join-Path $Installed 'include') | Where-Object { $_.Name -notin 'gtest', 'gmock' } | Copy-Item -Destination (Join-Path $Dst 'Include') -Recurse
 New-Item (Join-Path $Dst 'Lib') -ItemType Directory | Out-Null
-# protobuf-lite·libprotoc(코드 생성기)는 게임에 필요 없어 뺀다
-$libs = Get-ChildItem (Join-Path $Installed 'lib\*.lib') | Where-Object { $_.Name -notmatch '^(libprotobuf-lite|libprotoc)' } | Sort-Object Name
+# protobuf-lite·libprotoc(코드 생성기)는 게임에 필요 없어 뺀다. gtest·gmock은 서버 단위 시험 전용이라 뺀다
+$libs = Get-ChildItem (Join-Path $Installed 'lib\*.lib') | Where-Object { $_.Name -notmatch '^(libprotobuf-lite|libprotoc|gtest|gmock)' } | Sort-Object Name
 Copy-Item $libs.FullName (Join-Path $Dst 'Lib')
 $libs.Name | Set-Content (Join-Path $Dst 'Lib\libs.txt') -Encoding ascii
 # 라이선스 원문(protobuf BSD-3, Abseil Apache-2.0, utf8_range MIT) — vcpkg가 share/<포트>/copyright로 설치한 것을 함께 둔다

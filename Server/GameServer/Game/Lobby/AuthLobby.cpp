@@ -235,6 +235,21 @@ void AuthLobby::CheckIdleSessions()
     ReserveJob(IDLE_CHECK_INTERVAL_MS, &AuthLobby::CheckIdleSessions);
 }
 
+void AuthLobby::StartAcceptStallCheck(weak_ptr<ServerService> service)
+{
+    _service = std::move(service);
+    ReserveJob(ACCEPT_STALL_CHECK_INTERVAL_MS, &AuthLobby::CheckAcceptStall);
+}
+
+void AuthLobby::CheckAcceptStall()
+{
+    // 멈춤이 아니면 원자 변수 한 번 읽고 끝난다. lock한 shared_ptr이 호출 동안 서비스와 그 Listener를 살려 둔다.
+    if (shared_ptr<ServerService> service = _service.lock())
+        service->RetryAcceptIfStalled();
+
+    ReserveJob(ACCEPT_STALL_CHECK_INTERVAL_MS, &AuthLobby::CheckAcceptStall);
+}
+
 void AuthLobby::OnPlayerClosed(int64_t playerUID, int sessionId)
 {
     const auto it = _online.find(playerUID);

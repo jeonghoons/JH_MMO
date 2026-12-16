@@ -38,6 +38,10 @@ public:
 	// 서버 시작 때 한 번 부른다. IdleTimeoutSec이 0이면 아무것도 하지 않는다.
 	void StartIdleCheck(weak_ptr<class ServerService> service);
 
+	// 접속 받기 멈춤 검사(SV10)를 시작한다: ACCEPT_STALL_CHECK_INTERVAL_MS마다 받기가 멈춰 있으면 다시 건다(ServerService::RetryAcceptIfStalled).
+	// 서버 시작 때 한 번 부른다. 유휴 검사와 달리 설정과 상관없이 항상 돈다.
+	void StartAcceptStallCheck(weak_ptr<class ServerService> service);
+
 private:
 	// 접속 중 캐릭터 목록(A2.7, D-158). 로비 잡 안에서만 읽고 쓴다. 더미 봇(전원이 한 캐릭터)은 넣지 않는다.
 	struct OnlineEntry
@@ -63,9 +67,12 @@ private:
 
 	// 예약 잡: 유휴 세션을 끊고 자신을 다시 예약한다.
 	void CheckIdleSessions();
+	// 예약 잡: 접속 받기가 멈춰 있으면 다시 걸고 자신을 다시 예약한다.
+	void CheckAcceptStall();
 
 private:
 	static constexpr DWORD IDLE_CHECK_INTERVAL_MS = 5000;
+	static constexpr DWORD ACCEPT_STALL_CHECK_INTERVAL_MS = 1000;
 	weak_ptr<class ServerService> _service;
 	shared_ptr<JobQueue> _jobQueue;
 	unordered_map<int64_t, OnlineEntry> _online;

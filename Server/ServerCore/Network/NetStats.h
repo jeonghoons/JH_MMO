@@ -16,6 +16,9 @@ namespace NetStats
 	inline std::atomic<long long> IdleKicks{ 0 };       // 유휴 타임아웃으로 끊은 세션 수(누적)
 	inline std::atomic<long long> SendQueueKicks{ 0 };  // 송신 큐 상한을 넘어 끊은 세션 수(누적)
 	inline std::atomic<long long> Accepts{ 0 };         // 받아들인 연결 수(누적, Listener::ProcessAccept — A5.4b)
+	// 받기(AcceptEx)를 걸지 못한 횟수(누적, SV10) — 세션 생성 실패와 AcceptEx 오류. 0이 정상이고 늘면 소켓·메모리 부족을 의심한다.
+	// 받기 전후에 상대가 끊은 연결 하나만의 실패는 세지 않는다.
+	inline std::atomic<long long> AcceptFails{ 0 };
 
 	// 송신 묶기(P1b) 조사 지표. 모두 누적.
 	// WSASend가 어느 경로에서 나갔는지: 잡 큐가 모아서(Flushes) / 송신 완료 직후 큐에 남은 것을 이어서(Continues — 송신 간격을 거치지 않음)

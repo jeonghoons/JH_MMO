@@ -9,7 +9,7 @@ description: DummyClient 봇(기본 창 없는 부하 모드, --view 창)으로 
 
 ## 시험 스크립트
 
-**지금 쓰는 시험은 `Server/Tests/`**(CC4-0, D-319·D-323 — 사용법 `README.md`): 통합 회귀 62개 `bash Integration/regress.sh [growth_main growth_err auction_plain auction_race raw]`, 짧은 부하 `bash Load/load.sh hunt_200 200 50 75 "--profile hunt"` → `python -I -X utf8 Load/summarize_load.py <결과 폴더> 200`, 경로는 `Tests/env.sh` 한 곳, 결과는 git 제외 `Server/PerfResults/`. 원시 소켓 공용 모듈의 최신본은 `Tests/Integration/lib/movekit.py`(P2 `SC_MOVE_BATCH`를 읽음 — 보관본의 옛 사본은 읽지 않음). 아래 `Server/PerfArchive/<날짜>_<ID>/` 경로는 그때의 측정 기록과 스크립트이고 (저장소 밖에 보관한 `JH_MMO_PerfData_2026-11.zip`을 풀어야 있음 — D-322·D-325), 안의 스크립트는 이름·경로만 고쳐 그 자리에서 다시 돌릴 수 있습니다(폴더의 `README.md`).
+**지금 쓰는 시험은 `Server/Tests/`**(CC4-0, D-319·D-323 — 사용법 `README.md`): 통합 회귀 67개 `bash Integration/regress.sh [growth_main growth_err auction_plain auction_race raw net shutdown]`, 단위 시험 `Server/Binaries/<구성>/ServerUnitTests.exe`, 짧은 부하 `bash Load/load.sh hunt_200 200 50 75 "--profile hunt"` → `python -I -X utf8 Load/summarize_load.py <결과 폴더> 200`, 경로는 `Tests/env.sh` 한 곳, 결과는 git 제외 `Server/PerfResults/`. 원시 소켓 공용 모듈의 최신본은 `Tests/Integration/lib/movekit.py`(P2 `SC_MOVE_BATCH`를 읽음 — 보관본의 옛 사본은 읽지 않음). 아래 `Server/PerfArchive/<날짜>_<ID>/` 경로는 그때의 측정 기록과 스크립트이고 (저장소 밖에 보관한 `JH_MMO_PerfData_2026-11.zip`을 풀어야 있음 — D-322·D-325), 안의 스크립트는 이름·경로만 고쳐 그 자리에서 다시 돌릴 수 있습니다(폴더의 `README.md`).
 
 연결 시험 스크립트는 `Server/PerfArchive/2026-11-19_A5.0/`(원시 소켓 `rawsock.py`·`stall_recv.py`·`idle.py`·`login_loop.py`, 실행 `f4.sh`·`verify.sh`·`chaos.sh`).
 

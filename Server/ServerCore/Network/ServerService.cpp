@@ -36,10 +36,21 @@ shared_ptr<Session> ServerService::CreateSession()
 	shared_ptr<Session> session = _sessionFactory();
 	if (session == nullptr)
 		return nullptr;
+
+	// Session 생성자의 WSASocket이 실패했다(소켓·커널 메모리 부족). 그대로 쓰면 IOCP 등록·AcceptEx가 모두 실패한다.
+	// 오류 코드는 생성자 뒤에 다른 소켓 호출이 없었다는 전제의 값이다(파생 클래스 생성자가 소켓 함수를 부르면 달라질 수 있음).
+	if (session->GetSocket() == INVALID_SOCKET)
+	{
+		LOG_WARN("Network", "세션 소켓을 만들지 못했습니다 (WSA 오류 {})", ::WSAGetLastError());
+		return nullptr;
+	}
 	session->SetService(shared_from_this());
 
 	if (_iocpCore->Register(session) == false)
+	{
+		LOG_WARN("Network", "세션을 IOCP에 등록하지 못했습니다 (오류 {})", ::GetLastError());
 		return nullptr;
+	}
 
 	return session;
 }
@@ -103,6 +114,27 @@ void ServerService::StopAccept()
 {
 	if (_listener != nullptr)
 		_listener->Close();
+}
+
+void ServerService::RetryAcceptIfStalled()
+{
+	if (_listener != nullptr)
+		_listener->RetryIfStalled();
+}
+
+bool ServerService::IsAcceptStalled() const
+{
+	return _listener != nullptr && _listener->IsAcceptStalled();
+}
+
+USHORT ServerService::GetBoundPort()
+{
+	return _listener != nullptr ? _listener->GetBoundPort() : 0;
+}
+
+int ServerService::AcceptExCallCount() const
+{
+	return _listener != nullptr ? _listener->AcceptExCallCount() : 0;
 }
 
 vector<shared_ptr<Session>> ServerService::SnapshotSessions()

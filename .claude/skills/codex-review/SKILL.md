@@ -28,6 +28,8 @@ grep -o '"rate_limits":{[^}]*}[^}]*}' "$f" | tail -1
 - **볼 범위**
   - 검토할 파일·경로와 위험 지점. 예: "돌진 중 대상 사망", "패킷 필드 호환"
   - 먼저 읽을 하위 문서. 예: `Server/CLAUDE.md`, 설계 문서의 해당 절
+  - **바뀐 경로가 속한 폴더의 지침 파일은 반드시 이름으로 적습니다**(`Server/` → `Server/CLAUDE.md`, `UEClient/JM/` → `UEClient/JM/CLAUDE.md`, `Common/Protocol/` → `Common/Protocol/CLAUDE.md`). Codex가 스스로 읽는 것은 루트 `AGENTS.md`뿐이라, 적지 않으면 읽는다는 보장이 없습니다(2026-12-16 확인 — 지난 서버 검토는 스스로 읽었지만 요청문에는 없었음).
+  - 답변 첫머리에 **실제로 읽은 지침·설계 문서 목록**을 쓰게 합니다.
 - **이미 한 검증**: 빌드·시험 결과와 결과 폴더. Codex가 다시 돌리지 않게 합니다.
 - **금지·답변 요구**
   - 한 줄이면 됩니다: "파일 수정·서버 실행·DB 접근 금지, `AGENTS.md`의 검토 답변 형식으로."
@@ -42,6 +44,9 @@ snap > $D/r1-status-before.txt
 codex exec --sandbox read-only -c 'approval_policy="never"' -m gpt-6.2-astra -c 'model_reasoning_effort="high"' \
   -o $D/r1-result.md - < $D/r1-request.md > $D/r1-log.txt 2>&1
 snap | diff $D/r1-status-before.txt - && echo "작업 트리 변경 없음"   # 이미 바뀐 파일·스테이징·미추적 파일 내용까지 해시로 비교
+# 지침을 실제로 읽었는지 세션 기록으로 확인(답변의 "읽은 목록"만 믿지 않음) — 0이면 같은 세션에 읽고 재판정하라고 이어 묻기(§3)
+sid=$(grep -m1 -o 'session id: [0-9a-f-]*' $D/r1-log.txt | cut -d' ' -f3)
+grep -E '"type":"(function_call|local_shell_call|custom_tool_call)"' ~/.codex/sessions/*/*/*/rollout-*$sid.jsonl | grep -cE 'Server[/\\]+CLAUDE\.md'   # 폴더에 맞게 바꿈
 ```
 
 - 일반 작업은 `-m gpt-6.2-sol -c 'model_reasoning_effort="medium"'`으로 부릅니다. 모델을 빼면 Sol(추론 none)으로 돕니다.

@@ -4,7 +4,7 @@
 
 ## 1. 빌드 의존성 (CC4e·CC4f·D-321)
 
-생성된 프로토콜 코드의 위치·`[[nodiscard]]` 처리·손 수정 금지 규칙은 [Server/CLAUDE.md](../Server/CLAUDE.md)에 있습니다. protobuf 라이브러리(36.x — Abseil·utf8_range 포함)와 protoc는 vcpkg가 `Server/vcpkg.json`(+ `vcpkg-configuration.json` 기준선) 버전대로 받아 `Server/vcpkg_installed/`에 둡니다 — 빌드할 때 자동, 연결은 `Directory.Build.props`·`.targets`의 `JHUseProtobuf`(외부 헤더 경고 끔, lib은 이름·`absl_*.lib`로 링크, CC4e·CC4f·D-321). UE도 같은 버전을 `Server/Scripts/Setup/setup_deps.ps1`로 받습니다.
+생성된 프로토콜 코드의 위치·`[[nodiscard]]` 처리·손 수정 금지 규칙은 [Server/CLAUDE.md](../Server/CLAUDE.md)에 있습니다. protobuf 라이브러리(36.x — Abseil·utf8_range 포함)와 protoc는 vcpkg가 `Server/vcpkg.json`(+ `vcpkg-configuration.json` 기준선) 버전대로 받아 `Server/vcpkg_installed/`에 둡니다 — 빌드할 때 자동, 연결은 `Directory.Build.props`·`.targets`의 `JHUseProtobuf`(외부 헤더 경고 끔, lib은 이름·`absl_*.lib`로 링크, CC4e·CC4f·D-321). UE도 같은 버전을 `Server/Scripts/Setup/setup_deps.ps1`로 받습니다. GoogleTest(1.18)도 같은 `vcpkg.json`으로 받고 `JHUseGTest` 프로젝트(단위 시험 `Server/Tests/Unit/ServerUnitTests.vcxproj`)만 링크합니다 — 둘 중 하나라도 켜면 `JHUseVcpkg`가 켜집니다. `setup_deps.ps1`은 gtest·gmock을 UE로 복사하지 않습니다(SV10, D-364).
 
 ## 2. DummyClient 폴더 구조 (CC4b·D-319)
 
@@ -23,6 +23,8 @@
 
 - **연결 정리 (A5.0, D-220·D-221)**: `Session::Disconnect`는 세션당 한 번만 동작하고 `OnDisconnected` → 세션 목록에서 빼기 → **`shutdown(SD_BOTH)` + `CancelIoEx`** 순서입니다(감사 F4 — 걸려 있던 `WSARecv`·`WSASend`가 세션 참조를 쥐고 있어, 취소하지 않으면 받지 않는 클라이언트의 세션·소켓·송신 큐가 남음). 서버가 스스로 끊는 조건 둘: ① **유휴 타임아웃** — 무엇이든 받으면 `Session::_lastRecvMs`를 갱신하고(`ProcessRecv`), `AuthLobby::CheckIdleSessions`(로비 예약 잡, 5초마다 자기 재예약)가 `ServerService::CloseIdleSessions`로 `[Network] IdleTimeoutSec`(60초, 0 = 끔) 동안 수신이 없던 세션을 끊습니다(로그인 전 연결 포함, 대상을 락 안에서 모으고 락 밖에서 끊음 — `Disconnect`가 `ReleaseSession`의 쓰기 락을 잡음). UE 클라이언트는 5초마다 `CS_PING`(하트비트), 봇은 방에 들어간 뒤 `--ping-interval`(1초)마다 보냅니다 — **클라이언트가 한동안 아무것도 보내지 않는 절차(긴 로딩 등)를 만들면 이 시간보다 짧은지 확인합니다.** ② **송신 큐 상한** — `Session::Send`가 큐에 넣은 뒤 쌓인 수가 `[Network] SendQueueLimit`(4000, 0 = 끔)을 넘으면 WARN 로그를 남기고 끊습니다(핑은 보내면서 받지 않는 클라이언트). 지표 `[metrics] conn(sessionObjs/handles idleKick/sendqKick)`: `sessions`는 `Disconnect` 순간 줄어들므로 끊긴 세션이 실제로 사라졌는지는 `sessionObjs`(살아 있는 `Session` 객체 수 — 바닥은 1, Listener가 다음 접속용을 하나 미리 만듦)·프로세스 핸들 수·`sendQ(total)`로 봅니다.
 - **세션 & 패킷**: 규칙은 [Server/CLAUDE.md](../Server/CLAUDE.md).
+- **수신 버퍼 (SV10, D-364)**: `RecvBuffer::CleanCheck`는 남은 길이를 **위치를 바꾸기 전에** 구하고, 남은 데이터를 맨 앞으로 `memmove`합니다(정리 뒤 `FreeSize() == 크기 - DataSize()`). 옛 코드는 읽기 위치를 먼저 0으로 해서 쓰기 위치가 줄지 않았고, 패킷을 처리한 뒤 잘린 패킷이 남으면(TCP 조각 수신) 처리한 바이트가 다시 데이터로 세어져 연결이 끊겼습니다. 시험은 단위 `RecvBufferTest`와 회귀 `net` 묶음(조각 수신 5경우).
+- **접속 받기 (SV10, D-364)**: AcceptEx는 한 번에 하나만 걸고, 걸려 있지 않은 동안 들어온 연결은 OS 대기열에서 기다립니다. `Listener::RegisterAccept`는 반복문입니다 — 세션 생성 실패·AcceptEx 오류는 즉시 3번 다시 하고, 그래도 안 되면 **멈춤**(`_acceptStalled`, Error 로그 1번) 뒤 `AuthLobby::CheckAcceptStall`(1초마다 항상)이 `ServerService::RetryAcceptIfStalled`로 다시 겁니다. 받기 전에 상대가 끊은 연결(`WSAECONNRESET`)은 세지 않고 바로 다시 겁니다(한 번에 64회 상한). 받기 이벤트 `_acceptOver`를 만지는 권리와 리슨 핸들의 락(`_listenLock` — `Close()`와 핸들을 쓰는 호출·실패 계수·멈춤 상태를 직렬화)은 `Listener.h` 머리 주석에 있습니다. 지표 `[metrics] acceptFails`(누적, 0이 정상 — 회귀 `net`이 0을 봄). 시험은 단위 `ListenerTest`(멈춤·재개·종료 겹침 9개).
 
 ## 6. Room 부품 상세 (CC8, D-329)
 

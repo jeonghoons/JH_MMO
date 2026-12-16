@@ -5,9 +5,12 @@
   - 출력: exe·lib = Server/Binaries/<구성>/, 중간 파일 = Server/Intermediate/<프로젝트>/<구성>/ (둘 다 git 제외)
   - C++ 표준: C++20 하나로 통일 (외부 라이브러리 ABI가 표준 버전에 따라 달라지지 않게)
   - SolutionDir: vcxproj를 따로 빌드해도 Server/ 를 가리키게 (msbuild에 /p:SolutionDir를 줄 필요 없음)
-  - vcpkg(CC4e, D-321): 프로젝트의 Globals에 <JHUseProtobuf>true</JHUseProtobuf>가 있으면 Server/vcpkg.json으로 protobuf를 받아
-    include·lib 경로를 붙인다(받은 것은 Server/vcpkg_installed/, git 제외). vcpkg 프로그램은 환경변수 VCPKG_ROOT,
-    없으면 Visual Studio에 들어 있는 것(VC\vcpkg)을 쓴다. 버전은 vcpkg.json + vcpkg-configuration.json(기준선)이 정한다.
+  - vcpkg(CC4e, D-321): JHUseVcpkg가 true인 프로젝트는 Server/vcpkg.json의 라이브러리를 받아 include·lib 경로를 붙인다
+    (받은 것은 Server/vcpkg_installed/, git 제외). 프로젝트의 Globals에 아래 중 하나를 적으면 JHUseVcpkg는 자동으로 켜진다.
+      <JHUseProtobuf>true</JHUseProtobuf>  protobuf 링크(GameServer·DummyClient)
+      <JHUseGTest>true</JHUseGTest>        GoogleTest 링크(Tests/Unit의 단위 시험, SV10)
+    vcpkg 프로그램은 환경변수 VCPKG_ROOT, 없으면 Visual Studio에 들어 있는 것(VC\vcpkg)을 쓴다.
+    버전은 vcpkg.json + vcpkg-configuration.json(기준선)이 정한다.
     링크할 lib은 Directory.Build.targets에서 이름으로 적는다(자동 링크는 끔 — protobuf-lite·libprotoc까지 함께 링크되지 않게).
 -->
 <Project>
@@ -24,7 +27,10 @@
     </ClCompile>
   </ItemDefinitionGroup>
 
-  <PropertyGroup Condition="'$(JHUseProtobuf)' == 'true'">
+  <PropertyGroup Condition="'$(JHUseProtobuf)' == 'true' Or '$(JHUseGTest)' == 'true'">
+    <JHUseVcpkg>true</JHUseVcpkg>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(JHUseVcpkg)' == 'true'">
     <VcpkgRoot Condition="'$(VcpkgRoot)' == '' And '$(VCPKG_ROOT)' != ''">$([MSBuild]::EnsureTrailingSlash('$(VCPKG_ROOT)'))</VcpkgRoot>
     <VcpkgRoot Condition="'$(VcpkgRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildExtensionsPath)\..\VC\vcpkg\'))</VcpkgRoot>
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
@@ -33,9 +39,9 @@
     <VcpkgTriplet>x64-windows-static-md</VcpkgTriplet>
     <VcpkgAutoLink>false</VcpkgAutoLink>
   </PropertyGroup>
-  <Import Project="$(VcpkgRoot)scripts\buildsystems\msbuild\vcpkg.props" Condition="'$(JHUseProtobuf)' == 'true' And Exists('$(VcpkgRoot)scripts\buildsystems\msbuild\vcpkg.props')" />
-  <!-- vcpkg 헤더(protobuf·Abseil)는 외부 헤더(/external:I)로 들어오므로 그 안의 경고는 끈다(/external:W0, CC4f) — 우리 코드의 경고는 그대로 -->
-  <ItemDefinitionGroup Condition="'$(JHUseProtobuf)' == 'true'">
+  <Import Project="$(VcpkgRoot)scripts\buildsystems\msbuild\vcpkg.props" Condition="'$(JHUseVcpkg)' == 'true' And Exists('$(VcpkgRoot)scripts\buildsystems\msbuild\vcpkg.props')" />
+  <!-- vcpkg 헤더(protobuf·Abseil·gtest)는 외부 헤더(/external:I)로 들어오므로 그 안의 경고는 끈다(/external:W0, CC4f) — 우리 코드의 경고는 그대로 -->
+  <ItemDefinitionGroup Condition="'$(JHUseVcpkg)' == 'true'">
     <ClCompile>
       <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
     </ClCompile>

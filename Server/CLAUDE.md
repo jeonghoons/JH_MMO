@@ -17,7 +17,7 @@ Server/
 │  └─ NavGenerator/           [exe] 내비메시(.nav) 생성 도구
 ├─ Data/                      런타임 데이터(git 추적) — Config/ServerConfig.ini(+ git 밖 .local.ini) · Map/<레벨>/(_Geo.nav·_Logic.json)
 ├─ Database/                  schema.sql · migrations/ · migrate.ps1
-├─ Tests/                     시험 실행기 — env.sh(경로 한 곳) · Integration/(회귀 regress.sh) · Load/(램프 load.sh)
+├─ Tests/                     시험 실행기 — env.sh(경로 한 곳) · Integration/(회귀 regress.sh) · Load/(램프 load.sh) · Unit/(GoogleTest 단위 시험, ServerCore 링크)
 ├─ Scripts/                   Setup/setup_deps.ps1(새 clone 1회) · MapExport.bat
 ├─ ThirdParty/                소스로 함께 빌드하는 외부 코드(Detour·Recast·Json, 각 LICENSE·VERSION)
 └─ (git 제외) Binaries/ Intermediate/ vcpkg_installed/ Saved/(로그·metrics, 지워도 됨) PerfResults/(새 측정 원자료) PerfArchive/(옛 측정 zip을 푸는 곳)
@@ -32,6 +32,7 @@ Server/
 
 - `GameServer` (`Server/GameServer/GameServer.vcxproj`) — 실제 게임 서버, 진입점은 `GameServer.cpp`.
 - `DummyClient` (`Server/Tools/DummyClient/`) — 시험 봇(기본 부하 모드, `--view` 창 모드). ServerCore를 쓰지 않고 생성 코드를 직접 컴파일합니다(폴더 [SERVER_INTERNALS §2](../Docs/SERVER_INTERNALS.md), 새 패킷은 `gen-packets` 스킬).
+- `ServerUnitTests` (`Server/Tests/Unit/`) — GoogleTest 단위 시험(ServerCore 링크, 솔루션 가상 폴더 `4.Tests`). 빌드한 뒤 `Binaries/<구성>/ServerUnitTests.exe`를 실행합니다(SV10).
 - `NavGenerator` (`Server/Tools/NavGenerator/`) — 내비메시 생성 도구. **UE에서 맵 지오메트리를 다시 export할 때마다 재실행해야 합니다**(실행법·출력·`--query` 모드는 `nav-export` 스킬). 내보내는 지오메트리는 **UE에서 캐릭터가 부딪히는 메시와 지형(스태틱메시·ISM·Landscape, 충돌 켜짐 + Pawn Block)만**입니다 — 서버 이동 검증이 이 내비메시를 쓰므로 기준이 어긋나면 지나갈 수 있는 곳에서 플레이어가 끌려갑니다(좌표 변환은 [DESIGN_CONTROL_CAMERA](../Docs/DESIGN_CONTROL_CAMERA.md) 서버 권위 이동 5). **`NavmeshManager::CanMove`를 고치면 `NavQuery.cpp`의 `move`도 같이 고칩니다**(두 프로젝트가 코드를 공유하지 않음).
 
 시험은 `Server/Tests/`의 실행기(회귀 `Integration/regress.sh`, 램프 `Load/load.sh`)와 봇·UE 클라이언트로 합니다 — 절차는 [Docs/TESTING.md](../Docs/TESTING.md)와 `load-test` 스킬.
@@ -49,6 +50,7 @@ Server/
 - **송신 묶기 (P1b)**: 잡 큐 안에서 부른 `Send`는 그 큐의 보낼 세션 목록에 모였다 나갑니다. **주의**: ① 방 작업 안에서 보낸 패킷은 최대 `SendFlushIntervalMs` 늦게 나갑니다 — 보낸 직후 `Disconnect`하면 버려지므로 끊기 전에 꼭 보내야 하는 패킷은 `Session::ForceClose`(끊기 전에 전송을 걸고 `Disconnect`)를 씁니다. 단 `ForceClose`는 전송을 걸 뿐 도착을 보장하지 않습니다(끊을 때 `CancelIoEx`가 진행 중인 송신을 취소하고, 다른 전송이 진행 중이면 큐에만 남은 패킷은 버려짐) — 반드시 닿아야 하면 `HasPendingSend()`가 false가 된 뒤 끊습니다. ② **잡 큐(Room)를 없앨 때는 먼저 그 큐의 보낼 세션 목록을 모두 내보내야 합니다**(남은 세션은 이후 송신이 조용히 멈춤) — 그 큐의 작업 안에서 `JobQueue::CloseSendBatch()`를 부릅니다(`Room::Close`처럼). 잡 큐를 가진 다른 객체를 없앨 때도 같습니다.
 - **이동 묶음 (P2)**: **다른 사람에게 보일 이동을 새로 보내는 곳은 `BroadcastAOI`가 아니라 `Room::QueueMove`를 쓰고, 클라이언트가 이동 패킷에서 새 필드를 읽게 되면 `MoveEntry`에도 넣습니다.** `BroadcastAOI`는 그 대상의 대기 이동을 먼저 보낸 뒤 방송합니다.
 - **연결 정리 (A5.0)**: `Session::Disconnect`는 세션당 한 번, `OnDisconnected` → 세션 목록에서 빼기 → **`shutdown(SD_BOTH)` + `CancelIoEx`** 순서입니다. 서버는 유휴 타임아웃(`[Network] IdleTimeoutSec`)으로 끊으므로 **클라이언트가 한동안 아무것도 보내지 않는 절차(긴 로딩 등)를 만들면 이 시간보다 짧은지 확인합니다.**
+- **접속 받기 (SV10)**: 받기 이벤트 `_acceptOver`는 하나뿐이라 **`Listener.h` 머리 주석의 소유권(완료 워커 / `RegisterAccept` 안 / 멈춤)과 `_listenLock` 범위(세션 생성은 락 밖, 리슨 핸들 사용·실패 계수·멈춤 상태는 락 안)를 지킵니다.** 리슨 소켓을 쓰는 호출을 추가하면 같은 락 안에서 `_closing`을 봅니다. 실패 정책 상세 [SERVER_INTERNALS §5](../Docs/SERVER_INTERNALS.md).
 - **세션 & 패킷**: `GameSession::GetPlayer()`/`SetPlayer()`는 `atomic<shared_ptr>`(로비 잡이 넣고 수신 스레드·`Disconnect`를 부른 스레드가 읽음), 플레이어의 방 `GameObject::GetCurrentRoom()`/`SetOwnerRoom()`은 `atomic<weak_ptr>`입니다. **핸들러 안에서는 한 번만 읽어 지역 변수로 씁니다**(A5.0, 감사 F3·F9).
 - **월드 모델·시야(AOI)**: 각 `Room`은 자신의 `GameMap`(`AoiIndex`, 수치는 `WorldTable.csv`)과 `NavmeshManager`를 소유합니다. **위치를 바꾸면 이동이 끝난 뒤 반드시 `UpdateMap`(플레이어 `PlayerMove`, 몬스터 `NpcMove`)을 불러야 합니다** — 늦게 부르면 AOI가 옛 위치를 들고 경계에서 판정이 틀립니다(`[Debug] ViewAudit`로 확인). 드랍·NPC는 시야가 따로라 **플레이어 위치를 바꾸는 경로를 추가하면 `UpdateMap` 뒤에 `RoomDrops::UpdateDropView`·`RoomNpcs::UpdateNpcView`도 부릅니다.** 드랍·NPC는 `_objects`(캐릭터 전용 — 전투·시야 코드가 `Character`로 바로 캐스팅함)에 넣지 않습니다.
 
