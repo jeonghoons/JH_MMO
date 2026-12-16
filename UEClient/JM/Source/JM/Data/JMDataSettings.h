@@ -48,6 +48,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
 	TSoftObjectPtr<UDataTable> MonsterPhaseTable;
 
+	// 레벨별 시야 수치(ED2). 수치의 권위는 서버, 클라이언트는 개발 표시(ShowView)에만 읽는다
+	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
+	TSoftObjectPtr<UDataTable> WorldTable;
+
 	// 공용 UI 스타일(글꼴 — D-270). UE 전용(서버는 읽지 않음)
 	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
 	TSoftObjectPtr<UDataTable> UIStyleTable;

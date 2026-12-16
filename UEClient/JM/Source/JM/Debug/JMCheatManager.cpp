@@ -1,4 +1,5 @@
 ﻿#include "Debug/JMCheatManager.h"
+#include "Debug/JMDebugDrawSubsystem.h"
 #include "JMLog.h"
 #include "Player/JMPlayerController.h"
 #include "Player/JMMyPlayer.h"
@@ -592,4 +593,23 @@ void UJMCheatManager::UIToggle(const FString& WidgetName)
 		UIManager->ToggleWidget(FName(*WidgetName));
 		UE_LOG(LogJMCheat, Log, TEXT("UIToggle: %s"), *WidgetName);
 	}
+}
+
+// ---- 개발 표시(ED2): 서버 시야·몬스터 AI 반경. 그리기와 상태는 UJMDebugDrawSubsystem이 갖는다 ----
+void UJMCheatManager::ShowView(int32 Enable)
+{
+	UJMDebugDrawSubsystem* Draw = GetWorld() ? GetWorld()->GetSubsystem<UJMDebugDrawSubsystem>() : nullptr;
+	if (!Draw) return;
+	const bool bShow = Enable < 0 ? !Draw->IsShowView() : Enable != 0;
+	Draw->SetShowView(bShow);
+	UE_LOG(LogJMCheat, Log, TEXT("ShowView: %d"), bShow ? 1 : 0);
+}
+
+void UJMCheatManager::ShowMonsterAi(int32 Enable)
+{
+	UJMDebugDrawSubsystem* Draw = GetWorld() ? GetWorld()->GetSubsystem<UJMDebugDrawSubsystem>() : nullptr;
+	if (!Draw) return;
+	const bool bShow = Enable < 0 ? !Draw->IsShowMonsterAi() : Enable != 0;
+	Draw->SetShowMonsterAi(bShow);
+	UE_LOG(LogJMCheat, Log, TEXT("ShowMonsterAi: %d"), bShow ? 1 : 0);
 }

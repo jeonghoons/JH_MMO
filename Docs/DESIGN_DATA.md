@@ -50,7 +50,7 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 | QuestTable | (2026-11-22 Q1) 퀘스트별 NPC·종류(처치/수집)·대상·수량·권장 레벨·보상(경험치·골드·아이템) + 이름·설명(클라 전용) — 서버·UE 공용, `balance.py --write`가 생성 |
 | UIStyleTable | (2026-11-22 UI1, D-270) **UE 전용(서버는 읽지 않음)** — 스타일 키(Body·Title)별 글꼴 에셋·대신 쓸 글자체. 글자 크기·색은 각 위젯이 정함 |
 | UITable | 해당 기능 작업 시 |
-| WorldTable | 맵별 시야(AOI) 수치·부활 규칙 — 서버 전용(2026-10-31 A1.3, 2026-11-16 A2.4) |
+| WorldTable | 맵별 시야(AOI) 수치·부활 규칙 — 권위는 서버, UE는 개발 표시용 `DT_WorldTable`(2026-10-31 A1.3, 2026-11-16 A2.4, 2026-12-17 ED2) |
 | BodyTable | 체형별 기준 캐릭터 구성(리더·눈·이·헤어·몸 머티리얼·AnimBP, 공용 피격·사망 몽타주) — 클라 전용(2026-11-07 MC4.1, 2026-11-08 MC4.2) |
 | WeaponTypeTable | 무기 타입별 연출(레이어 AnimBP, 이후 등 소켓·넣기 지연) — 클라 전용(2026-11-08 MC4.2) |
 
@@ -166,7 +166,7 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 ### WeaponTypeTable (클라이언트 전용, 2026-11-08 MC4.2)
 무기 "종류"마다 달라지는 연출 값. `Name` = `EWeaponType` 값(1 Unarmed, 2 Sword, 3 Bow — SkillTable ID 첫째 자리와 같음, 맨손도 행이 있음), `WeaponType`(enum 이름 — 로더가 `Name`과 어긋나면 경고하고 그 행을 쓰지 않음), `AnimLayer`(`ALI_Weapon`을 구현한 레이어 AnimBP `ABP_Layer_<WeaponType>` — `ABP_PlayerBase`에 `LinkAnimClassLayers`로 연결, 비면 연결 안 함). MC4.3의 등 소켓·넣기 지연 같은 무기 타입별 값은 이 표에 열을 추가합니다. 아이템별로 자세를 달리할 필요가 생기면 그때 ItemTable에 덮어쓰기 열을 더합니다. 서버는 읽지 않습니다. (2026-11-09 MC4.2d-2) 넣기 열: `SheatheDelaySec`(마지막 공격·조준 해제 뒤 넣기까지 초, 0 = 항상 손에 듦 — 지금 활 5, 나머지 0), `SheatheMontage`(넣기 동작, 상체 슬롯), `SheatheSwapSec`(넣기 동작 중 무기를 등 소켓으로 옮기는 시각, 활 0.45). UE: `FWeaponTypeTableRow`(`Source/JM/Data/WeaponTypeTableRow.h`), `DT_WeaponTypeTable`, 조회 `UJMDataManager::FindWeaponType`; 장착 무기가 바뀌면(`SC_CHANGE_EQUIP`) `UEquipmentComponent`가 레이어 클래스를 로드해 `ULeaderPoseAppearance::Apply`에서 연결합니다.
 
-### WorldTable (서버 전용, 2026-10-31 A1.3)
+### WorldTable (2026-10-31 A1.3 — 2026-12-17 ED2부터 UE도 `DT_WorldTable`로 임포트, 개발 표시 `ShowView`만 읽음)
 `Name`(worldId, 1001~), `MapName`(맵 리소스 파일 이름 = `GameMap::LoadMapData` 인자, 중복 불가), `CellSizeCm`(AOI 큰 셀 한 변 — 셀마다 쿼드트리, 100~100000), `QuadSplitCount`(쿼드트리 노드가 이 수를 넘으면 4분할, 1~1000), `QuadMinSizeCm`(이보다 작은 노드로는 나누지 않음, 100~CellSizeCm), `ViewRadiusCm`(목표 시야 반경 R — 이 안의 캐릭터는 반드시 보임, 100~100000), `ViewHysteresisCm`(H — 나갈 때는 R+H를 넘어야 사라짐, 0~R), `ReviveDelaySec`(플레이어가 죽은 뒤 부활 요청 `CS_REVIVE`를 받기까지의 초, 0~3600 — 클라이언트에는 `SC_DEAD.revive_delay_ms`로 전달, A2.4), `ReviveHpPercent`(부활 HP = 최대 HP × 이 값 ÷ 100, 1~100), `ChannelCapacity`(채널 하나의 정원 = 그 채널의 모든 Room 인원 합 — 로그인 때 인원이 이 값 미만인 가장 낮은 채널에 배정하고 모두 찼으면 새 채널을 만듦, Room별 정원은 없음, 1~10000, 2026-11-19 D-215·DG3a. 옛 이름 `RoomCapacity`), `PortalCooldownMs`(포털을 쓴 뒤 다시 쓸 수 있을 때까지의 ms, 0~60000 — L5, D-203). 서버가 쓰는 레벨(`ServerConfig` `[World] MapName`) 행이 없으면 시작을 중단합니다. 현재 행: 1001 ParagonSample(셀 5000, 분할 8, 최소 노드 500, R 5000, H 500 — R·H는 A1.3b 스크린샷으로 결정, 부활 대기 5초·HP 100%, 채널 정원 500), 1002 Continent01(시야 수치는 1001과 같음, 채널 정원 500 — `DESIGN_PARTY_DUNGEON.md` §2-2). UE는 이 테이블을 임포트하지 않습니다.
 - (2026-12-06 몬스터 AI 유형, D-335) 맨 끝 `AiDecisionMs`(몬스터가 대상·스킬을 고르는 주기, 50~5000, 지금 200 — 추격 제한은 이와 따로 방 틱마다)·`AggroSwitchPct`(어그로 교체 기준 %, 100~1000, 지금 110).
 

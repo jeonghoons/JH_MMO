@@ -32,6 +32,10 @@ public:
 	// 서버 판정에 더하는 몸 반경(MonsterTable.BodyRadiusCm). 행이 없으면 0(서버 값과 다를 수 있음 — 경고 로그가 남음)
 	float GetBodyRadiusCm() const { return BodyRadiusCm; }
 
+	// 이 몬스터를 처음 받은 자리(서버 z, 오프셋 없음). 서버의 홈(실제 스폰 자리)은 패킷에 없어 개발 표시(ShowMonsterAi)가
+	// 배회·추격 제한 원의 중심으로 대신 쓴다 — 스폰을 직접 봤으면 홈과 같고, 시야 밖에서 움직이다 들어왔으면 다르다(D-373)
+	const FVector& GetFirstSeenLocation() const { return FirstSeenLocation; }
+
 	// 마지막으로 우리 편이 때린 뒤 HP바를 유지하는 시간(대상이 우리 편이면 계속 보임)
 	UPROPERTY(EditAnywhere, Category = "UI")
 	float HpBarShowSec = 10.f;
@@ -48,6 +52,7 @@ private:
 	void ApplyMonsterAppearance(int32 TemplateId);
 	bool bAppearanceApplied = false;
 	float BodyRadiusCm = 0.f;
+	FVector FirstSeenLocation = FVector::ZeroVector;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UBlendSpace> LocomotionBlendSpace;

@@ -251,6 +251,31 @@ const FMonsterPhaseTableRow* UJMDataManager::FindMonsterPhase(int32 PhaseRowId) 
 	return Table->FindRow<FMonsterPhaseTableRow>(FName(*FString::FromInt(PhaseRowId)), TEXT("FindMonsterPhase"), false);
 }
 
+const FWorldTableRow* UJMDataManager::FindWorldByMap(const FString& MapName) const
+{
+	if (CachedWorldTable == nullptr)
+	{
+		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
+		if (Settings == nullptr || Settings->WorldTable.IsNull())
+		{
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: WorldTable is not set (Project Settings > Game > JM Data)"));
+			return nullptr;
+		}
+		CachedWorldTable = Settings->WorldTable.LoadSynchronous();
+		if (CachedWorldTable == nullptr) return nullptr;
+	}
+	// 행이 몇 개뿐이라 MapName 열을 차례로 본다(서버처럼 대소문자 구분)
+	for (const TPair<FName, uint8*>& Pair : CachedWorldTable->GetRowMap())
+	{
+		const FWorldTableRow* Row = reinterpret_cast<const FWorldTableRow*>(Pair.Value);
+		if (Row && Row->MapName.Equals(MapName, ESearchCase::CaseSensitive))
+		{
+			return Row;
+		}
+	}
+	return nullptr;
+}
+
 TArray<int32> UJMDataManager::GetQuestIdsByNpc(int32 NpcTemplateId) const
 {
 	TArray<int32> Ids;

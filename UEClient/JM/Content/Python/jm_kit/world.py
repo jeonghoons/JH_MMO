@@ -435,17 +435,21 @@ def place_markers(name, force=False):
     return {"removed": removed, "placed": len(out) - len(errors), "errors": errors}
 
 
-def marker_preview(mode=None, refresh=False):
+def marker_preview(mode=None, refresh=False, ai_radius=None):
     """레벨 마커 미리보기(ED1, C++ LevelMarkerPreview): 콘솔 변수 jm.MarkerPreview를 바꾸거나(0 끔, 1 원·선·이름표, 2 외형까지)
-    refresh=True면 표(SpawnTable.csv·MonsterTable·NpcTable)를 다시 읽어 모든 마커를 다시 그린다."""
+    refresh=True면 표(SpawnTable.csv·MonsterTable·NpcTable)를 다시 읽어 모든 마커를 다시 그린다.
+    ai_radius = 0/1이면 스폰 마커의 몬스터 AI 반경 원(ED2, jm.MarkerPreview.AiRadius)을 끄고 켠다."""
     w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     if mode is not None:
         unreal.SystemLibrary.execute_console_command(w, f"jm.MarkerPreview {int(mode)}")
+    if ai_radius is not None:
+        unreal.SystemLibrary.execute_console_command(w, f"jm.MarkerPreview.AiRadius {int(ai_radius)}")
     if refresh:
         unreal.SystemLibrary.execute_console_command(w, "jm.MarkerPreview.Refresh")
     # 마지막 프레임 이름표 집계를 로그(LogJMEditor "[MarkerPreview] calls=…")로 남긴다 — 이름표가 안 보일 때 확인용
     unreal.SystemLibrary.execute_console_command(w, "jm.MarkerPreview.Stats")
-    return {"mode": unreal.SystemLibrary.get_console_variable_int_value("jm.MarkerPreview")}
+    return {"mode": unreal.SystemLibrary.get_console_variable_int_value("jm.MarkerPreview"),
+            "ai_radius": unreal.SystemLibrary.get_console_variable_int_value("jm.MarkerPreview.AiRadius")}
 
 
 def _frame_state():
@@ -2038,7 +2042,7 @@ _PIE_EXEC_EXACT = {"csvprofile", "stat", "togglefullscreen", "give", "equip", "s
                    "questtalk", "questrequest", "questlog", "questshow", "questclose",
                    "highresshot", "shot", "uitoggle",
                    "cursormode", "freelook", "rclick", "lclick", "rclickobject", "playermenu", "interactshow",
-                   "interact", "quickslotset", "quickslot", "tradeoffer", "testmonster", "testfx", "testdeath", "testequip", "slomo"}   # A7.4 시연 자동 플레이(D-311): F·숫자 키·칸 끌어 놓기·거래 제시와 같은 요청   # shot showui = UI 포함 캡처, uitoggle = 창 열기·닫기(D-270 UI 확인), cursormode~interactshow = UI6 커서 모드 우클릭(D-274) / 2026-11-22 무기별 사전 점검: PIE 화면을 Saved/Screenshots에 파일로 남김
+                   "interact", "quickslotset", "quickslot", "tradeoffer", "testmonster", "testfx", "testdeath", "testequip", "slomo", "showview", "showmonsterai"}   # A7.4 시연 자동 플레이(D-311): F·숫자 키·칸 끌어 놓기·거래 제시와 같은 요청   # shot showui = UI 포함 캡처, uitoggle = 창 열기·닫기(D-270 UI 확인), cursormode~interactshow = UI6 커서 모드 우클릭(D-274) / 2026-11-22 무기별 사전 점검: PIE 화면을 Saved/Screenshots에 파일로 남김
 _PIE_EXEC_PREFIX = ("t.", "r.", "sg.", "grass.", "foliage.", "jm.")
 
 
@@ -2208,6 +2212,9 @@ def run_step(name, step, args=None):
     if step == "lighting":
         # 본 조명(L2f): 정의의 lighting대로 조명 액터 값을 넣음. args = {"dump": true}면 지금 값만 읽음
         return apply_lighting(name, bool(args.get("dump")), args.get("actors"), bool(args.get("pie")))
+    if step == "marker_preview":
+        # 마커 미리보기 켜고 끄기(ED1·ED2) — args = {"mode": 0~2, "refresh": true, "ai_radius": 0|1}
+        return marker_preview(args.get("mode"), bool(args.get("refresh")), args.get("ai_radius"))
     if step == "pie_exec":
         # PIE 월드에서 콘솔 명령 실행(L2f 성능 측정용, D-190). 임의 명령을 막으려고 측정·렌더 설정 명령만 받는다.
         # args = {"cmds": ["t.MaxFPS 0", "r.VSync 0", "csvprofile start", ...]}

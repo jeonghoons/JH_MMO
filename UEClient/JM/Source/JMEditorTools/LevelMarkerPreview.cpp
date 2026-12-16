@@ -44,6 +44,12 @@ namespace
 		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { LevelMarkerPreview::RefreshAll(); }),
 		ECVF_Default);
 
+	TAutoConsoleVariable<int32> CVarMarkerAiRadius(
+		TEXT("jm.MarkerPreview.AiRadius"), 1,
+		TEXT("스폰 마커에 몬스터 AI 반경(ED2, MonsterTable): 0 끔, 1 배회·어그로·추격 제한·무리 호출·거리 유지 원"),
+		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*) { LevelMarkerPreview::RefreshAll(); }),
+		ECVF_Default);
+
 	TAutoConsoleVariable<float> CVarLabelDistM(
 		TEXT("jm.MarkerPreview.LabelDistM"), 200.f,
 		TEXT("마커 이름표를 그리는 최대 거리(m)"),
@@ -69,6 +75,21 @@ namespace
 		}));
 
 	const FColor WarningColor(255, 60, 60);
+
+	// 몬스터 AI 반경(ED2) — 종류별 고정 색. PIE ShowMonsterAi(UJMDebugDrawSubsystem)와 같은 색이다
+	struct FAiRadiusKind
+	{
+		const TCHAR* Label;
+		int32 FMonsterTableRow::* Field;
+		FColor Color;
+	};
+	const FAiRadiusKind AiRadiusKinds[] = {
+		{ TEXT("배회"),      &FMonsterTableRow::WanderRadiusCm, FColor(90, 220, 120) },
+		{ TEXT("어그로"),    &FMonsterTableRow::AggroRangeCm,   FColor(240, 70, 60) },
+		{ TEXT("추격 제한"), &FMonsterTableRow::LeashRangeCm,   FColor(255, 210, 80) },
+		{ TEXT("무리 호출"), &FMonsterTableRow::CallRadiusCm,   FColor(255, 140, 40) },
+		{ TEXT("거리 유지"), &FMonsterTableRow::KeepRangeCm,    FColor(80, 220, 220) },
+	};
 
 	FColor TypeColor(EMarkerType Type)
 	{
@@ -473,6 +494,7 @@ void LevelMarkerPreview::Rebuild(ALevelMarker* Marker)
 	float Radius = 0.f;
 	bool bDirection = false;
 	TArray<FMonsterRequest> Monsters;
+	TArray<ULevelMarkerShapeComponent::FCircle> AiCircles;
 	const FNpcTableRow* NpcRow = nullptr;
 
 	switch (Marker->MarkerType)
@@ -540,6 +562,34 @@ void LevelMarkerPreview::Rebuild(ALevelMarker* Marker)
 				RespawnLines.Add(Monsters.Num() > 1 ? FString::Printf(TEXT("%s %s"), *Name, *RespawnText(Request.RespawnSec, Row)) : RespawnText(Request.RespawnSec, Row));
 			}
 			Lines.Append(RespawnLines);
+
+			// AI 반경(ED2): 서버는 배회·추격 제한을 실제 스폰 자리(반경 안 무작위), 나머지를 몬스터 자리에서 잰다 — 여기서는 모두 마커 중심의 대표값
+			if (CVarMarkerAiRadius.GetValueOnGameThread() > 0)
+			{
+				for (const FMonsterRequest& Request : Monsters)
+				{
+					const FMonsterTableRow* Row = FindMonster(Request.TemplateId);
+					if (!Row)
+					{
+						continue;
+					}
+					const FString Prefix = Monsters.Num() > 1 ? (Row->DisplayName.IsEmpty() ? FString::FromInt(Request.TemplateId) : Row->DisplayName) + TEXT(" ") : FString();
+					for (const FAiRadiusKind& Kind : AiRadiusKinds)
+					{
+						const int32 Value = Row->*Kind.Field;
+						if (Value <= 0)
+						{
+							continue;
+						}
+						const bool bSame = AiCircles.ContainsByPredicate([&](const ULevelMarkerShapeComponent::FCircle& C) { return C.Radius == Value && C.Color == Kind.Color; });
+						if (!bSame)
+						{
+							AiCircles.Add({ static_cast<float>(Value), Kind.Color });
+						}
+						Lines.Add(FString::Printf(TEXT("%s%s %dcm"), *Prefix, Kind.Label, Value));
+					}
+				}
+			}
 		}
 		else
 		{
@@ -592,6 +642,7 @@ void LevelMarkerPreview::Rebuild(ALevelMarker* Marker)
 		Shape->Circles.Add({ Radius, Color });
 	}
 	Shape->Circles.Add({ 40.f, Color });
+	Shape->Circles.Append(AiCircles);
 	if (bDirection)
 	{
 		Shape->Lines.Add({ FVector::ZeroVector, FVector(150.0, 0.0, 0.0) });

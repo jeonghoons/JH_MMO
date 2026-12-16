@@ -87,6 +87,7 @@ void ANpcCharacter::SetPlayerData(const Protocol::ObjectInfo& ObjInfo)
 	{
 		bAppearanceApplied = true;
 		ApplyMonsterAppearance(ObjInfo.template_id());
+		FirstSeenLocation = FVector(ObjInfo.position().x(), ObjInfo.position().y(), ObjInfo.position().z());
 		// 스폰 위치는 서버 z(지면)라 크기를 입힌 뒤 캡슐 중심 높이로 올린다
 		SetActorLocation(FVector(ObjInfo.position().x(), ObjInfo.position().y(), ObjInfo.position().z() + GetServerZOffset()));
 	}

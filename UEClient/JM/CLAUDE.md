@@ -36,7 +36,7 @@
 - 경매장(A6.3b·AU2b): **경매 요청을 보내는 코드를 추가하면 매니저(`UJMAuctionManager`)의 함수를 거치게 하고, 버튼은 `CanSearch`·`CanAct`로 끕니다**(요청 간격은 매니저가 지킴). 인벤토리에서 아이템을 고르는 창을 추가하면 `UInventoryWidget::OnSlotRightClicked`의 분기에 넣고 다른 창과 함께 열리지 않게 합니다. 상세 [DESIGN_ITEMS_TRADE](../../Docs/DESIGN_ITEMS_TRADE.md) "클라이언트 UI (A6.1·…·A6.3b)"·AU2b 구현 메모·수령함 알림 구현 메모.
 - 퀘스트(Q1): 확인이 필요 없는 안내는 `UJMUIManager::ShowNotice`, 확인 버튼이 있는 `ShowSystemMessage`는 거부·오류에만 씁니다. **위젯 컴포넌트가 만든 위젯은 `NativeOnInitialized`가 불리지 않으므로 `Initialize`에서 만듭니다.** 상세 [DESIGN_ITEMS_TRADE "Q1 구현 메모"](../../Docs/DESIGN_ITEMS_TRADE.md).
 - 상점 NPC(L4)·포털(L5)·파티 창(DG2)·던전 상태: [DESIGN_ITEMS_TRADE](../../Docs/DESIGN_ITEMS_TRADE.md) L4 구현 메모, [DESIGN_PARTY_DUNGEON](../../Docs/DESIGN_PARTY_DUNGEON.md) §4-4a·§5-5a.
-- **DataTable이 있는 표(Body·Item·Monster·MonsterPhase·Movement·Npc·PlayerStat·Quest·Skill·UIStyle·WeaponType)의 CSV를 고치면 `DataTableReimportTools.reimport_csv`로 해당 `DT_*`를 다시 채워야 클라이언트에 반영됩니다**(나머지 표는 서버만 읽음).
+- **DataTable이 있는 표(Body·Item·Monster·MonsterPhase·Movement·Npc·PlayerStat·Quest·Skill·UIStyle·WeaponType·World)의 CSV를 고치면 `DataTableReimportTools.reimport_csv`로 해당 `DT_*`를 다시 채워야 클라이언트에 반영됩니다**(나머지 표는 서버만 읽음).
 - 개발용 자동 로그인(`Saved/TestLogin.txt`)은 `pie-check` 스킬.
 
 ### 구조 규칙

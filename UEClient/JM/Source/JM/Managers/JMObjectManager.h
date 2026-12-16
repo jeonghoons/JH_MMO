@@ -153,6 +153,8 @@ public:
 	AJMCharacterBase* FindObject(int32 ObjectId) const;
 	const TMap<int32, TObjectPtr<AJMCharacterBase>>& GetObjects() const { return Objects; }
 	const TMap<int32, TObjectPtr<AJMCharacterBase>>& GetNpcs() const { return Npcs; }
+	// 시야 안의 바닥 드랍 수(개발 표시 ShowView, ED2)
+	int32 GetDropCount() const { return Drops.Num(); }
 	const TArray<FPortalEntry>& GetPortals() const { return Portals; }
 	// 그 id의 포털. 없으면 nullptr
 	const FPortalEntry* FindPortal(int32 PortalId) const;

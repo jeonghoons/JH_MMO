@@ -175,6 +175,13 @@ public:
     UFUNCTION(Exec)
     void InteractShow();
 
+    // 개발 표시(ED2, UJMDebugDrawSubsystem): "ShowView [0|1]" = 서버 시야 원 R·R+H(WorldTable)·받은 오브젝트 수·들어옴/나감 거리 로그,
+    // "ShowMonsterAi [0|1]" = 몬스터 AI 반경(MonsterTable — 배회·추격 제한은 처음 받은 자리 기준). 인자를 빼면 켜고 끄기를 바꾼다.
+    UFUNCTION(Exec)
+    void ShowView(int32 Enable = -1);
+    UFUNCTION(Exec)
+    void ShowMonsterAi(int32 Enable = -1);
+
 private:
 	// 명령을 받은 컨트롤러(이 CheatManager의 Outer)와 그 GameInstance·폰
 	AJMPlayerController* GetJMController() const;

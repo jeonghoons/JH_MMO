@@ -13,6 +13,7 @@
 #include "Data/QuestTableRow.h"
 #include "Data/MonsterPhaseTableRow.h"
 #include "Data/UIStyleTableRow.h"
+#include "Data/WorldTableRow.h"
 #include "JMDataManager.generated.h"
 
 // DataTable 조회 창구. 애셋 경로는 UJMDataSettings(DefaultGame.ini)에서만 읽는다. (Docs/DESIGN_DATA.md)
@@ -63,6 +64,9 @@ public:
 	// 보스 단계 행(MonsterPhaseTable의 RowName = SC_BOSS_PHASE.phase_row_id)으로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (보스 전투, D-338)
 	const FMonsterPhaseTableRow* FindMonsterPhase(int32 PhaseRowId) const;
 
+	// 레벨 이름(WorldTable.MapName, 클라이언트 레벨 짧은 이름)으로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr — 개발 표시(ED2 ShowView)만 쓴다
+	const FWorldTableRow* FindWorldByMap(const FString& MapName) const;
+
 	// 공용 UI 스타일 키(UIStyleTable의 RowName — Body·Title …)로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (D-270)
 	const FUIStyleTableRow* FindUIStyle(FName Key) const;
 
@@ -92,6 +96,7 @@ private:
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedQuestTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedMonsterPhaseTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedUIStyleTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedWorldTable;
 	mutable bool bUIStyleTableWarned = false;
 	// Level → ExpToNext (처음 조회 때 PlayerStatTable 전체에서 만든다)
 	mutable TMap<int32, int64> ExpToNextByLevel;

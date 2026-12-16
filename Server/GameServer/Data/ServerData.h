@@ -575,7 +575,7 @@ struct MovementData
 // MovementTable에서 플레이어 기본값을 담은 행 (클라이언트 UJMDataManager도 같은 행을 쓴다)
 constexpr int PLAYER_MOVEMENT_ID = 1001;
 
-// WorldTable: 맵별 시야(AOI) 수치와 부활 규칙. 서버 전용(클라이언트는 읽지 않는다).
+// WorldTable: 맵별 시야(AOI) 수치와 부활 규칙. 권위는 서버(클라이언트는 개발 표시 ShowView에만 시야 R·H를 읽는다, ED2).
 struct WorldData
 {
 	int id;
