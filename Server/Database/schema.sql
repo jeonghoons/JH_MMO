@@ -7,6 +7,7 @@
 -- 2026-11-17: Trade_Log(성사된 1:1 거래 기록) 추가 (migrations/0007_2026-11-17_a42_trade_log.sql)
 -- 2026-11-22: Player_Quest(받은 퀘스트의 상태·처치 진행) 추가 (migrations/0009_2026-11-22_q1_quest.sql)
 -- 2026-11-23: Auction_Listing 1개당 가격(UnitPrice)·처음 수량(InitialCount)·Count = 남은 수량, Price·BuyerId 삭제, Auction_Sale(판매 한 건) 추가 (migrations/0010_2026-11-23_au2_auction.sql)
+-- 2026-12-17: User_Account.LoginPassword(평문) 삭제, PasswordSalt·PasswordHash(16진)·PasswordIter(PBKDF2 반복) 추가 (migrations/0011_2026-12-17_sv1_password_hash.sql → 0012_*.py 일괄 해시 → 0012_2026-12-17_sv1_drop_plain.sql, SV1·D-372)
 -- 이 파일은 새 DB 생성용이다. 기존 DB는 migrate.ps1로 올린다. 스키마를 바꾸면 마이그레이션 + 이 파일 + Server/DB/DbQueries.h의 DB_SCHEMA_VERSION을 함께 고친다.
 USE [master]
 GO
@@ -150,7 +151,9 @@ GO
 CREATE TABLE [dbo].[User_Account](
 	[AccountId] [bigint] IDENTITY(1,1) NOT NULL,
 	[LoginId] [varchar](50) NOT NULL,
-	[LoginPassword] [varchar](50) NOT NULL,
+	[PasswordSalt] [char](32) NOT NULL,
+	[PasswordHash] [char](64) NOT NULL,
+	[PasswordIter] [int] NOT NULL,
  CONSTRAINT [PK_User_Account] PRIMARY KEY CLUSTERED 
 (
 	[AccountId] ASC
@@ -382,7 +385,9 @@ INSERT INTO [dbo].[Schema_Version] ([Version], [Name]) VALUES
 	(7, N'0007_2026-11-17_a42_trade_log (schema.sql)'),
 	(8, N'0008_2026-11-21_a43_auction (schema.sql)'),
 	(9, N'0009_2026-11-22_q1_quest (schema.sql)'),
-	(10, N'0010_2026-11-23_au2_auction (schema.sql)')
+	(10, N'0010_2026-11-23_au2_auction (schema.sql)'),
+	(11, N'0011_2026-12-17_sv1_password_hash (schema.sql)'),
+	(12, N'0012_2026-12-17_sv1_drop_plain (schema.sql)')
 GO
 USE [master]
 GO

@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Data/ServerData.h"
+#include "Game/Lobby/AccountRules.h"
 #include "Job/JobQueue.h"
 #include "Job/Timer.h"
 
@@ -24,8 +25,18 @@ public:
 	}
 
 public:
-	// accountId·accountPw: 같은 캐릭터의 이전 접속이 정리되기를 기다린 뒤 DB 조회부터 다시 하기 위해 받는다(A2.7).
-	void OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo info, DB_PlayerData data, string accountId, string accountPw);
+	// 로그인 시작(SV1, D-372 — 핸들러가 입력 규칙을 검사한 뒤 부름): 계정 키로 실패 잠금(LOCKED)·진행 중(BUSY)을 보고, 통과하면 시도 번호를 붙여
+	// DB 인증(DatabaseWorker::TryLogin)을 넣는다. 같은 계정의 비밀번호 확인은 한 번에 1건이다.
+	// 더미 봇(서버가 [Debug] AllowDummyLogin일 때 치환한 공용 계정)은 전원이 한 계정이라 잠금·진행 표를 건너뛴다.
+	void BeginLogin(shared_ptr<GameSession> session, string accountId, string accountPw, bool isDummy);
+	// 인증 결과(DB 스레드가 보냄): 시도 번호가 맞으면 진행 표시를 풀고 틀린 비밀번호를 센다(연결이 끊겼어도 센다). 실패면 응답한다.
+	// 성공이면 로비가 캐릭터 조회를 낸다(StartLoad) — 캐릭터 조회는 언제나 로비가 내서, 계정마다 어느 조회가 입장을 정할지 로비가 안다.
+	void OnAuthDone(shared_ptr<GameSession> session, string accountKey, uint64_t attempt, Protocol::LoginResult result, int64_t accountUID);
+	// 캐릭터 조회 결과(DatabaseWorker::LoadPlayer). loadId = 로비가 낸 조회 번호(더미 0). readStartUs = DB 스레드가 읽기 시작한 시각.
+	// 그 계정의 지금 유효한 조회(_currentLoad)가 아니면 입장하지 않는다. 유효한 조회라도 이전 접속 저장이 끝나기 전에 읽었으면 다시 읽는다.
+	void OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo info, DB_PlayerData data, uint64_t loadId, long long readStartUs);
+	// 캐릭터 조회 실패. 판정은 OnLoginSuccess와 같다(유효한 조회의 실패만 SERVER_ERROR로 응답).
+	void OnLoadFailed(shared_ptr<GameSession> session, int64_t accountUID, uint64_t loadId, long long readStartUs);
 	void OnLoginFailed(shared_ptr<GameSession> session, Protocol::LoginResult result);
 	void OnSignUpResult(shared_ptr<GameSession> session, bool success);
 
@@ -47,18 +58,20 @@ private:
 	struct OnlineEntry
 	{
 		int sessionId = 0;               // 이 캐릭터로 로그인한 세션 (세션 id는 다시 쓰이지 않는다)
+		int64_t accountUID = 0;          // 이 캐릭터의 계정(계정당 캐릭터 1개) — 목록에서 빠진 시각을 계정으로 남긴다
 		weak_ptr<GameSession> session;
 		bool closing = false;            // 새 로그인이 와서 끊었고, 퇴장·마지막 저장이 끝나기를 기다리는 중
 
-		// 대기 중인 로그인 (캐릭터당 1건)
+		// 대기 중인 로그인 (캐릭터당 1건). 인증은 끝났으므로 비밀번호는 두지 않고, 대기가 끝나면 계정 번호로 캐릭터만 다시 읽는다(SV1).
 		shared_ptr<GameSession> waiter;
-		string waiterId, waiterPw;
+		int64_t waiterAccountUID = 0;
+		uint64_t waiterLoadId = 0;       // 대기자를 여기 세운 조회 번호 — 그 세션의 마지막 조회가 아직 이것이면 응답할 로그인이 남아 있다
 		uint64_t waitSerial = 0;         // 시간 초과 잡이 자기 대기인지 확인하는 번호
 	};
 
 	// 목록에 있는 캐릭터로 새 로그인이 왔다: 기존 접속을 끊고(처음 한 번) 이 로그인을 대기시킨다.
-	void HoldLogin(int64_t playerUID, OnlineEntry& entry, shared_ptr<GameSession> session, string accountId, string accountPw);
-	// 목록에서 빼고, 대기 중인 로그인이 있으면 DB 조회부터 다시 실행한다.
+	void HoldLogin(int64_t playerUID, OnlineEntry& entry, shared_ptr<GameSession> session, int64_t accountUID, uint64_t loadId);
+	// 목록에서 빼고, 대기 중인 로그인이 있으면 캐릭터 읽기부터 다시 실행한다.
 	void RemoveOnline(int64_t playerUID);
 
 	// 예약 잡: 실행될 때 아직 같은 대기·같은 접속인지 다시 확인한다.
@@ -77,5 +90,32 @@ private:
 	shared_ptr<JobQueue> _jobQueue;
 	unordered_map<int64_t, OnlineEntry> _online;
 	uint64_t _waitSerial = 0;
+	LoginGuardTable _loginGuard;   // 계정별 비밀번호 확인 진행·실패 잠금(SV1). 로비 잡 안에서만
+	// ---- 입장 판정(SV1 사후 검토) ----
+	// 계정 번호 → 그 계정의 입장을 정할 캐릭터 조회 한 건(가장 최근에 로비가 낸 것). 같은 계정의 다른 조회 결과는 입장·응답을 정하지 않는다.
+	// 인증 성공(OnAuthDone)과 이전 접속 저장 완료(RemoveOnline)·저장 전 값 재조회 때 바뀌고, 입장·실패 응답·끊김으로 끝나면 지운다.
+	// 중복 접속 대기 중(HoldLogin)에는 남겨 두어, 저장이 끝났을 때 대기자가 아직 그 계정의 최신 로그인인지 본다.
+	struct CurrentLoad { uint64_t loadId = 0; int sessionId = 0; };
+	unordered_map<int64_t, CurrentLoad> _currentLoad;
+	// 세션 id → 그 세션이 마지막으로 낸 조회 번호. 아직 응답하지 않은 로그인만 남는다(응답·입장하면 지움).
+	// DB 스레드가 여러 개라 결과 순서가 바뀔 수 있으므로, 세션마다 이 번호의 결과(또는 대기 끝)만 응답해 한 로그인에 응답이 한 번만 가게 한다.
+	unordered_map<int, uint64_t> _sessionLoad;
+	uint64_t _loadSerial = 0;
+	// 계정 번호 → 그 캐릭터의 이전 접속이 목록에서 빠진(마지막 저장이 끝난) 시각. 이보다 먼저 읽기 시작한 조회로는 입장하지 않는다.
+	// 입장하면 지우고, 오래된 항목은 RemoveOnline이 정리한다.
+	// 알려진 한계: OnCloseForce(저장이 LoginCloseForceSec 안에 끝나지 않은 사고)로 뺀 경우 그 시각은 실제 저장 완료가 아니다(기존 강제 제거 정책).
+	unordered_map<int64_t, long long> _closedAtUs;
+
+	// 이 세션으로 그 계정의 캐릭터 조회를 새로 낸다 — 이 조회가 그 계정의 유효한 조회가 된다(앞의 조회 결과는 입장을 정하지 못함).
+	void StartLoad(const shared_ptr<GameSession>& session, int64_t accountUID);
+	// 조회 결과가 그 계정의 유효한 조회의 것인지. 아니면 여기서 끝낸다: 이미 입장했거나 같은 세션의 더 새 조회가 있으면 조용히 버리고,
+	// 다른 세션이 더 새로 인증해 밀려났으면 BUSY를 한 번 보낸다. 더미(loadId 0)는 항상 true.
+	bool IsCurrentLoad(const shared_ptr<GameSession>& session, int64_t accountUID, uint64_t loadId);
+	// 그 조회의 로그인을 끝낸다(응답·입장·포기): 두 표에서 그 번호일 때만 지운다.
+	void EndLoad(int64_t accountUID, int sessionId, uint64_t loadId);
+	// 대기자의 로그인이 아직 응답을 기다리는지: 그 세션의 마지막 조회가 대기자를 세운 조회일 때만(재인증 조회가 이미 응답했으면 false)
+	bool IsWaiterPending(const OnlineEntry& entry) const;
+	// 유효한 조회가 이전 접속 저장 전에 읽기 시작했는지
+	bool ReadBeforeClose(int64_t accountUID, long long readStartUs) const;
 };
 

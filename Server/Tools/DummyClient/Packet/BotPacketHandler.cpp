@@ -16,7 +16,7 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		{
 			GStat.loginFail.fetch_add(1);
 			const int code = static_cast<int>(pkt.result());
-			if (code >= 0 && code < 8) GStat.loginFailBy[code].fetch_add(1);
+			if (code >= 0 && code < BotCounters::LOGIN_RESULT_SLOTS) GStat.loginFailBy[code].fetch_add(1);
 			if (b.index == 0) printf("[bot] bot0 login failed: %s\n", Protocol::LoginResult_Name(pkt.result()).c_str());
 			b.loginFailed = true;   // 다음 루프에서 닫고 다시 시도한다(A5.2)
 			return;

@@ -416,6 +416,19 @@ struct EconomyData
 // EconomyTable의 유일한 행
 constexpr int ECONOMY_ID = 1001;
 
+// AccountTable(행 1001 하나): 계정 입력 규칙·로그인 실패 잠금 (SV1, D-372). 서버·UE 공용(UE DT_AccountTable)
+struct AccountData
+{
+	int idMinLen;        // ID 글자 수(영문·숫자·밑줄)
+	int idMaxLen;        // 캐릭터 이름 = ID라 이름 버퍼(WCHAR[20]) 안이어야 한다(19 이하)
+	int pwMinLen;        // 비밀번호 글자 수(출력 가능 ASCII)
+	int pwMaxLen;        // DB 바인딩 버퍼(WCHAR[50]) 안(49 이하)
+	int loginFailLimit;  // 틀린 비밀번호 연속 이 횟수면 잠근다
+	int loginLockSec;    // 잠금 시간(초)
+};
+
+constexpr int ACCOUNT_ID = 1001;
+
 struct SkillData
 {
 	int skillId;
@@ -598,7 +611,7 @@ struct WorldData
 class DataManager
 {
 public:
-	// Common/DataTable/PlayerStatTable.csv, SkillTable.csv, MonsterTable.csv, MonsterPhaseTable.csv, MonsterSkillTable.csv, ItemTable.csv, MovementTable.csv, WorldTable.csv, EconomyTable.csv, DropTable.csv, SpawnTable.csv, ShopTable.csv, NpcTable.csv, QuestTable.csv 를 읽는다. 실패하면 false (서버 시작을 중단해야 한다).
+	// Common/DataTable/PlayerStatTable.csv, SkillTable.csv, MonsterTable.csv, MonsterPhaseTable.csv, MonsterSkillTable.csv, ItemTable.csv, MovementTable.csv, WorldTable.csv, EconomyTable.csv, DropTable.csv, SpawnTable.csv, ShopTable.csv, NpcTable.csv, QuestTable.csv, AccountTable.csv 를 읽는다. 실패하면 false (서버 시작을 중단해야 한다).
 	static bool Init();
 
 	// 몬스터 한 종류의 DropTable 행들. 드랍이 없는 몬스터는 빈 목록
@@ -617,6 +630,7 @@ public:
 
 	// Init이 성공한 뒤에만 부른다.
 	static const EconomyData& GetEconomy() { return _economy; }
+	static const AccountData& GetAccount() { return _account; }
 
 	// 가입 시 지급하는 기본 장비(ItemTable.Starter = 1), 슬롯 순서
 	static const std::vector<const ItemData*>& GetStarterItems() { return _starterItems; }
@@ -753,6 +767,7 @@ private:
 	static bool LoadShopTable(const std::filesystem::path& dir);
 	static bool LoadNpcTable(const std::filesystem::path& dir);
 	static bool LoadQuestTable(const std::filesystem::path& dir);
+	static bool LoadAccountTable(const std::filesystem::path& dir);
 
 	static inline std::unordered_map<int, SkillData> _skillTable;
 	static inline std::unordered_map<int, StatData> _playerStatTable; // key = Level
@@ -770,5 +785,6 @@ private:
 	static inline std::unordered_map<int, NpcData> _npcTable; // key = templateId
 	static inline std::unordered_map<int, QuestData> _questTable; // key = questId
 	static inline EconomyData _economy{};
+	static inline AccountData _account{};
 	static inline std::unordered_map<int, int> _skillBySlot; // key = (int)WeaponType*100 + slot -> skillId (플레이어 무기 타입만)
 };

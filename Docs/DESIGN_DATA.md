@@ -48,6 +48,7 @@ Test 프로젝트의 데이터 규약을 이 저장소 구조에 맞춰 옮긴 �
 | ShopTable | (2026-11-18 L4) 상점별 판매 품목·구매가 — 서버 전용. 열은 [DESIGN_ITEMS_TRADE.md](DESIGN_ITEMS_TRADE.md) "상점 NPC" |
 | NpcTable | (2026-11-18 L4) NPC 종류별 이름·상점·체형·장착 외형 (ID = 마커 `npcTemplateId` = `ObjectInfo.template_id`) — 서버 전용 |
 | QuestTable | (2026-11-22 Q1) 퀘스트별 NPC·종류(처치/수집)·대상·수량·권장 레벨·보상(경험치·골드·아이템) + 이름·설명(클라 전용) — 서버·UE 공용, `balance.py --write`가 생성 |
+| AccountTable | (2026-12-17 SV1, D-372) 계정 입력 규칙과 로그인 실패 잠금(한 행, `Name` 1001): `IdMinLen`·`IdMaxLen`(4·16, 서버 상한 19 — 캐릭터 이름 버퍼 20), `PwMinLen`·`PwMaxLen`(4·20, 서버 상한 49), `LoginFailLimit`(5)·`LoginLockSec`(30) — 서버·UE 공용(UE는 입력칸 글자 수·가입 전 검사만, 잠금 열은 서버만) |
 | UIStyleTable | (2026-11-22 UI1, D-270) **UE 전용(서버는 읽지 않음)** — 스타일 키(Body·Title)별 글꼴 에셋·대신 쓸 글자체. 글자 크기·색은 각 위젯이 정함 |
 | UITable | 해당 기능 작업 시 |
 | WorldTable | 맵별 시야(AOI) 수치·부활 규칙 — 권위는 서버, UE는 개발 표시용 `DT_WorldTable`(2026-10-31 A1.3, 2026-11-16 A2.4, 2026-12-17 ED2) |

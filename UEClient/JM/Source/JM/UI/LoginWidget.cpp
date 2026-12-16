@@ -7,6 +7,7 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Network/JMNetworkManager.h"
+#include "Managers/JMDataManager.h"
 #include "Protocol/JMProtocol.h"
 #include "UI/JMUIManager.h"
 #include "UI/UIStyle.h"
@@ -63,6 +64,15 @@ void ULoginWidget::NativeConstruct()
 	for (UEditableText* Edit : { EditSignUpId.Get(), EditSignUpPassword.Get(), EditSignUpPasswordConfirm.Get() })
 	{
 		if (Edit) Edit->OnTextCommitted.AddDynamic(this, &ULoginWidget::OnSignUpTextCommitted);
+	}
+	// 글자 수 상한(SV1)
+	for (UEditableText* Edit : { EditAccountId.Get(), EditSignUpId.Get() })
+	{
+		if (Edit) Edit->OnTextChanged.AddDynamic(this, &ULoginWidget::OnIdTextChanged);
+	}
+	for (UEditableText* Edit : { EditAccountPassword.Get(), EditSignUpPassword.Get(), EditSignUpPasswordConfirm.Get() })
+	{
+		if (Edit) Edit->OnTextChanged.AddDynamic(this, &ULoginWidget::OnPwTextChanged);
 	}
 
 	SetMode(0);
@@ -153,14 +163,78 @@ void ULoginWidget::OnSignUpButtonClicked()
 		if (UIManager) UIManager->ShowSystemMessage(FText::FromString(TEXT("아이디와 비밀번호를 입력해 주세요.")));
 		return;
 	}
-	if (EditSignUpPasswordConfirm && EditSignUpPasswordConfirm->GetText().ToString() != AccountPw)
+	if (EditSignUpPasswordConfirm && !EditSignUpPasswordConfirm->GetText().ToString().Equals(AccountPw, ESearchCase::CaseSensitive))		// FString !=는 대소문자를 무시한다
 	{
 		if (UIManager) UIManager->ShowSystemMessage(FText::FromString(TEXT("비밀번호 확인이 일치하지 않습니다.")));
+		return;
+	}
+	const FString RuleError = CheckSignUpRules(AccountId, AccountPw);
+	if (!RuleError.IsEmpty())
+	{
+		if (UIManager) UIManager->ShowSystemMessage(FText::FromString(RuleError));
 		return;
 	}
 
 	PendingSignUpId = AccountId;
 	NetManager->SendSignUp(AccountId, AccountPw, GetSelectedHeroType());
+}
+
+const FAccountTableRow* ULoginWidget::GetAccountRules() const
+{
+	const UGameInstance* GI = GetGameInstance();
+	const UJMDataManager* Data = GI ? GI->GetSubsystem<UJMDataManager>() : nullptr;
+	return Data ? Data->GetAccountRules() : nullptr;
+}
+
+FString ULoginWidget::CheckSignUpRules(const FString& AccountId, const FString& AccountPw) const
+{
+	const FAccountTableRow* Rules = GetAccountRules();
+	if (Rules == nullptr) return FString();		// 표가 없으면 서버 판정에 맡긴다
+
+	// 서버 AccountRules와 같은 규칙: 아이디는 영문·숫자·밑줄, 비밀번호는 출력 가능한 ASCII(0x20~0x7E)
+	bool bIdOk = AccountId.Len() >= Rules->IdMinLen && AccountId.Len() <= Rules->IdMaxLen;
+	for (const TCHAR C : AccountId)
+	{
+		bIdOk &= (C >= 'A' && C <= 'Z') || (C >= 'a' && C <= 'z') || (C >= '0' && C <= '9') || C == '_';
+	}
+	if (!bIdOk)
+	{
+		return FString::Printf(TEXT("아이디는 영문, 숫자, 밑줄로 %d~%d자입니다."), Rules->IdMinLen, Rules->IdMaxLen);
+	}
+	bool bPwOk = AccountPw.Len() >= Rules->PwMinLen && AccountPw.Len() <= Rules->PwMaxLen;
+	for (const TCHAR C : AccountPw)
+	{
+		bPwOk &= C >= 0x20 && C <= 0x7E;
+	}
+	if (!bPwOk)
+	{
+		return FString::Printf(TEXT("비밀번호는 영문, 숫자, 기호, 공백으로 %d~%d자입니다."), Rules->PwMinLen, Rules->PwMaxLen);
+	}
+	return FString();
+}
+
+void ULoginWidget::ClipEdits(std::initializer_list<UEditableText*> Edits, int32 MaxLen)
+{
+	if (MaxLen <= 0) return;
+	for (UEditableText* Edit : Edits)
+	{
+		if (Edit == nullptr) continue;
+		const FString Text = Edit->GetText().ToString();
+		if (Text.Len() > MaxLen) Edit->SetText(FText::FromString(Text.Left(MaxLen)));		// SetText가 다시 부르지만 그때는 상한 안이라 멈춘다
+	}
+}
+
+void ULoginWidget::OnIdTextChanged(const FText& Text)
+{
+	if (const FAccountTableRow* Rules = GetAccountRules()) ClipEdits({ EditAccountId.Get(), EditSignUpId.Get() }, Rules->IdMaxLen);
+}
+
+void ULoginWidget::OnPwTextChanged(const FText& Text)
+{
+	if (const FAccountTableRow* Rules = GetAccountRules())
+	{
+		ClipEdits({ EditAccountPassword.Get(), EditSignUpPassword.Get(), EditSignUpPasswordConfirm.Get() }, Rules->PwMaxLen);
+	}
 }
 
 void ULoginWidget::OnSignUpResult(bool bSuccess)

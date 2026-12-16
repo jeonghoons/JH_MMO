@@ -4,6 +4,7 @@
 #include "Game/Object/Player.h"
 #include "Db/DatabaseWorker.h"
 #include "Data/ServerData.h"
+#include "Game/Lobby/AccountRules.h"
 #include "Utils/Metrics.h"
 #include "Game/Room/RoomCombat.h"
 #include "Game/Room/RoomAuction.h"
@@ -184,11 +185,11 @@ void PacketHandler::ProcessPacket(shared_ptr<GameSession> session, BYTE* buffer,
 
 void PacketHandler::Handle_CS_LOGIN(shared_ptr<GameSession> session, Protocol::CS_LOGIN_PACKET& pkt)
 {
-    // C++ string 매핑 활용
     string id = pkt.account_id();
     string pw = pkt.account_pw();
+    const bool isDummy = pkt.is_dummy();
 
-    if (pkt.is_dummy()) {
+    if (isDummy) {
         // 공용 dummy 계정 우회는 부하 시험 설정에서만 받는다(A5.1, D-291). 없는 계정처럼 거부한다
         if (false == GServerConfig.allowDummyLogin)
         {
@@ -199,6 +200,16 @@ void PacketHandler::Handle_CS_LOGIN(shared_ptr<GameSession> session, Protocol::C
         pw = "dummy";
     }
 
+    // 입력 규칙(SV1, AccountTable): DB·해시 전에 거른다. 더미는 서버가 넣은 값이라 규칙 안이다.
+    const AccountData& rules = DataManager::GetAccount();
+    if (false == AccountRules::IsValidLoginId(id, rules.idMinLen, rules.idMaxLen) ||
+        false == AccountRules::IsValidPassword(pw, rules.pwMinLen, rules.pwMaxLen))
+    {
+        LOG_DEBUG("Packet", "로그인 입력 규칙 위반 (ID {}바이트, 비밀번호 {}바이트)", id.size(), pw.size());
+        GLobby->PushJob(&AuthLobby::OnLoginFailed, session, Protocol::LOGIN_RESULT_INVALID_INPUT);
+        return;
+    }
+
     // 같은 연결로 다시 로그인하면 이전 캐릭터가 방에 남으므로 거부한다. (DB 응답 전에 연달아 온 요청은 AuthLobby::OnLoginSuccess에서 거른다)
     if (session->GetPlayer() != nullptr)
     {
@@ -207,7 +218,8 @@ void PacketHandler::Handle_CS_LOGIN(shared_ptr<GameSession> session, Protocol::C
     }
 
     session->loginRecvUs.store(Metrics::NowUs(), memory_order_relaxed);   // 로그인 전체 시간 지표(A5.4b)
-    GDbWorker->PushDbJob(&DatabaseWorker::TryLogin, session, id, pw);
+    // 로비가 계정별 실패 잠금·진행 중 1건을 본 뒤 DB 인증을 넣는다(SV1)
+    GLobby->PushJob(&AuthLobby::BeginLogin, session, std::move(id), std::move(pw), isDummy);
 }
 
 void PacketHandler::Handle_CS_SIGNUP(shared_ptr<GameSession> session, Protocol::CS_SIGNUP_PACKET& pkt)
@@ -226,6 +238,15 @@ void PacketHandler::Handle_CS_SIGNUP(shared_ptr<GameSession> session, Protocol::
     // 이미 로그인한 연결에서는 가입하지 않는다.
     if (session->GetPlayer() != nullptr)
     {
+        GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false);
+        return;
+    }
+    // 입력 규칙(SV1, AccountTable). 클라이언트가 같은 표로 먼저 거르므로 여기 걸리는 것은 조작된 패킷이다.
+    const AccountData& rules = DataManager::GetAccount();
+    if (false == AccountRules::IsValidLoginId(id, rules.idMinLen, rules.idMaxLen) ||
+        false == AccountRules::IsValidPassword(pw, rules.pwMinLen, rules.pwMaxLen))
+    {
+        LOG_WARN("Packet", "가입 입력 규칙 위반 (ID {}바이트, 비밀번호 {}바이트)", id.size(), pw.size());
         GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false);
         return;
     }

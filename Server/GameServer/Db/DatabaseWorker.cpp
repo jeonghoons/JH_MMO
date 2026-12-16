@@ -1,6 +1,7 @@
 ﻿#include "pch.h"
 #include "Db/DatabaseWorker.h"
 #include "Db/DbQueries.h"
+#include "Db/PasswordHash.h"
 #include "Game/Object/Player.h"
 #include "Game/Room/Room.h"
 #include "Game/Room/RoomSaves.h"
@@ -116,110 +117,191 @@ void DatabaseWorker::OnJobPushed()
 }
 
 
-void DatabaseWorker::TryLogin(shared_ptr<GameSession> session, string recvId, string recvPw)
+void DatabaseWorker::TryLogin(shared_ptr<GameSession> session, string recvId, string recvPw, string accountKey, uint64_t attempt)
 {
-	// 로그인 DB 실행 시간(A5.4b) — 함수를 나갈 때 기록
+	// 로그인 인증 DB 실행 시간(A5.4b) — 인증 조회·해시 검증까지, 함수를 나갈 때 기록. SV1부터 캐릭터 읽기(LoadPlayer)는 로비가 따로 내므로 빠진다
 	struct ExecTimer
 	{
 		long long startUs = Metrics::NowUs();
 		~ExecTimer() { Metrics::LoginDbExecUs.Add(Metrics::NowUs() - startUs); }
 	} execTimer;
 
+	// 1단계: 인증 행 하나를 읽고 연결을 바로 돌려준다 — 해시 계산(약 10ms) 동안 DB 연결을 잡고 있지 않는다(SV1).
+	// ID는 핸들러가 규칙(영문·숫자·밑줄, 16자 이하)을 검사했으므로 버퍼 50에 종료 문자까지 들어간다.
+	int32_t found = 0;
+	int64_t accountUID = 0;
+	WCHAR saltHex[PasswordHash::SALT_BYTES * 2 + 1] = {};
+	WCHAR hashHex[PasswordHash::HASH_BYTES * 2 + 1] = {};
+	int32_t iterations = 0;
+	bool fetched = false;
+	{
+		DbConnection* dbConn = _dbConnectionPool->Pop();
+		dbConn->Unbind();
+
+		WCHAR loginId[50] = {};
+		MultiByteToWideChar(CP_UTF8, 0, recvId.c_str(), -1, loginId, _countof(loginId));
+		SQLLEN loginIdLen = 0;
+		SQLLEN len[5] = {};
+		// 바인딩이 하나라도 실패하면 조회 오류로 본다(Found가 초기값 0인 채 NO_ACCOUNT로 잘못 나가지 않게 — SV1 사후 검토)
+		const bool bound = dbConn->BindParam(1, loginId, &loginIdLen) &&
+			dbConn->BindCol(1, &found, &len[0]) &&
+			dbConn->BindCol(2, &accountUID, &len[1]) &&
+			dbConn->BindCol(3, saltHex, sizeof(saltHex), &len[2]) &&
+			dbConn->BindCol(4, hashHex, sizeof(hashHex), &len[3]) &&
+			dbConn->BindCol(5, &iterations, &len[4]);
+
+		fetched = bound && dbConn->Execute(DbQueries::SelectAuth) && dbConn->Fetch();
+		dbConn->Unbind();
+		_dbConnectionPool->Push(dbConn);
+	}
+
+	// 2단계: 해시 검증(DB 스레드, 연결 없이)
+	Protocol::LoginResult result = Protocol::LOGIN_RESULT_SERVER_ERROR;
+	if (false == fetched)
+	{
+		LOG_ERROR("DB", "인증 조회 실패 (ID {})", recvId);
+	}
+	else if (found == 0)
+	{
+		result = Protocol::LOGIN_RESULT_NO_ACCOUNT;
+	}
+	else
+	{
+		PasswordHash::Record stored;
+		stored.iterations = iterations;
+		const string salt = Utils::WStringToUTF8(saltHex);
+		const string hash = Utils::WStringToUTF8(hashHex);
+		if (false == PasswordHash::FromHex(salt, stored.salt.data(), stored.salt.size()) ||
+			false == PasswordHash::FromHex(hash, stored.hash.data(), stored.hash.size()) ||
+			iterations < PasswordHash::MIN_ITERATIONS || iterations > PasswordHash::MAX_ITERATIONS)
+		{
+			LOG_ERROR("DB", "AccountId {} 의 비밀번호 해시 형식이 틀렸습니다 (salt {}자, hash {}자, 반복 {})", accountUID, salt.size(), hash.size(), iterations);
+		}
+		else
+		{
+			switch (PasswordHash::Verify(recvPw, stored))
+			{
+			case PasswordHash::VerifyResult::Match:		result = Protocol::LOGIN_RESULT_SUCCESS; break;
+			case PasswordHash::VerifyResult::Mismatch:	result = Protocol::LOGIN_RESULT_WRONG_PASSWORD; break;
+			case PasswordHash::VerifyResult::Error:		LOG_ERROR("DB", "AccountId {} 비밀번호 해시 계산 실패", accountUID); break;   // SERVER_ERROR — 실패 횟수에 넣지 않음
+			}
+		}
+	}
+
+	// 반복 횟수가 지금 값과 다른 계정(D-374 전에 만든 1만 회 계정)은 맞은 비밀번호로 새로 해시해 저장한다. 실패해도 로그인은 그대로 진행(다음 로그인에 다시 시도).
+	if (result == Protocol::LOGIN_RESULT_SUCCESS && iterations != PasswordHash::ITERATIONS)
+		RehashPassword(accountUID, recvPw, iterations);
+
+	// 인증 결과를 로비로 보낸다(진행 표시 해제·실패 집계, 실패면 응답). 성공이면 로비가 캐릭터 조회를 낸다(AuthLobby::StartLoad) —
+	// 어느 조회가 입장을 정할지 로비가 알도록 캐릭터 조회는 언제나 로비가 낸다.
+	GLobby->PushJob(&AuthLobby::OnAuthDone, session, std::move(accountKey), attempt, result, accountUID);
+}
+
+void DatabaseWorker::RehashPassword(int64_t accountUID, const string& password, int32_t oldIterations)
+{
+	PasswordHash::Record record;
+	if (false == PasswordHash::Make(password, record))
+	{
+		LOG_WARN("DB", "AccountId {} 비밀번호 다시 해시 실패(salt 생성) — 기존 해시 유지", accountUID);
+		return;
+	}
+	const wstring saltHex = Utils::UTF8ToWString(PasswordHash::ToHex(record.salt.data(), record.salt.size()));
+	const wstring hashHex = Utils::UTF8ToWString(PasswordHash::ToHex(record.hash.data(), record.hash.size()));
+	int32_t newIter = record.iterations;
+	int32_t oldIter = oldIterations;
+	int64_t account = accountUID;
+	SQLLEN saltLen = 0, hashLen = 0, newLen = 0, accLen = 0, oldLen = 0;
+
+	DbConnection* dbConn = _dbConnectionPool->Pop();
+	dbConn->Unbind();
+	const bool ok = dbConn->BindParam(1, saltHex.c_str(), &saltLen) &&
+		dbConn->BindParam(2, hashHex.c_str(), &hashLen) &&
+		dbConn->BindParam(3, &newIter, &newLen) &&
+		dbConn->BindParam(4, &account, &accLen) &&
+		dbConn->BindParam(5, &oldIter, &oldLen) &&
+		dbConn->Execute(DbQueries::UpdatePasswordHash);
+	dbConn->Unbind();
+	_dbConnectionPool->Push(dbConn);
+	if (false == ok)
+		LOG_WARN("DB", "AccountId {} 비밀번호 다시 해시 저장 실패 — 기존 해시 유지", accountUID);
+}
+
+void DatabaseWorker::LoadPlayer(shared_ptr<GameSession> session, int64_t accountUID, uint64_t loadId)
+{
+	const long long readStartUs = JobQueue::NowUs();   // 로비가 "이전 접속 저장 전에 읽었나"를 판단(AuthLobby::OnLoginSuccess)
 	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
-	WCHAR loginId[50] = {};
-	MultiByteToWideChar(CP_UTF8, 0, recvId.c_str(), -1, loginId, _countof(loginId));
-	SQLLEN loginIdLen = 0;
-	dbConn->BindParam(1, loginId, &loginIdLen);
+	SQLLEN accountLen = 0;
+	dbConn->BindParam(1, &accountUID, &accountLen);
 
-	WCHAR outPassword[50] = {};
 	DB_PlayerInfo outPlayerInfo = {};
 	DB_PlayerData outPlayerData = {};
 	DB_ItemRow outItem;
-	SQLLEN len[17 + QUICK_SLOT_COUNT] = { 0 };
+	SQLLEN len[16 + QUICK_SLOT_COUNT] = { 0 };
 
-	dbConn->BindCol(1, outPassword, sizeof(outPassword), &len[0]);
-	dbConn->BindCol(2, &outPlayerInfo.playerUID, &len[1]);
-	dbConn->BindCol(3, &outPlayerInfo.accountUID, &len[2]);
-	dbConn->BindCol(4, outPlayerInfo.playerName, sizeof(outPlayerInfo.playerName), &len[3]);
-	dbConn->BindCol(5, &outPlayerInfo.playerType, &len[4]);
+	dbConn->BindCol(1, &outPlayerInfo.playerUID, &len[0]);
+	dbConn->BindCol(2, &outPlayerInfo.accountUID, &len[1]);
+	dbConn->BindCol(3, outPlayerInfo.playerName, sizeof(outPlayerInfo.playerName), &len[2]);
+	dbConn->BindCol(4, &outPlayerInfo.playerType, &len[3]);
 
-	dbConn->BindCol(6, &outPlayerData.level, &len[5]);
-	dbConn->BindCol(7, &outPlayerData.exp, &len[6]);
-	dbConn->BindCol(8, &outPlayerData.hp, &len[7]);
-	dbConn->BindCol(9, &outPlayerData.gold, &len[8]);
-	
-	dbConn->BindCol(10, &outItem.itemDbId, &len[9]);
-	dbConn->BindCol(11, &outItem.itemId, &len[10]);
-	dbConn->BindCol(12, &outItem.count, &len[11]);
-	dbConn->BindCol(13, &outItem.location, &len[12]);
-	dbConn->BindCol(14, &outItem.equipSlot, &len[13]);
-	dbConn->BindCol(15, &outItem.bagSlot, &len[14]);
-	dbConn->BindCol(16, &outPlayerData.neverSaved, &len[15]);
+	dbConn->BindCol(5, &outPlayerData.level, &len[4]);
+	dbConn->BindCol(6, &outPlayerData.exp, &len[5]);
+	dbConn->BindCol(7, &outPlayerData.hp, &len[6]);
+	dbConn->BindCol(8, &outPlayerData.gold, &len[7]);
+
+	dbConn->BindCol(9, &outItem.itemDbId, &len[8]);
+	dbConn->BindCol(10, &outItem.itemId, &len[9]);
+	dbConn->BindCol(11, &outItem.count, &len[10]);
+	dbConn->BindCol(12, &outItem.location, &len[11]);
+	dbConn->BindCol(13, &outItem.equipSlot, &len[12]);
+	dbConn->BindCol(14, &outItem.bagSlot, &len[13]);
+	dbConn->BindCol(15, &outPlayerData.neverSaved, &len[14]);
 	for (int i = 0; i < QUICK_SLOT_COUNT; ++i)
-		dbConn->BindCol(17 + i, &outPlayerData.quickSlots[i], &len[16 + i]);
-	dbConn->BindCol(17 + QUICK_SLOT_COUNT, &outPlayerData.hasMail, &len[16 + QUICK_SLOT_COUNT]);
+		dbConn->BindCol(16 + i, &outPlayerData.quickSlots[i], &len[15 + i]);
+	dbConn->BindCol(16 + QUICK_SLOT_COUNT, &outPlayerData.hasMail, &len[15 + QUICK_SLOT_COUNT]);
 
-	if (dbConn->Execute(DbQueries::SelectLogin))
+	if (dbConn->Execute(DbQueries::SelectPlayer))
 	{
-		bool isFirstRow = true;
-		bool loginSuccess = false;
-
+		bool hasRow = false;
 		while (dbConn->Fetch())
 		{
-			if (isFirstRow)
-			{
-				WCHAR clpassword[50] = {};
-				MultiByteToWideChar(CP_UTF8, 0, recvPw.c_str(), -1, clpassword, _countof(clpassword));
-				
-				if (lstrcmpW(clpassword, outPassword) == 0)
-				{
-					outPlayerData.playerUID = outPlayerInfo.playerUID;
-					loginSuccess = true;
-				}
-				else
-				{
-					GLobby->PushJob(&AuthLobby::OnLoginFailed, session, Protocol::LOGIN_RESULT_WRONG_PASSWORD);
-					isFirstRow = false;   // 아래의 "없는 ID" 응답이 한 번 더 나가지 않게 한다.
-					break; 
-				}
-				isFirstRow = false;
-			}
-
+			hasRow = true;
 			// 아이템이 없는 캐릭터는 LEFT JOIN의 빈 행(ItemDbId 0) 하나가 온다.
-			if (loginSuccess && outItem.itemDbId != 0)
-			{
+			if (outItem.itemDbId != 0)
 				outPlayerData.items.push_back(outItem);
-			}
 		}
+		outPlayerData.playerUID = outPlayerInfo.playerUID;
 
+		if (false == hasRow)
+		{
+			// 계정은 있는데 캐릭터가 없다(가입은 한 트랜잭션이라 정상이면 생기지 않음)
+			LOG_ERROR("DB", "AccountId {} 의 캐릭터(Player_Info)가 없어 로그인을 거부합니다", accountUID);
+			GLobby->PushJob(&AuthLobby::OnLoadFailed, session, accountUID, loadId, readStartUs);
+		}
 		// 받은 퀘스트(Q1): 같은 연결로 한 번 더 읽는다. 읽지 못하면 로그인을 받지 않는다
 		// (퀘스트 없이 들이면 완료한 퀘스트를 다시 받을 수 있는 것처럼 보이고 처치 진행이 0에서 다시 쌓인다).
-		if (loginSuccess && false == ReadPlayerQuests(dbConn, outPlayerData.playerUID, outPlayerData.quests))
+		else if (false == ReadPlayerQuests(dbConn, outPlayerData.playerUID, outPlayerData.quests))
 		{
 			LOG_ERROR("DB", "퀘스트(Player_Quest)를 읽지 못해 로그인을 거부합니다 (PlayerId {})", outPlayerData.playerUID);
-			GLobby->PushJob(&AuthLobby::OnLoginFailed, session, Protocol::LOGIN_RESULT_SERVER_ERROR);
+			GLobby->PushJob(&AuthLobby::OnLoadFailed, session, accountUID, loadId, readStartUs);
 		}
-		else if (loginSuccess)
+		else
 		{
-			GLobby->PushJob(&AuthLobby::OnLoginSuccess, session, outPlayerInfo, outPlayerData, recvId, recvPw);
-		}
-		else if (isFirstRow) 
-		{
-			GLobby->PushJob(&AuthLobby::OnLoginFailed, session, Protocol::LOGIN_RESULT_NO_ACCOUNT);
+			GLobby->PushJob(&AuthLobby::OnLoginSuccess, session, outPlayerInfo, outPlayerData, loadId, readStartUs);
 		}
 	}
 	else
 	{
-		GLobby->PushJob(&AuthLobby::OnLoginFailed, session, Protocol::LOGIN_RESULT_SERVER_ERROR);
+		GLobby->PushJob(&AuthLobby::OnLoadFailed, session, accountUID, loadId, readStartUs);
 	}
+	dbConn->Unbind();
 	_dbConnectionPool->Push(dbConn);
 }
 
 bool DatabaseWorker::ReadPlayerQuests(DbConnection* dbConn, int64_t playerUID, vector<DB_QuestRow>& out)
 {
-	// 앞 조회(SelectLogin)의 바인딩·커서를 정리하고 같은 연결을 다시 쓴다.
+	// 앞 조회(SelectPlayer)의 바인딩·커서를 정리하고 같은 연결을 다시 쓴다.
 	dbConn->Unbind();
 
 	SQLLEN paramLen = 0;
@@ -243,34 +325,52 @@ bool DatabaseWorker::ReadPlayerQuests(DbConnection* dbConn, int64_t playerUID, v
 
 void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, string recvPw, int playerType)
 {
+	// 해시를 먼저 만든다(연결을 잡기 전 — SV1). 실패하면 가입하지 않는다.
+	PasswordHash::Record record;
+	if (false == PasswordHash::Make(recvPw, record))
+	{
+		LOG_ERROR("DB", "비밀번호 해시를 만들지 못해 가입을 거부합니다 (ID {})", recvId);
+		GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false);
+		return;
+	}
+	const wstring saltHex = Utils::UTF8ToWString(PasswordHash::ToHex(record.salt.data(), record.salt.size()));
+	const wstring hashHex = Utils::UTF8ToWString(PasswordHash::ToHex(record.hash.data(), record.hash.size()));
+
 	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
+	// ID는 핸들러가 규칙(영문·숫자·밑줄, 16자 이하)을 검사했다.
 	WCHAR loginId[50] = {};
 	MultiByteToWideChar(CP_UTF8, 0, recvId.c_str(), -1, loginId, _countof(loginId));
 	SQLLEN idLen = 0;
 	dbConn->BindParam(1, loginId, &idLen);
 
-	WCHAR password[256] = {};
-	MultiByteToWideChar(CP_UTF8, 0, recvPw.c_str(), -1, password, _countof(password));
-	SQLLEN pwLen = 0;
-	dbConn->BindParam(2, password, &pwLen);
+	SQLLEN saltLen = 0, hashLen = 0, iterLen = 0;
+	dbConn->BindParam(2, saltHex.c_str(), &saltLen);
+	dbConn->BindParam(3, hashHex.c_str(), &hashLen);
+	int32_t iterations = record.iterations;
+	dbConn->BindParam(4, &iterations, &iterLen);
 
-	dbConn->BindParam(3, loginId, &idLen); // 닉네임을 ID와 동일하게 설정
+	dbConn->BindParam(5, loginId, &idLen); // 닉네임을 ID와 동일하게 설정
 
 	int32_t cType = (int32_t)playerType;
 	SQLLEN typeLen = 0;
-	dbConn->BindParam(4, &cType, &typeLen);
+	dbConn->BindParam(6, &cType, &typeLen);
 
 	// 시작 레벨과 그 레벨의 최대 HP(PlayerStatTable, 로더가 시작 레벨 행을 보장)를 저장한다. SQL에 수치를 쓰지 않는다.
 	int32_t startLevel = PLAYER_START_LEVEL;
 	SQLLEN levelLen = 0;
-	dbConn->BindParam(5, &startLevel, &levelLen);
+	dbConn->BindParam(7, &startLevel, &levelLen);
 
 	const StatData* startStat = DataManager::GetPlayerStatData(PLAYER_START_LEVEL);
 	int32_t startHp = startStat ? startStat->maxHp : 1;
 	SQLLEN hpLen = 0;
-	dbConn->BindParam(6, &startHp, &hpLen);
+	dbConn->BindParam(8, &startHp, &hpLen);
+
+	// 커밋 뒤의 상태 행(1)을 읽어야 성공이다(BuildSignUp 주석).
+	int32_t ok = 0;
+	SQLLEN okLen = 0;
+	dbConn->BindCol(1, &ok, &okLen);
 
 	// 기본 장비(ItemTable.Starter)를 같은 트랜잭션에서 지급한다.
 	vector<pair<int, int>> starterItems;
@@ -278,17 +378,18 @@ void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, s
 		starterItems.emplace_back(static_cast<int>(item->slot), item->itemId);
 	const wstring query = DbQueries::BuildSignUp(starterItems);
 
-	const bool success = dbConn->Execute(query.c_str());
+	const bool success = dbConn->Execute(query.c_str()) && dbConn->Fetch() && ok == 1;
 	if (success)
 	{
 		LOG_DEBUG("DB", "회원가입 및 캐릭터 자동생성 성공 - ID : {}", recvId);
 	}
 	else
 	{
-		LOG_DEBUG("DB", "중복 아이디 또는 가입 오류");
+		LOG_DEBUG("DB", "중복 아이디 또는 가입 오류 - ID : {}", recvId);
 	}
 	GLobby->PushJob(&AuthLobby::OnSignUpResult, session, success);
 
+	dbConn->Unbind();
 	_dbConnectionPool->Push(dbConn);
 }
 

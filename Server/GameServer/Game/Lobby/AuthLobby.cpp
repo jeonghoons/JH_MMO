@@ -67,14 +67,94 @@ AuthLobby::AuthLobby(HANDLE iocpHandle) : _jobQueue(make_shared<JobQueue>(iocpHa
 
 AuthLobby::~AuthLobby() = default;
 
-void AuthLobby::OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo info, DB_PlayerData data, string accountId, string accountPw)
+void AuthLobby::BeginLogin(shared_ptr<GameSession> session, string accountId, string accountPw, bool isDummy)
 {
-    if (session->IsConnected() == false) return;
+    // 받은 요청은 연결이 이미 끊겼어도 끝까지 판정하고 센다 — 보내자마자 끊어 실패 집계를 피하지 못하게(응답은 보낼 곳이 없어 새는 정보 없음).
+    if (isDummy)
+    {
+        if (session->IsConnected() == false) return;
+        GDbWorker->PushDbJob(&DatabaseWorker::TryLogin, session, std::move(accountId), std::move(accountPw), string(), uint64_t{ 0 });
+        return;
+    }
 
-    // DB 응답 전에 로그인 요청이 연달아 오면 성공이 두 번 올 수 있다. 로비 잡은 한 스레드씩 실행되므로 여기서 두 번째를 거른다.
+    string key = AccountRules::AccountKey(accountId);
+    uint64_t attempt = 0;
+    switch (_loginGuard.TryBegin(key, ::GetTickCount64(), attempt))
+    {
+    case LoginGuardTable::BeginResult::Locked:
+        OnLoginFailed(session, Protocol::LOGIN_RESULT_LOCKED);
+        return;
+    case LoginGuardTable::BeginResult::Busy:
+        OnLoginFailed(session, Protocol::LOGIN_RESULT_BUSY);
+        return;
+    case LoginGuardTable::BeginResult::Ok:
+        break;
+    }
+    GDbWorker->PushDbJob(&DatabaseWorker::TryLogin, session, std::move(accountId), std::move(accountPw), std::move(key), attempt);
+}
+
+void AuthLobby::OnAuthDone(shared_ptr<GameSession> session, string accountKey, uint64_t attempt, Protocol::LoginResult result, int64_t accountUID)
+{
+    // 연결 여부를 보기 전에 집계한다 — 응답을 못 받고 끊긴 시도도 틀린 비밀번호면 센다(끊고 다시 시도해 잠금을 피하지 못하게).
+    bool counted = true;
+    if (attempt != 0)
+    {
+        const AccountData& rules = DataManager::GetAccount();
+        const LoginGuardTable::Outcome outcome =
+            result == Protocol::LOGIN_RESULT_SUCCESS ? LoginGuardTable::Outcome::Success :
+            result == Protocol::LOGIN_RESULT_WRONG_PASSWORD ? LoginGuardTable::Outcome::WrongPassword :
+            LoginGuardTable::Outcome::Other;
+        const uint64_t nowMs = ::GetTickCount64();
+        counted = _loginGuard.Finish(accountKey, attempt, outcome, nowMs, rules.loginFailLimit, static_cast<uint64_t>(rules.loginLockSec) * 1000);
+        if (counted && outcome == LoginGuardTable::Outcome::WrongPassword && _loginGuard.IsLocked(accountKey, nowMs))
+        {
+            LOG_WARN("Lobby", "계정 {} 비밀번호 {}회 연속 틀림: {}초 동안 로그인을 잠급니다", accountKey, rules.loginFailLimit, rules.loginLockSec);
+        }
+    }
+
+    if (result != Protocol::LOGIN_RESULT_SUCCESS)
+    {
+        OnLoginFailed(session, result);
+        return;
+    }
+
+    // 더미 봇(전원이 한 캐릭터)은 입장 판정 없이 바로 읽는다
+    if (attempt == 0)
+    {
+        GDbWorker->PushDbJob(&DatabaseWorker::LoadPlayer, session, accountUID, uint64_t{ 0 });
+        return;
+    }
+    // 집계가 받아들인 완료(중복·늦은 완료 아님)이고 아직 입장할 수 있는 연결일 때만 캐릭터 조회를 낸다 —
+    // 이미 끊긴 새 연결이 살아 있는 대기자의 유효한 조회를 빼앗지 않게.
+    if (false == counted || session->IsConnected() == false) return;
     if (session->GetPlayer() != nullptr)
     {
         OnLoginFailed(session, Protocol::LOGIN_RESULT_ALREADY_LOGGED_IN);
+        return;
+    }
+    StartLoad(session, accountUID);
+}
+
+void AuthLobby::OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo info, DB_PlayerData data, uint64_t loadId, long long readStartUs)
+{
+    const int64_t accountUID = info.accountUID;
+    // 입장 판정(SV1): 그 계정의 유효한 조회 결과만 입장·응답을 정한다 — 늦게 돌아온 옛 조회가 새 접속을 끊거나 실패 응답을 섞지 않게.
+    if (false == IsCurrentLoad(session, accountUID, loadId)) return;
+
+    // 여기부터 이 조회로 끝나는 곳(입장하지 못함)은 유효한 조회를 지운다
+    auto finish = [&]() { EndLoad(accountUID, session->GetId(), loadId); };
+    auto fail = [&](Protocol::LoginResult r) { finish(); OnLoginFailed(session, r); };
+
+    if (session->IsConnected() == false)
+    {
+        finish();
+        return;
+    }
+
+    // 같은 연결이 이미 들어와 있다(인증 뒤 조회 전에 다른 경로로 입장한 경우 — 정상이면 생기지 않음)
+    if (session->GetPlayer() != nullptr)
+    {
+        fail(Protocol::LOGIN_RESULT_ALREADY_LOGGED_IN);
         return;
     }
 
@@ -82,18 +162,18 @@ void AuthLobby::OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo in
     if (info.playerType != Protocol::PLAYER_TYPE_MALE && info.playerType != Protocol::PLAYER_TYPE_FEMALE)
     {
         LOG_ERROR("Lobby", "PlayerId {} 의 PlayerType {} 은 체형이 아닙니다 (migrations/0002_2026-11-07_mc33_equip.sql 실행 여부 확인)", info.playerUID, info.playerType);
-        OnLoginFailed(session, Protocol::LOGIN_RESULT_SERVER_ERROR);
+        fail(Protocol::LOGIN_RESULT_SERVER_ERROR);
         return;
     }
 
     // 중복 접속 차단(A2.7, D-158): 이 캐릭터가 접속 목록에 있으면 기존 접속을 끊고, 그 접속의 마지막 저장이 끝날 때까지 기다린다.
-    // 방금 읽은 DB 값은 그 저장 전의 값일 수 있으므로 버리고, 목록에서 빠진 뒤 DB 조회부터 다시 한다.
+    // 방금 읽은 DB 값은 그 저장 전의 값일 수 있으므로 버리고, 목록에서 빠진 뒤 DB 조회부터 다시 한다(RemoveOnline).
     wstring playerName(info.playerName);
     const bool isDummy = (playerName == L"dummy");   // 더미 봇은 전원이 한 캐릭터라 제외
     // 일반 로그인으로 dummy 계정을 직접 넣어도 우회가 되므로 여기서도 막는다(A5.1, D-291)
     if (isDummy && false == GServerConfig.allowDummyLogin)
     {
-        OnLoginFailed(session, Protocol::LOGIN_RESULT_NO_ACCOUNT);
+        fail(Protocol::LOGIN_RESULT_NO_ACCOUNT);
         return;
     }
     if (false == isDummy)
@@ -101,10 +181,20 @@ void AuthLobby::OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo in
         const auto it = _online.find(info.playerUID);
         if (it != _online.end())
         {
-            HoldLogin(info.playerUID, it->second, session, accountId, accountPw);
+            HoldLogin(info.playerUID, it->second, session, accountUID, loadId);   // 유효한 조회는 남겨 둔다(저장이 끝나면 RemoveOnline이 다시 읽음)
             return;
         }
+        // 이전 접속의 마지막 저장이 끝나기 전에 읽은 값이면 입장시키지 않고 다시 읽는다(저장 전 HP·경험치로 들어가 그 값이 다시 저장되지 않게).
+        // 새 조회가 이 계정의 유효한 조회가 되므로, 이 조회의 다른 결과는 오지 않고 다음 결과 한 건이 최종이다.
+        if (loadId != 0 && ReadBeforeClose(accountUID, readStartUs))
+        {
+            LOG_DEBUG("Lobby", "PlayerId {} 이전 접속 저장 전에 읽은 값이라 세션 {} 의 캐릭터를 다시 읽습니다", info.playerUID, session->GetId());
+            StartLoad(session, accountUID);
+            return;
+        }
+        _closedAtUs.erase(accountUID);
     }
+    finish();   // 이 조회로 입장한다
 
     int objectId = session->GetId();
     shared_ptr<Player> player = make_shared<Player>(session, (Protocol::PlayerType)info.playerType);
@@ -132,6 +222,7 @@ void AuthLobby::OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo in
     {
         OnlineEntry entry;
         entry.sessionId = session->GetId();
+        entry.accountUID = info.accountUID;
         entry.session = session;
         _online.emplace(info.playerUID, std::move(entry));
     }
@@ -179,16 +270,25 @@ void AuthLobby::OnLoginSuccess(shared_ptr<GameSession> session, DB_PlayerInfo in
         session->HandlePlayerGone();
 }
 
-void AuthLobby::HoldLogin(int64_t playerUID, OnlineEntry& entry, shared_ptr<GameSession> session, string accountId, string accountPw)
+void AuthLobby::HoldLogin(int64_t playerUID, OnlineEntry& entry, shared_ptr<GameSession> session, int64_t accountUID, uint64_t loadId)
 {
-    // 대기 중인 연결이 로그인 요청을 또 보냈다: 계속 기다린다.
-    if (entry.waiter == session) return;
+    // 대기 중인 연결이 다시 인증했다: 계속 기다린다. 대기 번호를 이 조회로 바꾼다.
+    if (entry.waiter == session)
+    {
+        entry.waiterAccountUID = accountUID;
+        entry.waiterLoadId = loadId;
+        return;
+    }
 
-    // 대기는 캐릭터당 1건. 먼저 기다리던 쪽을 거부하고 나중에 온 쪽을 대기시킨다.
+    // 대기는 캐릭터당 1건. 먼저 기다리던 쪽을 거부하고(아직 응답을 기다리면 — 아니면 옛 계정 항목만 정리) 나중에 온 쪽을 대기시킨다.
     if (entry.waiter != nullptr)
     {
-        Metrics::LoginBusy.fetch_add(1);
-        OnLoginFailed(entry.waiter, Protocol::LOGIN_RESULT_BUSY);
+        if (IsWaiterPending(entry))
+        {
+            Metrics::LoginBusy.fetch_add(1);
+            OnLoginFailed(entry.waiter, Protocol::LOGIN_RESULT_BUSY);
+        }
+        EndLoad(entry.waiterAccountUID, entry.waiter->GetId(), entry.waiterLoadId);
     }
 
     if (false == entry.closing)
@@ -212,8 +312,8 @@ void AuthLobby::HoldLogin(int64_t playerUID, OnlineEntry& entry, shared_ptr<Game
     }
 
     entry.waiter = session;
-    entry.waiterId = std::move(accountId);
-    entry.waiterPw = std::move(accountPw);
+    entry.waiterAccountUID = accountUID;
+    entry.waiterLoadId = loadId;
     entry.waitSerial = ++_waitSerial;
     ReserveJob(static_cast<DWORD>(GServerConfig.loginWaitTimeoutSec) * 1000, &AuthLobby::OnLoginWaitTimeout, playerUID, entry.waitSerial);
 }
@@ -263,17 +363,114 @@ void AuthLobby::RemoveOnline(int64_t playerUID)
     const auto it = _online.find(playerUID);
     if (it == _online.end()) return;
 
+    const bool waiterPending = IsWaiterPending(it->second);   // 대기자를 꺼내기 전에 본다
     shared_ptr<GameSession> waiter = std::move(it->second.waiter);
-    string waiterId = std::move(it->second.waiterId);
-    string waiterPw = std::move(it->second.waiterPw);
+    const int64_t waiterAccountUID = it->second.waiterAccountUID;
+    const uint64_t waiterLoadId = it->second.waiterLoadId;
+    const int64_t accountUID = it->second.accountUID;
     _online.erase(it);
 
-    // 기다리던 로그인: 이전 접속의 저장이 끝났으므로 DB 조회부터 다시 한다. 결과는 OnLoginSuccess로 돌아온다.
-    if (waiter != nullptr && waiter->IsConnected())
+    // 마지막 저장이 끝난 시각: 이보다 먼저 시작한 이 계정의 조회로는 입장하지 않는다(OnLoginSuccess). 오래된 항목은 여기서 정리한다
+    // (조회 하나가 몇 분씩 걸리지 않으므로 5분 지난 기록은 필요 없음).
+    const long long nowUs = JobQueue::NowUs();
+    if (_closedAtUs.size() >= 1024)
+        std::erase_if(_closedAtUs, [nowUs](const auto& kv) { return nowUs - kv.second > 300'000'000LL; });
+    _closedAtUs[accountUID] = nowUs;
+
+    if (waiter == nullptr) return;
+    // 그 세션이 대기 뒤 다시 인증해 더 새 조회가 응답하는(또는 이미 응답한) 경우: 응답하지 않고 대기 번호의 계정 항목만 정리한다
+    // (다른 계정으로 넘어갔으면 옛 계정의 유효한 조회를 지울 결과가 더 오지 않는다. 번호가 같을 때만 지우므로 새 조회는 남음)
+    if (false == waiterPending)
+    {
+        EndLoad(waiterAccountUID, waiter->GetId(), waiterLoadId);
+        return;
+    }
+
+    // 기다리던 로그인: 그 조회가 아직 이 계정의 유효한 조회면 저장이 끝났으므로 캐릭터를 다시 읽는다(인증은 끝났으므로 해시·실패 집계 없음).
+    // 대기 중에 다른 연결이 더 새로 인증했으면 대기자는 밀려난 것이다 — BUSY.
+    const auto cur = _currentLoad.find(waiterAccountUID);
+    const bool waiterIsCurrent = cur != _currentLoad.end() && cur->second.loadId == waiterLoadId;
+    if (waiter->IsConnected() == false)
+    {
+        EndLoad(waiterAccountUID, waiter->GetId(), waiterLoadId);
+    }
+    else if (waiterIsCurrent)
     {
         LOG_DEBUG("Lobby", "PlayerId {} 이전 접속 정리 끝: 세션 {} 의 로그인을 다시 진행합니다", playerUID, waiter->GetId());
-        GDbWorker->PushDbJob(&DatabaseWorker::TryLogin, waiter, waiterId, waiterPw);
+        StartLoad(waiter, waiterAccountUID);
     }
+    else
+    {
+        Metrics::LoginBusy.fetch_add(1);
+        OnLoginFailed(waiter, Protocol::LOGIN_RESULT_BUSY);
+        EndLoad(waiterAccountUID, waiter->GetId(), waiterLoadId);
+    }
+}
+
+void AuthLobby::OnLoadFailed(shared_ptr<GameSession> session, int64_t accountUID, uint64_t loadId, long long readStartUs)
+{
+    if (false == IsCurrentLoad(session, accountUID, loadId)) return;
+    // 저장 전에 시작한 조회의 실패: 저장 뒤 값으로 다시 읽는다(성공과 같은 규칙 — 다음 결과 한 건이 최종)
+    if (loadId != 0 && ReadBeforeClose(accountUID, readStartUs) && session->IsConnected() && session->GetPlayer() == nullptr)
+    {
+        StartLoad(session, accountUID);
+        return;
+    }
+    EndLoad(accountUID, session->GetId(), loadId);
+    OnLoginFailed(session, Protocol::LOGIN_RESULT_SERVER_ERROR);
+}
+
+void AuthLobby::StartLoad(const shared_ptr<GameSession>& session, int64_t accountUID)
+{
+    const uint64_t loadId = ++_loadSerial;
+    _currentLoad[accountUID] = CurrentLoad{ loadId, session->GetId() };
+    _sessionLoad[session->GetId()] = loadId;   // 같은 세션의 앞 조회 결과는 이제 응답하지 않는다
+    GDbWorker->PushDbJob(&DatabaseWorker::LoadPlayer, session, accountUID, loadId);
+}
+
+bool AuthLobby::IsCurrentLoad(const shared_ptr<GameSession>& session, int64_t accountUID, uint64_t loadId)
+{
+    if (loadId == 0) return true;   // 더미 봇
+    // 입장하려면 이 조회가 계정 쪽에서도(그 계정의 가장 새 로그인) 세션 쪽에서도(그 연결의 가장 새 로그인) 마지막이어야 한다
+    const auto cur = _currentLoad.find(accountUID);
+    const bool accountCurrent = cur != _currentLoad.end() && cur->second.loadId == loadId;
+    const auto s = _sessionLoad.find(session->GetId());
+    const bool sessionLatest = s != _sessionLoad.end() && s->second == loadId;
+    if (accountCurrent && sessionLatest) return true;
+
+    // 같은 연결이 그 뒤 다른 계정으로 인증했다: 이 계정 쪽 항목도 끝낸다(응답은 그 연결의 새 조회가 함)
+    if (accountCurrent) _currentLoad.erase(cur);
+    // 이 세션의 마지막 조회가 아니면(더 새 조회가 있거나 이미 응답함) 그쪽이 응답한다 — 조용히 버린다.
+    if (false == sessionLatest) return false;
+    _sessionLoad.erase(s);
+    if (session->GetPlayer() != nullptr) return false;
+    // 다른 연결이 더 새로 인증해 이 세션은 밀려났다 — 이 세션의 마지막 조회라 응답은 이 한 번
+    LOG_DEBUG("Lobby", "AccountId {} 세션 {} 의 로그인은 더 새 로그인에 밀려 끝냅니다", accountUID, session->GetId());
+    Metrics::LoginBusy.fetch_add(1);
+    OnLoginFailed(session, Protocol::LOGIN_RESULT_BUSY);
+    return false;
+}
+
+void AuthLobby::EndLoad(int64_t accountUID, int sessionId, uint64_t loadId)
+{
+    if (loadId == 0) return;
+    const auto cur = _currentLoad.find(accountUID);
+    if (cur != _currentLoad.end() && cur->second.loadId == loadId) _currentLoad.erase(cur);
+    const auto s = _sessionLoad.find(sessionId);
+    if (s != _sessionLoad.end() && s->second == loadId) _sessionLoad.erase(s);
+}
+
+bool AuthLobby::IsWaiterPending(const OnlineEntry& entry) const
+{
+    if (entry.waiter == nullptr) return false;
+    const auto s = _sessionLoad.find(entry.waiter->GetId());
+    return s != _sessionLoad.end() && s->second == entry.waiterLoadId;
+}
+
+bool AuthLobby::ReadBeforeClose(int64_t accountUID, long long readStartUs) const
+{
+    const auto it = _closedAtUs.find(accountUID);
+    return it != _closedAtUs.end() && readStartUs < it->second;
 }
 
 void AuthLobby::OnLoginWaitTimeout(int64_t playerUID, uint64_t waitSerial)
@@ -285,13 +482,23 @@ void AuthLobby::OnLoginWaitTimeout(int64_t playerUID, uint64_t waitSerial)
     if (entry.waiter == nullptr || entry.waitSerial != waitSerial) return;   // 이미 진행됐거나 다른 대기로 바뀜
 
     // 목록은 그대로 둔다(이전 접속의 저장이 아직 끝나지 않았다). 클라이언트가 잠시 후 다시 로그인한다.
+    // 대기 뒤 다시 인증해 그 조회가 이미 응답했거나 응답할 예정이면 대기만 푼다(응답은 한 번).
+    if (false == IsWaiterPending(entry))
+    {
+        EndLoad(entry.waiterAccountUID, entry.waiter->GetId(), entry.waiterLoadId);   // 응답 없이 옛 계정 항목만 정리(RemoveOnline과 같음)
+        entry.waiter = nullptr;
+        entry.waiterAccountUID = 0;
+        entry.waiterLoadId = 0;
+        return;
+    }
     LOG_WARN("Lobby", "PlayerId {} 로그인 대기 {}초 초과: 세션 {} 에 BUSY 응답 (이전 세션 {} 정리 중)",
         playerUID, GServerConfig.loginWaitTimeoutSec, entry.waiter->GetId(), entry.sessionId);
     Metrics::LoginBusy.fetch_add(1);
     OnLoginFailed(entry.waiter, Protocol::LOGIN_RESULT_BUSY);
+    EndLoad(entry.waiterAccountUID, entry.waiter->GetId(), entry.waiterLoadId);
     entry.waiter = nullptr;
-    entry.waiterId.clear();
-    entry.waiterPw.clear();
+    entry.waiterAccountUID = 0;
+    entry.waiterLoadId = 0;
 }
 
 void AuthLobby::OnCloseForce(int64_t playerUID, int sessionId)

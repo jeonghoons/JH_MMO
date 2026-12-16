@@ -48,6 +48,13 @@ protected:
 	UFUNCTION()
 	void OnSignUpTextCommitted(const FText& Text, ETextCommit::Type CommitMethod);
 
+	// 입력칸 글자 수 상한(AccountTable IdMaxLen·PwMaxLen, SV1). 넘치면 뒤를 잘라 낸다
+	UFUNCTION()
+	void OnIdTextChanged(const FText& Text);
+
+	UFUNCTION()
+	void OnPwTextChanged(const FText& Text);
+
 protected:
 	// ---- 로그인 창 ----
 	UPROPERTY(meta = (BindWidget))
@@ -133,6 +140,11 @@ private:
 	class UJMNetworkManager* GetConnectedNetManager() const;
 
 	void SetMode(int32 Mode);
+
+	// 가입 전 규칙 검사(AccountTable). 어기면 안내 문구, 맞으면 빈 문자열. 표가 없으면 검사하지 않는다(서버가 거름)
+	FString CheckSignUpRules(const FString& AccountId, const FString& AccountPw) const;
+	const struct FAccountTableRow* GetAccountRules() const;
+	void ClipEdits(std::initializer_list<class UEditableText*> Edits, int32 MaxLen);
 	void SelectBody(int32 Index);
 	void RefreshServerStatus();
 	void FocusFirstField();

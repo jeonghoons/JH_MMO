@@ -379,7 +379,9 @@ enum LoginResult {
     LOGIN_RESULT_WRONG_PASSWORD = 3;
     LOGIN_RESULT_ALREADY_LOGGED_IN = 4; // 같은 연결에서 이미 로그인함
     LOGIN_RESULT_SERVER_ERROR = 5;      // DB 오류 등
-    LOGIN_RESULT_BUSY = 6;              // 같은 캐릭터의 이전 접속 정리를 기다리다 시간 초과, 또는 더 늦은 로그인에 밀림 (A2.7) — 잠시 후 다시 시도
+    LOGIN_RESULT_BUSY = 6;              // 같은 캐릭터의 이전 접속 정리를 기다리다 시간 초과, 또는 더 늦은 로그인에 밀림 (A2.7), 같은 계정의 비밀번호 확인이 진행 중 (SV1) — 잠시 후 다시 시도
+    LOGIN_RESULT_LOCKED = 7;            // 비밀번호를 연속으로 틀려 잠시 잠김 (SV1, AccountTable.LoginFailLimit·LoginLockSec)
+    LOGIN_RESULT_INVALID_INPUT = 8;     // ID·비밀번호가 입력 규칙(AccountTable 길이, 허용 문자)을 어김 (SV1)
 }
 
 // SC_MONSTER_ATTACK_PACKET.telegraph_shape — 경고 장판 모양 (보스 전투, D-338)

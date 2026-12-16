@@ -48,6 +48,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
 	TSoftObjectPtr<UDataTable> MonsterPhaseTable;
 
+	// 계정 입력 규칙(SV1, D-372). 클라이언트는 입력칸 글자 수 상한과 가입 전 검사에만 쓴다
+	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
+	TSoftObjectPtr<UDataTable> AccountTable;
+
 	// 레벨별 시야 수치(ED2). 수치의 권위는 서버, 클라이언트는 개발 표시(ShowView)에만 읽는다
 	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
 	TSoftObjectPtr<UDataTable> WorldTable;

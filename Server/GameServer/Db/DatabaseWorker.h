@@ -26,7 +26,15 @@ public:
 		_dbJobQueue.Push(job);
 	}
 
-	void TryLogin(shared_ptr<GameSession> session, string recvId, string recvPw);
+	// 로그인(SV1): 인증 행을 읽고 연결을 돌려준 뒤 비밀번호 해시를 검증한다. 결과는 로비 AuthLobby::OnAuthDone(accountKey·attempt는 로비가
+	// 준 그대로 돌려줌 — 진행 표시·실패 잠금). 맞으면 로비가 LoadPlayer를 낸다. 더미 봇은 accountKey 빈 값·attempt 0.
+	void TryLogin(shared_ptr<GameSession> session, string recvId, string recvPw, string accountKey, uint64_t attempt);
+	// 캐릭터·아이템·퀘스트를 읽어 AuthLobby::OnLoginSuccess로 보낸다(실패면 OnLoginFailed). 비밀번호는 보지 않는다 —
+	// 인증이 끝난 뒤(TryLogin)와 중복 접속 대기가 끝난 뒤(AuthLobby::RemoveOnline) 부른다.
+	// loadId = 로비가 낸 조회 번호(AuthLobby::StartLoad, 더미 0) — 그대로 OnLoginSuccess·OnLoadFailed에 넘긴다. 로비만 부른다.
+	void LoadPlayer(shared_ptr<GameSession> session, int64_t accountUID, uint64_t loadId);
+	// 로그인에 성공한 계정의 해시를 지금 반복 횟수로 다시 저장한다(TryLogin 안에서만 — D-374 전 계정을 차례로 바꿈). 실패하면 경고만.
+	void RehashPassword(int64_t accountUID, const string& password, int32_t oldIterations);
 	void TrySignUP(shared_ptr<GameSession> session, string recvId, string recvPw, int playerType);
 
 

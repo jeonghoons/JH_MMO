@@ -1282,6 +1282,8 @@ enum LoginResult : int {
   LOGIN_RESULT_ALREADY_LOGGED_IN = 4,
   LOGIN_RESULT_SERVER_ERROR = 5,
   LOGIN_RESULT_BUSY = 6,
+  LOGIN_RESULT_LOCKED = 7,
+  LOGIN_RESULT_INVALID_INPUT = 8,
   LoginResult_INT_MIN_SENTINEL_DO_NOT_USE_ =
       ::std::numeric_limits<::int32_t>::min(),
   LoginResult_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -1292,11 +1294,11 @@ extern const uint32_t LoginResult_internal_data_[];
 inline constexpr LoginResult LoginResult_MIN =
     static_cast<LoginResult>(0);
 inline constexpr LoginResult LoginResult_MAX =
-    static_cast<LoginResult>(6);
+    static_cast<LoginResult>(8);
 [[nodiscard]] inline bool LoginResult_IsValid(int value) {
-  return 0 <= value && value <= 6;
+  return 0 <= value && value <= 8;
 }
-inline constexpr int LoginResult_ARRAYSIZE = 6 + 1;
+inline constexpr int LoginResult_ARRAYSIZE = 8 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 LoginResult_descriptor();
 [[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(LoginResult) {
@@ -1311,7 +1313,7 @@ template <typename T>
 }
 template <>
 [[nodiscard]] inline const ::std::string& LoginResult_Name(LoginResult value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<LoginResult_descriptor, 0, 6>(
+  return ::google::protobuf::internal::NameOfDenseEnum<LoginResult_descriptor, 0, 8>(
       static_cast<int>(value));
 }
 [[nodiscard]] inline bool LoginResult_Parse(

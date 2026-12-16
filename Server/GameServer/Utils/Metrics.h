@@ -60,7 +60,7 @@ namespace Metrics
 
 	// 로그인 처리량(A5.4b). 표본은 us
 	inline SampleStat DbJobWaitUs;       // DB 작업 하나가 큐에 들어가 DB 스레드가 꺼내기까지(모든 DB 작업)
-	inline SampleStat LoginDbExecUs;     // TryLogin 실행 시간(로그인 조회 + 퀘스트 조회)
+	inline SampleStat LoginDbExecUs;     // TryLogin 실행 시간(인증 조회 + 해시 검증 — SV1부터 캐릭터 읽기는 빠짐)
 	inline SampleStat LoginLobbyWaitUs;  // 로그인 성공 로비 잡(OnLoginSuccess)이 큐에 들어감 → SC_LOGIN을 보냄(대기 + 처리)
 	inline SampleStat LoginTotalUs;      // CS_LOGIN 받음 → SC_LOGIN 보냄(로비가 Send를 부른 시각, 송신 묶기 대기 제외)
 	inline std::atomic<int> DbQueueLen{ 0 };   // DB 큐에 쌓인 작업 수(현재)

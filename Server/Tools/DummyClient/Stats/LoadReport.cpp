@@ -16,6 +16,7 @@
 #include <psapi.h>
 
 #include "Bot/BotEngine.h"
+#include "Enum.pb.h"   // LoginResult_Name (실패 사유 이름)
 #include "Stats/ServerProcSampler.h"
 #include "Data/BotPaths.h"
 #include <filesystem>
@@ -238,10 +239,14 @@ int RunHeadless()
 		if (GStat.profileBots[k].load() > 0) printf(" %s=%d", BotEngine::ProfileName(static_cast<BotProfile>(k)), GStat.profileBots[k].load());
 	printf("\n");
 	{
-		static const char* const kLoginName[8] = { "NONE", "SUCCESS", "NO_ACCOUNT", "WRONG_PASSWORD", "ALREADY_LOGGED_IN", "SERVER_ERROR", "BUSY", "7" };
 		printf("[summary] login: retry=%lld giveUp=%lld timeout=%lld fail by LoginResult:", GStat.loginRetry.load(), GStat.loginGiveUp.load(), GStat.loginTimeout.load());
-		for (int i = 0; i < 8; ++i)
-			if (GStat.loginFailBy[i].load() > 0) printf(" %s=%lld", kLoginName[i], GStat.loginFailBy[i].load());
+		for (int i = 0; i < BotCounters::LOGIN_RESULT_SLOTS; ++i)
+		{
+			if (GStat.loginFailBy[i].load() == 0) continue;
+			// 이름은 생성 코드에서(값이 늘어도 표를 고치지 않게). 모르는 값은 숫자로
+			const std::string name = Protocol::LoginResult_IsValid(i) ? Protocol::LoginResult_Name(static_cast<Protocol::LoginResult>(i)) : std::to_string(i);
+			printf(" %s=%lld", name.c_str(), GStat.loginFailBy[i].load());
+		}
 		printf("\n");
 	}
 	if (GConfig.hunt)

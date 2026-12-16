@@ -14,6 +14,7 @@
 #include "Data/MonsterPhaseTableRow.h"
 #include "Data/UIStyleTableRow.h"
 #include "Data/WorldTableRow.h"
+#include "Data/AccountTableRow.h"
 #include "JMDataManager.generated.h"
 
 // DataTable 조회 창구. 애셋 경로는 UJMDataSettings(DefaultGame.ini)에서만 읽는다. (Docs/DESIGN_DATA.md)
@@ -70,6 +71,9 @@ public:
 	// 공용 UI 스타일 키(UIStyleTable의 RowName — Body·Title …)로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (D-270)
 	const FUIStyleTableRow* FindUIStyle(FName Key) const;
 
+	// 계정 입력 규칙(AccountTable의 한 행, RowName 1001). 테이블이 지정되지 않았거나 행이 없으면 nullptr — 그때는 클라이언트 검사를 건너뛰고 서버가 거른다 (SV1, D-372)
+	const FAccountTableRow* GetAccountRules() const;
+
 	// 방 입장 전에 플레이어 외형(BodyTable·ItemTable 전체)과 스킬 몽타주·이펙트·아이콘(SkillTable 전체)을 미리 로드한다.
 	// 스폰 직후 메시가 없는 상태(투명 캐릭터)와 스킬 첫 사용 시 동기 로딩을 막는다. 로드한 에셋은 이 핸들이 붙잡아 둔다.
 	// 이미 로드돼 있으면 OnDone을 바로 부른다.
@@ -97,6 +101,8 @@ private:
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedMonsterPhaseTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedUIStyleTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedWorldTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedAccountTable;
+	mutable bool bAccountTableWarned = false;
 	mutable bool bUIStyleTableWarned = false;
 	// Level → ExpToNext (처음 조회 때 PlayerStatTable 전체에서 만든다)
 	mutable TMap<int32, int64> ExpToNextByLevel;

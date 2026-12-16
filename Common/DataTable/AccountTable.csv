@@ -1,0 +1,2 @@
+Name,IdMinLen,IdMaxLen,PwMinLen,PwMaxLen,LoginFailLimit,LoginLockSec
+1001,4,16,4,20,5,30

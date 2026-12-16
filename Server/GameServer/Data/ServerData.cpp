@@ -147,6 +147,7 @@ bool DataManager::Init()
 	_spawnTable.clear();
 	_questTable.clear();
 	_economy = EconomyData{};
+	_account = AccountData{};
 
 	fs::path dir;
 	if (!FindDataDir(dir))
@@ -174,6 +175,7 @@ bool DataManager::Init()
 	LOG_INFO("Data", "상점·NPC 로드 완료 (ShopTable {}행·상점 {}곳, NpcTable {}행, 상점 이용 거리 {}cm)", CountRows(_shopTable), _shopTable.size(), _npcTable.size(), _economy.shopRangeCm);
 	if (!LoadQuestTable(dir)) return false;
 	LOG_INFO("Data", "퀘스트 로드 완료 (QuestTable {}행)", _questTable.size());
+	if (!LoadAccountTable(dir)) return false;
 
 	LOG_INFO("Data", "로드 완료 (PlayerStatTable {}행, SkillTable {}행, MonsterTable {}행, MonsterPhaseTable {}행, MonsterSkillTable {}행, ItemTable {}행, MovementTable {}행, WorldTable {}행, DropTable {}행, SpawnTable {}행, EconomyTable: 인벤토리 {}칸·골드 상한 {}·드랍 소유 {}초/소멸 {}초)",
 		_playerStatTable.size(), _skillTable.size(), _monsterTable.size(), CountRows(_monsterPhaseTable), CountRows(_monsterSkillTable), _itemTable.size(), _movementTable.size(), _worldTable.size(), CountRows(_dropTable), CountRows(_spawnTable),
@@ -969,6 +971,50 @@ bool DataManager::LoadEconomyTable(const fs::path& dir)
 			return false;
 		}
 	}
+	return true;
+}
+
+// AccountTable(서버·UE 공용, SV1): 행 1001 하나. 앞 표 의존 없음 (Docs/DESIGN_DATA.md "AccountTable")
+bool DataManager::LoadAccountTable(const fs::path& dir)
+{
+	std::string err;
+	CsvFile table;
+	if (!table.Load((dir / "AccountTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
+
+	AccountData& a = _account;
+	struct Column { const char* name; int* value; int min; int max; };
+	const Column columns[] = {
+		{ "IdMinLen", &a.idMinLen, 1, 19 },
+		{ "IdMaxLen", &a.idMaxLen, 1, 19 },        // 캐릭터 이름 버퍼 WCHAR[20](Player_Info.Name nvarchar(20))
+		{ "PwMinLen", &a.pwMinLen, 1, 49 },
+		{ "PwMaxLen", &a.pwMaxLen, 1, 49 },        // DB 바인딩 버퍼 WCHAR[50]
+		{ "LoginFailLimit", &a.loginFailLimit, 1, 100 },
+		{ "LoginLockSec", &a.loginLockSec, 1, 86400 },
+	};
+
+	int accountId = 0;
+	if (table.Rows().size() != 1 || !table.Rows()[0].GetInt("Name", accountId, err) || accountId != ACCOUNT_ID)
+	{
+		LOG_ERROR("Data", "{}: 행은 {} 하나여야 합니다 ({}행)", table.Path(), ACCOUNT_ID, table.Rows().size());
+		return false;
+	}
+	const CsvRow& row = table.Rows()[0];
+	for (const Column& c : columns)
+	{
+		if (!row.GetInt(c.name, *c.value, err)) { LOG_ERROR("Data", "{}", err); return false; }
+		if (*c.value < c.min || *c.value > c.max)
+		{
+			LOG_ERROR("Data", "{} line {}: {} = {} 가 허용 범위({}~{})를 벗어났습니다", table.Path(), row.Line(), c.name, *c.value, c.min, c.max);
+			return false;
+		}
+	}
+	if (a.idMinLen > a.idMaxLen || a.pwMinLen > a.pwMaxLen)
+	{
+		LOG_ERROR("Data", "{} line {}: 값 사이의 관계가 맞지 않습니다 (IdMinLen <= IdMaxLen, PwMinLen <= PwMaxLen)", table.Path(), row.Line());
+		return false;
+	}
+	LOG_INFO("Data", "계정 규칙 로드 완료 (AccountTable: ID {}~{}자, 비밀번호 {}~{}자, 실패 {}회면 {}초 잠금)",
+		a.idMinLen, a.idMaxLen, a.pwMinLen, a.pwMaxLen, a.loginFailLimit, a.loginLockSec);
 	return true;
 }
 

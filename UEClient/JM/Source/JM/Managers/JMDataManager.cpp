@@ -41,6 +41,23 @@ const FMovementTableRow* UJMDataManager::FindMovementRow(int32 Id) const
 	return CachedMovementTable->FindRow<FMovementTableRow>(FName(*FString::FromInt(Id)), TEXT("FindMovementRow"), false);
 }
 
+const FAccountTableRow* UJMDataManager::GetAccountRules() const
+{
+	if (CachedAccountTable == nullptr)
+	{
+		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
+		if (Settings == nullptr || Settings->AccountTable.IsNull())
+		{
+			if (!bAccountTableWarned) UE_LOG(LogJMData, Warning, TEXT("DataManager: AccountTable is not set (Project Settings > Game > JM Data)"));
+			bAccountTableWarned = true;
+			return nullptr;
+		}
+		CachedAccountTable = Settings->AccountTable.LoadSynchronous();
+	}
+	if (CachedAccountTable == nullptr) return nullptr;
+	return CachedAccountTable->FindRow<FAccountTableRow>(FName(TEXT("1001")), TEXT("GetAccountRules"), false);
+}
+
 UDataTable* UJMDataManager::GetSkillTable() const
 {
 	if (CachedSkillTable == nullptr)

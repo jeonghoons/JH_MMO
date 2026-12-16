@@ -86,11 +86,13 @@
   <ItemGroup>
     <ClInclude Include="Db\DatabaseWorker.h" />
     <ClInclude Include="Db\DbQueries.h" />
+    <ClInclude Include="Db\PasswordHash.h" />
     <ClInclude Include="Data\ServerConfig.h" />
     <ClInclude Include="Data\ServerData.h" />
     <ClInclude Include="Game\Auction\AuctionService.h" />
     <ClInclude Include="Game\Combat\CombatProcessor.h" />
     <ClInclude Include="Game\Item\Inventory.h" />
+    <ClInclude Include="Game\Lobby\AccountRules.h" />
     <ClInclude Include="Game\Lobby\AuthLobby.h" />
     <ClInclude Include="Game\Object\Character.h" />
     <ClInclude Include="Game\Object\DropItem.h" />
@@ -126,11 +128,13 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Db\DatabaseWorker.cpp" />
+    <ClCompile Include="Db\PasswordHash.cpp" />
     <ClCompile Include="Data\ServerConfig.cpp" />
     <ClCompile Include="Data\ServerData.cpp" />
     <ClCompile Include="Game\Auction\AuctionService.cpp" />
     <ClCompile Include="Game\Combat\CombatProcessor.cpp" />
     <ClCompile Include="Game\Item\Inventory.cpp" />
+    <ClCompile Include="Game\Lobby\AccountRules.cpp" />
     <ClCompile Include="Game\Lobby\AuthLobby.cpp" />
     <ClCompile Include="Game\Object\Character.cpp" />
     <ClCompile Include="Game\Object\GameObject.cpp" />

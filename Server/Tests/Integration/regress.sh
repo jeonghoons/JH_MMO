@@ -1,12 +1,14 @@
 #!/bin/bash
-# 서버 공통 회귀(원시 소켓) — 67개 = growth_main 39 + growth_err 9 + auction_plain 4 + auction_race 2 + raw 8 + net 5, + 정상 종료 shutdown(CC3) 묶음 4개.
+# 서버 공통 회귀(원시 소켓) — 73개 = growth_main 39 + growth_err 9 + auction_plain 4 + auction_race 2 + raw 8 + net 5 + login 6, + 정상 종료 shutdown(CC3) 묶음 4개.
 # 옛 실행기 두 개(PerfData 2026-11-22_Q1/run_regress.sh, 2026-11-21_A4.3/run_regress.sh raw)를 하나로 옮긴 것(CC4-0, D-319·D-323). 판정은 그대로.
-# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [raw] [net] [shutdown]   (생략하면 전부)
+# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [raw] [net] [login] [shutdown]   (생략하면 전부)
 #   결과: Server/PerfResults/<날짜_시각>_regress/<이름>/  (OUT=<폴더>로 바꿀 수 있음)
 #   growth_* : 포트 8897. 시험 전에 계정을 되돌린 뒤 sql/growth_pre.sql로 전제(Test1~4 = 1레벨, Test1 HP 300)를 맞춘다.
 #   auction_*: 포트 8888(auction_test.py는 기본 포트로 붙는다 — 주 줄 서버가 꺼져 있어야 한다). 시험 전에 계정을 되돌리고 sql/reset_db.sql.
 #   raw      : 포트 8888. DG3b 이동(starts trade) + DG4 던전(solo isolate cut_load dup_load party revive).
 #   net      : 포트 8888. SV10 조각 수신(byte_login header_first one_and_half split_header burst) — 더미 로그인만 쓴다. 판정은 raw와 같고 acceptFails=0을 더 본다.
+#   login    : 포트 8888. SV1 로그인 보안(bounds lock busy dummy dup signup) — 입력 규칙·실패 잠금(30초 대기 포함)·진행 중 1건·중복 접속 대기자 응답 1회·가입 왕복.
+#              고정 계정 SignupProbe를 쓴다(처음 한 번 만들고 지우지 않음). 판정은 raw와 같다.
 #   묶음마다 포트가 비어 있는지 보고, 남의 서버가 쓰고 있으면 그 묶음을 실패로 센다(남의 서버는 끄지 않음 — D-341).
 #   shutdown : 포트 8890. shutdown_test.py가 묶음(progress inflight timeout idle)마다 서버를 직접 띄우고 quit으로 끈 뒤 DB를 대조한다(CC3, D-330).
 #   서버는 모두 "quit"(표준 입력)으로 끈다 — 40초 안에 끝나지 않으면 강제로 끄고 그 묶음을 실패로 센다(CC3).
@@ -18,7 +20,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"
 acquire_lock test-accounts "regress.sh ${*:-전체}" || exit 1
 acquire_lock runner-ports "regress.sh ${*:-전체}" || exit 1
-WHAT="${*:-growth_main growth_err auction_plain auction_race raw net shutdown}"
+WHAT="${*:-growth_main growth_err auction_plain auction_race raw net login shutdown}"
 OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_regress}"
 mkdir -p "$OUT"
 SC="$HERE/scenarios"
@@ -36,6 +38,7 @@ for W in $WHAT; do
     auction_race)  PORT=8888; NORANGE=true; WANT=2 ;;
     raw)           PORT=8888; NORANGE=true; WANT=8 ;;
     net)           PORT=8888; NORANGE=true; WANT=5 ;;
+    login)         PORT=8888; NORANGE=true; WANT=6 ;;
     shutdown)
       # 서버를 시나리오가 띄우고 끈다 — 계정만 되돌리고 판정은 시나리오의 BUNDLE 줄
       port_free 8890 || { echo "REGRESS FAIL $W (포트 8890 사용 중)"; TOTAL_FAIL=1; continue; }
@@ -117,6 +120,11 @@ EOF
     net)
       # SV10: 패킷을 여러 곳에서 잘라 보내도 응답이 그대로이고 연결이 유지되는지(수신 버퍼 정리)
       (cd "$SC" && python -I -X utf8 net_test.py byte_login header_first one_and_half split_header burst) 2>&1 | tee -a "$RUN/test_out.txt" ;;
+    login)
+      # SV1: 입력 규칙·실패 잠금·같은 계정 진행 중 1건·더미 예외·중복 접속 대기자·가입 왕복
+      # 가입 시험 계정 SignupProbe를 지우고 시작한다(매번 가입 성공 경로까지 확인 — 사용자 승인 2026-12-17). 지우지 못하면 signup이 실패로 드러난다.
+      sql_file "$HERE/sql/reset_signup_probe.sql" 2>&1 | tee -a "$RUN/test_out.txt"
+      (cd "$SC" && JH_SIGNUP_FRESH=1 python -I -X utf8 login_test.py $PORT bounds lock busy dummy dup signup) 2>&1 | tee -a "$RUN/test_out.txt" ;;
   esac
   # 시나리오가 닫은 접속의 정리(마지막 저장)를 기다린 뒤 quit(CC3) — 마지막 [metrics] 줄은 종료 대기 뒤에 쓰인다
   sleep 3
@@ -136,8 +144,8 @@ EOF
   echo "$last" | grep -qE "chMax\)=[0-9]+/0/0 " || { bad=1; why="$why roster"; }
   echo "$last" | grep -qE "ownerBad\)=\S+ 0/0/0" || { bad=1; why="$why roomMove"; }
   echo "$last" | grep -qE "dungeon\([^)]*\)=0/([0-9]+)/\1 0" || { bad=1; why="$why dungeon"; }
-  if [ "$W" != "raw" ] && [ "$W" != "net" ]; then
-    # 옛 A4.3 raw 판정에는 아래 셋이 없었다(그대로 둠). net도 raw와 같은 판정
+  if [ "$W" != "raw" ] && [ "$W" != "net" ] && [ "$W" != "login" ]; then
+    # 옛 A4.3 raw 판정에는 아래 셋이 없었다(그대로 둠). net·login도 raw와 같은 판정
     echo "$last" | grep -qE "itemOp\([^)]*\)=\S+ 0 " || { bad=1; why="$why itemOpInflight"; }
     echo "$last" | grep -qE "auction\([^)]*\)=[0-9]+/0 " || { bad=1; why="$why auctionDbInFlight"; }
     echo "$last" | grep -qE "quest\([^)]*\)=\S+ [0-9]+/0 0 " || { bad=1; why="$why questSave"; }

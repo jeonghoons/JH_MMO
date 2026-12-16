@@ -129,7 +129,9 @@ namespace
 		case Protocol::LOGIN_RESULT_WRONG_PASSWORD:		return FText::FromString(TEXT("비밀번호가 일치하지 않습니다."));
 		case Protocol::LOGIN_RESULT_ALREADY_LOGGED_IN:	return FText::FromString(TEXT("이미 접속 중인 계정입니다."));
 		case Protocol::LOGIN_RESULT_SERVER_ERROR:		return FText::FromString(TEXT("로그인하지 못했습니다. 잠시 후 다시 시도해 주세요."));
-		case Protocol::LOGIN_RESULT_BUSY:				return FText::FromString(TEXT("이전 접속을 종료하는 중입니다. 잠시 후 다시 로그인해 주세요."));
+		case Protocol::LOGIN_RESULT_BUSY:				return FText::FromString(TEXT("잠시 후 다시 로그인해 주세요."));		// 이전 접속 정리 중 또는 같은 계정 로그인 확인 중(SV1)
+		case Protocol::LOGIN_RESULT_LOCKED:				return FText::FromString(TEXT("비밀번호를 여러 번 틀렸습니다. 잠시 후 다시 시도해 주세요."));
+		case Protocol::LOGIN_RESULT_INVALID_INPUT:		return FText::FromString(TEXT("아이디 또는 비밀번호 형식이 맞지 않습니다."));
 		default:										return FText::FromString(TEXT("로그인에 실패했습니다."));
 		}
 	}

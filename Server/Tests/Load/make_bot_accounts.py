@@ -2,7 +2,8 @@
 # 만든 SQL은 한 트랜잭션으로 ① 'bot_' 계정의 흔적(경매·우편·퀘스트·빠른 칸·아이템·캐릭터·계정)을 지우고 ② 같은 내용으로 다시 넣는다.
 # 그래서 실행할 때마다 봇 계정이 같은 처음 상태가 된다(서버를 끈 채로 실행). Test1~4·dummy는 건드리지 않는다.
 # 외형(D-294와 같은 규칙)·인벤토리·골드는 ItemTable에서 고르며 시드가 고정이라 매번 같다.
-import csv, os, random, sys
+# 비밀번호는 서버와 같은 PBKDF2-HMAC-SHA256 해시로 넣는다(SV1, D-372 — 반복 횟수는 PasswordHash.h ITERATIONS, 5,000개에 약 40초).
+import csv, hashlib, os, random, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))   # Load → Tests → Server → 저장소
@@ -10,6 +11,15 @@ COUNT = int(sys.argv[1]) if len(sys.argv) > 1 else 5000
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(REPO, 'Server', 'PerfResults', 'bot_accounts.sql')   # 생성물이라 git 제외 폴더에 둔다
 PASSWORD = '1234'
 SEED = 20261124
+
+def hash_iterations():
+    path = os.path.join(REPO, 'Server', 'GameServer', 'Db', 'PasswordHash.h')
+    with open(path, encoding='utf-8') as f:
+        m = re.search(r'constexpr int32_t ITERATIONS = (\d+);', f.read())
+    assert m, f'{path}에서 ITERATIONS를 찾지 못함'
+    return int(m.group(1))
+
+ITERATIONS = hash_iterations()
 
 def read_table(name):
     with open(os.path.join(REPO, 'Common', 'DataTable', name), encoding='utf-8-sig', newline='') as f:
@@ -30,12 +40,15 @@ for k, v in list(armor.items()) + list(weapons.items()) + [('Offhand', offhand),
     assert v, f'ItemTable에 후보가 없음: {k}'
 
 rng = random.Random(SEED)
+salt_rng = random.Random(SEED + 1)   # salt 전용 — rng의 난수열을 소모하지 않아 장비·골드·아이템 행이 해시 전 판(A5.4b)과 같다
 accounts = []   # (idx, login, playerType, gold)
 rows = []       # (idx, itemId, count, location, equipSlot, bagSlot)
 for i in range(COUNT):
     ptype = 1 if rng.random() < 0.5 else 2
     gold = rng.randint(1000, 5000)
-    accounts.append((i, f'bot_{i}', ptype, gold))
+    salt = salt_rng.randbytes(16)   # 시드 고정이라 매번 같은 SQL(시험 계정 전용 — 서버 가입은 BCryptGenRandom)
+    pwhash = hashlib.pbkdf2_hmac('sha256', PASSWORD.encode(), salt, ITERATIONS, 32)
+    accounts.append((i, f'bot_{i}', ptype, gold, salt.hex(), pwhash.hex()))
     for s, cand in armor.items():
         if rng.random() >= 0.15:
             rows.append((i, rng.choice(cand), 1, 2, SLOT_NO[s], -1))
@@ -71,13 +84,13 @@ w('DELETE FROM Trade_Log WHERE PlayerA IN (SELECT PlayerId FROM @P) OR PlayerB I
 w('DELETE FROM Player_Item WHERE OwnerId IN (SELECT PlayerId FROM @P);')
 w('DELETE FROM Player_Info WHERE PlayerId IN (SELECT PlayerId FROM @P);')
 w("DELETE FROM User_Account WHERE LoginId LIKE 'bot[_]%';")
-w('CREATE TABLE #B (Idx INT PRIMARY KEY, LoginId VARCHAR(50), PlayerType INT, Gold BIGINT);')
+w('CREATE TABLE #B (Idx INT PRIMARY KEY, LoginId VARCHAR(50), PlayerType INT, Gold BIGINT, Salt CHAR(32), Hash CHAR(64));')
 w('CREATE TABLE #I (Idx INT, ItemId INT, Cnt INT, Loc TINYINT, EquipSlot TINYINT, BagSlot INT);')
 for part in chunks(accounts):
-    w('INSERT INTO #B VALUES ' + ','.join(f"({i},'{l}',{t},{g})" for i, l, t, g in part) + ';')
+    w('INSERT INTO #B VALUES ' + ','.join(f"({i},'{l}',{t},{g},'{sa}','{h}')" for i, l, t, g, sa, h in part) + ';')
 for part in chunks(rows):
     w('INSERT INTO #I VALUES ' + ','.join(f'({a},{b},{c},{d},{e},{f})' for a, b, c, d, e, f in part) + ';')
-w(f"INSERT INTO User_Account (LoginId, LoginPassword) SELECT LoginId, '{PASSWORD}' FROM #B ORDER BY Idx;")
+w(f"INSERT INTO User_Account (LoginId, PasswordSalt, PasswordHash, PasswordIter) SELECT LoginId, Salt, Hash, {ITERATIONS} FROM #B ORDER BY Idx;")
 w('INSERT INTO User_Info (AccountId) SELECT a.AccountId FROM User_Account a JOIN #B b ON b.LoginId = a.LoginId;')
 w(f'INSERT INTO Player_Info (AccountId, Name, PlayerType, [Level], Exp, Hp, Gold) SELECT a.AccountId, b.LoginId, b.PlayerType, 1, 0, {hp1}, b.Gold FROM User_Account a JOIN #B b ON b.LoginId = a.LoginId ORDER BY b.Idx;')
 w('INSERT INTO Player_Item (OwnerId, ItemId, [Count], Location, EquipSlot, BagSlot) SELECT p.PlayerId, i.ItemId, i.Cnt, i.Loc, i.EquipSlot, i.BagSlot FROM #I i JOIN #B b ON b.Idx = i.Idx JOIN Player_Info p ON p.Name = b.LoginId;')

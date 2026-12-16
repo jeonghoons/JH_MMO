@@ -105,7 +105,8 @@ struct BotCounters
 	// A5.2 프로필
 	std::atomic<int> profileBots[static_cast<int>(BotProfile::Count)]{};   // 프로필별 봇 수(정해진 수, 접속 여부와 무관)
 	std::atomic<long long> loginRetry{ 0 }, loginGiveUp{ 0 }, loginTimeout{ 0 };
-	std::atomic<long long> loginFailBy[8]{};                               // LoginResult 값별
+	static constexpr int LOGIN_RESULT_SLOTS = 16;                          // LoginResult 값보다 커야 한다(지금 0~8, SV1)
+	std::atomic<long long> loginFailBy[LOGIN_RESULT_SLOTS]{};              // LoginResult 값별
 	std::atomic<long long> moveHeldByLock{ 0 }, attackHeld{ 0 };           // 이동 잠금 때문에 보내지 않은 이동 / 쿨타임·동작 중이라 미룬 공격
 	std::atomic<long long> chatSent{ 0 }, chatRecv{ 0 };
 	std::atomic<long long> dropSeen{ 0 }, pickupSent{ 0 }, pickupOk{ 0 }, dropItemSent{ 0 };

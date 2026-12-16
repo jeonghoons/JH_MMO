@@ -12,19 +12,32 @@
 namespace DbQueries
 {
 	// 이 서버 코드가 기대하는 스키마 버전 = 마지막 마이그레이션 순번. DB의 Schema_Version과 다르면 서버가 시작하지 않는다.
-	constexpr int DB_SCHEMA_VERSION = 10;
+	constexpr int DB_SCHEMA_VERSION = 12;
 
 	// 결과: 열 1 = 적용된 마지막 마이그레이션 순번(행이 없으면 0). 테이블이 없으면 실행 실패.
 	inline const wchar_t* const SelectSchemaVersion = L"SELECT ISNULL(MAX([Version]), 0) FROM [Schema_Version]";
 
-	// 로그인. 파라미터: 1 LoginId
-	// 결과(인벤토리·장착 아이템 수만큼 행, 없으면 1행, ItemDbId 순): LoginPassword, PlayerId, AccountId, Name, PlayerType, Level, Exp, Hp, Gold,
+	// 로그인 1단계 — 인증(SV1, D-372). 파라미터: 1 LoginId
+	// 결과: 계정이 있든 없든 상태 행 1개 — Found(1 = 있음), AccountId, PasswordSalt(16진 32자), PasswordHash(16진 64자), PasswordIter.
+	//   행을 못 읽으면 조회 오류(SERVER_ERROR), Found 0이면 없는 ID(NO_ACCOUNT)로 구분한다(DbConnection::Fetch가 끝·오류를 구분하지 못해서).
+	inline const wchar_t* const SelectAuth = L" \
+        SELECT CASE WHEN A.AccountId IS NULL THEN 0 ELSE 1 END, ISNULL(A.AccountId, 0), \
+               ISNULL(A.PasswordSalt, ''), ISNULL(A.PasswordHash, ''), ISNULL(A.PasswordIter, 0) \
+        FROM (SELECT 1 AS One) D LEFT JOIN [User_Account] A ON A.LoginId = ?";
+
+	// 로그인 성공 뒤 반복 횟수가 지금 값(PasswordHash::ITERATIONS)과 다른 계정의 해시를 다시 저장한다(D-374).
+	// 파라미터: 1 PasswordSalt, 2 PasswordHash(16진), 3 PasswordIter(새 값), 4 AccountId, 5 PasswordIter(읽었던 값 — 그사이 바뀌었으면 0행)
+	inline const wchar_t* const UpdatePasswordHash = L" \
+        UPDATE [User_Account] SET PasswordSalt = ?, PasswordHash = ?, PasswordIter = ? WHERE AccountId = ? AND PasswordIter = ?";
+
+	// 로그인 2단계 — 캐릭터 읽기(비밀번호가 맞은 뒤, 또는 중복 접속 대기가 끝난 뒤 다시 읽을 때). 파라미터: 1 AccountId
+	// 결과(인벤토리·장착 아이템 수만큼 행, 없으면 1행, ItemDbId 순): PlayerId, AccountId, Name, PlayerType, Level, Exp, Hp, Gold,
 	//   ItemDbId, ItemId, Count, Location, EquipSlot (아이템이 없으면 모두 0), BagSlot(없으면 -1),
 	//   NeverSaved(1 = 진행 상황을 저장한 적이 없는 캐릭터 = UpdatedAt NULL),
 	//   Q1~Q5(액티브 칸 1~5에 올린 ItemId, 빈 칸 0 — 모든 행에 같은 값, A3.6),
 	//   HasMail(1 = 수령함에 받을 것이 있다 — 모든 행에 같은 값, D-262)
-	inline const wchar_t* const SelectLogin = L" \
-        SELECT A.LoginPassword, P.PlayerId, P.AccountId, P.Name, P.PlayerType, \
+	inline const wchar_t* const SelectPlayer = L" \
+        SELECT P.PlayerId, P.AccountId, P.Name, P.PlayerType, \
                P.[Level], P.Exp, P.Hp, P.Gold, \
                ISNULL(I.ItemDbId, 0) AS ItemDbId, ISNULL(I.ItemId, 0) AS ItemId, ISNULL(I.[Count], 0) AS ItemCount, \
                ISNULL(I.Location, 0) AS Location, ISNULL(I.EquipSlot, 0) AS EquipSlot, ISNULL(I.BagSlot, -1) AS BagSlot, \
@@ -35,18 +48,19 @@ namespace DbQueries
                ISNULL((SELECT Q.ItemId FROM [Player_QuickSlot] Q WHERE Q.PlayerId = P.PlayerId AND Q.SlotIndex = 4), 0) AS Q4, \
                ISNULL((SELECT Q.ItemId FROM [Player_QuickSlot] Q WHERE Q.PlayerId = P.PlayerId AND Q.SlotIndex = 5), 0) AS Q5, \
                CASE WHEN EXISTS (SELECT 1 FROM [Player_Mail] M WHERE M.PlayerId = P.PlayerId) THEN 1 ELSE 0 END AS HasMail \
-        FROM [User_Account] A \
-        INNER JOIN [Player_Info] P ON A.AccountId = P.AccountId \
+        FROM [Player_Info] P \
         LEFT JOIN [Player_Item] I ON I.OwnerId = P.PlayerId AND I.Location IN (1, 2) \
-        WHERE A.LoginId = ? \
+        WHERE P.AccountId = ? \
         ORDER BY I.ItemDbId";
 
-	// 로그인의 두 번째 조회(같은 연결, SelectLogin이 성공한 뒤 — Q1): 받은 퀘스트 전부. 파라미터: 1 PlayerId
+	// 캐릭터 읽기의 두 번째 조회(같은 연결, SelectPlayer가 성공한 뒤 — Q1): 받은 퀘스트 전부. 파라미터: 1 PlayerId
 	// 결과(QuestId 순): QuestId, State(1 진행 중 · 2 완료), Progress
 	inline const wchar_t* const SelectPlayerQuests =
 		L"SELECT QuestId, CAST(State AS INT), Progress FROM [Player_Quest] WHERE PlayerId = ? ORDER BY QuestId";
 
-	// 가입: 계정 + 계정 정보 + 캐릭터 + 기본 장비를 한 트랜잭션으로. 파라미터: 1 LoginId, 2 LoginPassword, 3 Name, 4 PlayerType, 5 Level, 6 Hp
+	// 가입: 계정 + 계정 정보 + 캐릭터 + 기본 장비를 한 트랜잭션으로.
+	// 파라미터: 1 LoginId, 2 PasswordSalt, 3 PasswordHash(둘 다 16진, SV1), 4 PasswordIter, 5 Name, 6 PlayerType, 7 Level, 8 Hp
+	// 결과: 커밋한 뒤 상태 행 1개(1) — 이 행을 읽어야 성공(Execute는 배치 첫 문장의 성공만 알려 줌, 중복 ID는 배치가 멈춰 행이 없음).
 	// starterItems = (EquipSlot, ItemId). 로더가 검증한 정수(ItemTable.Starter)라 쿼리에 그대로 넣는다. 기본 장비는 장착한 채(Location 2)로 준다.
 	inline std::wstring BuildSignUp(const std::vector<std::pair<int, int>>& starterItems)
 	{
@@ -61,12 +75,12 @@ namespace DbQueries
         SET NOCOUNT ON; SET XACT_ABORT ON; \
         BEGIN TRAN; \
         DECLARE @AccID BIGINT, @PlayerID BIGINT; \
-        INSERT INTO [User_Account] (LoginId, LoginPassword) VALUES (?, ?); \
+        INSERT INTO [User_Account] (LoginId, PasswordSalt, PasswordHash, PasswordIter) VALUES (?, ?, ?, ?); \
         SET @AccID = SCOPE_IDENTITY(); \
         INSERT INTO [User_Info] (AccountId) VALUES (@AccID); \
         INSERT INTO [Player_Info] (AccountId, Name, PlayerType, [Level], Exp, Hp, Gold) \
         VALUES (@AccID, ?, ?, ?, 0, ?, 0); \
-        SET @PlayerID = SCOPE_IDENTITY(); ") + starterInsert + L"COMMIT TRAN;";
+        SET @PlayerID = SCOPE_IDENTITY(); ") + starterInsert + L"COMMIT TRAN; SELECT 1;";
 	}
 
 	// 진행 상황 저장(A2.5). 파라미터: 1 Level, 2 Exp, 3 Hp, 4 PlayerId. 골드는 여기서 쓰지 않는다(A3.3, D-152 — 아이템 트랜잭션에서 증감).

@@ -11,6 +11,8 @@
 #   .\migrate.ps1 -Server <인스턴스> -Database <DB 이름>
 #
 # 새 DB는 schema.sql로 만든다(이미 최신 버전 행까지 들어 있어 이 스크립트를 돌릴 필요가 없다).
+# 사전 단계: 같은 순번의 NNNN_*.py가 있으면 그 .sql을 적용하기 직전에 `python -I <파일> -Server -Database`로 실행하고,
+#   실패하면 멈춘다(SQL만으로 못 하는 데이터 전환 — 예: 0012 비밀번호 해시, SV1). 서버 등 DB에 쓰는 프로세스를 끈 뒤 실행한다.
 # Windows 통합 인증(-E)을 쓴다. sqlcmd가 PATH에 있어야 한다.
 param(
     [string]$Server = '.\SQLEXPRESS',
@@ -101,6 +103,20 @@ if (-not $SkipBackup) {
 }
 
 foreach ($m in $pending) {
+    $pre = @(Get-ChildItem -Path $migrationDir -Filter ('{0:D4}_*.py' -f $m.Version))
+    # SQL에 "-- requires-pre-step" 줄이 있으면 사전 단계가 반드시 있어야 한다(SV1 0012 — 빠진 채 진행하면 검증 없이 평문 열을 지움)
+    if ($pre.Count -eq 0 -and (Select-String -Path $m.Path -Pattern '^-- requires-pre-step' -Quiet)) {
+        Write-Host ("[migrate] {0}에 필요한 사전 단계 {1:D4}_*.py가 없습니다. 적용하지 않고 멈춥니다." -f $m.Name, $m.Version)
+        exit 1
+    }
+    foreach ($script in $pre) {
+        Write-Host "[migrate] 사전 단계: $($script.Name)"
+        & python -I $script.FullName -Server $Server -Database $Database
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "[migrate] 사전 단계 실패: $($script.Name). $($m.Name)은 적용하지 않고 멈춥니다(고친 뒤 다시 실행하면 이 단계부터)."
+            exit 1
+        }
+    }
     Write-Host "[migrate] 적용: $($m.Name)"
     # -b: 오류가 나면 중단하고 종료 코드를 돌려준다. -I: QUOTED_IDENTIFIER ON. -f 65001: 파일을 UTF-8로 읽는다.
     & sqlcmd -S $Server -d $Database -E -b -I -f 65001 -i $m.Path

@@ -63,6 +63,9 @@
     <ClInclude Include="Db\DbQueries.h">
       <Filter>Db</Filter>
     </ClInclude>
+    <ClInclude Include="Db\PasswordHash.h">
+      <Filter>Db</Filter>
+    </ClInclude>
     <ClInclude Include="Data\ServerConfig.h">
       <Filter>Data</Filter>
     </ClInclude>
@@ -74,6 +77,9 @@
     </ClInclude>
     <ClInclude Include="Game\Auction\AuctionService.h">
       <Filter>Game\Auction</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Lobby\AccountRules.h">
+      <Filter>Game\Lobby</Filter>
     </ClInclude>
     <ClInclude Include="Game\Lobby\AuthLobby.h">
       <Filter>Game\Lobby</Filter>
@@ -186,6 +192,9 @@
     <ClCompile Include="Db\DatabaseWorker.cpp">
       <Filter>Db</Filter>
     </ClCompile>
+    <ClCompile Include="Db\PasswordHash.cpp">
+      <Filter>Db</Filter>
+    </ClCompile>
     <ClCompile Include="Data\ServerConfig.cpp">
       <Filter>Data</Filter>
     </ClCompile>
@@ -197,6 +206,9 @@
     </ClCompile>
     <ClCompile Include="Game\Auction\AuctionService.cpp">
       <Filter>Game\Auction</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Lobby\AccountRules.cpp">
+      <Filter>Game\Lobby</Filter>
     </ClCompile>
     <ClCompile Include="Game\Lobby\AuthLobby.cpp">
       <Filter>Game\Lobby</Filter>
