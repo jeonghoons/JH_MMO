@@ -69,6 +69,12 @@ public:
 	static bool TryBeginDbWork();
 	static void EndDbWork();
 
+	// 구매 성공 결과를 받은 뒤의 남은 수량(SV9): 메모리 값과 DB가 알려 준 커밋 뒤 남은 수량 중 작은 것.
+	// 남은 수량은 줄어들기만 하므로 받은 DB 값 중 가장 작은 것이 가장 최근 값이다 — 같은 등록의 결과가 커밋 순서와 거꾸로 와도 DB와 같아진다.
+	// (DB 값에는 다른 구매도 이미 빠져 있으므로 메모리 값에서 이 구매 수량을 다시 빼면 안 된다.) 거꾸로 온 사이에는
+	// 먼저 커밋된 구매의 예약이 아직 남아 살 수 있는 수량이 잠깐 적게 보인다 — 초과 판매 쪽이 아니다.
+	static int32_t NextCountAfterBuy(int32_t memoryCount, int64_t dbRemain);
+
 	// ---- Room 잡이 넣는 요청 ----
 	// 검색(D-281): 정렬 색인에서 커서 다음부터 EconomyTable.AuctionFetchRows줄을 SC_AUCTION_LIST로 답한다.
 	void Search(shared_ptr<GameSession> session, int64_t playerUID, SearchRequest request);

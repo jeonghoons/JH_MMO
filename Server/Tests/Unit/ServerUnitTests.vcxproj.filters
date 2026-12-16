@@ -24,6 +24,9 @@
     <ClCompile Include="AoiIndexTest.cpp">
       <Filter>Game</Filter>
     </ClCompile>
+    <ClCompile Include="AuctionCountTest.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
     <ClCompile Include="DamageTest.cpp">
       <Filter>Game</Filter>
     </ClCompile>

@@ -90,6 +90,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="AoiIndexTest.cpp" />
+    <ClCompile Include="AuctionCountTest.cpp" />
     <ClCompile Include="DamageTest.cpp" />
     <ClCompile Include="InventoryPlanTest.cpp" />
     <ClCompile Include="JobQueueTest.cpp" />

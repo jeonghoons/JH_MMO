@@ -165,6 +165,12 @@ void AuctionService::RemoveListing(int64_t listingId, Protocol::AuctionResult cl
 	}
 }
 
+int32_t AuctionService::NextCountAfterBuy(int32_t memoryCount, int64_t dbRemain)
+{
+	// DB 값은 0 이상, 메모리 값 이하로 자른다(int32 범위 — 수량은 MaxStack 이하).
+	return static_cast<int32_t>(max<int64_t>(0, min<int64_t>(memoryCount, dbRemain)));
+}
+
 void AuctionService::SetCount(Listing& listing, int32_t count)
 {
 	if (count <= 0)
@@ -439,8 +445,8 @@ void AuctionService::OnOpDone(shared_ptr<Room> room, shared_ptr<Player> player, 
 
 			if (listing != nullptr)
 			{
-				// 남은 수량은 줄어들기만 한다. 결과가 커밋 순서와 다르게 도착해도 맞도록 메모리 값과 DB가 알려 준 값 중 작은 것을 쓴다.
-				const int32_t next = min(listing->count - op.auctionBuyCount, static_cast<int32_t>(result.auctionRemain));
+				// 결과가 커밋 순서와 다르게 도착해도 맞도록 메모리 값과 DB가 알려 준 값 중 작은 것을 쓴다(NextCountAfterBuy).
+				const int32_t next = NextCountAfterBuy(listing->count, result.auctionRemain);
 				const bool verifyAfter = listing->needVerify && listing->inFlightBuys == 0;
 				SetCount(*listing, next);   // 0이면 목록에서 빠진다(listing이 무효가 됨)
 				if (verifyAfter) VerifyListing(op.listingId);
