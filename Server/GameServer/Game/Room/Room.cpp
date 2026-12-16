@@ -577,8 +577,7 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 	const float dx = position.x() - currentPos.x(), dy = position.y() - currentPos.y();
 	const float dist = sqrtf(dx * dx + dy * dy);
 	// 이동 잠금 중에는 패킷마다 인정하는 여유(ServerMoveSlackCm)를 주지 않는다. 잠금 시작 때 남긴 예산(ServerMoveLockSlackCm)이 전부다.
-	const float slack = player->IsMoveLocked(nowMs) ? 0.f : rule->moveSlackCm;
-	if (dist > guard.budgetCm + slack)
+	if (!player->CanAffordMove(dist, nowMs, *rule))
 	{
 		Metrics::MoveRejectSpeed.fetch_add(1);
 		reject();
@@ -593,7 +592,7 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 		return;
 	}
 
-	guard.budgetCm = max(0.f, guard.budgetCm - dist);
+	player->SpendMoveBudget(dist);
 	Metrics::MoveAccepted.fetch_add(1);
 
 	// 다른 클라이언트의 외삽에 쓰이는 속도는 허용 속도로 자른다.

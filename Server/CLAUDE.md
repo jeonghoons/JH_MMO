@@ -11,13 +11,14 @@ Server/
 ├─ Directory.Build.props/.targets  공통 빌드 설정(출력·C++20·vcpkg 연결)
 ├─ vcpkg.json, vcpkg-configuration.json  protobuf 버전(서버·UE 공통의 한 곳)
 ├─ ServerCore/                [lib] 네트워크 라이브러리 — IOCP·세션·잡 큐·타이머·DB 연결·로거. 게임 코드를 모름
-├─ GameServer/                [exe] 게임 서버 — Game/(Room·로비·월드) · Data/(테이블·설정 로더 소스) · Packet/ · Protocol/Generated/(생성 코드)
+├─ GameServer/                게임 서버 — 프로젝트 둘(SV2, D-367): GameServerLib.vcxproj [lib] main을 뺀 전부 · GameServer.vcxproj [exe] GameServer.cpp(main)만
+│                             Game/(Room·로비·월드) · Data/(테이블·설정 로더 소스) · Packet/ · Protocol/Generated/(생성 코드) · GameGlobals.cpp(전역 정의)
 ├─ Tools/
 │  ├─ DummyClient/            [exe] 시험 클라이언트(봇) — 기본 창 없는 부하 모드, --view 창 모드 · Data/는 봇 데이터 로더 소스
 │  └─ NavGenerator/           [exe] 내비메시(.nav) 생성 도구
 ├─ Data/                      런타임 데이터(git 추적) — Config/ServerConfig.ini(+ git 밖 .local.ini) · Map/<레벨>/(_Geo.nav·_Logic.json)
 ├─ Database/                  schema.sql · migrations/ · migrate.ps1
-├─ Tests/                     시험 실행기 — env.sh(경로 한 곳) · Integration/(회귀 regress.sh) · Load/(램프 load.sh) · Unit/(GoogleTest 단위 시험, ServerCore 링크)
+├─ Tests/                     시험 실행기 — env.sh(경로 한 곳) · Integration/(회귀 regress.sh) · Load/(램프 load.sh) · Unit/(GoogleTest 단위 시험, ServerCore·GameServerLib 링크)
 ├─ Scripts/                   Setup/setup_deps.ps1(새 clone 1회) · MapExport.bat
 ├─ ThirdParty/                소스로 함께 빌드하는 외부 코드(Detour·Recast·Json, 각 LICENSE·VERSION)
 └─ (git 제외) Binaries/ Intermediate/ vcpkg_installed/ Saved/(로그·metrics, 지워도 됨) PerfResults/(새 측정 원자료) PerfArchive/(옛 측정 zip을 푸는 곳)
@@ -30,9 +31,10 @@ Server/
 
 빌드·실행·종료 절차는 `run-server` 스킬에 있습니다. 공통 빌드 설정은 `Server/Directory.Build.props` 한 곳이고 프로젝트마다 따로 적지 않습니다. 의존성(vcpkg·protobuf 36.x) 상세는 [SERVER_INTERNALS §1](../Docs/SERVER_INTERNALS.md).
 
-- `GameServer` (`Server/GameServer/GameServer.vcxproj`) — 실제 게임 서버, 진입점은 `GameServer.cpp`.
+- `GameServer` (`Server/GameServer/GameServer.vcxproj`) — 실제 게임 서버 exe, `GameServer.cpp`(main)만 컴파일하고 `GameServerLib`·`ServerCore`를 링크합니다.
+- `GameServerLib` (`Server/GameServer/GameServerLib.vcxproj`) — 게임 서버 본체 정적 lib(main을 뺀 소스 전부·pch·Detour·생성 코드, 전역 정의는 `GameGlobals.cpp`). 서버 exe와 단위 시험이 같은 lib을 링크합니다(SV2, D-367). **게임 서버의 새 `.cpp`·`.h`는 이 프로젝트에 넣습니다.**
 - `DummyClient` (`Server/Tools/DummyClient/`) — 시험 봇(기본 부하 모드, `--view` 창 모드). ServerCore를 쓰지 않고 생성 코드를 직접 컴파일합니다(폴더 [SERVER_INTERNALS §2](../Docs/SERVER_INTERNALS.md), 새 패킷은 `gen-packets` 스킬).
-- `ServerUnitTests` (`Server/Tests/Unit/`) — GoogleTest 단위 시험(ServerCore 링크, 솔루션 가상 폴더 `4.Tests`). 빌드한 뒤 `Binaries/<구성>/ServerUnitTests.exe`를 실행합니다(SV10).
+- `ServerUnitTests` (`Server/Tests/Unit/`) — GoogleTest 단위 시험(ServerCore·GameServerLib 링크, 솔루션 가상 폴더 `4.Tests`). 빌드한 뒤 `Binaries/<구성>/ServerUnitTests.exe`를 실행합니다(SV10·SV2). 게임 코드를 쓰는 시험은 GameServer의 `pch.h`를 gtest보다 먼저 include하고, 전역 서비스(`GRoomManager` 등)는 `nullptr`인 채로 시험합니다. 푸시하면 GitHub Actions(`.github/workflows/server-ci.yml`)가 Release 빌드 + 단위 시험을 돌립니다(회귀·부하는 로컬).
 - `NavGenerator` (`Server/Tools/NavGenerator/`) — 내비메시 생성 도구. **UE에서 맵 지오메트리를 다시 export할 때마다 재실행해야 합니다**(실행법·출력·`--query` 모드는 `nav-export` 스킬). 내보내는 지오메트리는 **UE에서 캐릭터가 부딪히는 메시와 지형(스태틱메시·ISM·Landscape, 충돌 켜짐 + Pawn Block)만**입니다 — 서버 이동 검증이 이 내비메시를 쓰므로 기준이 어긋나면 지나갈 수 있는 곳에서 플레이어가 끌려갑니다(좌표 변환은 [DESIGN_CONTROL_CAMERA](../Docs/DESIGN_CONTROL_CAMERA.md) 서버 권위 이동 5). **`NavmeshManager::CanMove`를 고치면 `NavQuery.cpp`의 `move`도 같이 고칩니다**(두 프로젝트가 코드를 공유하지 않음).
 
 시험은 `Server/Tests/`의 실행기(회귀 `Integration/regress.sh`, 램프 `Load/load.sh`)와 봇·UE 클라이언트로 합니다 — 절차는 [Docs/TESTING.md](../Docs/TESTING.md)와 `load-test` 스킬.
@@ -43,7 +45,7 @@ Server/
 
 **계층과 폴더 (2026-10-30 C-5)** — 의존은 GameServer → ServerCore 한 방향입니다.
 - **ServerCore는 Protocol·게임 헤더를 include하지 않습니다.** 게임이 필요하면 가상 훅(`Session::OnConnected/OnDisconnected/OnRecvPacket`)이나 주입(`ServerService`의 `SessionFactory`)으로 연결합니다.
-- `#include`는 프로젝트 루트 기준 경로로 씁니다(`"Network/Session.h"`, `"Game/Room/Room.h"`). GameServer의 include 경로는 `$(ProjectDir)`와 `$(SolutionDir)ServerCore`이므로 **두 프로젝트에 같은 파일 이름을 만들지 않습니다.** 새 파일은 vcxproj와 `.filters`에 같은 폴더로 추가합니다.
+- `#include`는 프로젝트 루트 기준 경로로 씁니다(`"Network/Session.h"`, `"Game/Room/Room.h"`). GameServer의 include 경로는 `$(ProjectDir)`와 `$(SolutionDir)ServerCore`이므로 **두 프로젝트에 같은 파일 이름을 만들지 않습니다.** 새 파일은 vcxproj(게임 서버는 `GameServerLib.vcxproj`)와 `.filters`에 같은 폴더로 추가합니다.
 
 **동시성과 송신** (상세 [SERVER_INTERNALS §3~§5](../Docs/SERVER_INTERNALS.md))
 - **Job/JobQueue 패턴**: 여러 IOCP 워커 스레드가 접근하는 객체(실제로는 `Room`과 전역 서비스)는 `JobQueue`를 소유하고, 그 큐의 `Job` 안에서만 자기 상태를 바꿉니다(`Room::PushJob` / `Room::ReserveJob`).

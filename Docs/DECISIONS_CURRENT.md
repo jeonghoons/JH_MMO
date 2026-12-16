@@ -175,6 +175,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-214** (2026-11-19) 시험용 지연: 클라이언트 콘솔 변수 `jm.NetLagMs`·`jm.NetLagJitterMs`(출시 빌드 제외), 측정용 `AutoAttack`·`AttackStats`
 - **D-229** (2026-11-21) DG4 던전 구도·제작 방식: 꺾이는 외길(시작 방 14m → 방1 20m → 통로 → 방2 20m → 통로 → 우두머리 방 30m, 통로 폭 7m·문 4m, 전체 약 95 × 75m, 걷는 길 약 155m). 벽·바닥은 상자 + 월드 정렬 CC0 석재 재질(`M_Dungeon_Surface`), 그 앞에 Ruins 석판·기둥을 장식으로(모두 `NoCollision`), 충돌은 상자만. 천장 없음(밤하늘), 벽 높이 8m. 정의는 `scripts/dg4_layout.py`가 생성, 조립은 `jm_kit.dungeon`(`world_step dg_build`). 대륙용 `blockout`·`dress`는 쓰지 않음
 - **D-364** (2026-12-16) SV10 네트워크 코어: 수신 버퍼 정리는 남은 길이를 먼저 구해 `memmove`. 접속 받기 실패는 즉시 3번 다시 → 멈춤(Error 1번) → 로비 1초 주기 잡이 다시 걸기, 받기 전 끊긴 연결(`WSAECONNRESET`)은 세지 않고 바로 다시(64회 상한), 리슨 핸들·실패 계수·멈춤 상태는 `_listenLock`으로 `Close()`와 직렬화, 지표 `acceptFails`. 단위 시험은 GoogleTest를 vcpkg로(UE로는 복사 안 함), 회귀에 조각 수신 묶음 `net` 5개(67개) + `acceptFails=0` 판정. 구현 Fable, 검토 Codex 3바퀴
+- **D-367** (2026-12-16) SV2 단위 시험 + CI: 게임 서버 = `GameServerLib`(정적 lib, main 뺀 전부, 전역은 `GameGlobals.cpp`) + `GameServer`(exe, main만), 폴더 그대로·4층 분리 안 함(DB 작업기 순환). 잡 큐 첫 포스트 실패 → 표시 되돌림 + 100ms 뒤 타이머 스레드가 포스트만 재시도(`SetPostRetryTimer`, 빈 작업 안 넣음). 이동 예산 판정 `Player::CanAffordMove`·`SpendMoveBudget`. CI `server-ci`(Release 빌드 + 단위 시험, `Jeonghoon`·`main` 푸시·`main` PR), 회귀·부하는 로컬
 
 ## 데이터
 

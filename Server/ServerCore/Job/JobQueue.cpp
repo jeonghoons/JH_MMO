@@ -2,6 +2,7 @@
 #include "Job/JobQueue.h"
 #include "Network/Session.h"
 #include "Network/NetStats.h"
+#include "Job/Timer.h"
 
 namespace
 {
@@ -30,6 +31,13 @@ namespace
 	{
 		return chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
 	}
+
+	weak_ptr<Timer> GPostRetryTimer;	// SetPostRetryTimer — 워커가 뜨기 전에 한 번 쓰고 이후 읽기만
+}
+
+void JobQueue::SetPostRetryTimer(weak_ptr<Timer> timer)
+{
+	GPostRetryTimer = std::move(timer);
 }
 
 HANDLE JobQueue::GetHandle()
@@ -53,6 +61,41 @@ void JobQueue::Dispatch(IocpEvent* iocpEvent, int numBytes)
 
 	if (iocpEvent->eventType == EventType::Job)
 		ExecuteJobs();
+}
+
+void JobQueue::OnRegisterFailed(DWORD error)
+{
+	// 이벤트를 다시 쓸 수 있게 소유를 풀고 플래그를 내린다. 그 사이 다른 스레드가 넣은 작업(CAS에 져서 포스트하지 않음)도
+	// 큐에 남으므로, 바깥 Push가 없어도 깨어나도록 타이머가 포스트를 다시 시도하게 한다(RetryRegister).
+	// 실패 수는 표시를 내리기 전에 올린다 — 내린 뒤에 올리면 그 사이 성공한 실행이 0으로 만든 뒤에 1이 남는다.
+	// 로그도 표시를 내리기 전에 남긴다 — 그 사이 다른 생산자가 성공하면 회복 로그가 실패 로그보다 먼저 찍힌다.
+	const int streak = _postFailStreak.fetch_add(1, memory_order_relaxed) + 1;
+	if (streak == 1 || streak % 50 == 0)
+		LOG_ERROR("JobQueue", "실행 포스트 실패(err={}, 연속 {}번) — {}ms 뒤 다시 깨웁니다", error, streak, POST_RETRY_MS);
+	_jobEvent.owner = nullptr;
+	_isProcessing.store(false);
+
+	// 재시도는 한 번에 하나만: 걸어 둔 시각이 지나기 전의 실패는 그 재시도가 함께 처리한다(겹쳐도 재시도 한 번이 더 돌 뿐).
+	const long long nowMs = NowMs();
+	long long retryAt = _retryAtMs.load();
+	if (nowMs < retryAt || _retryAtMs.compare_exchange_strong(retryAt, nowMs + POST_RETRY_MS) == false)
+		return;
+	if (shared_ptr<Timer> timer = GPostRetryTimer.lock())
+	{
+		weak_ptr<JobQueue> weakQueue = static_pointer_cast<JobQueue>(shared_from_this());
+		timer->ReserveCall(POST_RETRY_MS, [weakQueue] {
+			if (shared_ptr<JobQueue> queue = weakQueue.lock())
+				queue->RetryRegister();
+		});
+	}
+}
+
+// 실패 뒤 처음으로 큐를 소유한 워커가 부른다(실행 루프의 매 회차 시작 — 드레인 끝에서 다시 잡은 경우 포함, 소유 중이라 새 첫 포스트 실패와 겹치지 않음).
+void JobQueue::OnRegisterRecovered()
+{
+	const int streak = _postFailStreak.exchange(0, memory_order_relaxed);
+	if (streak != 0)
+		LOG_INFO("JobQueue", "실행 포스트 회복(연속 실패 {}번 뒤)", streak);
 }
 
 JobQueue* JobQueue::Current()
@@ -174,6 +217,9 @@ void JobQueue::ExecuteJobs()
 	int executed = 0;
 
 	while (true) {
+		if (_postFailStreak.load(memory_order_relaxed) != 0)
+			OnRegisterRecovered();
+
 		shared_ptr<Job> job;
 		while (_jobQueue.try_pop(job)) {
 			const long long runStartUs = NowUs();
@@ -206,7 +252,7 @@ void JobQueue::ExecuteJobs()
 				_jobEvent.Init();
 				_jobEvent.owner = shared_from_this();
 				_postedUs.store(NowUs(), memory_order_relaxed);
-				if (PostQueuedCompletionStatus(_iocpHandle, 0, 0, &_jobEvent))
+				if (PostJobEvent())
 				{
 					NetStats::JobReposts.fetch_add(1, memory_order_relaxed);
 					return;

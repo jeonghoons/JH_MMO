@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  게임 서버 실행 파일(SV2, D-367): main(GameServer.cpp — 설정·로거·데이터 로드, 전역 생성, 워커 스레드, 정상 종료)만 컴파일하고
+  게임 코드는 GameServerLib.lib, 네트워크 코어는 ServerCore.lib을 링크한다. 출력은 그대로 Server/Binaries/<구성>/GameServer.exe.
+-->
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -52,8 +56,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <PrecompiledHeader>Use</PrecompiledHeader>
-      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <UseStandardPreprocessor>true</UseStandardPreprocessor>
       <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)ServerCore;$(SolutionDir)ThirdParty\Detour\Include;$(SolutionDir)ThirdParty\Json\Include</AdditionalIncludeDirectories>
     </ClCompile>
@@ -71,8 +74,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <PrecompiledHeader>Use</PrecompiledHeader>
-      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)ServerCore;$(SolutionDir)ThirdParty\Detour\Include;$(SolutionDir)ThirdParty\Json\Include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
@@ -83,142 +85,15 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="Protocol\Generated\Enum.pb.h" />
-    <ClInclude Include="Protocol\Generated\Protocol.pb.h" />
-    <ClInclude Include="Protocol\Generated\Struct.pb.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Db\DatabaseWorker.h" />
-    <ClInclude Include="Db\DbQueries.h" />
-    <ClInclude Include="Data\ServerConfig.h" />
-    <ClInclude Include="Data\ServerData.h" />
-    <ClInclude Include="Game\Auction\AuctionService.h" />
-    <ClInclude Include="Game\Combat\CombatProcessor.h" />
-    <ClInclude Include="Game\Item\Inventory.h" />
-    <ClInclude Include="Game\Lobby\AuthLobby.h" />
-    <ClInclude Include="Game\Object\Character.h" />
-    <ClInclude Include="Game\Object\DropItem.h" />
-    <ClInclude Include="Game\Object\TownNpc.h" />
-    <ClInclude Include="Game\Object\GameObject.h" />
-    <ClInclude Include="Game\Object\Monster.h" />
-    <ClInclude Include="Game\Object\Player.h" />
-    <ClInclude Include="Game\Object\StatComponent.h" />
-    <ClInclude Include="Game\Room\Room.h" />
-    <ClInclude Include="Game\Room\RoomCombat.h" />
-    <ClInclude Include="Game\Room\RoomDrops.h" />
-    <ClInclude Include="Game\Room\RoomGrowth.h" />
-    <ClInclude Include="Game\Room\RoomNpcs.h" />
-    <ClInclude Include="Game\Room\RoomSaves.h" />
-    <ClInclude Include="Game\Room\RoomAuction.h" />
-    <ClInclude Include="Game\Room\RoomItems.h" />
-    <ClInclude Include="Game\Room\RoomQuest.h" />
-    <ClInclude Include="Game\Room\RoomShop.h" />
-    <ClInclude Include="Game\Room\RoomTrade.h" />
-    <ClInclude Include="Game\Room\RoomTransfer.h" />
-    <ClInclude Include="Game\World\AoiIndex.h" />
-    <ClInclude Include="Game\World\GameMap.h" />
-    <ClInclude Include="Game\World\NavmeshManager.h" />
-    <ClInclude Include="Game\World\WorldService.h" />
-    <ClInclude Include="Packet\PacketHandler.h" />
-    <ClInclude Include="Packet\PacketSerializer.h" />
-    <ClInclude Include="Session\GameSession.h" />
-    <ClInclude Include="Utils\MathUtils.h" />
-    <ClInclude Include="Utils\Metrics.h" />
-    <ClInclude Include="Utils\ServerPaths.h" />
-    <ClInclude Include="Utils\Shutdown.h" />
-    <ClInclude Include="pch.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="Db\DatabaseWorker.cpp" />
-    <ClCompile Include="Data\ServerConfig.cpp" />
-    <ClCompile Include="Data\ServerData.cpp" />
-    <ClCompile Include="Game\Auction\AuctionService.cpp" />
-    <ClCompile Include="Game\Combat\CombatProcessor.cpp" />
-    <ClCompile Include="Game\Item\Inventory.cpp" />
-    <ClCompile Include="Game\Lobby\AuthLobby.cpp" />
-    <ClCompile Include="Game\Object\Character.cpp" />
-    <ClCompile Include="Game\Object\GameObject.cpp" />
-    <ClCompile Include="Game\Object\Monster.cpp" />
-    <ClCompile Include="Game\Object\Player.cpp" />
-    <ClCompile Include="Game\Room\Room.cpp" />
-    <ClCompile Include="Game\Room\RoomCombat.cpp" />
-    <ClCompile Include="Game\Room\RoomDrops.cpp" />
-    <ClCompile Include="Game\Room\RoomGrowth.cpp" />
-    <ClCompile Include="Game\Room\RoomNpcs.cpp" />
-    <ClCompile Include="Game\Room\RoomSaves.cpp" />
-    <ClCompile Include="Game\Room\RoomAuction.cpp" />
-    <ClCompile Include="Game\Room\RoomItems.cpp" />
-    <ClCompile Include="Game\Room\RoomQuest.cpp" />
-    <ClCompile Include="Game\Room\RoomShop.cpp" />
-    <ClCompile Include="Game\Room\RoomTrade.cpp" />
-    <ClCompile Include="Game\Room\RoomTransfer.cpp" />
-    <ClCompile Include="Game\World\AoiIndex.cpp" />
-    <ClCompile Include="Game\World\GameMap.cpp" />
-    <ClCompile Include="Game\World\NavmeshManager.cpp" />
-    <ClCompile Include="Game\World\WorldService.cpp" />
-    <ClCompile Include="Packet\PacketHandler.cpp" />
-    <ClCompile Include="Packet\PacketSerializer.cpp" />
-    <ClCompile Include="Session\GameSession.cpp" />
-    <ClCompile Include="Utils\Metrics.cpp" />
-    <ClCompile Include="Utils\ServerPaths.cpp" />
-    <ClCompile Include="Utils\Shutdown.cpp" />
     <ClCompile Include="GameServer.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="GameServerLib.vcxproj">
+      <Project>{4b8e2f6a-9d31-4c7e-b5a2-6e1f3c9d8a47}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\ServerCore\ServerCore.vcxproj">
       <Project>{5e3a1c27-8d4b-4f6a-9c1e-2b7d0f4a6e13}</Project>
     </ProjectReference>
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\ThirdParty\Detour\Source\DetourAlloc.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\ThirdParty\Detour\Source\DetourAssert.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\ThirdParty\Detour\Source\DetourCommon.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\ThirdParty\Detour\Source\DetourNavMesh.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\ThirdParty\Detour\Source\DetourNavMeshBuilder.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\ThirdParty\Detour\Source\DetourNavMeshQuery.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\ThirdParty\Detour\Source\DetourNode.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="pch.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="Protocol\Generated\Enum.pb.cc">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="Protocol\Generated\Protocol.pb.cc">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="Protocol\Generated\Struct.pb.cc">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="..\..\Common\Protocol\Enum.proto" />
-    <None Include="..\..\Common\Protocol\Protocol.proto" />
-    <None Include="..\..\Common\Protocol\Struct.proto" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

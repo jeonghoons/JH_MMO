@@ -39,7 +39,9 @@ void Timer::Run()
         lock.unlock();
         for (TimerItem& jobItem : readyJobs)
         {
-            if (shared_ptr<JobQueue> jobQueue = jobItem.jobQueue.lock())
+            if (jobItem.call)
+                jobItem.call();
+            else if (shared_ptr<JobQueue> jobQueue = jobItem.jobQueue.lock())
             {
                 jobQueue->Push(std::move(jobItem.job));
             }

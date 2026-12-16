@@ -1,0 +1,74 @@
+# 서버 CI (SV2, D-367): 깨끗한 Windows 환경에서 Server.sln Release 빌드 + 단위 시험(ServerUnitTests.exe).
+# 회귀(Integration)·부하(Load) 시험은 DB와 시험 계정이 필요해 로컬에서만 돌린다(Docs/TESTING.md).
+# vcpkg 라이브러리(protobuf·Abseil·gtest)는 Server/vcpkg.json + vcpkg-configuration.json(기준선)대로 받고,
+# 빌드한 결과는 바이너리 캐시로 남겨 두 번째 실행부터는 다시 빌드하지 않는다(키 = 두 파일의 해시).
+name: server-ci
+
+on:
+  push:
+    branches: [Jeonghoon, main]
+    paths: ['Server/**', 'Common/Protocol/**', '.github/workflows/server-ci.yml']
+  pull_request:
+    branches: [main]
+    paths: ['Server/**', 'Common/Protocol/**', '.github/workflows/server-ci.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: server-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    # VS 2022(v143 툴셋)가 들어 있는 이미지로 고정 — 프로젝트가 PlatformToolset v143을 쓴다
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg-cache,readwrite
+      VCPKG_TRIPLET: x64-windows-static-md
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: vcpkg 위치·MSVC 버전
+        shell: pwsh
+        run: |
+          # Server/Directory.Build.props가 VCPKG_ROOT를 읽는다. 러너에 미리 설치된 vcpkg를 쓴다
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force "${{ github.workspace }}\vcpkg-cache" | Out-Null
+          # 캐시 키에 넣을 MSVC 도구 버전(러너 이미지가 컴파일러를 올리면 새 키로 다시 빌드해 저장한다)
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $msvc = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt").Trim()
+          "MSVC_VER=$msvc" >> $env:GITHUB_ENV
+          Write-Host "MSVC $msvc"
+
+      - name: vcpkg 바이너리 캐시
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}\vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ env.VCPKG_TRIPLET }}-msvc${{ env.MSVC_VER }}-${{ hashFiles('Server/vcpkg.json', 'Server/vcpkg-configuration.json') }}
+          restore-keys: vcpkg-${{ runner.os }}-${{ env.VCPKG_TRIPLET }}-msvc${{ env.MSVC_VER }}-
+
+      - name: vcpkg 라이브러리 받기
+        shell: pwsh
+        working-directory: Server
+        # MSBuild가 프로젝트마다 동시에 받지 않도록 빌드 전에 한 번 받는다(같은 설치 폴더 — Directory.Build.props와 같은 값)
+        run: |
+          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet $env:VCPKG_TRIPLET --x-install-root="$PWD\vcpkg_installed"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Release 빌드 (Server.sln)
+        # 라이브러리는 위에서 받았으므로 프로젝트마다 다시 설치하지 않는다(VcpkgManifestInstall=false)
+        run: msbuild Server\Server.sln -m -nologo -v:minimal -p:Configuration=Release -p:Platform=x64 -p:VcpkgManifestInstall=false
+
+      - name: 단위 시험
+        working-directory: Server\Binaries\Release
+        run: .\ServerUnitTests.exe --gtest_output=xml:${{ github.workspace }}\unit-test-results.xml
+
+      - name: 시험 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: ${{ github.workspace }}\unit-test-results.xml
+          if-no-files-found: ignore

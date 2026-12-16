@@ -1,5 +1,7 @@
 # JH_MMO
 
+[![server-ci](https://github.com/jeonghoons/JH_MMO/actions/workflows/server-ci.yml/badge.svg?branch=Jeonghoon)](https://github.com/jeonghoons/JH_MMO/actions/workflows/server-ci.yml)
+
 AI(Claude Code)와 함께 혼자 만든 MMORPG입니다. **자체 C++ IOCP 게임 서버 + Unreal Engine 5.8 클라이언트**로 이루어져 있습니다.
 
 ▶ **시연 영상**: https://youtu.be/bJ_Oc8HYgQE

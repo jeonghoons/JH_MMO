@@ -4,6 +4,7 @@
 #include <concurrent_queue.h>
 
 class Session;
+class Timer;
 
 // 오너(사용 예: GameServer의 Room·AuthLobby)의 작업을 한 번에 한 스레드에서만 순서대로 실행하는 큐.
 //
@@ -65,7 +66,23 @@ public:
 	// Session::Send 전용: 이 큐가 작업을 실행 중인 스레드에서만 부른다(Current() == this).
 	void AddPendingSend(shared_ptr<Session> session);
 
+	// 실행 중(또는 실행이 포스트됨)인지, 넣었지만 아직 시작하지 않은 작업 수 — 단위 시험·진단용 읽기(SV2)
+	bool IsProcessing() const { return _isProcessing.load(); }
+	int GetQueuedCount() const { return _queuedCount.load(memory_order_relaxed); }
+
+	// 첫 깨우기 포스트가 실패했을 때 다시 깨울 타이머(SV2, D-367). 서버 main이 워커를 띄우기 전에 한 번 정한다(이후 읽기만).
+	// 정하지 않았으면(시험 등) 다음 Push가 다시 포스트할 때까지 기다린다.
+	static void SetPostRetryTimer(weak_ptr<Timer> timer);
+	static constexpr DWORD POST_RETRY_MS = 100;
+
+protected:
+	// 실행 이벤트를 IOCP에 포스트한다. 단위 시험이 실패를 흉내 내려고 바꿔 끼운다(JobQueueTest).
+	virtual bool PostJobEvent() { return ::PostQueuedCompletionStatus(_iocpHandle, 0, 0, &_jobEvent) != FALSE; }
+
 private:
+	// 실행 중이 아니면 실행을 IOCP에 포스트한다. 포스트에 실패하면(포트 핸들 문제 등) 플래그를 되돌리고 지연 재시도를 건다 —
+	// 켜 둔 채 두면 이 큐는 다시 깨지 않고, 되돌리기만 하면 작업 안에서 다음 회차를 예약하는 주기 작업(Room::Update 등)이
+	// 바깥 Push가 올 때까지 멈춘다(SV2, D-367 — Codex 검토).
 	void RegisterJobs()
 	{
 		bool expected = false;
@@ -73,9 +90,14 @@ private:
 			_jobEvent.Init();
 			_jobEvent.owner = shared_from_this();
 			_postedUs.store(NowUs(), memory_order_relaxed);
-			PostQueuedCompletionStatus(_iocpHandle, 0, 0, &_jobEvent);
+			if (PostJobEvent() == false)
+				OnRegisterFailed(::GetLastError());
 		}
 	}
+	void OnRegisterFailed(DWORD error);
+	void OnRegisterRecovered();
+	// 재시도 타이머가 부른다: 남은 작업이 있으면 포스트만 다시 시도한다(빈 작업을 넣지 않음 — 실패가 이어져도 큐가 늘지 않게).
+	void RetryRegister() { if (!_jobQueue.empty()) RegisterJobs(); }
 
 	// 보낼 때가 된 세션을 보낸다(세션당 WSASend 1회). 때가 안 된 세션은 목록에 남긴다.
 	// 하나라도 보냈으면 true.
@@ -92,6 +114,8 @@ private:
 	atomic<bool> _isProcessing = false;
 	atomic<long long> _postedUs = 0;	// 마지막으로 IOCP에 실행을 포스트한 시각(지표용)
 	atomic<int> _queuedCount = 0;		// 넣었지만 아직 시작하지 않은 작업 수(지표용 — Push에서 +1, 꺼낼 때 -1)
+	atomic<int> _postFailStreak = 0;	// 연속 첫 포스트 실패 수(로그 줄이기·회복 로그용) — 표시를 내리기 전에 올리고, 실행을 시작한 워커가 0으로
+	atomic<long long> _retryAtMs = 0;	// 걸어 둔 지연 재시도의 시각 — 이 시각 전의 실패는 재시도를 또 걸지 않는다
 
 	// 송신 묶기 상태 — 작업을 실행 중인 스레드만 접근한다.
 	vector<shared_ptr<Session>>	_pendingSends;

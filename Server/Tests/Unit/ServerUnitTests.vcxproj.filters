@@ -4,6 +4,12 @@
     <Filter Include="Network">
       <UniqueIdentifier>{b84f6c1d-2a57-4e93-8d0b-5c3e7f9a1d62}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Job">
+      <UniqueIdentifier>{c2a7e913-5f4b-4d18-9e6a-3b8d1f0c7a25}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game">
+      <UniqueIdentifier>{e6d3b8a1-7c29-4f5e-a1b4-9d2c6e8f3a17}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ListenerTest.cpp">
@@ -11,6 +17,21 @@
     </ClCompile>
     <ClCompile Include="RecvBufferTest.cpp">
       <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="JobQueueTest.cpp">
+      <Filter>Job</Filter>
+    </ClCompile>
+    <ClCompile Include="AoiIndexTest.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="DamageTest.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="InventoryPlanTest.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="MoveBudgetTest.cpp">
+      <Filter>Game</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

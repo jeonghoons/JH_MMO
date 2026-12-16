@@ -13,7 +13,7 @@ Release만 빌드하면 Debug exe가 옛 스키마로 남아 로그인이 `LOGIN
 msbuild Server/GameServer/GameServer.vcxproj /p:Configuration=Debug /p:Platform=x64
 ```
 
-출력은 `Server/Binaries/<구성>/`(exe·lib), 중간 파일은 `Server/Intermediate/<프로젝트>/<구성>/`(CC4a, `Server/Directory.Build.props` — `SolutionDir`도 여기서 정하므로 `/p:SolutionDir`는 필요 없다). 다른 프로젝트도 vcxproj를 직접 빌드한다(솔루션 대상 이름은 가상 폴더 때문에 `3_Tools\DummyClient` 꼴). `ServerCore`는 참조로 함께 빌드된다. 실행 중인 서버가 있으면 exe를 덮어쓰지 못하므로 먼저 종료한다.
+출력은 `Server/Binaries/<구성>/`(exe·lib), 중간 파일은 `Server/Intermediate/<프로젝트>/<구성>/`(CC4a, `Server/Directory.Build.props` — `SolutionDir`도 여기서 정하므로 `/p:SolutionDir`는 필요 없다). 다른 프로젝트도 vcxproj를 직접 빌드한다(솔루션 대상 이름은 가상 폴더 때문에 `3_Tools\DummyClient` 꼴). `GameServerLib`(게임 서버 본체 lib)·`ServerCore`는 참조로 함께 빌드된다(SV2, D-367). 실행 중인 서버가 있으면 exe를 덮어쓰지 못하므로 먼저 종료한다.
 
 ## 실행
 

@@ -12,14 +12,7 @@
 #include <timeapi.h>
 #pragma comment(lib, "winmm.lib")
 
-shared_ptr<Timer> GTimer = nullptr;
-shared_ptr<DatabaseWorker> GDbWorker = nullptr;
-unique_ptr<RoomManager> GRoomManager = nullptr;
-shared_ptr<AuthLobby> GLobby = nullptr;
-shared_ptr<WorldService> GWorld = nullptr;
-shared_ptr<AuctionService> GAuction = nullptr;
-
-
+// 전역 서비스(GTimer·GDbWorker·GRoomManager·GLobby·GWorld·GAuction)의 정의는 GameServerLib의 GameGlobals.cpp(SV2, D-367).
 
 // IOCP 워커를 멈추는 표시(CC3). 켠 뒤 워커 수만큼 빈 완료 패킷을 넣으면 각 워커가 하나씩 받고 빠져나온다.
 atomic<bool> GStopWorkers = false;
@@ -198,6 +191,7 @@ int main(int argc, char* argv[])
 	}
 
 	GTimer = make_shared<Timer>();
+	JobQueue::SetPostRetryTimer(GTimer);   // 첫 깨우기 포스트가 실패한 큐를 다시 깨운다(SV2, D-367) — 워커보다 먼저
 	GRoomManager = make_unique<RoomManager>();
 	// 전역 서비스(DG3a): 채널 1과 그 Room을 여기서 만든다 — 맵 로드 오류를 시작 로그에서 본다. 채널 2부터는 필요할 때 서비스 잡에서 만든다.
 	GWorld = make_shared<WorldService>(service->GetIocpInstance()->GetHandle());

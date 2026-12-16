@@ -174,6 +174,12 @@ void Player::AccrueMoveBudget(long long nowMs, const MovementData& rule)
 	moveGuard.lastAccrueMs = nowMs;
 }
 
+bool Player::CanAffordMove(float distCm, long long nowMs, const MovementData& rule) const
+{
+	const float slack = IsMoveLocked(nowMs) ? 0.f : rule.moveSlackCm;
+	return distCm <= moveGuard.budgetCm + slack;
+}
+
 void Player::BeginMoveLock(long long nowMs, long long lockMs, const MovementData& rule)
 {
 	if (lockMs <= 0) return;

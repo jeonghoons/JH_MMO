@@ -15,10 +15,14 @@ struct TimerItem
     TimerItem(TimePoint time, std::shared_ptr<Job> job, std::shared_ptr<JobQueue> jobQueue)
         : executeTime(time), job(std::move(job)), jobQueue(jobQueue) {
     }
+    TimerItem(TimePoint time, function<void()> call)
+        : executeTime(time), call(std::move(call)) {
+    }
 
     TimePoint executeTime{};                  
     shared_ptr<Job> job{};               
     weak_ptr<JobQueue> jobQueue{};    
+    function<void()> call{};   // 있으면 잡 큐에 넣지 않고 타이머 스레드에서 바로 부른다(ReserveCall)
 
 };
 
@@ -64,6 +68,14 @@ public:
         TimePoint executeTime = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
         TimerItem item = TimerItem(executeTime, std::move(job), jobQueue);
         _timerQueue.Push(item);
+    }
+
+    // 잡 큐에 작업을 넣지 않고 타이머 스레드에서 call을 부른다(SV2, D-367 — JobQueue의 포스트 재시도 전용).
+    // call은 짧고 막히지 않아야 한다. Stop 뒤의 예약은 실행되지 않고 Timer가 사라질 때 함께 버려진다.
+    void ReserveCall(DWORD milliseconds, function<void()> call)
+    {
+        TimePoint executeTime = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
+        _timerQueue.Push(TimerItem(executeTime, std::move(call)));
     }
 
 private:
