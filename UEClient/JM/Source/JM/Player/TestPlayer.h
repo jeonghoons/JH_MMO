@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Player/JMPlayer.h"
+#include "Data/MonsterSkillTableRow.h"
 #include "TestPlayer.generated.h"
 
 struct FInputActionValue;
@@ -35,6 +36,8 @@ public:
 	// 콘솔: TestMonster <몬스터 종류 1001~> <동작> [값] — 서버 없이 몬스터 외형·동작을 본다(GP1 몬스터 외형, 2026-12-15).
 	// 가짜 ObjectInfo로 BP_Npc를 만들어 실제 게임과 같은 경로(SetPlayerData → ApplyMonsterAppearance)를 탄다.
 	// 동작: spawn [배율](내 앞 3m부터 앞으로 2.5m씩 한 줄, 배율 0 = 표 값) / attack(MonsterTable.SkillId의 몽타주) / hit / dead / move <cm/s>(앞으로 외삽 이동) / stop / scale <배율>(크기 비교용) / clear.
+	// 보스 패턴 미리보기(ED4): pattern <MonsterSkillTable 행 | 0 = 지금 단계 행 전부를 차례로> / phase <단계>(MonsterPhaseTable 알림 + 진입 스킬) /
+	// reset(처음 자리로, 경고·예약 취소). 대상은 나(시험 폰)이고 경고 칸은 서버 규칙으로 만들어 실제 게임과 같은 연출(ShowTelegraph·BeginDash·몽타주 지연)로 튼다.
 	// 종류 0 = 이 명령으로 만든 몬스터 전부(spawn 제외).
 	UFUNCTION(Exec)
 	void TestMonster(int32 TemplateId, const FString& Action, float Value = 0.f);
@@ -111,6 +114,29 @@ protected:
 	TArray<TWeakObjectPtr<class ANpcCharacter>> TestMonsters;
 	// 가짜 ObjectInfo id가 겹치지 않게 늘기만 하는 번호
 	int32 TestMonsterSerial = 0;
+
+	// 보스 패턴 미리보기(ED4) — TestMonster로 만든 몬스터별 상태(키 = 가짜 ObjectInfo id)
+	struct FPatternPreview
+	{
+		Protocol::PositionInfo Start;   // spawn 자리(서버처럼 z = 지면) — reset이 돌아갈 곳
+		int32 Phase = 0;                // 지금 단계(MonsterPhaseTable이 있으면 1부터)
+		int32 Epoch = 0;                // 새 명령·reset·clear 때 올린다 — 앞 명령이 걸어 둔 타이머는 값이 다르면 아무것도 하지 않는다
+	};
+	TMap<int32, FPatternPreview> PatternPreviews;
+
+	// 행 하나를 재생하고 RepeatLeft가 남으면 서버 CastPatternRow처럼 행동 잠금 + RepeatGapMs 뒤 다시 겨눠 쓴다
+	void PlayPatternRow(class ANpcCharacter* Npc, int32 RowId, int32 RepeatLeft, int32 Epoch);
+	// 스킬 한 번(경고 칸·돌진·몽타주 지연). 서버 행동 잠금(초)을 돌려준다(Character::BeginCast 규칙), 실패하면 0
+	float PlayPatternSkill(class ANpcCharacter* Npc, int32 SkillId, EMonsterSkillAim Aim, int32 TargetCount, int32 Epoch, const FString& Label);
+	// 서버 RoomCombat::BuildTelegraph + Monster::BuildPatternPoints 규칙으로 경고 칸을 만든다(대상 = 나)
+	bool BuildPreviewTelegraph(const class ANpcCharacter* Npc, const struct FSkillTableRow& Skill, EMonsterSkillAim Aim, int32 TargetCount, float AimYaw, struct FMonsterTelegraphInfo& Out) const;
+	// 단계 전환: 알림 문구 + 진입 스킬(그 단계의 같은 스킬 행이 있으면 그 조준·반복, 없으면 내 자리 중심 — 서버 Monster::TryPatternSkill 1))
+	void PreviewPhase(class ANpcCharacter* Npc, int32 Phase);
+	// pattern 0: 지금 단계(+ 단계 0)의 행을 Index부터 하나씩, 앞 행(반복 포함)이 끝나면 다음 행
+	void PreviewRowsInOrder(class ANpcCharacter* Npc, int32 Index, int32 Epoch);
+	bool IsPreviewCurrent(const class ANpcCharacter* Npc, int32 Epoch) const;
+	// 처음 자리·방향으로 순간이동하고 경고 칸·몽타주를 지운다(reset, pattern 0의 행마다)
+	void ResetPreviewPosition(class ANpcCharacter* Npc);
 	// TestDeath attack의 사망 예약
 	FTimerHandle TestDeathTimer;
 

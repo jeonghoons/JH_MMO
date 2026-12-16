@@ -268,6 +268,47 @@ const FMonsterPhaseTableRow* UJMDataManager::FindMonsterPhase(int32 PhaseRowId) 
 	return Table->FindRow<FMonsterPhaseTableRow>(FName(*FString::FromInt(PhaseRowId)), TEXT("FindMonsterPhase"), false);
 }
 
+UDataTable* UJMDataManager::GetMonsterSkillTable() const
+{
+	if (CachedMonsterSkillTable == nullptr)
+	{
+		const UJMDataSettings* Settings = GetDefault<UJMDataSettings>();
+		if (Settings == nullptr || Settings->MonsterSkillTable.IsNull())
+		{
+			UE_LOG(LogJMData, Warning, TEXT("DataManager: MonsterSkillTable is not set (Project Settings > Game > JM Data)"));
+			return nullptr;
+		}
+		CachedMonsterSkillTable = Settings->MonsterSkillTable.LoadSynchronous();
+	}
+	return CachedMonsterSkillTable;
+}
+
+// 행 번호(RowName 숫자)순으로 MonsterId가 같은 행을 모은다 — 단계 표·패턴 표 공용
+template <typename RowType>
+static TArray<TPair<int32, const RowType*>> CollectMonsterRows(UDataTable* Table, int32 MonsterId)
+{
+	TArray<TPair<int32, const RowType*>> Rows;
+	if (Table == nullptr) return Rows;
+	for (const TPair<FName, uint8*>& Pair : Table->GetRowMap())
+	{
+		const RowType* Row = reinterpret_cast<const RowType*>(Pair.Value);
+		if (Row && Row->MonsterId == MonsterId)
+			Rows.Emplace(FCString::Atoi(*Pair.Key.ToString()), Row);
+	}
+	Rows.Sort([](const TPair<int32, const RowType*>& A, const TPair<int32, const RowType*>& B) { return A.Key < B.Key; });
+	return Rows;
+}
+
+TArray<TPair<int32, const FMonsterPhaseTableRow*>> UJMDataManager::GetMonsterPhaseRows(int32 MonsterId) const
+{
+	return CollectMonsterRows<FMonsterPhaseTableRow>(GetMonsterPhaseTable(), MonsterId);
+}
+
+TArray<TPair<int32, const FMonsterSkillTableRow*>> UJMDataManager::GetMonsterSkillRows(int32 MonsterId) const
+{
+	return CollectMonsterRows<FMonsterSkillTableRow>(GetMonsterSkillTable(), MonsterId);
+}
+
 const FWorldTableRow* UJMDataManager::FindWorldByMap(const FString& MapName) const
 {
 	if (CachedWorldTable == nullptr)

@@ -28,7 +28,7 @@
 **기능별 규칙과 상세 위치**
 - 스킬·공격 선반영(CP1): **내 시전에 먼저 보이는 것을 추가하면 `UndoPendingCast`에 되돌리는 코드를 함께 넣습니다.** 상세 [DESIGN_COMBAT_SKILL](../../Docs/DESIGN_COMBAT_SKILL.md), 지연 시험 콘솔 변수는 [CLIENT_INTERNALS §4](../../Docs/CLIENT_INTERNALS.md).
 - 공격 중 이동 잠금(CB1): 몽타주의 `UAnimNotify_SwingEnd`를 옮기면 `ExportSkillTiming.bat` → `reimport_csv` → 서버 재시작([DESIGN_COMBAT_SKILL](../../Docs/DESIGN_COMBAT_SKILL.md) "공격 중 이동 잠금").
-- 몬스터 외형(MN1): 서버가 주는 z는 지면 높이라 `AJMCharacterBase::GetServerZOffset`(기본 0, `ANpcCharacter`가 반높이로 덮어씀)를 더합니다 — 더하지 않으면 서 있는 몬스터가 떱니다([DESIGN_DATA](../../Docs/DESIGN_DATA.md) MonsterTable). **뼈대가 다른 몬스터는 공용 `ABP_MonsterBase` + `MonsterTable` 외형 열로만 붙이고 몬스터별 AnimBP를 만들지 않습니다**(GP1, D-344). **이동 블렌드스페이스 샘플은 손으로 배율을 넣지 않고 `jm_kit` `mn_fit_locomotion`으로 자연 속도에 놓습니다** — 재생 배율은 `UMonsterAnimInstance`가 실제 속도·크기로 계산합니다(D-346). 확인은 서버 없이 `TestMonster`.
+- 몬스터 외형(MN1): 서버가 주는 z는 지면 높이라 `AJMCharacterBase::GetServerZOffset`(기본 0, `ANpcCharacter`가 반높이로 덮어씀)를 더합니다 — 더하지 않으면 서 있는 몬스터가 떱니다([DESIGN_DATA](../../Docs/DESIGN_DATA.md) MonsterTable). **뼈대가 다른 몬스터는 공용 `ABP_MonsterBase` + `MonsterTable` 외형 열로만 붙이고 몬스터별 AnimBP를 만들지 않습니다**(GP1, D-344). **이동 블렌드스페이스 샘플은 손으로 배율을 넣지 않고 `jm_kit` `mn_fit_locomotion`으로 자연 속도에 놓습니다** — 재생 배율은 `UMonsterAnimInstance`가 실제 속도·크기로 계산합니다(D-346). 확인은 서버 없이 `TestMonster`(보스 패턴은 `pattern`·`phase` — 경고 규칙을 서버와 맞춰 둠, [DESIGN_MONSTER_AI](../../Docs/DESIGN_MONSTER_AI.md) 보스 전투 메모).
 - 레벨 마커(ED1, D-371): **마커 원본은 레벨입니다 — 고친 뒤 `world_export_markers`로 정의 파일에 되받고, `world_place_markers`는 `force` 없이는 기존 마커를 지우지 않습니다.** 미리보기(`jm.MarkerPreview`)는 `JMEditorTools`의 에디터 전용 부품이라 저장·PIE에 나오지 않습니다. 상세 [DESIGN_WORLD](../../Docs/DESIGN_WORLD.md) "마커 원본은 레벨".
 - 조작(UI6): 커서를 보이게 하는 코드는 `ShowCursorCentered`를 씁니다. **자동 걷기를 멈춰야 하는 새 상태를 추가하면 `StopAutoWalk`(`UMyInteractionComponent`)를 부릅니다.** 상세 [DESIGN_CONTROL_CAMERA "구현 메모 (UI6)"](../../Docs/DESIGN_CONTROL_CAMERA.md).
 - 창 등록: 인게임 창은 `AIngameGameModeBase`가 `UJMUIManager::RegisterWidget(PC, 이름, 클래스, bIsWindow = true, ZOrder, bStartVisible)`로 등록합니다(키로 열 때 인벤토리·파티는 `ToggleWidget`, 경매·퀘스트는 매니저의 `Open`·`Close`). ZOrder는 지금 창 120~129(크로스헤어 100 위, 부활 150·시스템 메시지 200 아래)라 새 창은 겹치지 않는 번호를 씁니다. 쓰는 키는 [CLIENT_INTERNALS §7](../../Docs/CLIENT_INTERNALS.md) 키 배치에서 확인합니다.
@@ -36,7 +36,7 @@
 - 경매장(A6.3b·AU2b): **경매 요청을 보내는 코드를 추가하면 매니저(`UJMAuctionManager`)의 함수를 거치게 하고, 버튼은 `CanSearch`·`CanAct`로 끕니다**(요청 간격은 매니저가 지킴). 인벤토리에서 아이템을 고르는 창을 추가하면 `UInventoryWidget::OnSlotRightClicked`의 분기에 넣고 다른 창과 함께 열리지 않게 합니다. 상세 [DESIGN_ITEMS_TRADE](../../Docs/DESIGN_ITEMS_TRADE.md) "클라이언트 UI (A6.1·…·A6.3b)"·AU2b 구현 메모·수령함 알림 구현 메모.
 - 퀘스트(Q1): 확인이 필요 없는 안내는 `UJMUIManager::ShowNotice`, 확인 버튼이 있는 `ShowSystemMessage`는 거부·오류에만 씁니다. **위젯 컴포넌트가 만든 위젯은 `NativeOnInitialized`가 불리지 않으므로 `Initialize`에서 만듭니다.** 상세 [DESIGN_ITEMS_TRADE "Q1 구현 메모"](../../Docs/DESIGN_ITEMS_TRADE.md).
 - 상점 NPC(L4)·포털(L5)·파티 창(DG2)·던전 상태: [DESIGN_ITEMS_TRADE](../../Docs/DESIGN_ITEMS_TRADE.md) L4 구현 메모, [DESIGN_PARTY_DUNGEON](../../Docs/DESIGN_PARTY_DUNGEON.md) §4-4a·§5-5a.
-- **DataTable이 있는 표(Body·Item·Monster·MonsterPhase·Movement·Npc·PlayerStat·Quest·Skill·UIStyle·WeaponType·World)의 CSV를 고치면 `DataTableReimportTools.reimport_csv`로 해당 `DT_*`를 다시 채워야 클라이언트에 반영됩니다**(나머지 표는 서버만 읽음).
+- **DataTable이 있는 표(Account·Body·Item·Monster·MonsterPhase·MonsterSkill·Movement·Npc·PlayerStat·Quest·Skill·UIStyle·WeaponType·World)의 CSV를 고치면 `DataTableReimportTools.reimport_csv`로 해당 `DT_*`를 다시 채워야 클라이언트에 반영됩니다**(나머지 표는 서버만 읽음).
 - 개발용 자동 로그인(`Saved/TestLogin.txt`)은 `pie-check` 스킬.
 
 ### 구조 규칙

@@ -48,6 +48,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
 	TSoftObjectPtr<UDataTable> MonsterPhaseTable;
 
+	// 보스 패턴 행(보스 전투, D-338). 선택·조준은 서버, 클라이언트는 서버 없는 패턴 미리보기(ED4 TestMonster pattern)만 읽는다
+	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
+	TSoftObjectPtr<UDataTable> MonsterSkillTable;
+
 	// 계정 입력 규칙(SV1, D-372). 클라이언트는 입력칸 글자 수 상한과 가입 전 검사에만 쓴다
 	UPROPERTY(Config, EditAnywhere, Category = "DataTable")
 	TSoftObjectPtr<UDataTable> AccountTable;

@@ -383,6 +383,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-090** (2026-11-05) 에디터 MCP = Epic 공식(`127.0.0.1:8000/mcp`), 임의 Python 실행 도구 없음, 프로젝트 도구는 `jm_mcp` 툴셋(인자 `X | None = None`) — 공식 서버에 인증 없음
 - **D-371** (2026-12-17) 레벨 마커(ED1): 원본은 레벨, 정의 파일 `markers`는 `export_markers` 사본(몬스터 = 그룹 + `points`), `place_markers`는 마커가 있으면 `force` 없이 거부. 에디터 미리보기 `jm.MarkerPreview`(0/1/2, 기본 2, 외형은 정지 자세). `MonsterTable.DisplayName` = 화면 이름
 - **D-373** (2026-12-17) AI 반경·시야 표시(ED2): 에디터는 스폰 마커에 `MonsterTable` AI 반경(`jm.MarkerPreview.AiRadius`), PIE는 `ShowView`(시야 R·R+H 원, `DT_WorldTable`)·`ShowMonsterAi`(배회·추격 제한은 처음 받은 자리 기준, 서버 홈은 패킷에 없음). 시야 격자는 그리지 않음
+- **D-375** (2026-12-17) 스킬 몽타주 미리보기(ED3)는 폐기. 보스 패턴 미리보기(ED4)는 TestLevel `TestMonster <종류> pattern <행|0>`·`phase <단계>`·`reset` — 경고 칸은 서버 규칙을 흉내(Spread는 둘레만, 돌진 끝은 라인 트레이스), 재생은 `HandleMonsterAttack`과 같은 함수(그 함수는 무변경), 클라이언트용 `DT_MonsterSkillTable` 추가
 - **D-141** (2026-11-12) FX 손질 도구 = C++ `UFxEditLibrary`(JMEditorTools) + `jm_kit.fx_fix` + MCP `fx_inspect`·`fx_apply`·`fx_trail_notify` — Python이 Cascade 이미터를 못 읽음
 
 ## 채택하지 않은 안

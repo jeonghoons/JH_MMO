@@ -12,6 +12,7 @@
 #include "Data/PlayerStatTableRow.h"
 #include "Data/QuestTableRow.h"
 #include "Data/MonsterPhaseTableRow.h"
+#include "Data/MonsterSkillTableRow.h"
 #include "Data/UIStyleTableRow.h"
 #include "Data/WorldTableRow.h"
 #include "Data/AccountTableRow.h"
@@ -64,6 +65,10 @@ public:
 
 	// 보스 단계 행(MonsterPhaseTable의 RowName = SC_BOSS_PHASE.phase_row_id)으로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr (보스 전투, D-338)
 	const FMonsterPhaseTableRow* FindMonsterPhase(int32 PhaseRowId) const;
+	// 몬스터 종류의 단계 행들(행 번호 → 행, 행 번호순). 서버 없는 보스 패턴 미리보기(ED4)만 쓴다
+	TArray<TPair<int32, const FMonsterPhaseTableRow*>> GetMonsterPhaseRows(int32 MonsterId) const;
+	// 몬스터 종류의 패턴 행들(MonsterSkillTable — 행 번호 → 행, 행 번호순). 서버 없는 보스 패턴 미리보기(ED4)만 쓴다
+	TArray<TPair<int32, const FMonsterSkillTableRow*>> GetMonsterSkillRows(int32 MonsterId) const;
 
 	// 레벨 이름(WorldTable.MapName, 클라이언트 레벨 짧은 이름)으로 찾는다. 없거나 테이블이 지정되지 않았으면 nullptr — 개발 표시(ED2 ShowView)만 쓴다
 	const FWorldTableRow* FindWorldByMap(const FString& MapName) const;
@@ -86,6 +91,7 @@ private:
 	UDataTable* GetNpcTable() const;
 	UDataTable* GetQuestTable() const;
 	UDataTable* GetMonsterPhaseTable() const;
+	UDataTable* GetMonsterSkillTable() const;
 
 	TSharedPtr<struct FStreamableHandle> PreloadHandle;
 
@@ -99,6 +105,7 @@ private:
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedNpcTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedQuestTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedMonsterPhaseTable;
+	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedMonsterSkillTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedUIStyleTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedWorldTable;
 	UPROPERTY(Transient) mutable TObjectPtr<UDataTable> CachedAccountTable;

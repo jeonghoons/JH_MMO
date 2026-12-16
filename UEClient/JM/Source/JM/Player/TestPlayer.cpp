@@ -24,6 +24,11 @@
 #include "Data/MonsterTableRow.h"
 #include "Game/JMGameInstance.h"
 #include "Protocol/JMProtocol.h"
+#include "Managers/JMFxManager.h"
+#include "Game/TelegraphDecal.h"
+#include "UI/JMUIManager.h"
+#include "UI/WidgetNames.h"
+#include "DrawDebugHelpers.h"
 
 ATestPlayer::ATestPlayer()
 {
@@ -401,6 +406,9 @@ void ATestPlayer::TestMonster(int32 TemplateId, const FString& Action, float Val
 		Info.mutable_stat()->set_attack_speed(Row->AttackSpeed);
 		Npc->SetPlayerData(Info);
 		TestMonsters.Add(Npc);
+		FPatternPreview& Preview = PatternPreviews.Add(Info.id());
+		Preview.Start = Info.position();
+		Preview.Phase = DataManager->GetMonsterPhaseRows(TemplateId).Num() > 0 ? 1 : 0;   // 서버도 단계 표가 있는 몬스터는 1단계로 시작
 		// spawn의 값 = 크기 비교용 배율(0이면 MonsterTable.Scale 그대로)
 		if (Value > 0.f)
 		{
@@ -458,12 +466,334 @@ void ATestPlayer::TestMonster(int32 TemplateId, const FString& Action, float Val
 			Npc->SetActorScale3D(FVector(Value));
 			Npc->AddActorWorldOffset(FVector(0.f, 0.f, Npc->GetServerZOffset() - OldOffset));
 		}
+		else if (Action.Equals(TEXT("pattern"), ESearchCase::IgnoreCase) || Action.Equals(TEXT("phase"), ESearchCase::IgnoreCase) ||
+			Action.Equals(TEXT("reset"), ESearchCase::IgnoreCase))
+		{
+			// 보스 패턴 미리보기(ED4): 새 명령은 앞 명령이 걸어 둔 반복·차례 타이머를 무효로 한다
+			FPatternPreview* Preview = PatternPreviews.Find(Npc->GetObjectInfo().id());
+			if (Preview == nullptr) continue;
+			const int32 Epoch = ++Preview->Epoch;
+			const int32 Arg = FMath::RoundToInt(Value);
+			if (Action.Equals(TEXT("reset"), ESearchCase::IgnoreCase))
+				ResetPreviewPosition(Npc);
+			else if (Action.Equals(TEXT("phase"), ESearchCase::IgnoreCase))
+				PreviewPhase(Npc, Arg);
+			else if (Arg == 0)
+				PreviewRowsInOrder(Npc, 0, Epoch);
+			else
+				PlayPatternRow(Npc, Arg, -1, Epoch);
+		}
 		else if (Action.Equals(TEXT("clear"), ESearchCase::IgnoreCase))
 		{
+			if (UJMFxManager* Fx = GetGameInstance()->GetSubsystem<UJMFxManager>()) Fx->CancelTelegraphs(Npc->GetObjectInfo().id());
+			PatternPreviews.Remove(Npc->GetObjectInfo().id());
 			Npc->Destroy();
 		}
 	}
 	// clear는 지운 것만 목록에서 뺀다(종류를 지정하면 다른 종류는 남아 계속 명령을 받음)
 	if (Action.Equals(TEXT("clear"), ESearchCase::IgnoreCase))
 		TestMonsters.RemoveAll([](const TWeakObjectPtr<ANpcCharacter>& M) { return !M.IsValid() || M->IsActorBeingDestroyed(); });
+}
+
+// ---------------------------------------------------------------------------------------------
+// 보스 패턴 미리보기(ED4): 서버 없이 MonsterSkillTable·MonsterPhaseTable 패턴을 실제 게임과 같은 연출로 튼다.
+// 경고 칸(지점·돌진 끝)은 서버 규칙을 옮겨 여기서 만들고, 재생은 UJMObjectManager::HandleMonsterAttack과 같은 함수를 같은 순서로 부른다.
+// ---------------------------------------------------------------------------------------------
+namespace
+{
+	// 화면 왼쪽 위 줄(AddOnScreenDebugMessage 키) — ED2 개발 표시(0x4A4D4400~)와 겹치지 않게
+	constexpr int32 PatternScreenKeyBase = 0x4A4D4500;
+
+	// 서버 Character::BeginCast의 행동 잠금(초): 경고 패턴 = 경고 + 돌진 이동 + 몽타주의 타격 뒤 회복, 그 밖 = AnimMs ÷ 재생 배율
+	float PatternLockSec(const AJMCharacterBase* Caster, const FSkillTableRow& Skill)
+	{
+		if (Skill.TelegraphMs > 0)
+			return (Skill.TelegraphMs + (Skill.HitShape == ESkillHitShape::Dash ? Skill.DurationMs : 0) + FMath::Max(0, Skill.AnimMs - Skill.HitDelayMs)) / 1000.f;
+		return Skill.AnimMs / 1000.f / Caster->GetAttackPlayRate(&Skill);
+	}
+}
+
+bool ATestPlayer::IsPreviewCurrent(const ANpcCharacter* Npc, int32 Epoch) const
+{
+	if (!IsValid(Npc) || Npc->IsDeadActor()) return false;
+	const FPatternPreview* Preview = PatternPreviews.Find(Npc->GetObjectInfo().id());
+	return Preview && Preview->Epoch == Epoch;
+}
+
+void ATestPlayer::ResetPreviewPosition(ANpcCharacter* Npc)
+{
+	const FPatternPreview* Preview = Npc ? PatternPreviews.Find(Npc->GetObjectInfo().id()) : nullptr;
+	if (Preview == nullptr) return;
+	if (UJMFxManager* Fx = GetGameInstance()->GetSubsystem<UJMFxManager>()) Fx->CancelTelegraphs(Npc->GetObjectInfo().id());
+	Npc->StopAnimMontage();
+	// TeleportToServerPosition은 받은 높이에 액터를 그대로 두므로 캡슐 높이를 더해 옮기고, 목표 위치는 서버처럼 지면 높이로 되돌린다
+	Protocol::PositionInfo Start = Preview->Start;
+	Start.set_z(Start.z() + Npc->GetServerZOffset());
+	Npc->TeleportToServerPosition(Start);
+	Npc->SetDestInfo(Preview->Start);
+}
+
+void ATestPlayer::PlayPatternRow(ANpcCharacter* Npc, int32 RowId, int32 RepeatLeft, int32 Epoch)
+{
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	if (DataManager == nullptr || !IsPreviewCurrent(Npc, Epoch)) return;
+	const int32 TemplateId = static_cast<int32>(Npc->GetObjectInfo().template_id());
+	const FMonsterSkillTableRow* Row = nullptr;
+	for (const TPair<int32, const FMonsterSkillTableRow*>& Pair : DataManager->GetMonsterSkillRows(TemplateId))
+		if (Pair.Key == RowId) { Row = Pair.Value; break; }
+	if (Row == nullptr)
+	{
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestMonster pattern: row %d is not a MonsterSkillTable row of monster %d"), RowId, TemplateId);
+		return;
+	}
+
+	// RepeatLeft < 0 = 이 행을 새로 시작(서버 CastPatternRow: 반복 수 = Repeat - 1)
+	const int32 Count = FMath::Max(Row->Repeat, 1);
+	if (RepeatLeft < 0) RepeatLeft = Count - 1;
+	const FPatternPreview& Preview = PatternPreviews.FindChecked(Npc->GetObjectInfo().id());
+	const FString Label = FString::Printf(TEXT("%d phase %d  row %d (phase %d, aim %s)  skill %d  shot %d/%d gap %dms  range %d~%dcm"),
+		TemplateId, Preview.Phase, RowId, Row->Phase, *StaticEnum<EMonsterSkillAim>()->GetNameStringByValue(static_cast<int64>(Row->Aim)),
+		Row->SkillId, Count - RepeatLeft, Count, Row->RepeatGapMs, Row->MinRangeCm, Row->MaxRangeCm);
+	const FVector Feet = Npc->GetActorLocation() - FVector(0.f, 0.f, Npc->GetServerZOffset() - 15.f);
+	const float LockSec = PlayPatternSkill(Npc, Row->SkillId, Row->Aim, Row->TargetCount, Epoch, Label);
+	if (LockSec <= 0.f) return;
+
+	// 이 행의 선택 사거리(대상이 이 거리 사이일 때만 서버가 고른다): 안쪽 주황, 바깥 노랑 — 시전 자리 발밑에 행동 잠금 동안
+	if (UWorld* World = GetWorld())
+	{
+		if (Row->MinRangeCm > 0)
+			DrawDebugCircle(World, Feet, Row->MinRangeCm, 64, FColor(255, 150, 0), false, LockSec, SDPG_Foreground, 3.f, FVector(1, 0, 0), FVector(0, 1, 0), false);
+		if (Row->MaxRangeCm > 0)
+			DrawDebugCircle(World, Feet, Row->MaxRangeCm, 96, FColor(255, 230, 0), false, LockSec, SDPG_Foreground, 3.f, FVector(1, 0, 0), FVector(0, 1, 0), false);
+	}
+
+	// 반복(돌진 2연속 등): 서버처럼 앞 시전의 행동 잠금이 끝나고 RepeatGapMs 뒤에 나를 다시 겨눠 쓴다
+	if (RepeatLeft > 0)
+	{
+		TWeakObjectPtr<ANpcCharacter> Weak(Npc);
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, Weak, RowId, RepeatLeft, Epoch]()
+		{
+			PlayPatternRow(Weak.Get(), RowId, RepeatLeft - 1, Epoch);
+		}), LockSec + Row->RepeatGapMs / 1000.f, false);
+	}
+}
+
+float ATestPlayer::PlayPatternSkill(ANpcCharacter* Npc, int32 SkillId, EMonsterSkillAim Aim, int32 TargetCount, int32 Epoch, const FString& Label)
+{
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
+	if (Skill == nullptr)
+	{
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestMonster pattern: no SkillTable row %d"), SkillId);
+		return 0.f;
+	}
+	const int32 Id = Npc->GetObjectInfo().id();
+
+	// 서버 Monster::CastAtTarget: 대상(나) 쪽으로 돌아 시전한다
+	const FVector2D From(Npc->GetActorLocation().X, Npc->GetActorLocation().Y);
+	const FVector2D Delta = FVector2D(GetActorLocation().X, GetActorLocation().Y) - From;
+	const float AimYaw = Delta.IsNearlyZero() ? Npc->GetActorRotation().Yaw : FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X));
+	Npc->FaceYaw(AimYaw);
+	const float LockSec = PatternLockSec(Npc, *Skill);
+	if (GEngine)
+		GEngine->AddOnScreenDebugMessage(PatternScreenKeyBase + Id % 64, LockSec + 1.f, FColor(255, 200, 120),
+			FString::Printf(TEXT("[BossPreview] %s  telegraph %dms  lock %.2fs"), *Label, Skill->TelegraphMs, LockSec));
+
+	if (Skill->TelegraphMs <= 0)
+	{
+		// 경고 없는 행(1006 돌 던지기 등)은 일반 공격처럼 몽타주만 — 투사체 연출은 대상 오브젝트가 있어야 해서 서버 PIE에서 본다
+		Npc->OnAttack(Skill);
+		UE_LOG(LogJMPlayer, Log, TEXT("BossPreview: %s  no telegraph  lock %.2fs"), *Label, LockSec);
+		return LockSec;
+	}
+
+	FMonsterTelegraphInfo Telegraph;
+	if (!BuildPreviewTelegraph(Npc, *Skill, Aim, TargetCount, AimYaw, Telegraph)) return 0.f;
+
+	// ↓ UJMObjectManager::HandleMonsterAttack(경고 패턴 분기)과 같은 함수·순서다 — 그쪽을 고치면 여기도 맞춘다
+	if (UJMFxManager* Fx = GetGameInstance()->GetSubsystem<UJMFxManager>()) Fx->ShowTelegraph(Id, Npc, Telegraph);
+	const TWeakObjectPtr<ANpcCharacter> Weak(Npc);
+	const float TelegraphSec = Telegraph.TelegraphMs / 1000.f;
+	if (Telegraph.bRect && Telegraph.DashMs > 0)
+	{
+		Npc->BeginDash(Telegraph.DashEnd, TelegraphSec, Telegraph.DashMs / 1000.f);
+		// 서버는 판정 순간 끝점으로 옮기고 위치를 한 번 보낸다 — 그 패킷 대신 그 순간 목표 위치를 끝점으로 둔다(돌진이 끝나면 거기 선다)
+		Protocol::PositionInfo End = Npc->GetObjectInfo().position();
+		End.set_x(Telegraph.DashEnd.X);
+		End.set_y(Telegraph.DashEnd.Y);
+		End.set_yaw(AimYaw);
+		End.set_v_x(0.f);
+		End.set_v_y(0.f);
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, Weak, End, Epoch]()
+		{
+			if (IsPreviewCurrent(Weak.Get(), Epoch)) Weak->SetDestInfo(End);
+		}), FMath::Max(TelegraphSec, 0.01f), false);
+	}
+	// 몽타주의 타격 순간(HitDelayMs)이 경고 끝에 오게 늦춰 건다
+	const float MontageDelay = FMath::Max(0, Telegraph.TelegraphMs - Skill->HitDelayMs) / 1000.f;
+	if (MontageDelay <= 0.f)
+		Npc->OnAttack(Skill);
+	else
+	{
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, Weak, Skill, Epoch]()
+		{
+			if (IsPreviewCurrent(Weak.Get(), Epoch)) Weak->OnAttack(Skill);
+		}), MontageDelay, false);
+	}
+
+	// 표 값과 대조할 수 있게 만든 경고 칸을 남긴다
+	FString Shape;
+	if (Telegraph.bRect)
+		Shape = FString::Printf(TEXT("dash range %.0f -> %.0fcm width %.0f dash %dms"), Skill->Range, FVector2D::Distance(From, Telegraph.DashEnd), Telegraph.Width, Telegraph.DashMs);
+	else
+	{
+		Shape = FString::Printf(TEXT("circle radius %.0f points %d:"), Telegraph.Radius, Telegraph.Points.Num());
+		for (const FVector2D& P : Telegraph.Points)
+			Shape += FString::Printf(TEXT(" (%.0f %.0f, %.0fcm from me)"), P.X, P.Y, FVector2D::Distance(P, FVector2D(GetActorLocation().X, GetActorLocation().Y)));
+	}
+	UE_LOG(LogJMPlayer, Log, TEXT("BossPreview: %s  telegraph %dms  montage +%.2fs (HitDelayMs %d)  lock %.2fs  %s"),
+		*Label, Telegraph.TelegraphMs, MontageDelay, Skill->HitDelayMs, LockSec, *Shape);
+	return LockSec;
+}
+
+bool ATestPlayer::BuildPreviewTelegraph(const ANpcCharacter* Npc, const FSkillTableRow& Skill, EMonsterSkillAim Aim, int32 TargetCount, float AimYaw, FMonsterTelegraphInfo& Out) const
+{
+	Out = FMonsterTelegraphInfo();
+	Out.TelegraphMs = Skill.TelegraphMs;
+	const FVector2D From(Npc->GetActorLocation().X, Npc->GetActorLocation().Y);
+	const FVector2D Me(GetActorLocation().X, GetActorLocation().Y);
+
+	if (Skill.HitShape == ESkillHitShape::Dash)
+	{
+		// 서버 RoomCombat::BuildTelegraph: Range 고정, 벽·지형에 막히면 몸 반경만큼 앞에서 멈춘다.
+		// 서버는 내비메시 광선(NavmeshManager::FindDashEnd)으로 보고, 여기서는 지형·건물(WorldStatic)에 라인 트레이스로 흉내 낸다
+		const FVector2D Dir(FMath::Cos(FMath::DegreesToRadians(AimYaw)), FMath::Sin(FMath::DegreesToRadians(AimYaw)));
+		const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+		const FMonsterTableRow* MonsterRow = DataManager ? DataManager->FindMonster(static_cast<int32>(Npc->GetObjectInfo().template_id())) : nullptr;
+		const float Body = MonsterRow ? static_cast<float>(MonsterRow->BodyRadiusCm) : 0.f;
+		float Len = Skill.Range;
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(BossPreviewDash), false, Npc);
+		Params.AddIgnoredActor(this);
+		const FVector Start = Npc->GetActorLocation();
+		if (GetWorld() && GetWorld()->LineTraceSingleByObjectType(Hit, Start, Start + FVector(Dir, 0.f) * Skill.Range, FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+			Len = FMath::Max(0.f, Hit.Distance - Body);
+		Out.bRect = true;
+		Out.Width = Skill.Width;
+		Out.DashMs = Skill.DurationMs;
+		Out.DashEnd = From + Dir * Len;
+		return true;
+	}
+	if (Skill.HitShape != ESkillHitShape::Circle)
+	{
+		// 서버 로더가 경고 스킬(TelegraphMs > 0)은 Circle·Dash뿐임을 보장한다
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestMonster pattern: telegraph skill must be Circle or Dash"));
+		return false;
+	}
+
+	// 서버 Monster::BuildPatternPoints
+	Out.Radius = Skill.Radius;
+	switch (Aim)
+	{
+	case EMonsterSkillAim::Target:
+		Out.Points.Add(Me);
+		break;
+	case EMonsterSkillAim::Self:
+		Out.Points.Add(From);
+		break;
+	case EMonsterSkillAim::Spread:
+	{
+		// 서버는 대상 다음에 시야 안 다른 플레이어를 가까운 순으로 더하고 모자라면 대상 둘레에 고르게 둔다(반지름 × 1.6, 시작 각도 무작위).
+		// TestLevel에는 나뿐이라 둘레 규칙만 쓴다
+		Out.Points.Add(Me);
+		const int32 Missing = TargetCount - 1;
+		const float Ring = Skill.Radius * 1.6f;
+		const float StartAngle = FMath::DegreesToRadians(static_cast<float>(FMath::RandRange(0, 359)));
+		for (int32 i = 0; i < Missing; ++i)
+		{
+			const float A = StartAngle + 2.f * PI * i / Missing;
+			Out.Points.Add(Me + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Ring);
+		}
+		break;
+	}
+	}
+	return true;
+}
+
+void ATestPlayer::PreviewPhase(ANpcCharacter* Npc, int32 Phase)
+{
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	FPatternPreview* Preview = PatternPreviews.Find(Npc->GetObjectInfo().id());
+	if (DataManager == nullptr || Preview == nullptr) return;
+	const int32 TemplateId = static_cast<int32>(Npc->GetObjectInfo().template_id());
+	const FMonsterPhaseTableRow* PhaseRow = nullptr;
+	int32 PhaseRowId = 0;
+	for (const TPair<int32, const FMonsterPhaseTableRow*>& Pair : DataManager->GetMonsterPhaseRows(TemplateId))
+		if (Pair.Value->Phase == Phase) { PhaseRowId = Pair.Key; PhaseRow = Pair.Value; break; }
+	if (PhaseRow == nullptr)
+	{
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestMonster phase: monster %d has no MonsterPhaseTable phase %d"), TemplateId, Phase);
+		return;
+	}
+	Preview->Phase = Phase;
+	UE_LOG(LogJMPlayer, Log, TEXT("BossPreview: %d phase %d (row %d, %s %d, enter skill %d)"),
+		TemplateId, Phase, PhaseRowId, *PhaseRow->Trigger, PhaseRow->TriggerValue, PhaseRow->EnterSkillId);
+
+	// 단계 알림: 실제 게임과 같은 HUD 알림(UJMObjectManager::HandleBossPhase), TestLevel처럼 HUD가 없으면 화면 디버그 글
+	if (!PhaseRow->NoticeText.IsEmpty())
+	{
+		UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>();
+		if (UIManager && UIManager->GetWidget(WidgetNames::HUD))
+			UIManager->ShowNotice(FText::FromString(PhaseRow->NoticeText));
+		else if (GEngine)
+			GEngine->AddOnScreenDebugMessage(PatternScreenKeyBase + 64 + Npc->GetObjectInfo().id() % 64, 3.f, FColor(255, 90, 90),
+				FString::Printf(TEXT("[BossPhase] %s"), *PhaseRow->NoticeText));
+	}
+	if (PhaseRow->EnterSkillId == 0) return;
+
+	// 진입 스킬: 서버 Monster::TryPatternSkill 1) — 그 단계(또는 단계 0)에 같은 스킬 행이 있으면 그 행(조준·반복), 없으면 내 자리 중심
+	for (const TPair<int32, const FMonsterSkillTableRow*>& Pair : DataManager->GetMonsterSkillRows(TemplateId))
+	{
+		if (Pair.Value->SkillId == PhaseRow->EnterSkillId && (Pair.Value->Phase == 0 || Pair.Value->Phase == Phase))
+		{
+			PlayPatternRow(Npc, Pair.Key, -1, Preview->Epoch);
+			return;
+		}
+	}
+	PlayPatternSkill(Npc, PhaseRow->EnterSkillId, EMonsterSkillAim::Self, 1, Preview->Epoch,
+		FString::Printf(TEXT("%d phase %d  enter skill %d (aim Self)"), TemplateId, Phase, PhaseRow->EnterSkillId));
+}
+
+void ATestPlayer::PreviewRowsInOrder(ANpcCharacter* Npc, int32 Index, int32 Epoch)
+{
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	if (DataManager == nullptr || !IsPreviewCurrent(Npc, Epoch)) return;
+	const FPatternPreview& Preview = PatternPreviews.FindChecked(Npc->GetObjectInfo().id());
+	const int32 TemplateId = static_cast<int32>(Npc->GetObjectInfo().template_id());
+	TArray<TPair<int32, const FMonsterSkillTableRow*>> Rows = DataManager->GetMonsterSkillRows(TemplateId);
+	Rows.RemoveAll([&Preview](const TPair<int32, const FMonsterSkillTableRow*>& Pair) { return Pair.Value->Phase != 0 && Pair.Value->Phase != Preview.Phase; });
+	if (!Rows.IsValidIndex(Index))
+	{
+		UE_LOG(LogJMPlayer, Log, TEXT("BossPreview: %d phase %d — %s"), TemplateId, Preview.Phase, Index == 0 ? TEXT("no pattern rows") : TEXT("all rows played"));
+		return;
+	}
+
+	// 행마다 처음 자리에서 시작한다(앞 행의 돌진으로 옮겨 간 자리에서 겨누지 않게 — 캡처를 같은 구도로)
+	if (Index > 0) ResetPreviewPosition(Npc);
+	const int32 RowId = Rows[Index].Key;
+	const FMonsterSkillTableRow* Row = Rows[Index].Value;
+	PlayPatternRow(Npc, RowId, -1, Epoch);
+
+	const FSkillTableRow* Skill = DataManager->FindSkillById(Row->SkillId);
+	const int32 Count = FMath::Max(Row->Repeat, 1);
+	const float TotalSec = Skill ? Count * PatternLockSec(Npc, *Skill) + (Count - 1) * Row->RepeatGapMs / 1000.f : 0.f;
+	TWeakObjectPtr<ANpcCharacter> Weak(Npc);
+	FTimerHandle Handle;
+	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, Weak, Index, Epoch]()
+	{
+		PreviewRowsInOrder(Weak.Get(), Index + 1, Epoch);
+	}), TotalSec + 1.5f, false);
 }
