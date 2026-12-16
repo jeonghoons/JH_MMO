@@ -22,6 +22,7 @@ protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	// UJMUIManager::OnChatLine 구독(CC9, D-327)
 	FDelegateHandle ChatLineHandle;
 
@@ -36,6 +37,11 @@ protected:
 	int32 MaxHistoryLines = 100;
 
 private:
+	int32 ScrollToEndFrames = 0;
+
+	UFUNCTION()
+	void OnHistoryUserScrolled(float CurrentOffset);
+
 	UFUNCTION()
 	void OnChatTextCommitted(const FText& Text, ETextCommit::Type CommitMethod);
 

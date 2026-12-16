@@ -123,6 +123,8 @@ public:
 	int64 GetRegisterCandidate() const { return RegisterCandidate; }
 	// 창 아래에 보이는 한 줄(마지막 성공 안내). 거부·실패는 시스템 메시지 창으로 띄운다.
 	const FString& GetStatusText() const { return StatusText; }
+	// 다른 탭·줄로 옮기면 지난 결과 안내를 지운다(창이 곧바로 Refresh하므로 알리지 않음)
+	void ClearStatus() { StatusText.Reset(); }
 
 	// 열림·닫힘·목록·쪽·등록 후보·상태 글자가 바뀔 때마다
 	FOnJMAuctionChanged OnAuctionChanged;

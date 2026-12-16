@@ -29,6 +29,9 @@ void UChatWidget::AddChatMessage(const FString& SenderName, const FString& Messa
 {
 	if (!ChatHistoryBox) return;
 
+	// 맨 아래를 보고 있을 때만 새 줄을 따라 내려간다(위로 올려 읽는 중이면 그 자리를 지킨다)
+	const bool bFollow = ScrollToEndFrames > 0 || ChatHistoryBox->GetScrollOffset() >= ChatHistoryBox->GetScrollOffsetOfEnd() - 1.f;
+
 	// 오래된 줄부터 지워 기록이 끝없이 쌓이지 않게 한다.
 	while (MaxHistoryLines > 0 && ChatHistoryBox->GetChildrenCount() >= MaxHistoryLines)
 	{
@@ -66,6 +69,25 @@ void UChatWidget::AddChatMessage(const FString& SenderName, const FString& Messa
 
 		// 스크롤 박스에 추가 및 맨 아래로 스크롤
 		ChatHistoryBox->AddChild(NewChatBlock);
+		if (!bFollow) return;
+		ChatHistoryBox->ScrollToEnd();
+		ScrollToEndFrames = 3;   // 자동 줄바꿈은 한 프레임 늦게 폭을 받아 높이가 1~2 프레임 뒤에 늘어나므로 몇 프레임 동안 더 내린다
+	}
+}
+
+void UChatWidget::OnHistoryUserScrolled(float CurrentOffset)
+{
+	ScrollToEndFrames = 0;   // 사용자가 스크롤하면 남은 자동 내림을 멈춘다
+	// ScrollToEnd가 Slate에 걸어 둔 내림 예약도 지운다(SetScrollOffset이 예약을 해제함) — 사용자 위치가 이긴다
+	if (ChatHistoryBox) ChatHistoryBox->SetScrollOffset(CurrentOffset);
+}
+
+void UChatWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	if (ScrollToEndFrames > 0 && ChatHistoryBox)
+	{
+		--ScrollToEndFrames;
 		ChatHistoryBox->ScrollToEnd();
 	}
 }
@@ -73,6 +95,7 @@ void UChatWidget::AddChatMessage(const FString& SenderName, const FString& Messa
 void UChatWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+	if (ChatHistoryBox) ChatHistoryBox->OnUserScrolled.AddDynamic(this, &UChatWidget::OnHistoryUserScrolled);
 	// 받침(UI11): 기록·입력 묶음 뒤에 왼쪽이 진하고 오른쪽으로 옅어지는 판, 입력칸은 칸 틀로 감싼다
 	if (ChatHistoryBox)
 	{

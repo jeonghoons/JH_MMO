@@ -31,6 +31,11 @@ void UTooltipBox::NativeOnInitialized()
 	StyleText(this, TxtBody, JMUIStyle::Body, JMUIStyle::Token::FontSizeBody);
 	StyleText(this, TxtSub, JMUIStyle::Body, JMUIStyle::Token::FontSizeSmall);
 	if (TxtSub) TxtSub->SetColorAndOpacity(FSlateColor(JMUIStyle::Color(this, JMUIStyle::Token::TextMuted, FLinearColor(0.55f, 0.55f, 0.55f))));
+	// 자동 줄바꿈은 툴팁이 크기를 잡기 전의 좁은 폭으로 줄을 바꾼다("최대 HP" / "+100"). 에셋의 고정 폭(WrapTextAt)으로만 바꾼다
+	for (UTextBlock* Text : { TxtTitle.Get(), TxtBody.Get(), TxtSub.Get() })
+	{
+		if (Text) Text->SetAutoWrapText(false);
+	}
 }
 
 void UTooltipBox::SetContent(const FText& InTitle, const FText& InBody, const FText& InSub)
@@ -77,7 +82,8 @@ void UTooltipBox::SetItem(const FItemTableRow& Row, int64 Count, int64 BuyPrice)
 {
 	TArray<FString> Lines;
 	const FString Tier = TierName(Row.Tier);
-	Lines.Add(Tier.IsEmpty() ? SlotName(Row) : FString::Printf(TEXT("%s %s"), *Tier, *SlotName(Row)));   // "가죽 상의"
+	const FString KindLine = Tier.IsEmpty() ? SlotName(Row) : FString::Printf(TEXT("%s %s"), *Tier, *SlotName(Row));   // "가죽 상의"
+	if (!KindLine.IsEmpty() && KindLine != Row.DisplayName.ToString()) Lines.Add(KindLine);   // 이름이 곧 종류면("천 한손검") 겹쳐 쓰지 않는다
 	if (Row.BonusAttackDamage > 0) Lines.Add(FString::Printf(TEXT("공격력 +%d"), Row.BonusAttackDamage));
 	if (Row.BonusMaxHp > 0) Lines.Add(FString::Printf(TEXT("최대 HP +%d"), Row.BonusMaxHp));
 	if (Row.BonusMaxMp > 0) Lines.Add(FString::Printf(TEXT("최대 MP +%d"), Row.BonusMaxMp));

@@ -205,6 +205,7 @@ void UAuctionWidget::SetTab(ETab Tab, bool bRequest)
 	{
 		if (UJMAuctionManager* Auction = GetAuctionManager())
 		{
+			Auction->ClearStatus();   // 지난 탭의 결과 안내가 새 탭의 안내·경고와 함께 남지 않게
 			// 검색 탭은 받아 둔 결과를 그대로 보여 주고(목록은 갱신하지 않음 — D-281), 나머지는 내 등록 + 수령함(등록 수 상한·가격 범위도 함께 온다)을 다시 받는다.
 			if (Tab != ETab::Search) Auction->RequestMy();
 		}
@@ -484,8 +485,8 @@ void UAuctionWidget::Refresh()
 				// 가격 범위는 잘못 적었을 때만 보인다(힌트는 입력하면 사라짐)
 				const int64 MinPrice = FMath::Max<int64>(1, Auction->GetMinPrice());
 				Info += Auction->GetMaxPrice() > 0
-					? FString::Printf(TEXT("\n%s~%s G 사이로 입력하세요."), *JMUIStyle::GoldText(MinPrice), *JMUIStyle::GoldText(Auction->GetMaxPrice()))
-					: FString::Printf(TEXT("\n%s G 이상으로 입력하세요."), *JMUIStyle::GoldText(MinPrice));
+					? FString::Printf(TEXT("\n%s골드 이상 %s골드 이하로 입력하세요."), *JMUIStyle::GoldText(MinPrice), *JMUIStyle::GoldText(Auction->GetMaxPrice()))
+					: FString::Printf(TEXT("\n%s골드 이상으로 입력하세요."), *JMUIStyle::GoldText(MinPrice));   // 문장 안에서는 골드(D-370)
 			}
 		}
 		if (bAtNpc && MaxListings > 0)
@@ -540,13 +541,14 @@ void UAuctionWidget::Refresh()
 
 void UAuctionWidget::OnSearchRowClicked(int32 Index)
 {
-	const UJMAuctionManager* Auction = GetAuctionManager();
+	UJMAuctionManager* Auction = GetAuctionManager();
 	if (Auction == nullptr) return;
 	int32 PageFirst = 0, PageNum = 0;
 	Auction->GetPageRange(PageFirst, PageNum);
 	if (Index < 0 || Index >= PageNum) return;
 	const FJMAuctionListing& Listing = Auction->GetListings()[PageFirst + Index];
 	if (Listing.bClosed) return;   // 끝난 줄은 고를 수 없다
+	if (SelectedListingId != Listing.ListingId) Auction->ClearStatus();   // 다른 줄을 고르면 지난 구매 결과 안내를 지운다
 	SelectedListingId = Listing.ListingId;
 	Refresh();
 }
