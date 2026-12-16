@@ -26,6 +26,17 @@ AJMCharacterBase::AJMCharacterBase()
 	GetCharacterMovement()->bRunPhysicsWithNoController = true;
 }
 
+void AJMCharacterBase::PreInitializeComponents()
+{
+	Super::PreInitializeComponents();
+
+	// 서버에는 캐릭터끼리 몸 충돌이 없다(플레이어·몬스터·마을 NPC 모두 통과, D-376). 서버로 위치를 보내는 것은 내 캐릭터뿐이므로
+	// 내 캡슐만 Pawn을 무시해 막힘·밀림(보스 돌진에 2~4m 밀려 서버 위치와 어긋나던 문제)을 없앤다. 몬스터 캡슐은 그대로 둔다(조준 보조 검색이 그 응답을 씀).
+	// 스폰 위치 조정(FindTeleportSpot)보다 먼저여야 다른 Pawn이 선 자리에 생성될 때도 서버 좌표에 선다 — BeginPlay는 늦다.
+	if (bIsMyPlayer)
+		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+}
+
 void AJMCharacterBase::BeginPlay()
 {
 	Super::BeginPlay();

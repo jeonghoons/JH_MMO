@@ -22,6 +22,7 @@ Test 프로젝트에서 확정한 조작/카메라 방침입니다. 쿼터뷰 �
 5. **맵 데이터**: 서버 내비메시는 UE에서 캐릭터가 실제로 부딪히는 메시(충돌 켜짐 + Pawn Block)로만 만듭니다(`MapExportCommandlet` → `NavGenerator`). 충돌 없는 풀·덤불이 장애물로 들어가면 UE에서는 지나갈 수 있는 곳에서 서버가 이동을 거부해 끌려갑니다. 지오메트리는 Detour 좌표(UE (x,y,z) → (y,z,-x))와 뒤집은 정점 순서로 저장해야 NavGenerator가 바르게 읽습니다.
 7. **서버 오브젝트 생성**: 서버 z는 바닥 높이라 캡슐이 지형과 겹치므로 클라이언트는 `AdjustIfPossibleButAlwaysSpawn`으로 항상 생성합니다(`UJMObjectManager::HandleSpawn`). 기본값이면 몬스터·다른 플레이어가 보이지 않을 수 있습니다.
 6. **관측**: 서버 `[metrics]`의 `move(total ok/speed/nav/bad/stale/rate)` 누적 집계.
+8. **몸 충돌 없음**(D-376): 서버는 캐릭터끼리 막거나 밀지 않으므로(플레이어·몬스터·마을 NPC) 클라이언트도 내 캡슐만 Pawn을 무시합니다(`AJMCharacterBase::PreInitializeComponents`). 내 캡슐이 다른 Pawn에 막히거나 밀리면 그만큼 서버 위치와 어긋납니다(보스 돌진에 2~4m 밀리던 문제). 몬스터 캡슐의 Pawn 응답은 조준 보조 검색이 쓰므로 두고, 몬스터끼리 겹치는 것은 서버 그대로입니다(공격 자리 나누기는 ROADMAP 백로그).
 
 알려진 한계: z(높이)는 클라이언트 값을 그대로 저장하며 내비메시 근처인지만 확인합니다(3m 넘게 어긋난 z를 받으면 이후 이동이 모두 거부됨 — 백로그. 봇은 A5.1부터 내비메시로 바닥 z를 보내고 보정의 z를 받아들임, D-293). 봇(당시 LoadTest, 지금 DummyClient)은 직선 이동만 해서 벽으로 둘러싸인 PlayerStart(궁수 계정)에서는 몬스터에게 가지 못합니다 — 길 찾기는 하지 않습니다(사용자 결정).
 - 공격 중 이동 잠금은 [DESIGN_COMBAT_SKILL.md](DESIGN_COMBAT_SKILL.md)를 따릅니다.
