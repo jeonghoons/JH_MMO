@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ui10-C-r2 · 마을</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<main class="hud">
+  <section class="player paper" aria-label="캐릭터 상태">
+    <div class="level seal"><span>Lv.</span> <b id="level"></b></div>
+    <div class="vitals">
+      <h1 id="name"></h1>
+      <div id="meters"></div>
+    </div>
+  </section>
+  <aside class="tracker paper" aria-label="퀘스트 추적">
+    <h2><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 37C12 27 19 15 37 6C34 19 27 29 15 31M9 36L31 13M17 26L17 20M22 21L23 15M23 21L29 20"/><path d="M6 40Q16 34 22 37Q28 40 35 34"/></svg>퀘스트 추적</h2>
+    <ul id="quests"></ul>
+  </aside>
+  <div class="mail iron"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12H39V33H5ZM5 13L22 25L39 13M5 32L16 22M39 32L28 22"/><circle cx="22" cy="24" r="3"/></svg><span id="mail"></span></div>
+  <span class="crosshair" aria-label="조준점"></span>
+  <div class="interact iron" id="interact"></div>
+  <div class="notice" id="notice"></div>
+  <section class="actionbar iron" aria-label="액티브 칸" id="actions"></section>
+  <nav class="menubar iron" aria-label="메뉴" id="menus"></nav>
+</main>
+<script>
+const data = window.UI_DATA;
+const player = data.player;
+document.querySelector('#level').textContent = player.level;
+document.querySelector('#name').textContent = player.name;
+const meters = [
+  ['HP', player.hp / player.hpMax, player.hp.toLocaleString('ko-KR') + ' / ' + player.hpMax.toLocaleString('ko-KR')],
+  ['MP', player.mp / player.mpMax, player.mp.toLocaleString('ko-KR') + ' / ' + player.mpMax.toLocaleString('ko-KR')],
+  ['EXP', player.expPct / 100, player.expPct + '%']
+];
+document.querySelector('#meters').innerHTML = meters.map(([label, ratio, value]) =>
+  '<div class="meter meter-' + label + '"><b>' + label + '</b><span class="track"><i style="width:' +
+  ratio * 100 + '%"></i></span><strong>' + value + '</strong></div>'
+).join('');
+document.querySelector('#quests').innerHTML = data.questTracker.map(([name, state], index) =>
+  '<li>' + name + (index === 0 ? '<b> · ' + state + '</b>' : ' <span>' + state + '</span>') + '</li>'
+).join('');
+for (const id of ['mail', 'notice']) document.getElementById(id).textContent = data[id];
+const [key, ...instruction] = data.interact.split(' ');
+document.querySelector('#interact').innerHTML = '<kbd>' + key + '</kbd> ' + instruction.join(' ');
+document.querySelector('#actions').innerHTML = data.skills.map(skill => {
+  const image = skill.icon ? '<img src="' + skill.icon + '" alt="">' : '';
+  const cooldown = skill.cd ? '<i class="cooldown" style="height:' + skill.cdPct + '%"></i><b class="seconds">' + skill.cd + '초</b>' : '';
+  const count = skill.count > 1 ? '<small>×' + skill.count + '</small>' : '';
+  return '<div class="action"><span class="slot' + (skill.icon ? '' : ' empty') + '">' +
+    image + cooldown + count + '</span><kbd>' + skill.key + '</kbd></div>';
+}).join('');
+const pages = { I: 'inventory.html', K: 'auction.html' };
+document.querySelector('#menus').innerHTML = data.menu.map(([name, key]) => {
+  const label = '<kbd>' + key + '</kbd>' + name;
+  return pages[key] ? '<a target="_top" href="' + pages[key] + '">' + label + '</a>' : '<button>' + label + '</button>';
+}).join('');
+</script>
+<script src="../shared/check.js"></script>
+</body>
+</html>

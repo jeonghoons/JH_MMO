@@ -1,0 +1,16 @@
+/* UI10 목업 공통: 게임과 같은 글꼴(본문 Pretendard, 제목 Noto Serif KR — D-270)과 1920x1080 화면 + 배경.
+   안마다 html에서 <link rel="stylesheet" href="../shared/base.css">로 읽고, 외형은 각 안의 css에서 정합니다. */
+@font-face { font-family: "JMBody"; src: url("../../../Fonts/Pretendard/Pretendard-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "JMBody"; src: url("../../../Fonts/Pretendard/Pretendard-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "JMBody"; src: url("../../../Fonts/Pretendard/Pretendard-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "JMTitle"; src: url("../../../Fonts/NotoSerifKR/NotoSerifKR-SemiBold.otf"); font-weight: 600; }
+@font-face { font-family: "JMTitle"; src: url("../../../Fonts/NotoSerifKR/NotoSerifKR-Bold.otf"); font-weight: 700; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+body {
+  position: relative;
+  font-family: "JMBody", sans-serif;
+  background: #222 url("bg.png") center / cover no-repeat;
+  -webkit-font-smoothing: antialiased;
+}

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ui10-C-r2 · 경매장</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<iframe class="hud-layer" title="마을 HUD" src="hud.html"></iframe>
+<main class="window auction paper" aria-label="경매장">
+  <header class="titlebar">
+    <span class="crest"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7V36M13 38H31M17 35H27M6 15Q14 16 22 11Q31 16 39 15M10 16L5 27H16L10 16ZM34 16L28 27H40L34 16Z"/><path d="M5 27Q10 33 16 27M28 27Q34 33 40 27"/><circle cx="22" cy="8" r="2"/></svg></span><h1>경매장</h1><span class="rule"></span>
+    <span class="gold"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="22" r="16"/><circle cx="22" cy="22" r="12"/><path d="M22 12L27 22L22 32L17 22Z"/></svg><span id="gold"></span></span><a class="close" href="hud.html" aria-label="닫기">×</a>
+  </header>
+  <div class="auction-body">
+    <div id="tabs" aria-label="경매 탭"></div>
+    <div class="ledger">
+      <aside class="filter-list"><h2>분류</h2><div id="filters"></div></aside>
+      <section class="results" aria-label="검색 결과">
+        <div class="search"><input aria-label="아이템 이름" placeholder="아이템 이름"><button class="metal-button">검색</button></div>
+        <div class="table-head columns"><span>아이템</span><div id="sorts"></div></div>
+        <div id="rows"></div>
+        <div class="pagination"><button>이전</button><span id="page"></span><button>다음</button><button class="refresh">새로 고침</button></div>
+      </section>
+    </div>
+    <div class="purchase">
+      <div><p id="info"></p><p id="status" role="status"></p></div>
+      <label>구매 수량 <input type="number" min="1" value="1"></label>
+      <button class="metal-button" id="maximum">최대</button><button class="buy metal-button">구매</button>
+    </div>
+  </div>
+</main>
+<script>
+const data = window.UI_DATA;
+function itemSlot(item) {
+  return '<span class="slot" style="--grade:' + data.grades[item.grade] + '"><img src="' + item.icon + '" alt="' + item.name + '"></span>';
+}
+function stackLabel(count) {
+  return count > 1 ? '×' + count : '';
+}
+document.querySelector('#gold').textContent = '골드 ' + data.player.gold.toLocaleString('ko-KR');
+for (const [id, labels] of [['tabs', data.auctionTabs], ['filters', data.auctionFilters], ['sorts', data.auctionSorts]]) {
+  document.getElementById(id).innerHTML = labels.map((label, index) =>
+    '<button class="' + (index === 0 ? 'chosen' : '') + '">' + label + (id === 'sorts' && index === 0 ? ' ▴' : '') + '</button>'
+  ).join('');
+}
+document.querySelector('#rows').innerHTML = data.auctionRows.map((row, index) =>
+  '<div class="columns lot' + (index === data.auctionSelected ? ' chosen' : '') + '">' +
+  '<span class="lot-item">' + itemSlot(row) + '<b>' + row.name + '</b><small>' + stackLabel(row.count) + '</small></span>' +
+  '<span>' + row.unit.toLocaleString('ko-KR') + '</span><span>' + row.total.toLocaleString('ko-KR') +
+  '</span><span>' + row.remain + '</span></div>'
+).join('');
+document.querySelector('#page').textContent = data.auctionPage;
+document.querySelector('#info').textContent = data.auctionInfo;
+const selected = data.auctionRows[data.auctionSelected];
+document.querySelector('#status').textContent = [selected.name, stackLabel(selected.count), '· 선택'].filter(Boolean).join(' ');
+const quantity = document.querySelector('.purchase input');
+quantity.max = selected.count;
+document.querySelector('#maximum').onclick = () => { quantity.value = selected.count; };
+const frame = document.querySelector('.window');
+const bar = frame.querySelector('.titlebar');
+let grab;
+bar.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || event.target.closest('a')) return;
+  grab = [event.clientX - frame.offsetLeft, event.clientY - frame.offsetTop];
+  bar.setPointerCapture(event.pointerId);
+});
+bar.addEventListener('pointermove', event => {
+  if (!grab) return;
+  frame.style.left = Math.max(0, Math.min(1920 - frame.offsetWidth, event.clientX - grab[0])) + 'px';
+  frame.style.top = Math.max(0, Math.min(1080 - frame.offsetHeight, event.clientY - grab[1])) + 'px';
+});
+bar.addEventListener('lostpointercapture', () => { grab = null; });
+</script>
+<script src="../shared/check.js"></script>
+</body>
+</html>

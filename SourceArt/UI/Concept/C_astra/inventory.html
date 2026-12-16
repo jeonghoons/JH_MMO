@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ui10-C-r2 · 인벤토리</title>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<iframe class="hud-layer" title="마을 HUD" src="hud.html"></iframe>
+<main class="window inventory paper" aria-label="인벤토리">
+  <header class="titlebar">
+    <span class="crest"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 33L29 10L36 7L35 14L15 38M9 26L21 36M7 37L11 41L15 36M16 30L32 13"/><path d="M8 10Q15 10 20 7Q23 9 28 10M9 12L10 21Q10 25 13 27M13 14L14 20"/></svg></span><h1>인벤토리</h1><span class="rule"></span>
+    <a class="close" href="hud.html" aria-label="닫기">×</a>
+  </header>
+  <div class="spread">
+    <section class="equip-page">
+      <h2 class="section-head">장착 장비<span class="rule"></span></h2>
+      <div class="outfit">
+        <div id="equip"></div>
+        <figure class="portrait">
+          <div class="arch"></div>
+          <img alt="장비를 착용한 캐릭터" src="../shared/character.png">
+          <figcaption><span class="rule"></span><b id="owner"></b><span class="rule"></span></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="bag-page">
+      <h2 class="section-head">가방<span class="rule"></span><span id="used"></span></h2>
+      <div class="bag-scroll" tabindex="0" aria-label="가방 30칸"><div id="bag"></div></div>
+      <aside class="tooltip iron" role="tooltip" id="tooltip">
+        <h3 id="tip-name"></h3><div id="tip-body"></div><p id="tip-sub"></p>
+      </aside>
+    </section>
+  </div>
+  <footer class="inv-foot">
+    <span class="gold"><svg aria-hidden="true" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="22" r="16"/><circle cx="22" cy="22" r="12"/><path d="M22 12L27 22L22 32L17 22Z"/></svg><span id="gold"></span></span>
+    <span id="selected-item"></span><button class="metal-button">버리기</button>
+  </footer>
+</main>
+<script>
+const data = window.UI_DATA;
+function itemSlot(item, showCount = false) {
+  if (!item) return '<span class="slot empty" aria-label="빈 칸"></span>';
+  const count = showCount && item.count > 1 ? '<small>×' + item.count + '</small>' : '';
+  return '<span class="slot" style="--grade:' + data.grades[item.grade] + '"><img src="' + item.icon + '" alt="' + item.name + '">' + count + '</span>';
+}
+document.querySelector('#owner').textContent = data.player.name;
+document.querySelector('#gold').textContent = '골드 ' + data.player.gold.toLocaleString('ko-KR');
+document.querySelector('#equip').innerHTML = data.equip.map((item, index) =>
+  '<div class="equip-row">' + itemSlot(item) + '<span>' + data.equipLabels[index] + '</span></div>'
+).join('');
+document.querySelector('#used').textContent = data.bagUsed + ' / ' + data.bagMax;
+document.querySelector('#bag').innerHTML = data.bag.map((item, index) =>
+  '<div class="bag-cell' + (index === data.tooltipIndex ? ' inspected' : '') + '">' + itemSlot(item, true) + '</div>'
+).join('');
+const inspected = data.bag[data.tooltipIndex];
+const tipName = document.querySelector('#tip-name');
+tipName.textContent = inspected.name;
+tipName.style.color = data.grades[inspected.grade];
+const parts = { Weapon: '무기' };
+document.querySelector('#tip-body').innerHTML = '<span>부위 <b>' + parts[inspected.slot] + '</b></span>' +
+  '<span>공격력 <b>+' + inspected.atk + '</b></span><span>요구 레벨 <b>' + inspected.lv + '</b></span>';
+document.querySelector('#tip-sub').textContent = '판매가 ' + inspected.sell + ' 골드';
+document.querySelector('#selected-item').textContent = inspected.name + ' · 선택';
+const frame = document.querySelector('.window');
+const bar = frame.querySelector('.titlebar');
+let grab;
+bar.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || event.target.closest('a')) return;
+  grab = [event.clientX - frame.offsetLeft, event.clientY - frame.offsetTop];
+  bar.setPointerCapture(event.pointerId);
+});
+bar.addEventListener('pointermove', event => {
+  if (!grab) return;
+  frame.style.left = Math.max(0, Math.min(1920 - frame.offsetWidth, event.clientX - grab[0])) + 'px';
+  frame.style.top = Math.max(0, Math.min(1080 - frame.offsetHeight, event.clientY - grab[1])) + 'px';
+  if (frame.classList.contains('inventory')) {
+    frame.classList.toggle('tip-left', frame.offsetLeft + frame.offsetWidth + 216 > 1920);
+  }
+});
+bar.addEventListener('lostpointercapture', () => { grab = null; });
+</script>
+<script src="../shared/check.js"></script>
+</body>
+</html>
