@@ -11,12 +11,13 @@
 
 ## 현재 위치 (2026-12-16)
 - **지금**: 마일스톤 3 — 1단계 정리 + 필수 수정(CC) → 2단계 게임성(GP) → 3단계 서버 보강(SV). CC4 서버 저장소 구조 정리 끝(2026-12-01, D-319~D-325). CC5 문서 정리·CC2 클라이언트 접속·CC9 `AJMMyPlayer` 분리·CC7 로그·디버그 명령·CC1 DB 연결 버그·CC8 Room 구성 분리·CC3 정상 종료 끝(2026-12-01~03, D-318·D-326~D-330). CC11 명명 규약·CC10 CLAUDE.md 줄이기 끝(2026-12-03, D-331~D-333) — 1단계(CC) 끝. 2단계 게임성(GP) 시작: 순서 GP2 → GP3 → GP1 → GP5 → GP4. CC12 코드 구조 정리(2026-12-10, D-340)와 GP2 몬스터 AI 유형(2026-12-14 마무리)은 사용자 PIE만 남음 — GP3 보스 전투가 끝난 뒤 한 번의 PIE에서 함께 확인. CC13 AI 협업 기반 끝(2026-12-15 사용자 확인, D-341). GP3 보스 전투(2026-12-15, D-342)도 사용자 PIE만 남음 — CC12·GP2·GP3 세 항목을 한 번의 PIE로 확인. GP1 몬스터 외형 다양화 끝(2026-12-15 사용자 PIE 확인, D-343·D-344·D-346). 게임성 개선 제안([GAMEPLAY_ROADMAP_PROPOSAL.md](GAMEPLAY_ROADMAP_PROPOSAL.md))을 채택해 남은 순서를 다시 짬(2026-12-15, D-347~D-350): GP6 기본 공격 조준 거리(2026-12-15)도 사용자 PIE만 남음. 밀린 PIE 묶음(CC12·GP2·GP3·GP6)은 사용자가 나중에 한 번에 하기로 함(2026-12-15, D-351 — 그 뒤 항목의 사용자 PIE도 함께) GP5 마을 NPC(2026-12-16, VARCO 통짜 외형 D-351·품질 표준 D-352)도 사용자 PIE만 남음. GP4 사냥터 세 갈래 길(2026-12-16, D-353~D-355)도 사용자 PIE만 남음 — 밀린 PIE 묶음에서 함께 확인. **밀린 PIE 묶음 끝(2026-12-16, D-356·D-357 — Astra PIE + Claude 검토, 두 계열 판정 일치): CC12·GP2·GP3·GP6·GP5·GP4 `[완료]` — 1·2단계 끝, 다음은 묶음에서 나온 수정 3건(3-2b: GP7 피격 효과 → GP8 부활 뒤 무기 위치 → GP9 몬스터 외형 다듬기, D-358) 뒤 3단계 서버 보강 SV1.** GP7 피격 효과 정리 끝(2026-12-16, D-359 — 피해 패킷에 스킬 번호, Codex 교차 검토 + PIE 두 계열 판정). GP8 부활 뒤 무기 위치 끝(2026-12-16, D-360 — 부활하면 넣을 수 있는 무기는 즉시 등) GP9 몬스터 외형 다듬기 끝(2026-12-16, D-361 — 짐승인 팔 명암·수비병 대기, 늑대는 구보 탈락으로 그대로) — **3-2b 끝.** 3단계 서버 보강 항목·순서 재구성(2026-12-16, D-362) 뒤 서버 완성도 점검(Codex·Opus 독립 판정)으로 다시 짬(D-363): SV10 → SV2 → SV9 → SV1 → SV8 → SV6, SV3·SV4·SV5(여러 개 걸기)는 하지 않음, README는 포트폴리오 제작 직전 — **다음은 SV10 네트워크 코어 수정 + 단위 시험 기반.** 결과 시트 `Docs/QA/2026-12-16-backlog-pie/`(README만 커밋, 캡처는 로컬).
+- **병행**: 3-4 클라이언트 보강(2026-12-16, D-365)을 서버 보강과 다른 세션에서 함께 진행 — UI 기반·시안·전 창 적용(UI9~UI11)과 에디터 미리보기(ED1~ED4). **다음은 UI9 UI 기반 정리.**
 - 브랜치: 개발은 `Jeonghoon` 하나, `main`은 마일스톤 끝에 병합(+태그)하는 안정판, 시험은 짧은 `exp/…` 브랜치(`DECISIONS.md` 2026-11-12).
 - 참고: 동시성 감사 F1~F10은 [AUDIT_2026-11-06_CONCURRENCY.md](AUDIT_2026-11-06_CONCURRENCY.md), DB 작업 경로 점검은 [AUDIT_2026-11-24_DB_PATHS.md](AUDIT_2026-11-24_DB_PATHS.md) — 코드가 바뀌었을 수 있으니 함수명으로 찾아 다시 확인. 성능 기준·재측정 방법은 [BENCHMARK.md](BENCHMARK.md)(§7 다시 재기).
 - Claude가 못 보는 것: 에디터의 애니메이션·이펙트 모양 — SceneCapture PNG, 스크린샷, 블루프린트 노드 복사 텍스트(Ctrl+C)로 확인.
 - 절차(UE 빌드·서버 실행·PIE 준비·프로토콜 재생성·VARCO·Mixamo·부하 시험)는 `.claude/skills` 참고. 봇 체형은 `--body male|female`.
 
-## 마일스톤 3 — 정리 → 게임성 → 서버 보강 (2026-11-30 신설, D-315~D-318)
+## 마일스톤 3 — 정리 → 게임성 → 서버 보강 + 클라이언트 보강 (2026-11-30 신설, D-315~D-318, 3-4는 D-365)
 포트폴리오 평가(2026-11-30) 뒤 구성. 항목은 필수·권장·선택으로 고르고(선택은 하지 않고 "알려진 한계"로 적음), 단계 안에서 위에서부터 한 항목씩 합니다. 기간은 1단계를 마친 뒤 실제 속도로 정합니다. 서버 코드 항목의 공통 완료 기준 = Debug·Release 빌드 + 회귀 62/62 + 정상 종료 `shutdown` 4/4(`Server/Tests/Integration/regress.sh` — 돌리기 전 Test1~4 상태 조회) + 200명 짧은 램프(`Server/Tests/Load/load.sh hunt_200 200 50 75 "--profile hunt"`) + `TESTING.md` 기록. 클라이언트 항목 = `ue-build` + Claude 2인 PIE(Test 계정) + 마지막에 사용자 PIE.
 범위 제외(알려진 한계로 문서화): 다중 맵·포털(인스턴스 던전 1개는 예외 — D-171), 3명 이상 영웅·콤보·스킬트리, 토큰, 다중 머신 확장, Prometheus/Grafana, UI 연출.
 
@@ -44,6 +45,18 @@
 - 마감(포트폴리오 제작 직전, D-363): README 갱신(이름·폴더·결정 번호·커밋 수, 회귀·단위 시험 실행법, CI 배지, 알려진 한계) → `main` 병합 + 태그 `ms3` — 범위는 그때 계획
 - 선택(하지 않음): 틱 타이머 정밀도, 이동 보정 입력 재적용, 멀티 프로세스 설계 문서, SV3 DB 재연결(실행 중 끊기면 아이템 요청 실패·접속 끊김·로그인 불가, 서버 재시작 필요 — 알려진 한계로 README에), SV4 수신 버퍼 64→16KB(메모리 여유만 — 알려진 한계), SV5 AcceptEx 여러 개 걸기(실패 경로 크래시·재귀는 SV10에서 고침), 송신 버퍼 풀 (D-362·D-363)
 
+### 3-4. 클라이언트 보강 (D-365 — 3-3 서버 보강과 병행, 마감 전에 함께 끝냄)
+목표: ① UI를 보기 좋고 확장·수정이 쉽게 ② 스폰 위치·맵·몽타주 등 콘텐츠를 에디터에서 바로 보고 고쳐 서버 데이터로 내보내기. 서버 연동 값은 기존 형식 유지(표 = `Common/DataTable/*.csv`, 맵 = `Server/Data/Map/<맵>/<맵>_Logic.json`) — 새 서버 데이터 형식은 만들지 않음. 미리보기 표시는 에디터·개발 빌드 전용(출시 빌드 제외)이고 모두 켜고 끌 수 있게. 완료 기준은 위 클라이언트 항목 공통 기준, 서버가 읽는 데이터가 바뀌면 서버 재시작 + 회귀를 더함.
+순서: UI9 → UI10(Astra 시안은 병렬, 그동안 ED1) → ED1 → UI11 → ED2 → ED3 → ED4
+- [예정] UI9 UI 기반 정리 — 공통 부품·스타일 토큰: `UIStyleTable`에 글자 크기·간격·색 토큰 행 추가(`DESIGN_UI` "미정: UITable 컬럼과 데이터화 범위" 해소), 공통 위젯 `WBP_Window`(틀·제목줄·닫기·끌기)·`WBP_ListRow`·`WBP_Tooltip`·`WBP_Tab`(부모 `UJMUserWidget`), 새 창을 만드는 절차를 `DESIGN_UI` 구현 메모 한 곳에. 시범으로 퀘스트·파티 창을 옮김. 완료: 빌드 + Claude PIE(두 창 동작 그대로) + `ui_tree`로 공통 부품 사용 확인
+- [예정] UI10 UI 콘셉트 시안 비교: 같은 화면 3장(HUD·인벤토리·경매)을 지금 틀(D-271) 다듬은 안 + Claude 시안 + Astra 시안으로 만들어 결과 시트(`Docs/QA/<날짜>-ui-concept/`)로 비교 → 사용자 선택, 고른 안의 토큰 값·틀 그림(`SourceArt/UI/draw_ui_frame.py`) 결정. 완료: 사용자 선택 + 결정 기록
+- [예정] ED1 레벨 마커를 원본으로 + 스폰 미리보기: `ALevelMarker`(지금은 빈 Root)에 에디터 전용 표시 — 종류별 색 반경 원·이름표, 스폰 마커는 `SpawnTable`(구역 → 종류·수)·`MonsterTable`(외형·크기)을 읽어 반경 안에 수만큼 외형 미리보기(자리는 대표 배치, 서버는 무작위)와 `늑대 ×6 · 리스폰 0초` 같은 이름표, NPC 마커는 NPC 외형, 포털은 대상 마커까지 연결선. `jm_kit.world.place_markers`는 레벨 마커를 덮어쓰지 않게 하고 레벨 → `world_*.json` `markers` 역내보내기 함수 추가. 마커를 고치면 `MapExport`(`nav-export` 스킬). 완료: 빌드 + 옮기기 전 내보낸 `_Logic.json`이 지금 파일과 같음(diff 0) + 마커 1개 옮겨 내보내기 → 서버 재시작 → 그 자리에 스폰(원시 소켓 또는 PIE) + 회귀 + 사용자 확인(에디터 화면)
+- [예정] UI11 UI 전 창 적용: UI10에서 고른 안을 UI9 부품으로 나머지 창(로그인·HUD·인벤토리·상점·경매·거래·채팅·시스템 메시지·부활·플레이어 메뉴·이름표·HP 바)에 적용, 창 묶음별로 나눠 진행. 완료: 빌드 + Claude 2인 PIE(창 동작 회귀) + 결과 시트 + 사용자 PIE
+- [예정] ED2 몬스터 AI 반경·서버 시야 표시(켜고 끄기): 에디터 — 스폰 마커에 배회·어그로·추격 제한·무리 호출·거리 유지 반경(`MonsterTable` `WanderRadiusCm`·`AggroRangeCm`·`LeashRangeCm`·`CallRadiusCm`·`KeepRangeCm`), 레벨에 시야 격자(`WorldTable.CellSizeCm`). PIE — 개발 명령(`UJMCheatManager`, `_PIE_EXEC_EXACT`에도 추가)으로 내 시야 반경·히스테리시스 원(`ViewRadiusCm`·`ViewHysteresisCm`), 격자, 받은 오브젝트 수, 살아 있는 몬스터의 AI 반경. 값은 모두 표에서 읽음(클라이언트에 `WorldTable` DT가 없으면 만들고 reimport 목록에 추가). 완료: 빌드 + Claude PIE(시야 원 밖으로 나가면 몬스터가 사라지는 지점이 원과 맞음) + 켜기·끄기 확인
+- [예정] ED3 스킬 몽타주·판정 범위 미리보기: TestLevel 개발 명령(예: `TestSkill <스킬>`)으로 서버 없이 몽타주 반복 재생 + `HitDelayMs` 순간에 `HitShape` 범위 도형(`Radius`·`Angle`·`Range`·`Width`), 이동 잠금 끝(`MoveLockMs`) 표시. 노티파이를 옮기면 기존 `ExportSkillTiming.bat` → `reimport_csv` → 서버 재시작. 도형은 서버 판정 공식(`DESIGN_COMBAT_SKILL`)과 같은 값으로 그림. 완료: 빌드 + 스킬 전체 캡처 시트 + 한 스킬의 서버 판정과 도형을 원시 소켓으로 대조
+- [예정] ED4 보스 패턴·경고 장판 미리보기: TestLevel에서 `TestMonster`를 넓혀 `MonsterSkillTable`·`MonsterPhaseTable` 패턴을 서버 없이 재생(경고 데칼 `ATelegraphDecal`, 돌진 경로, 단계 전환), 패턴·단계를 골라 실행. 완료: 빌드 + 보스 2종 패턴 캡처 시트 + 사용자 확인
+- 선택(하지 않음): UI 연출(창 열림 애니메이션 등 — 범위 제외 유지), 에디터에서 `SpawnTable` 직접 편집(CSV가 원본)
+
 ---
 
 ## 백로그 (순서 미정)
@@ -65,7 +78,7 @@
 - Room 부품 캡슐화(CC8 Fable 리뷰 ② 제안 3): 부품 11개가 Room의 `_players`·`_objects`·`_gameMap`·`_info`를 friend로 직접 읽고 씀 — 읽기 접근자로 좁힐지, `RoomTrade`의 `FindTrade`·`EndTrade`·`IsTradeRangeOk`를 `CheckRangeAfterMove` 하나로 묶을지(→ CC11 이후)
 - **회귀 `auction_race`의 `list=db` 검사가 가끔 실패 — 조사 필요 (→ SV9)**(2026-11-30 CC4b·CC4d, 전체 회귀 2/5회, 두 번 모두 "목록 3 ≠ DB 판매 중 4" + 이어진 `cancelrace` 8번째 등록 실패, 단독 재실행은 모두 통과): 같은 숫자가 반복돼 비교 시점(검색 전 0.3초 고정 대기)만의 문제가 아니라 동시 구매 경쟁에서 서비스 목록과 DB가 어긋나는 **서버 경쟁 조건일 수 있음**. 먼저 실패 시점의 서버 로그·DB 등록 상태를 남기도록 시험을 고치고(`Server/Tests/Integration/scenarios/auction_test.py` `list_matches_db`), 서버 `AuctionService` 수량 예약·만료 경로를 점검
 - 벽·바위 너머 몬스터의 머리 위 HP 막대가 가려지지 않음(`ANpcCharacter::HpBarComponent`가 화면 공간 위젯) — 마을 벽 너머는 맵별 Room 분할(D-204, DG3)로 사라짐, 그 밖(바위 뒤 등)이 거슬리면 시야선 검사로 숨김(L5, 2026-11-19 사용자 "우선 해결로")
-- 내 공격 범위 표시를 디버그 도형에서 데칼 연출로 교체(스킬 조준 표시와 함께 — `AJMMyPlayer::DrawAimIndicator`, CB1·D-199). 몬스터 경고 데칼은 GP3에서 따로 만듦(`ATelegraphDecal`) — 같은 머티리얼 `M_SkillIndicator`라 옮겨 쓸 수 있음
+- 내 공격 범위 표시를 디버그 도형에서 데칼 연출로 교체(스킬 조준 표시와 함께 — `AJMMyPlayer::DrawAimIndicator`, CB1·D-199). 몬스터 경고 데칼은 GP3에서 따로 만듦(`ATelegraphDecal`) — 같은 머티리얼 `M_SkillIndicator`라 옮겨 쓸 수 있음 (ED3 범위 도형과 함께 볼 것)
 - 사망 표현을 AnimBP 상태(`bIsDead`)로 전환: 지금은 사망 몽타주 + 끝 자세에서 멈춤, 부활 때 몽타주 해제(A2.4, D-149 — 콘텐츠 동결로 미룸). 사망·부활 이펙트(`P_Life_Death`·`P_Life_Resurrect`), 원격 플레이어 머리 위 HP도 같은 때 (마일스톤 3 선택 — 하지 않음)
 - 죽은 플레이어만 시야에 있어도 몬스터가 잠들지 않음(`Monster::SleepIfNoPlayer`가 `_viewList`가 비었는지만 봄) — P4는 폐기(D-309) — GP2 몬스터 AI 때 함께 (A2.4 판독, 2026-11-16)
 - 200명 램프의 틱 지연 p99가 구간에 따라 30~80ms로 튐(틱 본문 p99는 17ms 이하, 변경 전 서버도 같음 — 2026-11-16 A2.4 A/B). 아래 "유휴 상태 틱 지연" 항목과 같은 원인인지 마일스톤 2 기준선 재측정 때 확인
@@ -74,7 +87,7 @@
 - 스킬 판정 범위 재측정: 2001(반경 190·각도 180)·2002(각도 360) 수치의 측정 근거였던 Greystone 모션이 Downward Slash 등으로 바뀜 → 새 모션 기준으로 다시 재서 `SkillTable.csv` 확인 (DECISIONS D-034, 2026-11-12 W5)
 - 로딩 화면 이미지: 사용자가 이미지를 구해 오면 `WBP_SystemMessage` 대기(Waiting) 배경에 적용 (수동 작업 기록, 2026-11-06 예정이었음)
 - 연결 끊김 화면 처리(메시지·로그인 복귀): U1 시스템 메시지 창(`UJMUIManager::ShowSystemMessage`) 사용. 서버가 입장을 거부하거나 입장 중 끊기면 "방에 입장하는 중..." 창이 닫히지 않는 문제도 함께 (TODO, M0.5-1)
-- 하드코딩 → 데이터: 캡슐/보간/카메라/이동 임계값(인게임 맵 이름은 L2e에서 해결 — D-185, 서버 주소/포트는 CC2에서 해결 — D-326), UI 위젯 이름·크기(`MovementTable`/`UITable`) (TODO 2026-10-20)
+- 하드코딩 → 데이터: 캡슐/보간/카메라/이동 임계값(인게임 맵 이름은 L2e에서 해결 — D-185, 서버 주소/포트는 CC2에서 해결 — D-326), UI 위젯 이름·크기(`MovementTable`/`UITable`) (TODO 2026-10-20) (UI 쪽 → UI9 스타일 토큰)
 - 몬스터 데이터: `template_id` 기반 메시/AnimBP 로드(`DT_CharacterAsset`은 2026-11-10 삭제 — 필요하면 몬스터 전용 테이블을 새로 설계) (TODO)
 - 렌더 설정(레이트레이싱 등) MMO 클라이언트 기준 재검토, 안드로이드 토큰 저장소 노출 확인 (TODO)
 - 플레이어 ID 충돌: 플레이어 id = 세션 번호(접속마다 +1), 몬스터 id는 100001부터 → 재시작 없이 누적 접속 10만 회를 넘으면 겹침(`Listener.h`, `Room.h`). 오브젝트 id 발급 일원화 (TODO 2026-10-28 QA) (→ SV6 시작값 분리, D-363)
@@ -92,7 +105,7 @@
 - 소비 아이템 사용이 Room 이동 중인지 보지 않음(A4.4 점검 A1, 2026-11-24 사용자 "백로그에 적기만"): `Room::PlayerUseItem`이 `itemOp.inFlight`만 보고 `roomMove.Active()`를 보지 않음 — 이동 표시 뒤 결정 전에 물약을 쓰면 이동이 `abortBusy`로 취소됨(데이터 손실 없음). 고칠 때는 `CheckItemRequest`처럼 이동 중 `BUSY` 한 줄 (`AUDIT_2026-11-24_DB_PATHS.md`)
 - 소스 주석에 CC8 전 `Room::` 이름이 남음(2026-12-03 CC10 판독, D-333 — 문서는 고쳤고 주석은 백로그): `Room::OnItemOpDone` → `RoomItems`(`ServerData.h:45`, `DatabaseWorker.h:33·39`, `AuctionService.h:20·21·78`, `AuctionService.cpp:333`, `Inventory.h:18`, `Player.h:101`), `Room::NotifyClosedIfDone` → `RoomSaves`(`AuthLobby.h:34`), `Room::UpdateZones` → `RoomCombat`(`CombatProcessor.cpp:20`). 동작 변화 없음, 다음 서버 코드 항목 때 함께 재검토(2026-12-03)에서 더 찾음: `CombatProcessor.cpp:27`, `RoomCombat.h:26`, `Player.h:110·213`, `AuctionService.h:19·76`, `AuctionService.cpp:293`, `WorldService.h:21`(옛 `Room::UpdateProjectiles`·`StartItemOp`·`CastSkill`·`EjectPlayer`·`PlayerAuctionMy` 등). 클라이언트 `UI/InventoryWidget.h:67` 주석 "무기는 등에 멘 Idle"은 실제로 손에 든 Idle(`SetAlwaysDrawn(true)`).
 - 서버 `DB_ItemOp`를 종류별 구조체(`std::variant`)로 — 지금은 16종류 필드를 한 구조체에 모아 잘못된 종류의 필드를 읽어도 컴파일러가 못 잡음(2026-12-10 SOLID 점검, D-340 — C4062 오류화로 `DatabaseWorker::RunItemOp`의 빠진 case는 막았으므로 미룸. 경매 `switch`는 아래 줄처럼 `default`가 있어 C4062가 못 잡음 — CC12 교차 검토 Codex, 2026-12-11)
-- 클라이언트 창 배타 검사(상점·경매·거래가 함께 열리지 않게)가 `JMAuctionManager`·`JMShopManager`·`JMObjectManager`에 흩어짐, 인벤토리·HUD 위젯은 패킷을 매니저 없이 직접 보냄(2026-12-10 SOLID 점검, D-340 — 창이 늘어나면 `UJMUIManager`에 배타 그룹으로 모으기)
+- 클라이언트 창 배타 검사(상점·경매·거래가 함께 열리지 않게)가 `JMAuctionManager`·`JMShopManager`·`JMObjectManager`에 흩어짐, 인벤토리·HUD 위젯은 패킷을 매니저 없이 직접 보냄(2026-12-10 SOLID 점검, D-340 — 창이 늘어나면 `UJMUIManager`에 배타 그룹으로 모으기) (→ UI9 후보)
 - 서버 Room 부품의 DB 의존(`GDbWorker` 직접 호출)을 좁은 인터페이스로 주입 — DB 없이 `ApplyItemOpResult`·저장 규칙을 단위 시험해야 할 때만(2026-12-10 SOLID 점검, D-340 — SV2 대상은 DB가 필요 없어 하지 않음)
 - 경매 `AuctionService`의 `switch (op.kind)` 두 곳(요청 검사·`OnOpDone`)에 `default`가 있어, 새 경매 `ItemOpKind`를 넣고 분기를 빠뜨려도 컴파일이 통과하고 실행 중 `NOT_ALLOWED`로 거부됨 — 경매 종류만 case로 적고 나머지 종류를 명시해 `default`를 없앨지 판단(열거형 `switch`에 `default`를 두지 않는 규칙의 기존 위반, D-340 기준 백로그)(CC12 교차 검토 Codex, 2026-12-11)
 - 같은 스킬 연속 시전의 투사체 멈춤(GP7 교차 검토 Codex 잔여 위험, 연출만): `SC_DAMAGE`만으로는 어느 돌이 맞았는지 구별할 수 없어, 클라이언트 투사체의 수명과 서버 명중 수신 순서가 어긋나면(앞 돌 빗나감·뒤 돌 명중, 앞 돌 명중 피해의 수신 지연) 다른 돌을 멈출 수 있음 — 재현되면 `SC_MONSTER_ATTACK`·`SC_DAMAGE`가 함께 쓰는 시전 순번(패킷 필드, 위험 높음)
