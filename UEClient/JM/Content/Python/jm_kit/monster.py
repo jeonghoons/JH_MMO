@@ -8,6 +8,7 @@ world_step(name="", step="mn_*", args) 으로 부른다(에디터 재시작 불�
 VARCO FBX는 경로가 짧은 곳(C:/Temp/...)에 둔다(경로가 길면 가져오기가 조용히 실패함, retarget.py와 같음).
 """
 import os
+import struct
 
 import unreal
 
@@ -1220,6 +1221,9 @@ def fit_locomotion(name, dry_run=True, add=None, remove=None):
             x = foot_speed(name, anim.get_path_name()).get("natural_cm_s")
             if not x:
                 raise RuntimeError(f"자연 속도를 못 잼(땅에 닿은 발 없음): {anim.get_name()}")
+            # 축 최대값(FBlendParameter.Max)은 float, 샘플 값은 double로 저장된다 — float로 맞춰 두지 않으면 가장 빠른 샘플이
+            # 최대값보다 아주 조금 커져 "sample ... out of bounds" 로드 오류가 난다(2026-12-17 짐승인 75.1)
+            x = struct.unpack("f", struct.pack("f", float(x)))[0]
         placed.append((x, anim))
     placed.sort(key=lambda p: p[0])
     for x, anim in placed:

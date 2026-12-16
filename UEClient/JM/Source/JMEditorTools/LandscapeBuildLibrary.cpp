@@ -10,6 +10,11 @@
 #include "LandscapeProxy.h"
 #include "LandscapeUtils.h"
 #include "LevelMarker.h"
+#include "LevelMarkerPreview.h"
+#include "JsonObjectConverter.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 
@@ -296,6 +301,8 @@ FString ULandscapeBuildLibrary::SpawnLevelMarker(const FString& Type, int32 Poin
 	Marker->Area = Area;
 	Marker->SetActorLabel(Label.IsEmpty() ? FString::Printf(TEXT("Marker_%s_%d"), *Type, PointId) : Label);
 	Marker->SetFolderPath(TEXT("Markers"));
+	// SpawnActor의 OnConstruction은 종류·파라미터를 넣기 전에 돌았으므로 미리보기를 다시 만든다
+	LevelMarkerPreview::Rebuild(Marker);
 	Marker->MarkPackageDirty();
 	return FString::Printf(TEXT("OK: %s"), *Marker->GetActorLabel());
 }
@@ -327,19 +334,32 @@ FString ULandscapeBuildLibrary::ListLevelMarkers()
 		return TEXT("ERROR: 에디터 월드가 없음");
 	}
 	static const TCHAR* TypeNames[] = { TEXT("PlayerStart"), TEXT("MonsterSpawn"), TEXT("Npc"), TEXT("PortalTrigger"), TEXT("SafeZone") };
-	FString Items;
-	int32 Count = 0;
+	TArray<TSharedPtr<FJsonValue>> Items;
 	for (TActorIterator<ALevelMarker> It(World); It; ++It)
 	{
 		const ALevelMarker* Marker = *It;
 		const FVector Loc = Marker->GetActorLocation();
 		const int32 TypeIndex = FMath::Clamp(static_cast<int32>(Marker->MarkerType), 0, 4);
-		if (Count++ > 0)
+		TSharedRef<FJsonObject> Item = MakeShared<FJsonObject>();
+		Item->SetStringField(TEXT("label"), Marker->GetActorLabel());
+		Item->SetNumberField(TEXT("pointId"), Marker->PointId);
+		Item->SetStringField(TEXT("type"), TypeNames[TypeIndex]);
+		Item->SetStringField(TEXT("area"), Marker->Area);
+		Item->SetNumberField(TEXT("x"), Loc.X);
+		Item->SetNumberField(TEXT("y"), Loc.Y);
+		Item->SetNumberField(TEXT("z"), Loc.Z);
+		Item->SetNumberField(TEXT("yaw"), Marker->GetActorRotation().Yaw);
+		// 타입별 값(ED1 역내보내기 export_markers용) — MapExport와 같은 이름(monsterTemplateId, spawnRadius, …)
+		TSharedRef<FJsonObject> Params = MakeShared<FJsonObject>();
+		if (Marker->MarkerParams.IsValid())
 		{
-			Items += TEXT(",");
+			FJsonObjectConverter::UStructToJsonObject(Marker->MarkerParams.GetScriptStruct(), Marker->MarkerParams.GetMemory(), Params);
 		}
-		Items += FString::Printf(TEXT("{\"label\":\"%s\",\"pointId\":%d,\"type\":\"%s\",\"area\":\"%s\",\"x\":%.1f,\"y\":%.1f,\"z\":%.1f}"),
-			*Marker->GetActorLabel(), Marker->PointId, TypeNames[TypeIndex], *Marker->Area, Loc.X, Loc.Y, Loc.Z);
+		Item->SetObjectField(TEXT("params"), Params);
+		Items.Add(MakeShared<FJsonValueObject>(Item));
 	}
-	return FString::Printf(TEXT("[%s]"), *Items);
+	FString Out;
+	TSharedRef<TJsonWriter<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>> Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Out);
+	FJsonSerializer::Serialize(Items, Writer);
+	return Out;
 }

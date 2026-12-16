@@ -379,6 +379,7 @@ ID `D-NNN`의 NNN = 원본 표의 데이터 행 순번(R#, 세 자리). 새 결�
 - **D-069·D-107** (2026-11-04) VARCO 전 기능·사운드, Mixamo, Fab 무료 에셋 허용, Blender 등 DCC는 안 씀. VARCO 포인트는 예상 비용 승인 후, 출처는 `ExternalAssets.md`
 - **D-089** (2026-11-05) 엔진 = UE 5.8 확정(되돌리지 않음, 5.6 유지·별도 브랜치 시험을 대체) (일부: U5~U8 순서·브랜치 처리는 완료, Mutable은 D-091)
 - **D-090** (2026-11-05) 에디터 MCP = Epic 공식(`127.0.0.1:8000/mcp`), 임의 Python 실행 도구 없음, 프로젝트 도구는 `jm_mcp` 툴셋(인자 `X | None = None`) — 공식 서버에 인증 없음
+- **D-371** (2026-12-17) 레벨 마커(ED1): 원본은 레벨, 정의 파일 `markers`는 `export_markers` 사본(몬스터 = 그룹 + `points`), `place_markers`는 마커가 있으면 `force` 없이 거부. 에디터 미리보기 `jm.MarkerPreview`(0/1/2, 기본 2, 외형은 정지 자세). `MonsterTable.DisplayName` = 화면 이름
 - **D-141** (2026-11-12) FX 손질 도구 = C++ `UFxEditLibrary`(JMEditorTools) + `jm_kit.fx_fix` + MCP `fx_inspect`·`fx_apply`·`fx_trail_notify` — Python이 Cascade 이미터를 못 읽음
 
 ## 채택하지 않은 안

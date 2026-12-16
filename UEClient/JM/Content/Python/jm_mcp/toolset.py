@@ -1162,17 +1162,64 @@ class WorldTools(unreal.ToolsetDefinition):
 
     @toolset_registry.tool_call
     @staticmethod
-    def world_place_markers(name: str) -> str:
-        """Place ALevelMarker actors (PlayerStart, MonsterSpawn, PortalTrigger) and a PIE PlayerStart from the definition's "markers"; existing markers are removed first.
+    def world_place_markers(name: str, force: bool | None = None) -> str:
+        """Place ALevelMarker actors and a PIE PlayerStart from the definition's "markers".
+        The level is the source of markers (ED1): if the level already has markers nothing is changed unless force is true
+        (then existing markers are removed and placed again; monster groups with "points" use those spots).
 
         Args:
             name: definition name (e.g. continent01).
+            force: true = remove the level's markers and place them again from the definition.
 
         Returns:
             JSON {removed, placed, errors}.
         """
         importlib.reload(world)
-        return _dump(world.place_markers(name))
+        return _dump(world.place_markers(name, bool(force)))
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def world_export_markers(name: str) -> str:
+        """Write the open level's ALevelMarker actors back into the definition world_<name>.json "markers" (ED1, level = source).
+        Monster groups keep their scatter values and get "points" (id, x, y in m). Run MapExport afterwards for the server.
+
+        Args:
+            name: definition name (e.g. continent01).
+
+        Returns:
+            JSON {added, removed, warnings, counts}.
+        """
+        importlib.reload(world)
+        return _dump(world.export_markers(name))
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def world_marker_preview(mode: int | None = None, refresh: bool | None = None) -> str:
+        """Level marker preview in the editor viewport (ED1): radius circles, labels, monster/NPC looks.
+
+        Args:
+            mode: 0 off, 1 circles + lines + labels, 2 also monster/NPC meshes (console variable jm.MarkerPreview).
+            refresh: true = re-read SpawnTable.csv, MonsterTable and NpcTable and rebuild every marker.
+
+        Returns:
+            JSON {mode}.
+        """
+        importlib.reload(world)
+        return _dump(world.marker_preview(mode, bool(refresh)))
+
+    @toolset_registry.tool_call
+    @staticmethod
+    def world_frame_stats(action: str) -> str:
+        """Measure editor frame time (e.g. cost of the marker preview). Turn off background CPU throttling first.
+
+        Args:
+            action: "start" = begin collecting frame times, "stop" = stop and return the result.
+
+        Returns:
+            JSON {started} or {frames, avg_ms, p95_ms, fps}.
+        """
+        importlib.reload(world)
+        return _dump(world.frame_stats(action))
 
     @toolset_registry.tool_call
     @staticmethod
@@ -1180,7 +1227,7 @@ class WorldTools(unreal.ToolsetDefinition):
         """List ALevelMarker actors in the open level.
 
         Returns:
-            JSON [{label, pointId, type, x, y, z}].
+            JSON [{label, pointId, type, area, x, y, z, yaw, params}] (params = type values, same names as MapExport).
         """
         return unreal.LandscapeBuildLibrary.list_level_markers()
 

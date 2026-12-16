@@ -100,4 +100,15 @@ public:
 	// PlayerStart 타입은 부가 파라미터가 없으므로 비워둔다.
 	UPROPERTY(EditAnywhere, Category = "LevelMarker")
 	FInstancedStruct MarkerParams;
+
+	// 미리보기(ED1, LevelMarkerPreview): 옮기거나 값을 바꾸면 다시 만든다
+	virtual void OnConstruction(const FTransform& Transform) override;
+
+	// 미리보기 이름표 줄과 색(저장하지 않음 — LevelMarkerPreview::Rebuild가 채우고 DrawCanvas가 그린다)
+	TArray<FString> PreviewLines;
+	FColor PreviewColor = FColor::White;
+	bool bPreviewWarning = false;
+
+protected:
+	virtual void BeginPlay() override;
 };

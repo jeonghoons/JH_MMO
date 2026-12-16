@@ -184,7 +184,8 @@ MONSTER_SKILL_ROWS = [
 ]
 # 1006 MonsterTable 행(새 행 — 수치 열은 build_monsters가 채움). 외형은 Elemental 메시에 푸른 돌·발광 머티리얼을 입힌 복사본(임시, D-334 — Tough 스킨은 뼈 2개짜리 시험 메시라 못 씀)
 MONSTER_NEW_ROWS = {
-    1006: dict(SkillId=9006, MoveSpeed=400, RespawnSec=15, DeathRemoveDelaySec=3, WanderRadiusCm=500, AggroRangeCm=1200,
+    # DisplayName(ED1, D-371): 새 행은 첫 행을 복사해 만들므로 이름을 꼭 적는다(빠지면 첫 행 이름 "늑대"가 들어감)
+    1006: dict(DisplayName="돌 던지는 짐승인", SkillId=9006, MoveSpeed=400, RespawnSec=15, DeathRemoveDelaySec=3, WanderRadiusCm=500, AggroRangeCm=1200,
                LeashRangeCm=3000, ReturnMode=1, Scale=1.0, BodyRadiusCm=42,
                Mesh="/Game/Character/Rampage/Ranged/SK_Rampage_Ranged.SK_Rampage_Ranged"),
 }

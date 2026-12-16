@@ -45,7 +45,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "JM|World")
 	static int32 ClearLevelMarkers();
 
-	// 지금 열린 레벨의 ALevelMarker 목록(JSON): [{label, pointId, type, area, x, y, z}]
+	// 지금 열린 레벨의 ALevelMarker 목록(JSON): [{label, pointId, type, area, x, y, z, yaw, params}] — params는 타입별 값(MapExport와 같은 이름)
 	UFUNCTION(BlueprintCallable, Category = "JM|World")
 	static FString ListLevelMarkers();
 };

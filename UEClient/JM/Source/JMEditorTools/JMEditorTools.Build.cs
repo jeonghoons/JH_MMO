@@ -21,5 +21,8 @@ public class JMEditorTools : ModuleRules
 
 		// LandscapeBuildLibrary(L2a): 높이 배열로 Landscape 생성
 		PrivateDependencyModuleNames.Add("Landscape");
+
+		// LevelMarkerPreview(ED1): 이름표 글꼴(FSlateFontInfo)
+		PrivateDependencyModuleNames.Add("SlateCore");
 	}
 }

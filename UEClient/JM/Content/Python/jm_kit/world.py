@@ -313,50 +313,402 @@ def blockout(name):
     return {"removed": removed, "placed": counts}
 
 
-def place_markers(name):
-    """정의의 markers대로 ALevelMarker(서버 스폰 원본)와 PIE용 PlayerStart를 놓는다(기존 마커는 지우고 다시)."""
+def _check_level(d):
+    """정의의 level과 지금 열린 레벨이 같은지(다른 맵의 정의를 덮어쓰거나 다른 레벨에 놓는 실수 막기). 다르면 오류 문구."""
+    w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    cur = w.get_path_name().split(".")[0] if w else ""
+    want = d.get("level", "")
+    if not want:
+        return "정의에 level(레벨 경로)이 없음 — 어느 레벨의 마커인지 확인할 수 없음"
+    if cur != want:
+        return f"열린 레벨 {cur} 이 정의의 level {want} 과 다름 — 그 레벨을 연 뒤 다시"
+    return None
+
+
+def _ji(v):
+    """정의의 정수 값(int32) — 소수·bool·문자열·범위 밖은 오류(int()처럼 27.9를 27로 바꾸지 않음)."""
+    if isinstance(v, bool) or not isinstance(v, int) or not (-2 ** 31 <= v <= 2 ** 31 - 1):
+        raise ValueError(f"정수(int32)가 아님: {v!r}")
+    return v
+
+
+def _jf(v):
+    """정의의 실수 값 — C++ float 범위 안의 유한한 수만."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or abs(v) > 3.4e38:
+        raise ValueError(f"실수(float)가 아님: {v!r}")
+    return float(v)
+
+
+def place_markers(name, force=False):
+    """정의의 markers대로 ALevelMarker(서버 스폰 원본)와 PIE용 PlayerStart를 놓는다.
+    마커 원본은 레벨이다(ED1): 레벨에 마커가 있으면 아무것도 지우지 않고 오류를 돌려준다. force=True일 때만 지우고 다시 놓는다.
+    몬스터 그룹에 points(export_markers가 채움)가 있으면 그 자리에, 없으면 흩뿌리기(_scatter_points)로 놓는다.
+    놓을 목록을 먼저 다 만들어 검사(필수 값·pointId 중복)한 뒤에만 지운다 — 정의가 틀려도 레벨 마커가 사라지지 않게."""
     d = load_def(name)
+    bad = _check_level(d)
+    if bad:
+        return {"removed": 0, "placed": 0, "errors": [bad]}
     h = height_fn(d)
     m = d["markers"]
     lib = unreal.LandscapeBuildLibrary
+    existing = json.loads(lib.list_level_markers())
+    if existing and not force:
+        return {"removed": 0, "placed": 0, "errors": [f"레벨에 마커 {len(existing)}개가 있어 놓지 않음 — 마커 원본은 레벨입니다. 정의대로 다시 놓으려면 force=True"]}
+
+    def loc(x, y, up_cm):
+        x, y = _jf(x), _jf(y)   # 정의 좌표는 수만(true 같은 값이 1m로 바뀌지 않게)
+        return unreal.Vector(x * 100.0, y * 100.0, h(x, y) * 100.0 + up_cm)
+
+    # 1) 계획: (종류, pointId, 위치, 각도, 템플릿/대상, 반경, 수, 대상 맵, 라벨, 구역, area)
+    plan = []
+    try:
+        ps = m["player_start"]
+        plan.append(("PlayerStart", 0, loc(ps["x"], ps["y"], 100.0), _jf(ps.get("yaw", 0.0)), 0, 0.0, 0, "", "Marker_PlayerStart", "", ps.get("area", "")))
+        # player_starts(DG3b): {"id", "label", "x", "y", "yaw", "area"}
+        for extra in m.get("player_starts", []):
+            plan.append(("PlayerStart", _ji(extra["id"]), loc(extra["x"], extra["y"], 100.0), _jf(extra.get("yaw", 0.0)), 0, 0.0, 0, "", f"Marker_PlayerStart_{extra['label']}", "", extra.get("area", "")))
+        # 자동 번호(points 없는 몬스터 그룹)는 정의에 적힌 번호를 건너뛴다
+        reserved = {0} | {_ji(it["id"]) for k in ("player_starts", "portals", "safe_zones", "npcs") for it in m.get(k, [])}
+        reserved |= {_ji(p["id"]) for g in m.get("monster", []) for p in g.get("points", [])}
+        if m.get("portal"):
+            reserved.add(100)
+        pid = 1
+        taken = []
+        for grp in m.get("monster", []):
+            # points(ED1): [{"id", "x", "y"} + 그룹과 다를 때만 "radius_cm"·"template_id"·"max_count"·"area"]
+            if "points" in grp:
+                pts = [(p["x"], p["y"], _ji(p["id"]), p) for p in grp["points"]]
+            else:
+                raw, _ = _scatter_points(d, grp, taken)
+                pts = []
+                for (x, y) in raw:
+                    while pid in reserved:
+                        pid += 1
+                    pts.append((x, y, pid, {}))
+                    pid += 1
+            for (x, y, point_id, p) in pts:
+                plan.append(("MonsterSpawn", point_id, loc(x, y, 100.0), 0.0, _ji(p.get("template_id", grp["template_id"])), _jf(p.get("radius_cm", grp["radius_cm"])), _ji(p.get("max_count", grp["max_count"])), "", f"Marker_Monster_{grp['zone']}_{point_id:02d}", grp["zone"], p.get("area", grp.get("area", ""))))
+            taken += [(x, y) for (x, y, _, _) in pts]
+        po = m.get("portal")
+        if po:
+            plan.append(("PortalTrigger", 100, loc(po["x"], po["y"], 100.0), 0.0, _ji(po.get("target_point", 0)), _jf(po["radius_cm"]), 0, po["target_map"], "Marker_Portal_Dungeon", "", po.get("area", "")))
+        # 포털 여러 개: {"id", "label", "x", "y", "radius_cm", "target_map", "target_point"} — 같은 레벨 안의 짝 포털은 target_map이 이 레벨, target_point가 짝의 id
+        for po in m.get("portals", []):
+            plan.append(("PortalTrigger", _ji(po["id"]), loc(po["x"], po["y"], 100.0), 0.0, _ji(po.get("target_point", 0)), _jf(po["radius_cm"]), 0, po["target_map"], f"Marker_Portal_{po['label']}", "", po.get("area", "")))
+        # safe_zones(L3): {"id", "label", "x", "y", "radius_cm"}
+        for sz in m.get("safe_zones", []):
+            plan.append(("SafeZone", _ji(sz["id"]), loc(sz["x"], sz["y"], 100.0), 0.0, 0, _jf(sz["radius_cm"]), 0, "", f"Marker_SafeZone_{sz['label']}", "", sz.get("area", "")))
+        # npcs(L4): {"id", "label", "x", "y", "yaw", "template_id"} — 종류(NpcTable ID)만 적는다. 이름·상점·외형은 서버 NpcTable.csv (D-202)
+        for npc in m.get("npcs", []):
+            plan.append(("Npc", _ji(npc["id"]), loc(npc["x"], npc["y"], 100.0), _jf(npc.get("yaw", 0.0)), _ji(npc["template_id"]), 0.0, 0, "", f"Marker_Npc_{npc['label']}", "", npc.get("area", "")))
+    except (KeyError, TypeError, ValueError) as e:
+        return {"removed": 0, "placed": 0, "errors": [f"정의 값이 빠지거나 틀림: {e!r} — 아무것도 지우지 않음"]}
+    # spawn_level_marker 인자(int32·float·str)로 넘어갈 수 있는지 지우기 전에 본다 — 지운 뒤 UE 인자 변환에서 실패하면 마커가 사라짐
+    I32 = (-2 ** 31, 2 ** 31 - 1)
+
+    def ok_int(v):
+        return isinstance(v, int) and not isinstance(v, bool) and I32[0] <= v <= I32[1]
+
+    def ok_num(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    for it in plan:
+        kind, point_id, where, yaw, tid, radius, cnt, tmap, label, zone, area = it
+        if not (ok_int(point_id) and ok_int(tid) and ok_int(cnt) and ok_num(yaw) and ok_num(radius)
+                and all(isinstance(t, str) for t in (tmap, label, zone, area))
+                and all(ok_num(c) for c in (where.x, where.y, where.z))):
+            return {"removed": 0, "placed": 0, "errors": [f"정의 값의 종류나 범위가 틀림: {label} — 아무것도 지우지 않음"]}
+    seen, dup = set(), set()
+    for it in plan:
+        (dup if it[1] in seen else seen).add(it[1])
+    if dup:
+        return {"removed": 0, "placed": 0, "errors": [f"pointId 중복 {sorted(dup)} — 아무것도 지우지 않음"]}
+
+    # 2) 지우고 놓기
     removed = lib.clear_level_markers()
     for a in EAS.get_all_level_actors():
         if isinstance(a, unreal.PlayerStart):
             EAS.destroy_actor(a)
-    out = []
-
-    def loc(x, y, up_cm):
-        return unreal.Vector(x * 100.0, y * 100.0, h(x, y) * 100.0 + up_cm)
-
-    ps = m["player_start"]
-    out.append(lib.spawn_level_marker("PlayerStart", 0, loc(ps["x"], ps["y"], 100.0), ps.get("yaw", 0.0), 0, 0.0, 0, "", "Marker_PlayerStart", "", ps.get("area", "")))
+    out = [lib.spawn_level_marker(*it) for it in plan]
     pie = EAS.spawn_actor_from_class(unreal.PlayerStart, loc(ps["x"], ps["y"], 110.0), unreal.Rotator(0, 0, ps.get("yaw", 0.0)))
     pie.set_actor_label("PlayerStart")
-    # player_starts(DG3b): {"id", "label", "x", "y", "yaw", "area"}
-    for extra in m.get("player_starts", []):
-        out.append(lib.spawn_level_marker("PlayerStart", int(extra["id"]), loc(extra["x"], extra["y"], 100.0), float(extra.get("yaw", 0.0)), 0, 0.0, 0, "", f"Marker_PlayerStart_{extra['label']}", "", extra.get("area", "")))
-    pid = 1
-    taken = []
-    for grp in m.get("monster", []):
-        pts, _ = _scatter_points(d, grp, taken)
-        for (x, y) in pts:
-            out.append(lib.spawn_level_marker("MonsterSpawn", pid, loc(x, y, 100.0), 0.0, grp["template_id"], float(grp["radius_cm"]), grp["max_count"], "", f"Marker_Monster_{grp['zone']}_{pid:02d}", grp["zone"], grp.get("area", "")))
-            pid += 1
-        taken += pts
-    po = m.get("portal")
-    if po:
-        out.append(lib.spawn_level_marker("PortalTrigger", 100, loc(po["x"], po["y"], 100.0), 0.0, po.get("target_point", 0), float(po["radius_cm"]), 0, po["target_map"], "Marker_Portal_Dungeon", "", po.get("area", "")))
-    # 포털 여러 개: {"id", "label", "x", "y", "radius_cm", "target_map", "target_point"} — 같은 레벨 안의 짝 포털은 target_map이 이 레벨, target_point가 짝의 id
-    for po in m.get("portals", []):
-        out.append(lib.spawn_level_marker("PortalTrigger", int(po["id"]), loc(po["x"], po["y"], 100.0), 0.0, int(po.get("target_point", 0)), float(po["radius_cm"]), 0, po["target_map"], f"Marker_Portal_{po['label']}", "", po.get("area", "")))
-    # safe_zones(L3): {"id", "label", "x", "y", "radius_cm"}
-    for sz in m.get("safe_zones", []):
-        out.append(lib.spawn_level_marker("SafeZone", int(sz["id"]), loc(sz["x"], sz["y"], 100.0), 0.0, 0, float(sz["radius_cm"]), 0, "", f"Marker_SafeZone_{sz['label']}", "", sz.get("area", "")))
-    # npcs(L4): {"id", "label", "x", "y", "yaw", "template_id"} — 종류(NpcTable ID)만 적는다. 이름·상점·외형은 서버 NpcTable.csv (D-202)
-    for npc in m.get("npcs", []):
-        out.append(lib.spawn_level_marker("Npc", int(npc["id"]), loc(npc["x"], npc["y"], 100.0), float(npc.get("yaw", 0.0)), int(npc["template_id"]), 0.0, 0, "", f"Marker_Npc_{npc['label']}", "", npc.get("area", "")))
     errors = [o for o in out if o.startswith("ERROR")]
     return {"removed": removed, "placed": len(out) - len(errors), "errors": errors}
+
+
+def marker_preview(mode=None, refresh=False):
+    """레벨 마커 미리보기(ED1, C++ LevelMarkerPreview): 콘솔 변수 jm.MarkerPreview를 바꾸거나(0 끔, 1 원·선·이름표, 2 외형까지)
+    refresh=True면 표(SpawnTable.csv·MonsterTable·NpcTable)를 다시 읽어 모든 마커를 다시 그린다."""
+    w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    if mode is not None:
+        unreal.SystemLibrary.execute_console_command(w, f"jm.MarkerPreview {int(mode)}")
+    if refresh:
+        unreal.SystemLibrary.execute_console_command(w, "jm.MarkerPreview.Refresh")
+    # 마지막 프레임 이름표 집계를 로그(LogJMEditor "[MarkerPreview] calls=…")로 남긴다 — 이름표가 안 보일 때 확인용
+    unreal.SystemLibrary.execute_console_command(w, "jm.MarkerPreview.Stats")
+    return {"mode": unreal.SystemLibrary.get_console_variable_int_value("jm.MarkerPreview")}
+
+
+def _frame_state():
+    # 툴셋이 호출마다 이 모듈을 다시 불러오므로 측정 상태는 builtins에 둔다
+    import builtins
+    return builtins.__dict__.setdefault("_jm_frame_stats", {})
+
+
+def frame_stats(action):
+    """에디터 프레임 시간 재기(ED1 미리보기 비용 등): action="start"면 Slate 틱마다 dt를 모으기 시작, "stop"이면 멈추고
+    {frames, avg_ms, p95_ms, fps}를 돌려준다. 재기 전에 백그라운드 스로틀(bThrottleCPUWhenNotForeground)을 꺼 둘 것."""
+    st = _frame_state()
+    h = st.pop("handle", None)
+    if h is not None:
+        unreal.unregister_slate_post_tick_callback(h)
+    if action == "start":
+        dts = []
+        st["dts"] = dts
+        st["handle"] = unreal.register_slate_post_tick_callback(lambda dt: dts.append(dt))
+        return {"started": True}
+    dts = st.pop("dts", [])[5:]   # 처음 몇 프레임(명령 처리)은 뺀다
+    if not dts:
+        return {"frames": 0}
+    ms = sorted(d * 1000.0 for d in dts)
+    avg = sum(ms) / len(ms)
+    return {"frames": len(ms), "avg_ms": round(avg, 2), "p95_ms": round(ms[max(0, int(len(ms) * 0.95) - 1)], 2), "fps": round(1000.0 / avg, 1)}
+
+
+def _label_tail(label, prefix):
+    """Marker_Npc_Shop_General → Shop_General (place_markers가 붙인 라벨에서 정의의 label을 되찾는다)."""
+    return label[len(prefix):] if label.startswith(prefix) else label
+
+
+def _set_num(o, key, value):
+    """값이 같으면 원래 표기(0과 0.0)를 그대로 둔다 — 역내보내기 diff를 실제로 바뀐 값만으로."""
+    old = o.get(key)
+    if isinstance(old, (int, float)) and not isinstance(old, bool) and old == value:
+        return
+    o[key] = value
+
+
+def _yaw(v):
+    """레벨 각도의 실수 꼬리(-90.000000000000014)를 떼어 정의에 적는다(0.001도 단위, -0.0은 0.0)."""
+    return round(float(v), 3) + 0.0
+
+
+def _replace_markers_text(raw, markers):
+    """정의 파일 글에서 최상위 "markers" 값만 바꿔 끼운다(나머지 서식은 그대로 — 통째로 다시 쓰면 diff가 커짐).
+    들여쓰기 단위와 목록별 한 줄 서식(항목 하나를 {…} 한 줄로 쓰는지)은 원래 글에서 읽어 따른다. 새 목록(points)은 한 줄."""
+    import re
+    hits = list(re.finditer(r'\n([ \t]*)"markers"\s*:\s*', raw))
+    if len(hits) != 1:
+        raise ValueError(f'"markers" 키를 하나만 찾아야 함: {len(hits)}개')
+    hit = hits[0]
+    _, end = json.JSONDecoder().raw_decode(raw, hit.end())
+    section = raw[hit.end():end]
+    nl = "\r\n" if "\r\n" in raw else "\n"
+    first = re.search(r'\{\r?\n([ \t]*)"', section)
+    unit = first.group(1)[len(hit.group(1)):] if first and len(first.group(1)) > len(hit.group(1)) else "  "
+    one_line = {"points"}   # 목록 키: 새 항목도 한 줄
+    for k in re.findall(r'"(\w+)"\s*:\s*\[', section):
+        m = re.search(r'"%s"\s*:\s*\[\s*(\{[^\n]*)' % k, section)
+        if m and "}" in m.group(1):
+            one_line.add(k)
+    # 원래 한 줄이던 항목(id) — 한 목록 안에서 서식이 섞여 있어도 항목마다 그대로
+    one_line_ids = {int(i) for i in re.findall(r'\{[^\n{}]*"id"\s*:\s*(\d+)[^\n{}]*\}', section)}
+    multi_ids = {int(i) for i in re.findall(r'\{\s*\r?\n[^{}]*?"id"\s*:\s*(\d+)', section)}
+    style = (one_line, one_line_ids, multi_ids)
+    return raw[:hit.end()] + _fmt_json(markers, hit.group(1), nl, unit, style) + raw[end:]
+
+
+def _fmt_json(v, indent, nl, unit, style, list_key=None):
+    """객체는 키마다 한 줄. 목록 안의 값만 있는 항목은 원래 한 줄이던 것(id)·한 줄 목록의 새 항목만 한 줄({"id": 1, "x": …})."""
+    one_line, one_line_ids, multi_ids = style
+    if isinstance(v, dict):
+        flat = list_key is not None and all(not isinstance(x, (dict, list)) for x in v.values())
+        if flat and (v.get("id") in one_line_ids or (list_key in one_line and v.get("id") not in multi_ids)):
+            return json.dumps(v, ensure_ascii=False)
+        inner = indent + unit
+        parts = [f"{inner}{json.dumps(k, ensure_ascii=False)}: {_fmt_json(x, inner, nl, unit, style, k)}" for k, x in v.items()]
+        return "{" + nl + ("," + nl).join(parts) + nl + indent + "}" if parts else "{}"
+    if isinstance(v, list):
+        if not v:
+            return "[]"
+        inner = indent + unit
+        return "[" + nl + ("," + nl).join(inner + _fmt_json(x, inner, nl, unit, style, list_key) for x in v) + nl + indent + "]"
+    return json.dumps(v, ensure_ascii=False)
+
+
+def export_markers(name):
+    """레벨의 ALevelMarker를 정의 world_<name>.json의 markers로 되돌려 쓴다(ED1 — 마커 원본은 레벨, 정의는 사본).
+    위치는 m(x, y), 높이는 쓰지 않는다(place_markers가 지면 + 1m로 다시 계산). 몬스터 그룹은 흩뿌리기 값을 그대로 두고
+    points에 지점별 id·x·y를 채운다(그룹 값과 다른 반경·종류·수는 지점에 따로). 정의에 없던 구역·지점은 새로 만들고 보고한다."""
+    path = os.path.join(_DIR, f"world_{name}.json")
+    with open(path, encoding="utf-8", newline="") as f:   # 줄바꿈(CRLF/LF)을 그대로 두기 위해
+        raw = f.read()
+    d = json.loads(raw)
+    bad = _check_level(d)
+    if bad:
+        return {"error": bad + " — 정의를 그대로 둠"}
+    old = dict(d["markers"])
+    zones_seen = [g.get("zone") for g in old.get("monster", [])]
+    dup_zones = sorted({z for z in zones_seen if zones_seen.count(z) > 1})
+    if dup_zones:
+        return {"error": f"정의에 같은 구역의 몬스터 그룹이 여럿 {dup_zones} — 레벨 마커만으로는 어느 그룹인지 알 수 없어 쓰지 않음(그룹을 합친 뒤 다시)"}
+    if "portal" in old:   # 옛 한 개짜리 키(pointId 100) → portals 항목으로 옮길 때 그 항목의 다른 키도 이어 받는다
+        seed = dict(old["portal"])
+        seed["id"] = 100
+        seed.setdefault("label", "Dungeon")
+        old["portals"] = [seed] + [o for o in old.get("portals", []) if int(o["id"]) != 100]
+    items = json.loads(unreal.LandscapeBuildLibrary.list_level_markers())
+    if not items:
+        return {"error": "레벨에 마커가 없음 — 정의를 그대로 둠"}
+    ids = [it["pointId"] for it in items]
+    dup_ids = sorted({i for i in ids if ids.count(i) > 1})
+    if dup_ids:
+        names = [it["label"] for it in items if it["pointId"] in dup_ids]
+        return {"error": f"레벨 마커 pointId 중복 {dup_ids}: {names} — 복제한 마커의 PointId를 고친 뒤 다시(정의를 그대로 둠)"}
+    report = {"added": [], "removed": [], "warnings": []}
+
+    def m_xy(it):
+        return it["x"] / 100.0, it["y"] / 100.0
+
+    def by_type(t):
+        return sorted([it for it in items if it["type"] == t], key=lambda it: it["pointId"])
+
+    def update_list(key, its, prefix, fill):
+        """id로 옛 항목과 짝지어 갱신(옛 항목의 다른 키는 유지), 레벨에만 있으면 새로, 정의에만 있으면 뺀다."""
+        olds = {int(o["id"]): o for o in old.get(key, [])}
+        # 순서: 정의에 있던 순서 그대로, 레벨에만 있는 것은 뒤에(pointId 순)
+        order = {i: n for n, i in enumerate(olds)}
+        its = sorted(its, key=lambda it: (order.get(it["pointId"], len(order)), it["pointId"]))
+        res = []
+        for it in its:
+            o = dict(olds.pop(it["pointId"], {}))
+            if not o:
+                report["added"].append(f"{key} {it['pointId']}")
+            o["id"] = it["pointId"]
+            o["label"] = _label_tail(it["label"], prefix)
+            x, y = m_xy(it)
+            _set_num(o, "x", x)
+            _set_num(o, "y", y)
+            if it["area"] or "area" in o:
+                o["area"] = it["area"]
+            fill(o, it)
+            res.append(o)
+        report["removed"] += [f"{key} {i}" for i in olds]
+        return res
+
+    # 키 순서·모르는 키는 그대로(아래에서 아는 키만 바꿈), 옛 "portal"은 그 자리에서 "portals"로
+    new = {}
+    for key, v in d["markers"].items():
+        new["portals" if key == "portal" else key] = v
+
+    # 시작 지점: pointId 0 = player_start, 나머지 = player_starts
+    ps_all = by_type("PlayerStart")
+    main = [it for it in ps_all if it["pointId"] == 0]
+    if main:
+        ps = dict(old.get("player_start", {}))
+        x, y = m_xy(main[0])
+        _set_num(ps, "x", x)
+        _set_num(ps, "y", y)
+        _set_num(ps, "yaw", _yaw(main[0]["yaw"]))
+        if main[0]["area"] or "area" in ps:
+            ps["area"] = main[0]["area"]
+        new["player_start"] = ps
+    elif 0 in ids:
+        taker = [it["label"] for it in items if it["pointId"] == 0]
+        return {"error": f"pointId 0을 시작 지점이 아닌 마커가 씀 {taker} — 시작 지점(0)은 필수라 그 마커의 PointId를 바꾼 뒤 다시(정의를 그대로 둠)"}
+    else:
+        report["warnings"].append("pointId 0 시작 지점이 레벨에 없음 — 정의 값 유지")
+        new["player_start"] = old.get("player_start")
+    extras = [it for it in ps_all if it["pointId"] != 0]
+    if extras or "player_starts" in old:
+        new["player_starts"] = update_list("player_starts", extras, "Marker_PlayerStart_", lambda o, it: _set_num(o, "yaw", _yaw(it["yaw"])))
+
+    # 몬스터: 구역(zoneName)별 그룹
+    zones = {}
+    for it in by_type("MonsterSpawn"):
+        zones.setdefault(it["params"].get("zoneName", ""), []).append(it)
+    groups = []
+    all_old_pts = {int(p["id"]): p for g in old.get("monster", []) for p in g.get("points", [])}
+    for grp in old.get("monster", []):
+        its = zones.pop(grp["zone"], None)
+        if its is None:
+            report["removed"].append(f"monster zone {grp['zone']}")
+            continue
+        groups.append(_monster_group(dict(grp), its, report, all_old_pts))
+    for zone, its in zones.items():
+        report["added"].append(f"monster zone {zone}")
+        p0 = its[0]["params"]
+        grp = {"zone": zone, "area": its[0]["area"], "template_id": int(p0.get("monsterTemplateId", 0)),
+               "radius_cm": p0.get("spawnRadius", 0.0), "max_count": int(p0.get("maxCount", 1))}
+        groups.append(_monster_group(grp, its, report, all_old_pts))
+    if groups or "monster" in old:
+        new["monster"] = groups
+
+    if by_type("Npc") or "npcs" in old:
+        new["npcs"] = update_list("npcs", by_type("Npc"), "Marker_Npc_", lambda o, it: (_set_num(o, "yaw", _yaw(it["yaw"])), _set_num(o, "template_id", int(it["params"].get("npcTemplateId", 0)))))
+    if by_type("SafeZone") or "safe_zones" in old:
+        new["safe_zones"] = update_list("safe_zones", by_type("SafeZone"), "Marker_SafeZone_", lambda o, it: _set_num(o, "radius_cm", it["params"].get("radius", 0.0)))
+    portals = by_type("PortalTrigger")
+    if portals or "portals" in old or "portal" in old:
+        if "portal" in d["markers"]:
+            report["warnings"].append('옛 "portal" 키를 "portals"로 옮김')
+
+        def fill_portal(o, it):
+            _set_num(o, "radius_cm", it["params"].get("triggerRadius", 0.0))
+            o["target_map"] = it["params"].get("targetMap", "")
+            _set_num(o, "target_point", int(it["params"].get("targetPointId", 0)))
+        new["portals"] = update_list("portals", portals, "Marker_Portal_", fill_portal)
+
+    new = {k: v for k, v in new.items() if v is not None or k in d["markers"]}
+    # 새 글을 다 만들고 읽어 본 뒤 임시 파일로 바꿔 끼운다 — 도중에 실패해도 정의 파일은 그대로
+    text = _replace_markers_text(raw, new)
+    check = json.loads(text)
+    if check["markers"] != json.loads(json.dumps(new)) or {k: v for k, v in check.items() if k != "markers"} != {k: v for k, v in d.items() if k != "markers"}:
+        raise RuntimeError("역내보내기 결과를 다시 읽은 값이 다름 — 쓰지 않음")
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    os.replace(tmp, path)
+    report["counts"] = {k: (len(v) if isinstance(v, list) else 1) for k, v in new.items()}
+    return report
+
+
+def _monster_group(grp, its, report, all_old_pts=None):
+    """한 구역의 스폰 마커들로 그룹의 points를 채운다. 그룹 값(반경·종류·수·구역)과 다른 지점만 그 값을 따로 적는다."""
+    all_old_pts = all_old_pts or {}
+    # 그룹 값(반경·area)은 정의 것을 그대로 두고, 다른 지점만 그 지점에 따로 적는다(첫 지점 하나를 고쳐도 그룹 값이 바뀌지 않게)
+    if "radius_cm" not in grp:
+        grp["radius_cm"] = its[0]["params"].get("spawnRadius", 0.0)
+    if "area" not in grp and its[0]["area"]:
+        grp["area"] = its[0]["area"]
+    old_pts = {int(p["id"]): p for p in grp.get("points", [])}
+    old_ids = set(old_pts)
+    had_points = "points" in grp
+    points = []
+    for it in its:
+        x, y = it["x"] / 100.0, it["y"] / 100.0
+        # 옛 지점의 다른 키는 그대로, 위치와 그룹과 다른 값만 새로(그룹과 같아진 값은 지움)
+        base = old_pts.get(it["pointId"]) or all_old_pts.get(it["pointId"], {})   # 구역을 옮긴 지점도 옛 키를 이어 받음
+        pt = {k: v for k, v in base.items() if k not in ("radius_cm", "template_id", "max_count", "area")}
+        if it["pointId"] not in old_pts and had_points:
+            report["added"].append(f"monster {grp['zone']} point {it['pointId']}")
+        pt["id"] = it["pointId"]
+        _set_num(pt, "x", x)
+        _set_num(pt, "y", y)
+        pr = it["params"]
+        if pr.get("spawnRadius", grp["radius_cm"]) != grp["radius_cm"]:
+            pt["radius_cm"] = pr["spawnRadius"]
+        if int(pr.get("monsterTemplateId", grp.get("template_id", 0))) != grp.get("template_id", 0):
+            pt["template_id"] = int(pr["monsterTemplateId"])
+        if int(pr.get("maxCount", grp.get("max_count", 1))) != grp.get("max_count", 1):
+            pt["max_count"] = int(pr["maxCount"])
+        if it["area"] != grp.get("area", ""):
+            pt["area"] = it["area"]
+        points.append(pt)
+    gone = old_ids - {p["id"] for p in points}
+    report["removed"] += [f"monster {grp['zone']} point {i}" for i in sorted(gone)]
+    grp["count"] = len(points)
+    grp["points"] = points
+    return grp
 
 
 def set_game_mode(game_mode_bp):

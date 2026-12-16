@@ -11,12 +11,14 @@
 
 // Common/DataTable/MonsterTable.csv 의 한 행. 컬럼명은 CSV 헤더와 1:1이다. RowName = 몬스터 종류 ID(1001~) = ObjectInfo.template_id.
 // 스탯·행동 열은 서버가 권위를 갖고(클라이언트는 ObjectInfo로 받은 값을 쓴다) 여기서는 임포트만 한다.
-// 클라이언트가 실제로 쓰는 것은 외형 열(Scale, Mesh, AnimClass, Locomotion, HitMontage, DeathMontage, WeaponMesh)이다 (MN1 D-198, GP1 D-344).
+// 클라이언트가 실제로 쓰는 것은 외형 열(Scale, Mesh, AnimClass, Locomotion, HitMontage, DeathMontage, WeaponMesh)과 DisplayName이다 (MN1 D-198, GP1 D-344).
 USTRUCT(BlueprintType)
 struct FMonsterTableRow : public FTableRowBase
 {
 	GENERATED_BODY()
 
+	// 표시 이름(클라이언트 전용 — 서버는 읽지 않음). 에디터 스폰 미리보기 이름표(ED1)와 머리 위 이름표(UI12)에 쓴다.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FString DisplayName;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 SkillId = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MaxHp = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 AttackDamage = 0;
