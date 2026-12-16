@@ -586,6 +586,8 @@ void UJMNetworkManager::ReturnToLogin(const FText& Message)
 
 	// 확인 메시지는 레벨 전환 뒤 새 레벨에서 다시 뜬다(UJMUIManager::ClearWidgets). 빈 글이면(HUD 메뉴의 "로그인 화면으로", UI8) 띄우지 않는다.
 	UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>();
+	// 끌어 옮긴 창 위치는 접속 중에만 기억한다(UI9, D-366)
+	if (UIManager) UIManager->ClearWindowOffsets();
 	if (UIManager && !Message.IsEmpty())
 	{
 		UIManager->ShowSystemMessage(Message);

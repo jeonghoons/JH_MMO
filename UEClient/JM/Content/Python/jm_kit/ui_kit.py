@@ -359,9 +359,49 @@ def ui_pie(args):
     return {"world": w.get_name(), "widgets": len(found), "result": out}
 
 
+def ui_frame(args):
+    """PIE 창의 공통 창 틀(UWindowFrame, UI9 D-366)을 조작·조회한다 — 끌기(MoveBy)·닫기(CloseByButton) 확인용.
+    args = {"world": 0, "owner": "WBP_Quest"(창 위젯 클래스 이름 앞부분), "move": [dx, dy](선택), "close": true(선택)}
+    반환: 창별 {owner, translation(옮긴 거리), frame_size, area_size(창 바깥 화면)} — 한 호출 안에서는 프레임이 진행되지 않으므로 배치 값은 다음 호출에서 본다."""
+    worlds = unreal.EditorLevelLibrary.get_pie_worlds(False)
+    if not worlds:
+        return {"error": "PIE가 실행 중이 아님"}
+    w = worlds[min(int(args.get("world", 0)), len(worlds) - 1)]
+    gi = unreal.GameplayStatics.get_game_instance(w)
+    prefix = args.get("owner", "")
+    pkg = w.get_outermost().get_path_name()
+    out = []
+    for fr in unreal.ObjectIterator(unreal.WindowFrame):
+        try:
+            # 창 위젯의 Outer는 게임 인스턴스이거나 PIE 월드의 플레이어 컨트롤러다 — 둘 중 하나가 이 창이면 고른다
+            if not fr.get_path_name().startswith(pkg) and (gi is None or fr.get_typed_outer(unreal.GameInstance) != gi):
+                continue
+            owner = fr.get_typed_outer(unreal.UserWidget)
+            oname = owner.get_class().get_name() if owner else ""
+            if not oname.startswith(prefix) or "Default__" in fr.get_path_name():
+                continue
+            # 레벨 전환·같은 이름 재등록 직후 아직 GC되지 않은 옛 창은 건너뛴다(같은 클래스 키에 위치를 저장하므로 함께 움직이면 시험이 틀어짐)
+            if owner.get_world() != w or not owner.is_in_viewport():
+                continue
+            if "move" in args:
+                fr.move_by(unreal.Vector2D(*args["move"]))
+            if args.get("close"):
+                fr.close_by_button()
+            tr = fr.get_editor_property("render_transform").translation
+            out.append({"owner": oname, "path": fr.get_path_name(), "translation": [round(tr.x, 1), round(tr.y, 1)],
+                        "frame_size": [round(v, 1) for v in (lambda s: (s.x, s.y))(unreal.SlateLibrary.get_local_size(fr.get_cached_geometry()))],
+                        "area_size": [round(v, 1) for v in (lambda s: (s.x, s.y))(unreal.SlateLibrary.get_local_size(owner.get_cached_geometry()))] if owner else None,
+                        "visible": str(owner.get_visibility()) if owner else None})
+        except Exception as e:
+            out.append({"error": str(e)})
+    return {"world": w.get_name(), "frames": out}
+
+
 def run(step, args):
     if step == "ui_pie":
         return ui_pie(args)
+    if step == "ui_frame":
+        return ui_frame(args)
     if step == "ui_shot":
         return ui_shot(args)
     if step == "ui_import_texture":

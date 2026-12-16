@@ -20,6 +20,23 @@ namespace JMUIStyle
 	const FName Body(TEXT("Body"));
 	const FName Title(TEXT("Title"));
 
+	namespace Token
+	{
+		const FName FontSizeTitle(TEXT("FontSize_Title"));
+		const FName FontSizeBody(TEXT("FontSize_Body"));
+		const FName FontSizeSmall(TEXT("FontSize_Small"));
+		const FName FontSizeRow(TEXT("FontSize_Row"));
+		const FName PadWindow(TEXT("Pad_Window"));
+		const FName TitleBarHeight(TEXT("TitleBarHeight"));
+		const FName RowPadX(TEXT("Row_PadX"));
+		const FName RowPadY(TEXT("Row_PadY"));
+		const FName TextPrimary(TEXT("Text_Primary"));
+		const FName TextMuted(TEXT("Text_Muted"));
+		const FName TextHighlight(TEXT("Text_Highlight"));
+		const FName Row(TEXT("Row"));
+		const FName RowSelected(TEXT("Row_Selected"));
+	}
+
 	static const FUIStyleTableRow* FindRow(const UObject* WorldContext, FName Key)
 	{
 		const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
@@ -52,6 +69,18 @@ namespace JMUIStyle
 	{
 		const FUIStyleTableRow* Row = FindRow(WorldContext, Key);
 		return Row ? FLinearColor(Row->Color) : Fallback;
+	}
+
+	float Value(const UObject* WorldContext, FName Key, float Fallback)
+	{
+		const FUIStyleTableRow* Row = FindRow(WorldContext, Key);
+		return Row ? Row->Value : Fallback;
+	}
+
+	void ApplyTextStyle(const UObject* WorldContext, FSlateFontInfo& Info, FName FontKey, FName SizeKey)
+	{
+		ApplyFont(WorldContext, Info, FontKey);
+		Info.Size = Value(WorldContext, SizeKey, Info.Size);
 	}
 
 	FLinearColor GradeColor(const UObject* WorldContext, uint8 Grade)

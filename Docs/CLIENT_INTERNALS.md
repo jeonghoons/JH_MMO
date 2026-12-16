@@ -22,7 +22,7 @@
 
 ## 5. UI 확인 도구 (UI1·UI3·UI7)
 
-- PIE 위젯 조작(`ui_pie`, UI7, D-275): Claude가 PIE 위젯을 조작할 때는 `world_step` `ui_pie`(`{"actions": [["set", 이름, 글자], ["type", 이름, 글자](바뀜 이벤트까지), ["click", 이름](꺼진 버튼은 누르지 않음), ["enter", 이름], ["read", 이름]]}`, 2인 PIE에서 같은 이름의 위젯이 다른 창에도 있으면 `"owner": "WBP_Auction"`처럼 창을 정함 — 한 호출 안에서는 프레임이 진행되지 않으므로 서버 응답은 다음 호출에서 읽음), 에디터 월드 촬영은 `ui_shot`, PNG → UI 텍스처는 `ui_import_texture`.
+- PIE 위젯 조작(`ui_pie`, UI7, D-275): Claude가 PIE 위젯을 조작할 때는 `world_step` `ui_pie`(`{"actions": [["set", 이름, 글자], ["type", 이름, 글자](바뀜 이벤트까지), ["click", 이름](꺼진 버튼은 누르지 않음), ["enter", 이름], ["read", 이름]]}`, 2인 PIE에서 같은 이름의 위젯이 다른 창에도 있으면 `"owner": "WBP_Auction"`처럼 창을 정함 — 한 호출 안에서는 프레임이 진행되지 않으므로 서버 응답은 다음 호출에서 읽음), 창 틀 확인은 `ui_frame`(UI9 — `{"world", "owner": "WBP_Quest", "move": [dx, dy], "close": true}`, 지금 레벨의 창 틀만 골라 `MoveBy`·`CloseByButton`을 부르고 옮긴 거리를 돌려줌, 크기 값은 0으로 나와 쓰지 않음), 에디터 월드 촬영은 `ui_shot`, PNG → UI 텍스처는 `ui_import_texture`.
 - 공용 UI 스타일(UI1, D-270): 확인은 개발 콘솔 `UIToggle <창 이름>`(`WidgetNames`)·`Shot showui`(UI 포함 캡처, PIE를 1920×992 별도 창으로)·`world_step` `pp_fonts`.
 - 창 틀(UI3, D-271): WBP 위젯 이름·색은 `world_step` `ui_tree`로 덤프.
 

@@ -1,36 +1,20 @@
 ﻿#include "UI/QuestWidget.h"
 #include "UI/UIStyle.h"
-#include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
-#include "Components/ButtonSlot.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
-#include "Fonts/SlateFontInfo.h"
 #include "Data/ItemTableRow.h"
 #include "Data/QuestTableRow.h"
 #include "Managers/JMDataManager.h"
 #include "Managers/JMQuestManager.h"
-#include "UI/AuctionWidget.h"
+#include "UI/ListRow.h"
+#include "UI/WindowFrame.h"
 
 namespace
 {
-	const FLinearColor DoneTextColor(0.55f, 0.55f, 0.55f, 1.f);
-	const FLinearColor ReadyTextColor(1.f, 0.85f, 0.3f, 1.f);
-
 	void SetShown(UWidget* Widget, bool bShown)
 	{
 		if (Widget) Widget->SetVisibility(bShown ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	}
-
-	// 퀘스트 줄 버튼 안의 글자
-	UTextBlock* MakeText(UWidgetTree* Tree, int32 FontSize)
-	{
-		UTextBlock* Block = Tree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
-		FSlateFontInfo FontInfo = Block->GetFont();
-		JMUIStyle::ApplyFont(Tree->GetTypedOuter<UUserWidget>(), FontInfo, JMUIStyle::Body);   // 공용 글꼴(D-270)
-		FontInfo.Size = FontSize;
-		Block->SetFont(FontInfo);
-		return Block;
 	}
 
 	FString ItemName(const UJMDataManager* DataManager, int32 ItemId)
@@ -50,7 +34,7 @@ void UQuestWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 	if (BtnAction) BtnAction->OnClicked.AddUniqueDynamic(this, &UQuestWidget::OnActionClicked);
-	if (BtnClose) BtnClose->OnClicked.AddUniqueDynamic(this, &UQuestWidget::OnCloseClicked);
+	if (Frame) CloseHandle = Frame->OnCloseClicked.AddUObject(this, &UQuestWidget::OnCloseClicked);
 	if (UJMQuestManager* Quest = GetQuestManager())
 	{
 		QuestChangedHandle = Quest->OnQuestChanged.AddUObject(this, &UQuestWidget::Refresh);
@@ -64,6 +48,7 @@ void UQuestWidget::NativeDestruct()
 	{
 		Quest->OnQuestChanged.Remove(QuestChangedHandle);
 	}
+	if (Frame) Frame->OnCloseClicked.Remove(CloseHandle);
 	Super::NativeDestruct();
 }
 
@@ -74,32 +59,30 @@ void UQuestWidget::Refresh()
 	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const bool bAtNpc = Quest->IsAtNpc();
 
-	if (TxtTitle) TxtTitle->SetText(FText::FromString(bAtNpc ? TEXT("퀘스트 — 대화") : TEXT("퀘스트 목록")));
+	if (Frame) Frame->SetTitle(FText::FromString(bAtNpc ? TEXT("퀘스트 — 대화") : TEXT("퀘스트 목록")));
 
 	RowQuestIds = Quest->GetWindowQuestIds();
 	SetShown(TxtEmpty, RowQuestIds.Num() == 0);
 	if (TxtEmpty) TxtEmpty->SetText(FText::FromString(bAtNpc ? TEXT("이 NPC에게서 받을 퀘스트가 없습니다.") : TEXT("받은 퀘스트가 없습니다.")));
 
-	// 줄은 퀘스트 수만큼만 보인다. 모자라면 만들고 남으면 숨긴다(경매 창 줄과 같은 버튼).
-	while (QuestList && WidgetTree && Rows.Num() < RowQuestIds.Num())
+	// 줄은 퀘스트 수만큼만 보인다. 모자라면 만들고 남으면 숨긴다(공통 목록 줄, UI9).
+	while (QuestList && RowClass && Rows.Num() < RowQuestIds.Num())
 	{
-		UAuctionRowButton* Row = WidgetTree->ConstructWidget<UAuctionRowButton>(UAuctionRowButton::StaticClass());
-		UTextBlock* Label = MakeText(WidgetTree, RowFontSize);
-		if (UButtonSlot* ButtonSlot = Cast<UButtonSlot>(Row->AddChild(Label)))
-		{
-			ButtonSlot->SetHorizontalAlignment(HAlign_Left);
-			ButtonSlot->SetPadding(FMargin(8.f, 3.f));
-		}
-		Row->Setup(Rows.Num(), Label);
+		UListRow* Row = CreateWidget<UListRow>(this, RowClass);
+		if (Row == nullptr) break;
+		Row->Setup(Rows.Num());
 		Row->OnRowClicked.BindUObject(this, &UQuestWidget::OnRowClicked);
 		QuestList->AddChild(Row);
 		Rows.Add(Row);
 	}
 
 	const int32 Selected = Quest->GetSelectedQuestId();
+	const FLinearColor TextColor = JMUIStyle::Color(this, JMUIStyle::Token::TextPrimary);
+	const FLinearColor ReadyColor = JMUIStyle::Color(this, JMUIStyle::Token::TextHighlight, FLinearColor(1.f, 0.85f, 0.3f));
+	const FLinearColor DoneColor = JMUIStyle::Color(this, JMUIStyle::Token::TextMuted, FLinearColor(0.55f, 0.55f, 0.55f));
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
-		UAuctionRowButton* Row = Rows[Index];
+		UListRow* Row = Rows[Index];
 		if (Row == nullptr) continue;
 		if (!RowQuestIds.IsValidIndex(Index))
 		{
@@ -112,11 +95,11 @@ void UQuestWidget::Refresh()
 		const Protocol::QuestState State = Quest->GetState(QuestId);
 		const bool bReady = Quest->IsReadyToComplete(QuestId);
 		FString Text;
-		FLinearColor Color = FLinearColor::White;
-		if (bReady) { Text = FString::Printf(TEXT("? %s"), *Name); Color = ReadyTextColor; }
+		FLinearColor Color = TextColor;
+		if (bReady) { Text = FString::Printf(TEXT("? %s"), *Name); Color = ReadyColor; }
 		else if (State == Protocol::QUEST_STATE_NONE) Text = FString::Printf(TEXT("! %s"), *Name);
 		else if (State == Protocol::QUEST_STATE_ACTIVE) Text = FString::Printf(TEXT("%s (%d/%d)"), *Name, Quest->GetProgress(QuestId), QuestRow ? QuestRow->Count : 0);
-		else { Text = FString::Printf(TEXT("%s · 완료"), *Name); Color = DoneTextColor; }
+		else { Text = FString::Printf(TEXT("%s · 완료"), *Name); Color = DoneColor; }
 		Row->SetRow(Text, QuestId == Selected, Color);
 		Row->SetVisibility(ESlateVisibility::Visible);
 	}

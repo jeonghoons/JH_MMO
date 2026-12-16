@@ -3,13 +3,15 @@
 ## 확정 사항
 - UI는 데이터 기반(UITable 등)으로 구성하되 검은사막/붉은사막 UI를 참고하며 모작하지 않습니다.
 - 위젯 관리는 기존 `JMUIManager`(위젯 스택 매니저)를 사용합니다.
+- 스타일 토큰(UI9, D-366): 글자 크기·간격·색은 `UIStyleTable`의 행 이름이 키인 토큰으로 둡니다 — 숫자 토큰은 `Value` 열(`FontSize_*`·`Pad_Window`·`TitleBarHeight`·`Row_Pad*`), 색 토큰은 `Color` 열(`Text_*`·`Row`·`Row_Selected`). 공통 부품과 C++로 만드는 글자는 토큰만 읽고, 시안을 바꿀 때는 CSV 값만 고칩니다.
+- 창 틀(UI9, D-366): 모든 창은 공통 창 틀 `WBP_Window`(제목줄·닫기 X·제목줄 끌기)를 하나 넣고 내용을 그 내용 칸에 둡니다. 끌어 옮긴 위치는 접속 중에만 기억합니다(화면 밖으로 못 나감, 로그인 화면 복귀 때 기본 자리).
 
 ## 대상
 - HUD: HP 바·수치, 내 이름·레벨, EXP 바, 액티브 칸 5개(숫자키 1~5 — 칸마다 빈 칸/스킬/아이템, 지금은 칸 N = 현재 무기의 스킬 슬롯 N), 쿨타임. 골드는 인벤토리에서 표시(D-148)
 - 인벤토리/장비창, 몬스터 체력바 (기존 `HpBarWidget` 확장)
 
 ## 미정
-- UITable 컬럼과 데이터화 범위 (→ UI9, D-365)
+- 없음 (UITable 컬럼·데이터화 범위는 UI9에서 스타일 토큰으로 정함, D-366)
 
 ## 구현 메모
 
@@ -24,3 +26,10 @@
 
 ### HUD 메뉴 버튼 줄 (UI8)
 - HUD 메뉴 버튼 줄(UI8, D-277): `WBP_CombatHud`의 `MenuBar`의 `BtnMenuInventory`·`Quest`·`Party`·`Auction`은 단축키와 같은 `AJMMyPlayer::Toggle*Window`를 부르고, `BtnMenuSystem`은 HUD 안의 `SystemMenu`를 직접 열고 닫습니다 — **단축키로 여는 창을 추가하면 버튼과 `Toggle*Window`도 함께 넣습니다.** `SystemMenu`(설정·로그인 화면으로·게임 종료)는 `UCombatHudWidget::CloseSystemMenu`로 닫히며 Esc·커서 사라짐에 닫습니다. "로그인 화면으로"는 `ReturnToLogin(빈 글)` — 빈 글이면 확인 창을 띄우지 않습니다.
+
+### 공통 부품·스타일 토큰·새 창 만드는 절차 (UI9)
+- 부품(`Source/JM/UI/`, 부모 `UJMUserWidget`, WBP는 `Content/_Core/UI/Common/`): `UWindowFrame`/`WBP_Window`(`Panel` > `TitleBar`(SizeBox, 높이 `TitleBarHeight`) > `TxtTitle`·`BtnClose` + 내용 칸 NamedSlot `Content`), `UListRow`/`WBP_ListRow`(`RowButton` > `TxtLabel` — 버튼 이름이 `Btn`으로 시작하지 않는 것은 공용 버튼 틀 대신 줄 바탕색 `Row`·`Row_Selected`를 쓰기 위해서, `SetClickable(false)`면 바탕 없이 글자만), `UTooltipBox`/`WBP_Tooltip`(`TxtTitle`·`TxtBody`·`TxtSub`, 빈 줄은 숨김), `UTabButton`/`WBP_Tab`(고른 탭 글자 `Text_Highlight`). 툴팁·탭은 UI11에서 경매 탭·아이템 툴팁에 씁니다.
+- 토큰 읽기: `JMUIStyle::Value(this, 키, 기본값)`·`JMUIStyle::Color(this, 키, 기본값)`·`JMUIStyle::ApplyTextStyle(this, 글꼴정보, 글꼴키, 크기키)`, 키 상수는 `JMUIStyle::Token::*`. 토큰을 더하면 CSV 행 + `Token` 상수 + 읽는 코드를 함께 넣습니다(쓰지 않는 토큰 행은 두지 않음). CSV를 고치면 `reimport_csv`(`DT_UIStyleTable`) — 이미 만들어진 위젯은 다음 생성(레벨 전환·재로그인) 때 반영됩니다.
+- 끌기: 제목줄 왼쪽 버튼으로 끌면 틀이 `RenderTranslation`으로 움직이고 창 위젯(화면 전체) 안으로 고정됩니다. 위치는 `UJMUIManager::SetWindowOffset`(키 = 창 위젯 클래스 이름)에 저장하고 틀의 `NativeConstruct`가 복원하며 `UJMNetworkManager::ReturnToLogin`이 `ClearWindowOffsets`로 비웁니다. 확인 도구 `world_step` `ui_frame`(`{"world", "owner": "WBP_Quest", "move": [dx, dy], "close": true}` — 틀의 `MoveBy`·`CloseByButton`을 부르고 옮긴 거리를 돌려줌, 크기 값은 Python 바인딩에서 0으로 나옴).
+- **새 창 만드는 절차**: ① C++ 창 클래스(부모 `UJMUserWidget`)에 `UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UWindowFrame> Frame`, `NativeConstruct`에서 `Frame->OnCloseClicked.AddUObject(this, 닫기 함수)`(닫는 길은 창마다 — 매니저 `Close` 또는 `UJMUIManager::SetWidgetVisible(이름, false)`), `NativeDestruct`에서 `Remove`. 제목이 상태에 따라 바뀌면 `Frame->SetTitle`. ② WBP: 루트(화면 전체, 투명 Border·`SelfHitTestInvisible`) 아래에 `WBP_Window`를 이름 `Frame`으로 넣고 `Title`을 적은 뒤, 내용 칸 `Content`에 세로 상자를 넣어 내용을 둡니다(`UMGToolSet` `SetNamedSlotContent` → `MoveWidget`). 창 안에 따로 `Panel`·`TxtTitle`·닫기 버튼을 두지 않습니다. ③ 목록 줄은 `TSubclassOf<UListRow> RowClass`(WBP 기본값 `WBP_ListRow`) + `CreateWidget<UListRow>(this, RowClass)` → `Setup(번호)` → `OnRowClicked` → `SetRow(글, 고름, 색)`. 글자 크기·색은 토큰만 씁니다(`EditAnywhere` 크기 속성을 만들지 않음). ④ `AIngameGameModeBase`에서 `RegisterWidget`(ZOrder는 다른 창과 겹치지 않게), 단축키 창이면 HUD 메뉴 버튼·`AJMMyPlayer::Toggle*Window`(UI8). 시범 적용 = 퀘스트·파티 창, 나머지 창은 UI11.
+

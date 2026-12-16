@@ -1,11 +1,13 @@
 ﻿#include "UI/PartyWidget.h"
 #include "UI/UIStyle.h"
-#include "Blueprint/WidgetTree.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
-#include "Fonts/SlateFontInfo.h"
 #include "Managers/JMPartyManager.h"
+#include "UI/JMUIManager.h"
+#include "UI/ListRow.h"
+#include "UI/WidgetNames.h"
+#include "UI/WindowFrame.h"
 
 namespace
 {
@@ -39,6 +41,7 @@ void UPartyWidget::NativeConstruct()
 	if (BtnAccept) BtnAccept->OnClicked.AddUniqueDynamic(this, &UPartyWidget::OnAcceptClicked);
 	if (BtnDecline) BtnDecline->OnClicked.AddUniqueDynamic(this, &UPartyWidget::OnDeclineClicked);
 	if (BtnLeave) BtnLeave->OnClicked.AddUniqueDynamic(this, &UPartyWidget::OnLeaveClicked);
+	if (Frame) CloseHandle = Frame->OnCloseClicked.AddUObject(this, &UPartyWidget::OnCloseClicked);
 
 	if (UJMPartyManager* Party = GetPartyManager())
 	{
@@ -53,6 +56,7 @@ void UPartyWidget::NativeDestruct()
 	{
 		Party->OnPartyChanged.Remove(PartyChangedHandle);
 	}
+	if (Frame) Frame->OnCloseClicked.Remove(CloseHandle);
 	Super::NativeDestruct();
 }
 
@@ -78,23 +82,22 @@ void UPartyWidget::Refresh()
 	SetShown(BtnLeave, bInParty);
 	if (MemberList == nullptr) return;
 
-	// 줄은 인원만큼만 보인다. 모자라면 만들고 남으면 숨긴다.
-	while (MemberRows.Num() < Members.Num())
+	// 줄은 인원만큼만 보인다. 모자라면 만들고 남으면 숨긴다(공통 목록 줄, 누를 수 없음 — UI9).
+	while (RowClass && MemberRows.Num() < Members.Num())
 	{
-		UTextBlock* Row = WidgetTree ? WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass()) : nullptr;
+		UListRow* Row = CreateWidget<UListRow>(this, RowClass);
 		if (Row == nullptr) return;
-		FSlateFontInfo FontInfo = Row->GetFont();
-		JMUIStyle::ApplyFont(this, FontInfo, JMUIStyle::Body);   // 공용 글꼴(D-270)
-		FontInfo.Size = MemberFontSize;
-		Row->SetFont(FontInfo);
+		Row->SetClickable(false);
 		MemberList->AddChild(Row);
 		MemberRows.Add(Row);
 	}
 
 	const int32 MyId = Party->GetMyId();
+	const FLinearColor TextColor = JMUIStyle::Color(this, JMUIStyle::Token::TextPrimary);
+	const FLinearColor MyColor = JMUIStyle::Color(this, JMUIStyle::Token::TextHighlight, FLinearColor(1.f, 0.85f, 0.3f));
 	for (int32 Index = 0; Index < MemberRows.Num(); ++Index)
 	{
-		UTextBlock* Row = MemberRows[Index];
+		UListRow* Row = MemberRows[Index];
 		if (Row == nullptr) continue;
 		if (!Members.IsValidIndex(Index))
 		{
@@ -104,10 +107,9 @@ void UPartyWidget::Refresh()
 
 		const FJMPartyMember& Member = Members[Index];
 		const bool bLeader = Member.ObjectId == Party->GetLeaderId();
-		Row->SetText(FText::FromString(FString::Printf(TEXT("%s %s   Lv.%d   %s"),
-			bLeader ? TEXT("[파티장]") : TEXT("[파티원]"), *Member.Name, Member.Level, RoomKindText(Member.Kind))));
-		// 내 줄은 노란색
-		Row->SetColorAndOpacity(FSlateColor(Member.ObjectId == MyId ? FLinearColor(1.f, 0.85f, 0.3f) : FLinearColor::White));
+		// 내 줄은 강조색
+		Row->SetRow(FString::Printf(TEXT("%s %s   Lv.%d   %s"), bLeader ? TEXT("[파티장]") : TEXT("[파티원]"), *Member.Name, Member.Level, RoomKindText(Member.Kind)),
+			false, Member.ObjectId == MyId ? MyColor : TextColor);
 		Row->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}
 }
@@ -125,4 +127,13 @@ void UPartyWidget::OnDeclineClicked()
 void UPartyWidget::OnLeaveClicked()
 {
 	if (UJMPartyManager* Party = GetPartyManager()) Party->Leave();
+}
+
+void UPartyWidget::OnCloseClicked()
+{
+	// P 키와 같은 길(UJMUIManager가 입력 모드도 갱신)
+	if (UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr)
+	{
+		UIManager->SetWidgetVisible(WidgetNames::Party, false);
+	}
 }

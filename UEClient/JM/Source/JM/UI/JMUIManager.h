@@ -82,6 +82,12 @@ public:
     // 대기(Waiting) 메시지만 닫는다. 떠 있는 것이 확인 메시지면 그대로 둔다.
     void CloseWaitingMessage();
 
+    // 끌어 옮긴 창 위치(UI9, D-366): 창 위젯 클래스 이름 → 기본 자리에서 옮긴 거리. 접속 중에만 기억한다
+    // (레벨 전환으로 창이 다시 만들어져도 유지, 로그인 화면 복귀 때 ClearWindowOffsets로 비움). UWindowFrame이 읽고 쓴다.
+    bool FindWindowOffset(FName WindowKey, FVector2D& OutOffset) const;
+    void SetWindowOffset(FName WindowKey, const FVector2D& Offset) { WindowOffsets.Add(WindowKey, Offset); }
+    void ClearWindowOffsets() { WindowOffsets.Reset(); }
+
 private:
     struct FPendingSystemMessage
     {
@@ -109,5 +115,7 @@ private:
     // 아직 띄우지 못한 시스템 메시지와, 지금 화면에 떠 있는지 여부
     TArray<FPendingSystemMessage> PendingSystemMessages;
     bool bSystemMessageShown = false;
+
+    TMap<FName, FVector2D> WindowOffsets;
 
 };

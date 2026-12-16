@@ -267,3 +267,13 @@ void UJMUIManager::ShowNextSystemMessage()
     OpenedWindows.AddUnique(WidgetNames::SystemMessage);
     UpdateInputMode();
 }
+
+bool UJMUIManager::FindWindowOffset(FName WindowKey, FVector2D& OutOffset) const
+{
+    if (const FVector2D* Found = WindowOffsets.Find(WindowKey))
+    {
+        OutOffset = *Found;
+        return true;
+    }
+    return false;
+}
