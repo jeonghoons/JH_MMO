@@ -5,7 +5,7 @@
 (pp_aim만 예외 — 내 컨트롤러 회전을 바꿔 조준 방향을 맞춘다. 위치·판정은 서버 권위라 건드리지 않음).
 
 단계(world_step의 step, args.world = PIE 창 번호):
-  pp_probe  {"radius_m": 30}  → 내 캐릭터 몽타주·무기/방패 부착·HP·MP, 가까운 몬스터 HP 비율, 살아 있는 파티클 템플릿
+  pp_probe  {"radius_m": 30}  → 내 캐릭터 몽타주·무기/방패 부착·HP·MP, 가까운 몬스터 HP 비율, 살아 있는 파티클 템플릿, 가까운 다른 플레이어의 몽타주·무기 부착
   pp_aim    {"target": "nearest"} 또는 {"yaw", "pitch"} → 컨트롤러 회전을 가장 가까운 몬스터 쪽으로
 """
 import math
@@ -123,6 +123,16 @@ def probe(args):
             mons.append({"at": _m(a.get_actor_location()), "dist_m": round(d / 100.0, 2), "hp": _hp_ratio(a, bars), "anim": _anim(a)["montage"]})
     mons.sort(key=lambda x: x["dist_m"])
     out["monsters"] = mons[: int(args.get("max_monsters", 5))]
+    # 다른 플레이어의 무기 부착(관찰자 화면 판정 — GP8 부활 뒤 무기 위치). 상점 NPC 등 같은 클래스도 함께 나온다
+    others = []
+    for a in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.Character):
+        if a == me or a.get_class().get_name() != "BP_Player_C":
+            continue
+        d = (a.get_actor_location() - center).length()
+        if d <= radius:
+            others.append({"at": _m(a.get_actor_location()), "dist_m": round(d / 100.0, 2), "anim": _anim(a), "attached": _attachments(a)})
+    others.sort(key=lambda x: x["dist_m"])
+    out["players"] = others[:4]
     out["particles"] = _particles(world, center, radius)
     cams = me.get_components_by_class(unreal.CameraComponent)
     if cams:

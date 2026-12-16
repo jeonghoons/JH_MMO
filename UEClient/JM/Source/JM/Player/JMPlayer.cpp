@@ -123,6 +123,28 @@ void AJMPlayer::OnDamaged(int32_t Damage, int32_t RemainHP)
 	if (bWeaponDrawn && !IsSkillAiming()) RestartSheatheTimer();
 }
 
+void AJMPlayer::OnDead()
+{
+	Super::OnDead();   // 안에서 조준을 풀며 넣기 타이머를 다시 걸 수 있으므로 그 뒤에 지운다
+	GetWorldTimerManager().ClearTimer(SheatheTimer);
+	GetWorldTimerManager().ClearTimer(SheatheSwapTimer);
+}
+
+void AJMPlayer::OnRevive(const Protocol::PositionInfo& Pos, int32 Hp)
+{
+	Super::OnRevive(Pos, Hp);
+	if (!bCanSheathe || bAlwaysDrawn) return;   // 넣을 수 없는 무기는 늘 손
+	GetWorldTimerManager().ClearTimer(SheatheTimer);
+	GetWorldTimerManager().ClearTimer(SheatheSwapTimer);
+	if (SheatheMontage)
+	{
+		if (UAnimInstance* Anim = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr)
+			if (Anim->Montage_IsPlaying(SheatheMontage)) Anim->Montage_Stop(0.f, SheatheMontage);
+	}
+	bWeaponDrawn = false;
+	if (Equipment) Equipment->SetWeaponOnBack(true);
+}
+
 void AJMPlayer::DrawWeapon()
 {
 	if (!bCanSheathe) return;

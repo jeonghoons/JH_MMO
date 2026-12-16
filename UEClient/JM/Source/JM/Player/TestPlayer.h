@@ -39,6 +39,11 @@ public:
 	UFUNCTION(Exec)
 	void TestMonster(int32 TemplateId, const FString& Action, float Value = 0.f);
 
+	// 콘솔: TestDeath <동작> [초] — 서버 없이 내 캐릭터의 사망·부활 연출을 본다(GP8 부활 뒤 무기 위치, 2026-12-16).
+	// 실제 게임과 같은 OnDead·OnRevive를 부른다. 동작: attack <초>(기본 공격 뒤 그 초에 사망 — 넣기 동작 도중 사망 재현) / dead / revive(제자리, HP 최대)
+	UFUNCTION(Exec)
+	void TestDeath(const FString& Action, float Value = 0.f);
+
 	virtual void Tick(float DeltaSeconds) override;
 
 protected:
@@ -106,6 +111,8 @@ protected:
 	TArray<TWeakObjectPtr<class ANpcCharacter>> TestMonsters;
 	// 가짜 ObjectInfo id가 겹치지 않게 늘기만 하는 번호
 	int32 TestMonsterSerial = 0;
+	// TestDeath attack의 사망 예약
+	FTimerHandle TestDeathTimer;
 
 	float LookSensitivityYaw = 1.f;
 	float LookSensitivityPitch = 1.f;

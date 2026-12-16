@@ -288,6 +288,44 @@ void ATestPlayer::TestEquip(int32 Part, int32 ItemId)
 	}
 }
 
+void ATestPlayer::TestDeath(const FString& Action, float Value)
+{
+	if (Action.Equals(TEXT("attack"), ESearchCase::IgnoreCase))
+	{
+		if (IsDeadActor()) return;
+		GetWorldTimerManager().ClearTimer(TestDeathTimer);
+		PlaySkillSlot(0);
+		// 실제 게임의 공격 경로(OnAttack → 넣기 타이머)를 탔을 때만 사망을 예약한다(AttackMontageOverride·스킬 조회 실패는 그 경로를 건너뜀)
+		if (!IsAttackMontagePlaying())
+		{
+			UE_LOG(LogJMPlayer, Warning, TEXT("TestDeath attack: OnAttack path not taken (montage override or no skill) — death not scheduled"));
+			return;
+		}
+		GetWorldTimerManager().SetTimer(TestDeathTimer, this, &ATestPlayer::OnDead, FMath::Max(Value, 0.01f), false);
+	}
+	else if (Action.Equals(TEXT("dead"), ESearchCase::IgnoreCase))
+	{
+		GetWorldTimerManager().ClearTimer(TestDeathTimer);
+		if (!IsDeadActor()) OnDead();
+	}
+	else if (Action.Equals(TEXT("revive"), ESearchCase::IgnoreCase))
+	{
+		if (!IsDeadActor()) return;
+		const FVector Loc = GetActorLocation();
+		Protocol::PositionInfo Pos;
+		Pos.set_x(Loc.X); Pos.set_y(Loc.Y); Pos.set_z(Loc.Z);
+		Pos.set_yaw(GetActorRotation().Yaw);
+		// 시험 폰은 스탯을 받지 않아 max_hp가 0일 수 있다 — 무기·자세 확인용이라 HP는 1 이상이면 된다
+		OnRevive(Pos, FMath::Max(ObjectInfo.stat().max_hp(), 1));
+	}
+	else
+	{
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestDeath: unknown action '%s' (attack <sec> / dead / revive)"), *Action);
+		return;
+	}
+	UE_LOG(LogJMPlayer, Log, TEXT("TestDeath: %s %.2f"), *Action, Value);
+}
+
 void ATestPlayer::TestFx(const FString& Name)
 {
 	if (Name.Equals(TEXT("stop"), ESearchCase::IgnoreCase))
