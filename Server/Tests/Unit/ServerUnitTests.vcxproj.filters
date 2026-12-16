@@ -36,6 +36,9 @@
     <ClCompile Include="MoveBudgetTest.cpp">
       <Filter>Game</Filter>
     </ClCompile>
+    <ClCompile Include="IdRangeTest.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
     <ClCompile Include="MoveHeightTest.cpp">
       <Filter>Game</Filter>
     </ClCompile>

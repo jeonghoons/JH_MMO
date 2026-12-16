@@ -92,6 +92,7 @@
     <ClCompile Include="AoiIndexTest.cpp" />
     <ClCompile Include="AuctionCountTest.cpp" />
     <ClCompile Include="DamageTest.cpp" />
+    <ClCompile Include="IdRangeTest.cpp" />
     <ClCompile Include="InventoryPlanTest.cpp" />
     <ClCompile Include="JobQueueTest.cpp" />
     <ClCompile Include="ListenerTest.cpp" />

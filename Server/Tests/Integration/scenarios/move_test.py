@@ -238,10 +238,16 @@ def t_height():
     c2 = mk.Client("Test2").enter()
     try:
         c1.corrections = 0
-        # 시작 지점이 다르면 Test1이 Test2 쪽으로 걸어가 시야에 들어간다(마을은 평지라 z는 그대로)
-        if c1.id not in c2.objects:
-            c1.walk_to(c2.x, c2.y, stop_cm=300)
-            c2.pump_until(lambda: c1.id in c2.objects, 5.0, "Test2 시야의 Test1")
+        # 시작 지점(4곳, 들어오는 순서대로 돌아감)이 다르면 Test2가 다시 들어와 Test1과 같은 지점에 선다.
+        # 걸어가지 않는다 — 지점 사이 직선이 마을 건물에 걸리면 내비메시가 막고, 그동안 Test2가 유휴 시간 초과로 끊겼다(SV6 회귀에서 2회)
+        for _ in range(3):
+            if c1.id in c2.objects:
+                break
+            c2.close()
+            time.sleep(1.0)   # 앞 접속의 정리(저장)가 끝난 뒤 다시 로그인
+            c2 = mk.Client("Test2").enter()
+            c1.pump(0.1)
+        c2.pump_until(lambda: c1.id in c2.objects, 5.0, "Test2 시야의 Test1")
         stand_z = c1.z            # 서버가 준 정직한 높이(시작 마커 = 바닥 + 100, 서버 서기 높이 = 내비메시 바닥 + 96과 몇 cm 차이)
         corr0 = c1.corrections
 

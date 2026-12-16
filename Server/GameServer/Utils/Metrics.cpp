@@ -267,7 +267,7 @@ namespace
 				"quest(total accept/complete/kill/reject save sent/fail inflight)={}/{}/{}/{} {}/{} {} mailNotice={} "
 				"tickSplit(timerLate p99/max ms queueWait p50/p99/max ms ahead p50/p99/max moves p50/p99/max)={:.1f}/{:.1f} {:.1f}/{:.1f}/{:.1f} {:.0f}/{:.0f}/{:.0f} {:.0f}/{:.0f}/{:.0f} "
 				"loginRate(accepts/logins per s)={:.0f}/{:.0f} loginMs(total p50/p99/max dbExec p50/p99 lobby p99)={:.1f}/{:.1f}/{:.1f} {:.1f}/{:.1f} {:.1f} "
-				"dbWait(p50/p99/max ms queueMax)={:.1f}/{:.1f}/{:.1f} {} moveBatch(packets/entries/early per s)={:.0f}/{:.0f}/{:.0f} acceptFails={}",
+				"dbWait(p50/p99/max ms queueMax)={:.1f}/{:.1f}/{:.1f} {} moveBatch(packets/entries/early per s)={:.0f}/{:.0f}/{:.0f} acceptFails={} monsterIds={}",
 				NetStats::Sessions.load(), rooms, players, Metrics::Monsters.load(), inPs, outPs, sendCallsPs, bufsPerSend, atkReqPs, atkOkPs, Metrics::ZonesCreated.load(), Metrics::ZoneHits.load(),
 				Metrics::MoveAccepted.load(), Metrics::MoveRejectSpeed.load(), Metrics::MoveRejectNav.load(), Metrics::MoveRejectInvalid.load(),
 				Metrics::MoveDroppedStale.load(), Metrics::MoveDroppedRate.load(), Metrics::MoveHeightFixed.load(), Metrics::MoveHeightDiffMaxCm.exchange(0),
@@ -311,7 +311,7 @@ namespace
 				tAhead.p50, tAhead.p99, tAhead.max, tMoves.p50, tMoves.p99, tMoves.max,
 				acceptsPs, loginsPs, lgTotal.p50 / 1000.0, lgTotal.p99 / 1000.0, lgTotal.max / 1000.0, lgExec.p50 / 1000.0, lgExec.p99 / 1000.0, lgLobby.p99 / 1000.0,
 				dbWait.p50 / 1000.0, dbWait.p99 / 1000.0, dbWait.max / 1000.0, dbQueueMax,
-				mbPacketsPs, mbEntriesPs, mbEarlyPs, NetStats::AcceptFails.load());
+				mbPacketsPs, mbEntriesPs, mbEarlyPs, NetStats::AcceptFails.load(), Room::MonsterIds().InUseCount());
 
 			auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
 			csv << runId << "," << now << "," << NetStats::Sessions.load() << "," << rooms << "," << players << ","

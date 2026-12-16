@@ -5,12 +5,17 @@
 #include "Job/Timer.h"
 #include "Game/World/GameMap.h"
 #include "Data/ServerData.h"
+#include "Game/Room/MonsterIdPool.h"
 #include <deque>
 
 // Room은 자기 정체(RoomInfo: id·종류·채널·구역·레벨 이름)를 갖고, 레벨 수치는 그 레벨의 WorldTable 행에서 읽는다(DG3a, D-215).
 // Room별 정원은 없다 — 채널 인원은 WorldService가 센다.
+// 오브젝트 id 범위(SV6). 패킷은 int32 그대로. 플레이어 id = 세션 번호(1 ~ Listener::SESSION_ID_LAST, 끝에서 1로)
+constexpr int MONSTER_ID_BEGIN = 500000000;    // 몬스터 id(전역 MonsterIdPool — 끝에서 처음으로, 쓰는 중인 id는 건너뜀)
+constexpr int MONSTER_ID_LAST = 899999999;
+constexpr int NPC_ID_BEGIN = 900000000;        // 마을 NPC 오브젝트 id 시작(방을 만들 때 마커 순서대로, L4)
 constexpr int DROP_ID_BEGIN = 1000000000;      // 드랍 오브젝트 id 시작(방마다 따로 증가, int32 끝에 닿으면 처음으로)
-constexpr int NPC_ID_BEGIN = 900000000;        // 마을 NPC 오브젝트 id 시작(방을 만들 때 마커 순서대로 — 플레이어·몬스터·드랍과 겹치지 않음, L4)
+static_assert(Listener::SESSION_ID_LAST < MONSTER_ID_BEGIN && MONSTER_ID_LAST < NPC_ID_BEGIN && NPC_ID_BEGIN < DROP_ID_BEGIN, "오브젝트 id 범위가 겹칩니다");
 constexpr int MAX_CHAT_LEN = 100;               // 채팅 한 줄 최대 글자 수(UTF-16 문자 기준)
 constexpr size_t AUCTION_KEYWORD_MAX = 20;       // 경매 검색어 최대 글자 수(UTF-16 문자 기준, D-281)
 constexpr long long CHAT_MIN_INTERVAL_MS = 500;  // 같은 플레이어의 채팅 최소 간격(도배 방지)
@@ -213,10 +218,11 @@ public:
 	void SpawnMonster(int spawnIndex, int templateId, int respawnMs);
 	void RemoveMonster(int monsterId);   // 사망한 몬스터를 월드에서 제거하고 리스폰을 예약한다.
 	void NpcMove(shared_ptr<Monster> monster);
-	int MonsterIdGenerator()
+	// 모든 방이 함께 쓰는 몬스터 id 발급기(SV6). 받은 id는 몬스터를 월드에서 지울 때 Release
+	static MonsterIdPool& MonsterIds()
 	{
-		static atomic<int> _midGenerator = 100000;
-		return ++_midGenerator;
+		static MonsterIdPool pool(MONSTER_ID_BEGIN, MONSTER_ID_LAST);
+		return pool;
 	}
 
 

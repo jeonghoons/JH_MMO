@@ -351,5 +351,14 @@ int RunHeadless()
 		printf("\n");
 	}
 
-	return 0;
+	// 실행 결과(SV6): load.sh가 이 종료값으로 실패를 알린다. 재시도로 회복되는 로그인 실패(BUSY 등)는 보지 않는다.
+	// --chaos는 잘못된 요청으로 서버가 끊는 것이 정상이라 예상 밖 끊김을 빼고 본다.
+	string failWhy;
+	if (GStat.connectFail.load() > 0) failWhy += " connectFail=" + to_string(GStat.connectFail.load());
+	if (GStat.loginGiveUp.load() > 0) failWhy += " loginGiveUp=" + to_string(GStat.loginGiveUp.load());
+	if (GStat.protocolError.load() > 0) failWhy += " protocolError=" + to_string(GStat.protocolError.load());
+	if (!GConfig.chaos && GStat.unexpectedClose.load() > 0) failWhy += " unexpectedClose=" + to_string(GStat.unexpectedClose.load());
+	if (GStat.loginOk.load() == 0) failWhy += " loginOk=0";
+	printf("[summary] result=%s%s\n", failWhy.empty() ? "PASS" : "FAIL", failWhy.c_str());
+	return failWhy.empty() ? 0 : 2;
 }

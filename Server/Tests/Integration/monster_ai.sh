@@ -36,6 +36,7 @@ WPID="$(server_pid_for "$(basename "$OUT")*")"
 wait_port $PORT
 sleep 7
 (cd "$HERE/scenarios" && python -I -X utf8 monster_ai_test.py $PORT) 2>&1 | tee "$RUN/test_out.txt"
+TEST_RC=${PIPESTATUS[0]}   # tee가 아니라 시나리오의 종료값(SV6)
 sleep 3
 STOP_OK=1; stop_own_server "$WPID" "$(basename "$OUT")*" "$CTL" "$SPID" || STOP_OK=0
 wait $SPID 2>/dev/null
@@ -43,4 +44,7 @@ unset JH_DATA_DIR
 sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_after.txt" 2>&1 || echo "계정 복원 실패(끝난 뒤)"
 grep -c "^PASS" "$RUN/test_out.txt" | xargs echo "PASS 수:"
 echo "결과: $RUN"
-[ "$STOP_OK" = "1" ] || { echo "FAIL 서버 정상 종료 실패"; exit 1; }
+RC=0
+[ "$STOP_OK" = "1" ] || { echo "FAIL 서버 정상 종료 실패"; RC=1; }
+[ "$TEST_RC" = "0" ] || { echo "FAIL 시나리오 종료값 $TEST_RC(FAIL 줄 $(grep -c "^FAIL" "$RUN/test_out.txt"))"; RC=1; }
+exit $RC

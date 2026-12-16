@@ -101,6 +101,7 @@
     <ClInclude Include="Game\Object\Monster.h" />
     <ClInclude Include="Game\Object\Player.h" />
     <ClInclude Include="Game\Object\StatComponent.h" />
+    <ClInclude Include="Game\Room\MonsterIdPool.h" />
     <ClInclude Include="Game\Room\Room.h" />
     <ClInclude Include="Game\Room\RoomCombat.h" />
     <ClInclude Include="Game\Room\RoomDrops.h" />

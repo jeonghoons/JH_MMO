@@ -108,6 +108,9 @@
     <ClInclude Include="Game\Object\StatComponent.h">
       <Filter>Game\Object</Filter>
     </ClInclude>
+    <ClInclude Include="Game\Room\MonsterIdPool.h">
+      <Filter>Game\Room</Filter>
+    </ClInclude>
     <ClInclude Include="Game\Room\Room.h">
       <Filter>Game\Room</Filter>
     </ClInclude>

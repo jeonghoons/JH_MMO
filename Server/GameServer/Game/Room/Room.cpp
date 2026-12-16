@@ -63,6 +63,8 @@ void Room::Close()
 		if (_monsters.count(it->first)) it = _objects.erase(it);
 		else ++it;
 	}
+	for (const auto& [monsterId, monster] : _monsters)
+		MonsterIds().Release(monsterId);
 	_monsters.clear();
 	GetDrops().Clear();
 	GetCombat().Clear();
@@ -784,6 +786,7 @@ void Room::PlayerChat(shared_ptr<Player> player, wstring msg)
 void Room::NpcEnterRoom(shared_ptr<Monster> monster)
 {
 	if (false == AddObject(monster)) {
+		MonsterIds().Release(monster->GetId());   // 월드에 넣지 못한 몬스터의 id를 돌려준다(SV6)
 		return;
 	}
 
@@ -812,8 +815,14 @@ void Room::SpawnMonster(int spawnIndex, int templateId, int respawnMs)
 		return;
 	}
 
+	const int monsterId = MonsterIds().Acquire();
+	if (monsterId == 0)
+	{
+		LOG_ERROR("Room", "몬스터 id가 모두 쓰는 중이라 스폰하지 않습니다(마커 {})", spawnIndex);
+		return;
+	}
 	shared_ptr<Monster> monster = make_shared<Monster>(templateId);
-	monster->SetId(MonsterIdGenerator());
+	monster->SetId(monsterId);
 	monster->SetSpawnInfo(spawnIndex, respawnMs);
 	// 던전의 우두머리(구역 이름 boss — D-225): 전부 죽으면 클리어(OnBossDead)
 	if (_info.kind == RoomKind::Dungeon && spawn.ZoneName == ZONE_BOSS)
@@ -877,6 +886,7 @@ void Room::RemoveMonster(int monsterId)
 
 	RemoveObject(monsterId);
 	_monsters.erase(monsterId);
+	MonsterIds().Release(monsterId);
 	Metrics::Monsters.fetch_sub(1);
 
 	// SpawnTable.RespawnSec -1 = 다시 나오지 않는다(던전, DG3c)

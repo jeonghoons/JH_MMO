@@ -80,6 +80,7 @@ Server/
 
 **전투·몬스터**
 - **시전 요청·거부 (CP1)**: **`RoomCombat::CastSkill`에 거부 조건을 추가하면 조용히 `return`하지 말고 `reject(사유)`를 부릅니다**(빠지면 클라이언트가 2초 동안 다음 시전을 못 보냄). 상세 [COMBAT_SKILL "CP1 구현 메모"](../Docs/DESIGN_COMBAT_SKILL.md).
+- **오브젝트 id (SV6, D-378)**: 범위는 `Room.h` 머리(플레이어 = 세션 번호 ~ `Listener::SESSION_ID_LAST`, 몬스터·NPC·드랍). **몬스터를 월드에서 빼는 경로를 추가하면 `Room::MonsterIds().Release`를 함께 부릅니다** — 빠지면 그 id가 쓰는 중으로 남고, 회귀가 서버 종료 줄 "몬스터 id 점검"(monsters ≠ monsterIds)으로 실패합니다.
 - **몬스터 AI·스폰·안전 구역 (L3)**: 스킬 판정은 대상의 `Character::GetBodyRadius()`를 범위에 더하므로 **새 판정 경로를 추가하면 함께 더합니다.** **몬스터가 대상을 잡거나 피해를 주고받는 경로를 추가하면 `Monster::IsTargetable`·안전 구역 검사를 넣습니다.** 상세 [DESIGN_MONSTER_AI "구현 메모"](../Docs/DESIGN_MONSTER_AI.md).
 
 ## Room 부품 지도 (CC8, D-329)

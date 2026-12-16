@@ -221,6 +221,8 @@ int main(int argc, char* argv[])
 	LOG_INFO("Shutdown", "정상 종료 시작");
 	DrainPlayers(service);
 	StopThreads(service, threads);
+	// 몬스터 id 반납 점검(SV6): 워커·타이머가 멈춘 뒤라 두 값이 움직이지 않는다. 다르면 id를 돌려주지 않은 제거 경로가 있다(회귀가 이 줄로 판정)
+	LOG_INFO("Shutdown", "몬스터 id 점검 monsters={} monsterIds={}", Metrics::Monsters.load(), Room::MonsterIds().InUseCount());
 	LOG_INFO("Shutdown", "종료 완료");
 	// 로그를 먼저 닫는다 — 창 닫기 처리기는 MarkDone을 보고 돌아가며, 그 즉시 프로세스가 끝난다
 	Logger::Shutdown();

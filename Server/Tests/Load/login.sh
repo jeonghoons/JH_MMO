@@ -22,6 +22,7 @@ wait_time_wait() {
   done
 }
 
+LOGIN_FAIL=0   # 이번 실행의 단계 실패만 센다(부모 환경 값 무시)
 for RATE in ${*:-50 200 800 1600}; do
   case "$RATE" in
     50)  BOTS=1000; DUR=50 ;;
@@ -30,6 +31,7 @@ for RATE in ${*:-50 200 800 1600}; do
     *)   BOTS=5000; DUR=45 ;;
   esac
   wait_time_wait
-  LOGIN=account DUMMYROOM=spread bash "$HERE/load.sh" "login_$RATE" $BOTS $RATE $DUR "--login account --profile idle --town-wander" || echo "[login] $RATE 실패"
+  LOGIN=account DUMMYROOM=spread bash "$HERE/load.sh" "login_$RATE" $BOTS $RATE $DUR "--login account --profile idle --town-wander" || { echo "[login] $RATE 실패"; LOGIN_FAIL=1; }
 done
 echo "[login] 결과: $OUT"
+exit ${LOGIN_FAIL:-0}   # 한 단계라도 실패하면 1(SV6) — 단계는 끝까지 돈다

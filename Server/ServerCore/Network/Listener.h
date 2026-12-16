@@ -25,6 +25,11 @@ public:
 	static constexpr int ACCEPT_RETRY_LIMIT = 3;
 	// 받기 전에 상대가 끊은 연결(WSAECONNRESET)을 한 번에 건너뛰는 상한. 넘으면 보통 실패로 센다(워커가 여기서 끝없이 돌지 않게).
 	static constexpr int ACCEPT_RESET_LIMIT = 64;
+	// 세션 번호(= 게임의 플레이어 오브젝트 id)는 1부터 이 값까지 차례로 주고 끝에서 1로 돌아간다(SV6). 몬스터·NPC·드랍 id는 이보다 큰 범위(GameServer Room.h).
+	// 돌아갈 때 접속 중인 번호를 건너뛰지 않는다 — 한 바퀴(약 5억 접속) 동안 끊기지 않은 세션이 있어야 겹친다(알려진 한계).
+	static constexpr int SESSION_ID_LAST = 499999999;
+	// 이번에 준 번호 다음 번호(단위 시험용으로 따로 둔다)
+	static constexpr int NextSessionId(int id) { return (id >= SESSION_ID_LAST || id < 1) ? 1 : id + 1; }
 
 	Listener() = default;
 	~Listener();
@@ -55,7 +60,12 @@ private:
 	// 받기를 건다. 걸었으면 true. 닫는 중이거나 멈춤으로 들어갔으면 false. 위 ②의 권리를 가진 스레드만 부른다.
 	bool RegisterAccept();
 	void ProcessAccept(AcceptEvent* acceptEvent);
-	int  IdGenerate() { return _clientId++; }
+	int IdGenerate()
+	{
+		int id = _clientId.load();
+		while (!_clientId.compare_exchange_weak(id, NextSessionId(id))) {}
+		return id;
+	}
 
 private:
 	mutex _listenLock;		// _listenSocket 핸들을 넘기는 호출과 Close()의 closesocket을 직렬화한다

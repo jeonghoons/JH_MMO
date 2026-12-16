@@ -144,6 +144,10 @@ EOF
   echo "$last" | grep -qE "chMax\)=[0-9]+/0/0 " || { bad=1; why="$why roster"; }
   echo "$last" | grep -qE "ownerBad\)=\S+ 0/0/0" || { bad=1; why="$why roomMove"; }
   echo "$last" | grep -qE "dungeon\([^)]*\)=0/([0-9]+)/\1 0" || { bad=1; why="$why dungeon"; }
+  # 쓰는 중인 몬스터 id 수 = 월드의 몬스터 수(SV6) — 다르면 id를 돌려주지 않은 제거 경로가 있다. 워커가 멈춘 뒤 찍는 종료 줄로 본다(마지막 [metrics]는 스폰 중간을 읽을 수 있음). 줄이 없어도 실패
+  monLine="$(grep -h "몬스터 id 점검" "$RUN"/logs/*.log | tail -1)"; echo "$monLine" | grep -oE "monsters=[0-9]+ monsterIds=[0-9]+" | tee -a "$RUN/metrics_last.txt"
+  mon="$(echo "$monLine" | grep -oE "monsters=[0-9]+" | cut -d= -f2)"; monIds="$(echo "$monLine" | grep -oE "monsterIds=[0-9]+" | cut -d= -f2)"
+  [ -n "$mon" ] && [ "$mon" = "$monIds" ] || { bad=1; why="$why monsterIds"; }
   if [ "$W" != "raw" ] && [ "$W" != "net" ] && [ "$W" != "login" ]; then
     # 옛 A4.3 raw 판정에는 아래 셋이 없었다(그대로 둠). net·login도 raw와 같은 판정
     echo "$last" | grep -qE "itemOp\([^)]*\)=\S+ 0 " || { bad=1; why="$why itemOpInflight"; }
