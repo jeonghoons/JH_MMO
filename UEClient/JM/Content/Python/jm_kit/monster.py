@@ -1029,25 +1029,27 @@ def _attach_weapon(c, wp, scale, label):
     return wa
 
 
-def showcase(rows, origin=(0.0, 3000.0, 0.0), spacing=220.0, row_gap=320.0, scale=1.5):
+def showcase(rows, origin=(0.0, 3000.0, 0.0), spacing=220.0, row_gap=320.0, scale=1.5, label=True):
     """TestLevel에 몬스터별 한 줄, 동작마다 한 마리씩 세워 반복 재생한다(에디터 뷰포트에서 바로 보임 — 실시간 켜기 필요).
     rows = [{"name": "Wolf", "yaw": 0, "anims": ["Idle", ...]}, ...]. 이름표(TextRender)를 머리 위에 단다.
-    레벨은 저장하지 않는다(정리는 mn_showcase_clear)."""
+    줄마다 "scale"(게임 크기 — MonsterTable.Scale)을 주면 그 줄만 그 크기, "t"(초)를 주면 그 자세로 멈춤, label=False면 이름표 없음(촬영용).
+    origin을 맵 좌표로 주면 그 맵(사냥터·던전 조명)에 세운다(GP9). 레벨은 저장하지 않는다(정리는 mn_showcase_clear)."""
     from jm_kit import preview
     preview.clear(SHOW_PREFIX)
     ox, oy, oz = origin
     placed = []
     for r, row in enumerate(rows):
         name = row["name"]
+        rs = float(row.get("scale", scale))
         mesh = unreal.load_asset(_mesh_path(name))
-        h = mesh.get_bounds().box_extent.z * 2 * scale
+        h = mesh.get_bounds().box_extent.z * 2 * rs
         x = ox - r * row_gap
         n = len(row["anims"])
         for i, key in enumerate(row["anims"]):
             y = oy + ((n - 1) / 2.0 - i) * spacing
             a = EAS().spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(x, y, oz), unreal.Rotator(0, 0, row.get("yaw", 0)))
             a.set_actor_label(f"{SHOW_PREFIX}{name}_{key}")
-            a.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+            a.set_actor_scale3d(unreal.Vector(rs, rs, rs))
             c = a.skeletal_mesh_component
             c.set_skeletal_mesh_asset(mesh)
             c.set_update_animation_in_editor(True)
@@ -1056,12 +1058,24 @@ def showcase(rows, origin=(0.0, 3000.0, 0.0), spacing=220.0, row_gap=320.0, scal
             if seq is None:
                 raise RuntimeError(f"동작 없음: {name} {key}")
             c.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
-            c.override_animation_data(seq, True, True, 0.0, 1.0)
-            c.set_animation(seq)
-            c.play(True)
+            tt = row.get("t")
+            if isinstance(tt, dict):
+                tt = tt.get(key)
+            if tt is not None:
+                # 전후 비교 촬영용: 그 시각 자세로 멈춰 세움(GP9) — "t": 초 또는 {동작: 초}
+                c.override_animation_data(seq, False, False, float(tt), 0.0)
+                c.set_animation(seq)
+                c.set_position(float(tt), False)
+            else:
+                c.override_animation_data(seq, True, True, 0.0, 1.0)
+                c.set_animation(seq)
+                c.play(True)
             wp = row.get("weapon")
             if wp:
-                _attach_weapon(c, wp, scale, f"{SHOW_PREFIX}{name}_{key}_Weapon")
+                _attach_weapon(c, wp, rs, f"{SHOW_PREFIX}{name}_{key}_Weapon")
+            placed.append(f"{name} {key} @({x:.0f},{y:.0f})")
+            if not label:
+                continue
             t = EAS().spawn_actor_from_class(unreal.TextRenderActor, unreal.Vector(x, y, oz + h + 25), unreal.Rotator(0, 0, 0))
             t.set_actor_label(f"{SHOW_PREFIX}{name}_{key}_Label")
             tc = t.text_render
@@ -1069,10 +1083,16 @@ def showcase(rows, origin=(0.0, 3000.0, 0.0), spacing=220.0, row_gap=320.0, scal
             tc.set_editor_property("horizontal_alignment", unreal.HorizTextAligment.EHTA_CENTER)
             tc.set_editor_property("world_size", 22.0)
             tc.set_text_render_color(unreal.Color(255, 230, 80, 255))
-            placed.append(f"{name} {key} @({x:.0f},{y:.0f})")
+    realtime = False
+    try:
+        # 꺼져 있으면 반복 재생 전시물이 T자세로 멈춰 보임(2026-12-16)
+        unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_set_viewport_realtime(True)
+        realtime = True
+    except Exception:
+        pass
     cam = (ox + 1000, oy, oz + 620)
     preview.look_at(cam, (ox - row_gap, oy, oz + 60))
-    return {"placed": placed, "camera": cam}
+    return {"placed": placed, "camera": cam, "realtime": realtime}
 
 
 def show_side_by_side(names, seq="Idle", origin=(0.0, 3000.0, 0.0), spacing=170.0, yaw=-90.0, lods=None, labels=None):
@@ -1171,18 +1191,26 @@ def foot_speed(name, seq, samples=60, stance_cm=3.0, bones=None):
     return out
 
 
-def fit_locomotion(name, dry_run=True):
+def fit_locomotion(name, dry_run=True, add=None, remove=None):
     """이동 블렌드스페이스 BS_<name>_Locomotion의 샘플을 동작별 자연 속도(크기 1·재생 배율 1)에 다시 놓는다(GP1, D-346).
     재생 배율은 실행 중 UMonsterAnimInstance가 '실제 속도 ÷ 크기 ÷ 가장 빠른 샘플 속도'로 계산하므로 여기서는 모두 1로 둔다
     — 서버 MoveSpeed·MonsterTable.Scale이 바뀌어도 고칠 것이 없고, 동작 파일을 바꾸면 이 함수만 다시 돌린다.
-    대기(동작 이름에 Idle)는 0, 같은 동작이 여러 번 있으면 하나만 남기고, 축 최대값 = 가장 빠른 샘플."""
+    대기(동작 이름에 Idle)는 0, 같은 동작이 여러 번 있으면 하나만 남기고, 축 최대값 = 가장 빠른 샘플.
+    add = 새로 넣을 동작 키 목록(예 ["Run"] → AS_<name>_Run, GP9 늑대 구보), remove = 뺄 동작 키 목록(빼고 나서 지울 때)."""
     path = f"{_dir(name)}/Anims/BS_{name}_Locomotion"
     bs = unreal.load_asset(path)
     if bs is None:
         raise RuntimeError(f"블렌드스페이스 없음: {path}")
     placed, seen, new = [], set(), []
-    for s in bs.get_editor_property("sample_data"):
-        anim = s.get_editor_property("animation")
+    drop = {f"AS_{name}_{k}" for k in remove or []}
+    anims = [s.get_editor_property("animation") for s in bs.get_editor_property("sample_data")]
+    anims = [a for a in anims if a is None or a.get_name() not in drop]
+    for key in add or []:
+        a = unreal.load_asset(f"{_dir(name)}/Anims/AS_{name}_{key}")
+        if a is None:
+            raise RuntimeError(f"동작 없음: AS_{name}_{key}")
+        anims.append(a)
+    for anim in anims:
         if anim is None or anim.get_path_name() in seen:
             continue
         seen.add(anim.get_path_name())
@@ -1259,7 +1287,7 @@ def run(step, args):
         return foot_speed(args["name"], args["seq"], int(args.get("samples", 60)), float(args.get("stance_cm", 3.0)), args.get("bones"))
     if step == "mn_fit_locomotion":
         # 이동 블렌드스페이스 샘플을 동작별 자연 속도에 다시 놓기(동작 파일을 바꾼 뒤 한 번) — fit_locomotion 참고. dry_run 기본 true
-        return fit_locomotion(args["name"], bool(args.get("dry_run", True)))
+        return fit_locomotion(args["name"], bool(args.get("dry_run", True)), args.get("add"), args.get("remove"))
     if step == "mn_facing":
         # 폴더 안 모든 시퀀스의 몸 방향(도, +Y = 90)을 step초마다: [시각, 골반→머리, 발→발끝, 골반 좌우 수직]
         # VARCO 동작은 돌며 움직여 동작마다 방향이 달랐음(2026-12-15 짐승인) — 채택 전 점검용
@@ -1456,7 +1484,8 @@ def run(step, args):
     if step == "mn_quad_rt":
         return quad_self_retarget(args["name"], args["keys"], args.get("src_mesh"))
     if step == "mn_showcase":
-        return showcase(args["rows"], scale=args.get("scale", 1.5))
+        return showcase(args["rows"], origin=tuple(args.get("origin", (0.0, 3000.0, 0.0))), spacing=args.get("spacing", 220.0),
+                        row_gap=args.get("row_gap", 320.0), scale=args.get("scale", 1.5), label=args.get("label", True))
     if step == "mn_showcase_clear":
         from jm_kit import preview
         preview.clear(SHOW_PREFIX)
