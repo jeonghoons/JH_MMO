@@ -16,6 +16,8 @@ class JM_API UNameplateWidget : public UJMUserWidget
 public:
 	// 이름과 NPC 종류 ID(NpcTable ID — 표식 계산용)
 	void Setup(const FString& Name, int32 InNpcTemplateId);
+	// 플레이어·몬스터 이름표(UI12, D-379): 표식 줄 없이 한 줄(`Lv.12 이름`)과 그 색
+	void SetupLine(const FString& Line, const FLinearColor& Color);
 
 protected:
 	// 위젯 컴포넌트가 만든 위젯은 플레이어 정보(PlayerContext)가 없어 NativeOnInitialized가 불리지 않으므로 Initialize에서 트리를 만든다.
@@ -32,6 +34,7 @@ private:
 	void RefreshMarker();
 
 	int32 NpcTemplateId = 0;
+	bool bSingleLine = false;
 	FString ShownMarker;
 	FDelegateHandle QuestChangedHandle;
 };

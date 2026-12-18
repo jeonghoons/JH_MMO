@@ -2,6 +2,9 @@
 #include "JMLog.h"
 #include "Components/WidgetComponent.h"
 #include "UI/HpBarWidget.h"
+#include "UI/NameplateComponent.h"
+#include "UI/NameplateWidget.h"
+#include "UI/UIStyle.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -22,6 +25,12 @@ ANpcCharacter::ANpcCharacter()
     HpBarComponent->SetRelativeLocation(FVector(0.f, 0.f, 100.f));
     // 기본은 숨김 — 나·파티원이 때렸을 때만 보인다(FP1, D-286). 화면 공간 위젯 컴포넌트는 숨긴 채 시작하면 나중에 켜도
     // 화면 층에 붙지 않아, 컴포넌트는 켜 두고 위젯 자체의 표시를 바꾼다(ApplyHpBarVisibility).
+
+	// HP 바와 같은 점에 두고 피벗으로 HP 바(높이 20px) 위에 올린다. 표시는 ApplyHpBarVisibility가 HP 바와 맞춘다
+	NameplateComponent = CreateDefaultSubobject<UNameplateComponent>(TEXT("NameplateComponent"));
+	NameplateComponent->SetupAttachment(HpBarComponent);
+	NameplateComponent->SetPivot(FVector2D(0.5f, 1.6f));
+	NameplateComponent->SetWanted(false);
 }
 
 void ANpcCharacter::RefreshHpBar()
@@ -32,11 +41,25 @@ void ANpcCharacter::RefreshHpBar()
 
 void ANpcCharacter::ApplyHpBarVisibility()
 {
-	// 위젯은 컴포넌트 등록 뒤에 생기므로 생길 때까지 매 Tick 맞춘다
+	// 위젯은 컴포넌트 등록 뒤에 생기므로 생길 때까지 매 Tick 맞춘다.
+	// 벽·건물 뒤면 HP 바도 숨는다 — 같은 자리에 붙은 이름표의 가림 검사 결과를 쓴다(D-381)
+	if (NameplateComponent) NameplateComponent->SetWanted(bHpBarShown);
+	const bool bOccluded = NameplateComponent && NameplateComponent->IsOccluded();
 	if (UUserWidget* Widget = HpBarComponent->GetUserWidgetObject())
 	{
-		const ESlateVisibility Want = bHpBarShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+		const ESlateVisibility Want = (bHpBarShown && !bOccluded) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
 		if (Widget->GetVisibility() != Want) Widget->SetVisibility(Want);
+	}
+	if (NameplateComponent)
+	{
+		if (!bNameplateLineApplied && !NameplateLine.IsEmpty())
+		{
+			if (UNameplateWidget* Plate = NameplateComponent->GetPlate())
+			{
+				Plate->SetupLine(NameplateLine, JMUIStyle::Color(this, JMUIStyle::Token::NameMonster, FLinearColor(0.81f, 0.30f, 0.16f)));
+				bNameplateLineApplied = true;
+			}
+		}
 	}
 }
 
@@ -110,6 +133,8 @@ void ANpcCharacter::ApplyMonsterAppearance(int32 TemplateId)
 	}
 	// 외형 로드가 실패해 아래에서 일찍 끝나도 조준 기준은 서버와 같은 값을 쓴다(GP6, D-347)
 	BodyRadiusCm = static_cast<float>(Row->BodyRadiusCm);
+	// 이름표 글도 외형 로드와 관계없이 정한다(UI12, D-379)
+	NameplateLine = FString::Printf(TEXT("Lv.%d %s"), Row->Level, *Row->DisplayName);
 
 	// 스킨: 메시를 바꾼다. 방 입장 전에 UJMDataManager::PreloadGameAssets가 미리 로드해 둔다.
 	// AnimClass가 비면 BP_Npc와 같은 스켈레톤의 스킨이라 BP_Npc의 AnimBP·몽타주를 그대로 쓴다(Rampage 계열).

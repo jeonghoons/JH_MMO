@@ -48,6 +48,9 @@ namespace JMUIStyle
 		const FName ShadowOffset(TEXT("ShadowOffset"));
 		const FName ButtonPrimaryText(TEXT("ButtonPrimaryText"));
 		const FName TextWarning(TEXT("Text_Warning"));
+		const FName NamePlayer(TEXT("Name_Player"));
+		const FName NameParty(TEXT("Name_Party"));
+		const FName NameMonster(TEXT("Name_Monster"));
 	}
 
 	static const FUIStyleTableRow* FindRow(const UObject* WorldContext, FName Key)

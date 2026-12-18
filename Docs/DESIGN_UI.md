@@ -50,3 +50,8 @@
 - 쿨타임 원형: 머티리얼 없이 8×8 아틀라스(`T_UI_CooldownAtlas`, 64칸 = 남은 비율 1 → 0)를 `FSlateBrush::SetUVRegion`으로 고릅니다(`USkillSlotWidget::SetCooldownRatio`).
 - 아이템 툴팁: `UItemSlotWidget`(WBP 기본값 `TooltipClass` = `WBP_Tooltip`)이 호버 때 `UTooltipBox::SetItem(행, 수량, 구매가)` → `ShowBeside(칸, 창의 Frame)`로 뷰포트(ZOrder 190)에 띄웁니다. 자리 = 창 틀 오른쪽 바깥 → 넘치면 왼쪽 바깥 → 화면 안. 커서가 떠나거나 칸이 숨으면 툴팁 틱이 스스로 내립니다. 상점 칸은 `SetTooltipBuyPrice`로 수량 대신 구매가를 보입니다. **아이템 칸을 쓰는 새 창은 칸을 `CreateWidget(this, …)`로 만들어야** 창의 `Frame`을 찾아 그 밖에 띄웁니다.
 - 창 틀 적용(UI11): 인벤토리·상점·거래·경매가 `WBP_Window`를 씁니다(옛 `Panel`·`TxtTitle`·닫기 버튼 제거, 원본은 `UEClient/JM/Saved/Backup/UI11/`). 거래 창은 X를 숨깁니다(`UWindowFrame::SetCloseVisible(false)` — 끝내는 길은 창 안의 취소·거절). 시스템 메시지·부활은 제목·X가 확인 버튼과 겹쳐 틀을 쓰지 않고 버튼만 주 버튼입니다. 경매 탭은 켜 둔 채 같은 탭을 다시 누르면 무시합니다. 경매 분류 목록은 필터 기능이 없어 넣지 않았습니다.
+
+### 머리 위 이름표 (UI12)
+- `UNameplateComponent`(`UI/NameplateComponent.h`, 화면 공간 위젯 컴포넌트)가 `UNameplateWidget`을 붙입니다. 숨긴 채 시작한 화면 공간 위젯 컴포넌트는 화면 층에 붙지 않아 컴포넌트는 켜 두고 위젯 표시만 바꿉니다. 보임 = `SetWanted` && 가리지 않음(0.2초마다 카메라 → 이름표를 WorldStatic만으로 검사 — 벽·건물 뒤면 NPC·플레이어·몬스터 모두 숨김, D-380).
+- 마을 NPC: 두 줄(표식 + 이름, `Setup`). 다른 플레이어: `UJMObjectManager::AttachNameplate`가 캡슐 꼭대기 +5cm에 붙이고 `RefreshPlayerNameplate`가 `Lv.N 이름`·색(`Name_Player`, 파티원 `Name_Party`)을 칠합니다 — 스폰·`HandleLevelUp`·파티 변경(`UJMPartyManager`가 `RefreshPlayerNameplates` 호출) 때. 내 캐릭터에는 붙이지 않습니다.
+- 몬스터: `ANpcCharacter`의 기본 부품으로 HP 바에 붙고 피벗 y 1.6으로 HP 바 위에 놓입니다. 글(`MonsterTable` `Level`·`DisplayName`, 색 `Name_Monster`)은 위젯이 생긴 뒤 한 번 넣고, 표시는 `ApplyHpBarVisibility`가 HP 바와 같이 맞춥니다(D-379). HP 바도 이 이름표의 가림 결과(`IsOccluded`)로 벽 뒤에서 숨습니다(D-381).

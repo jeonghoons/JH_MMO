@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -58,6 +58,8 @@ public:
 	void HandleMove(const Protocol::ObjectInfo& ObjInfo, uint32 CorrectionSeq);
 	// 다른 대상의 이동(SC_MOVE_OBJECT의 남의 이동, SC_MOVE_BATCH의 항목 — P2 D-307). 내 캐릭터 id면 무시한다(보정은 SC_MOVE_OBJECT로만 옴)
 	void HandleRemoteMove(int32 ObjectId, const Protocol::PositionInfo& Position, int32 TargetId);
+	// 파티 구성이 바뀌었다(UJMPartyManager가 부름): 다른 플레이어 이름표 색을 다시 칠한다(UI12, D-379)
+	void RefreshPlayerNameplates();
 	// SC_PLAYER_ATTACK. CooldownMs: 서버가 적용한 쿨타임. 내 시전이면 HUD 슬롯에 표시한다.
 	// Seq: 시전자가 보낸 요청 순번. 내 시전은 입력 때 이미 시작했으므로(CP1) 순번이 있으면 다시 재생하지 않는다.
 	// TargetId: 대상 지정 스킬의 대상. 투사체 연출이 이 대상을 향해 날아간다.
@@ -182,6 +184,11 @@ private:
 
 	// 오브젝트 id가 나 또는 내 파티원인가(몬스터 HP바 표시, FP1 D-286). 0은 아님
 	bool IsAllyId(int32 ObjectId) const;
+
+	// 머리 위 이름표(NPC Q1, 플레이어 UI12 D-379): 주인 루트에서 HeightCm 위에 붙인다
+	class UNameplateComponent* AttachNameplate(AActor* Owner, float HeightCm);
+	// 다른 플레이어 이름표의 `Lv.N 이름`과 색(파티원은 초록). 스폰·레벨업·파티 변경 때 부른다
+	void RefreshPlayerNameplate(AJMCharacterBase* Actor);
 
 	// 방금 생긴 드랍을 떨어뜨릴 높이(FP1 D-287): 최근 죽은 몬스터(몸 가운데) 또는 가까운 플레이어(버리기). 없으면 0 = 바닥에 그대로
 	struct FRecentDeath { FVector Location; double Time; };

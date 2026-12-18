@@ -39,6 +39,9 @@ namespace JMUIStyle
 		JM_API extern const FName ShadowOffset;		// ShadowOffset — 그림자 거리(px)
 		JM_API extern const FName ButtonPrimaryText;	// ButtonPrimaryText — 주 버튼(밝은 금) 위 글자색
 		JM_API extern const FName TextWarning;		// Text_Warning — 경고 글자(골드 부족 등, U6)
+		JM_API extern const FName NamePlayer;		// Name_Player — 다른 플레이어 이름표(UI12, D-379)
+		JM_API extern const FName NameParty;		// Name_Party — 파티원 이름표
+		JM_API extern const FName NameMonster;		// Name_Monster — 몬스터 이름표
 	}
 
 	// Info의 글꼴 객체·글자체만 Key 스타일의 글꼴로 바꾼다(크기·윤곽선·색은 그대로). 글자체는 같은 이름이 있으면 유지한다.

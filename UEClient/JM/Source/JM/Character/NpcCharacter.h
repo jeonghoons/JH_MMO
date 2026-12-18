@@ -45,6 +45,9 @@ private:
 	void ApplyHpBarVisibility();
 	void RefreshHpBar();
 	bool bHpBarShown = false;
+	// 이름표 글(MonsterTable Level·DisplayName). 위젯이 생긴 뒤 한 번 넣는다
+	FString NameplateLine;
+	bool bNameplateLineApplied = false;
 	bool bTargetIsAlly = false;
 	double LastAllyHitTime = -1000.0;
 
@@ -67,5 +70,9 @@ public:
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
     class UWidgetComponent* HpBarComponent;
+
+	// HP 바 위 이름표 `Lv.5 늑대`(UI12, D-379) — HP 바와 같이 보이고 같이 숨는다
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
+	TObjectPtr<class UNameplateComponent> NameplateComponent;
 
 };

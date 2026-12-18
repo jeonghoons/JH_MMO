@@ -1,4 +1,4 @@
-#include "Managers/JMObjectManager.h"
+﻿#include "Managers/JMObjectManager.h"
 #include "JMLog.h"
 #include "Game/JMGameInstance.h"
 #include "Network/JMNetworkManager.h"
@@ -23,6 +23,8 @@
 #include "Managers/JMFxManager.h"
 #include "Components/WidgetComponent.h"
 #include "UI/NameplateWidget.h"
+#include "UI/NameplateComponent.h"
+#include "UI/UIStyle.h"
 #include "Game/TelegraphDecal.h"
 #include "TimerManager.h"
 
@@ -148,23 +150,11 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 			Npcs.Add(ObjectId, Npc);
 
 			// 머리 위 이름표 + 퀘스트 표식(Q1, D-265). 플레이어 액터 클래스를 같이 쓰므로 BP_Player에 넣지 않고 NPC로 만들 때만 붙인다.
-			// 화면 공간 위젯이라 거리와 관계없이 같은 크기다(몬스터 HP 막대 ANpcCharacter와 같은 방식).
-			if (UWidgetComponent* Nameplate = NewObject<UWidgetComponent>(Npc, TEXT("NameplateComponent")))
+			// 캡슐 중심에서 머리 위까지(반높이 + 여유). 벽 뒤면 숨는다(D-380)
+			if (UNameplateComponent* Nameplate = AttachNameplate(Npc, HalfHeight + 30.f))
 			{
-				Nameplate->SetupAttachment(Npc->GetRootComponent());
-				Nameplate->SetWidgetSpace(EWidgetSpace::Screen);
-				Nameplate->SetWidgetClass(UNameplateWidget::StaticClass());
-				Nameplate->SetDrawSize(FVector2D(240.f, 60.f));
-				Nameplate->SetPivot(FVector2D(0.5f, 1.f));
-				Nameplate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				// 캡슐 중심에서 머리 위까지(반높이 + 여유)
-				Nameplate->SetRelativeLocation(FVector(0.f, 0.f, HalfHeight + 30.f));
-				Nameplate->RegisterComponent();
-				Nameplate->InitWidget();
-				if (UNameplateWidget* Plate = Cast<UNameplateWidget>(Nameplate->GetUserWidgetObject()))
-				{
+				if (UNameplateWidget* Plate = Nameplate->GetPlate())
 					Plate->Setup(FString(UTF8_TO_TCHAR(ObjInfo.name().c_str())), ObjInfo.template_id());
-				}
 			}
 		}
 		return;
@@ -219,6 +209,15 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 		const bool bSpawnedDead = ObjInfo.object_type() == Protocol::OBJECT_TYPE_PLAYER && ObjInfo.stat().hp() <= 0;
 		if (bSpawnedDead)
 			SpawnedActor->EnterDeadPose();
+
+		// 다른 플레이어 머리 위 이름표(UI12, D-379): 늘 보이되 벽·건물 뒤면 숨긴다(D-380). 내 캐릭터는 붙이지 않는다.
+		// 높이는 캡슐 꼭대기 바로 위 — NPC처럼 +30이면 표식 줄이 없는 한 줄 이름표가 머리에서 떠 보인다(2026-12-18 PIE)
+		if (SpawnedActor != MyPlayer && ObjInfo.object_type() == Protocol::OBJECT_TYPE_PLAYER)
+		{
+			const UCapsuleComponent* Capsule = SpawnedActor->GetCapsuleComponent();
+			AttachNameplate(SpawnedActor, (Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 90.f) + 5.f);
+			RefreshPlayerNameplate(SpawnedActor);
+		}
 
 		if (SpawnedActor == MyPlayer)
 		{
@@ -443,6 +442,38 @@ bool UJMObjectManager::FindDropFallStart(const FVector& DropLoc, float& OutZ)
 	return false;
 }
 
+UNameplateComponent* UJMObjectManager::AttachNameplate(AActor* Owner, float HeightCm)
+{
+	UNameplateComponent* Nameplate = NewObject<UNameplateComponent>(Owner, TEXT("NameplateComponent"));
+	if (Nameplate == nullptr) return nullptr;
+	Nameplate->SetupAttachment(Owner->GetRootComponent());
+	Nameplate->SetRelativeLocation(FVector(0.f, 0.f, HeightCm));
+	Nameplate->RegisterComponent();
+	Nameplate->InitWidget();
+	return Nameplate;
+}
+
+void UJMObjectManager::RefreshPlayerNameplate(AJMCharacterBase* Actor)
+{
+	if (Actor == nullptr || Actor == MyPlayer) return;
+	const Protocol::ObjectInfo& Info = Actor->GetObjectInfo();
+	if (Info.object_type() != Protocol::OBJECT_TYPE_PLAYER) return;
+	const UNameplateComponent* Nameplate = Actor->FindComponentByClass<UNameplateComponent>();
+	UNameplateWidget* Plate = Nameplate ? Nameplate->GetPlate() : nullptr;
+	if (Plate == nullptr) return;
+	const bool bParty = IsAllyId(Info.id());
+	const FLinearColor Color = bParty
+		? JMUIStyle::Color(this, JMUIStyle::Token::NameParty, FLinearColor(0.19f, 0.72f, 0.19f))
+		: JMUIStyle::Color(this, JMUIStyle::Token::NamePlayer, FLinearColor(0.88f, 0.84f, 0.76f));
+	Plate->SetupLine(FString::Printf(TEXT("Lv.%d %s"), Info.level(), UTF8_TO_TCHAR(Info.name().c_str())), Color);
+}
+
+void UJMObjectManager::RefreshPlayerNameplates()
+{
+	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : Objects)
+		RefreshPlayerNameplate(Pair.Value);
+}
+
 bool UJMObjectManager::IsAllyId(int32 ObjectId) const
 {
 	if (ObjectId == 0) return false;
@@ -614,6 +645,7 @@ void UJMObjectManager::HandleLevelUp(int32 ObjectId, int32 Level, const Protocol
 	if (FoundActor == nullptr || *FoundActor == nullptr) return;
 
 	(*FoundActor)->ApplyServerLevel(Level, Stat);
+	RefreshPlayerNameplate(*FoundActor);
 	UE_LOG(LogJMGame, Log, TEXT("[Growth] level up object=%d level=%d hp=%d/%d mp=%d/%d atk=%d"), ObjectId, Level,
 		Stat.hp(), Stat.max_hp(), Stat.mp(), Stat.max_mp(), Stat.attack_damage());
 	if (*FoundActor == MyPlayer)

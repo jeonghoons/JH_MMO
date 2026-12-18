@@ -77,6 +77,8 @@ void UJMPartyManager::HandleState(const Protocol::SC_PARTY_STATE_PACKET& Pkt)
 		if (!bWasInParty) SetWindowVisible(true);
 	}
 	OnPartyChanged.Broadcast();
+	// 파티원 이름표 색(UI12, D-379)
+	if (UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr) ObjectManager->RefreshPlayerNameplates();
 
 	if (bWasInParty && !bNowInParty)
 	{
@@ -112,6 +114,7 @@ void UJMPartyManager::Clear()
 	InviteFromName.Reset();
 	bSelfLeft = false;
 	OnPartyChanged.Broadcast();
+	if (UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr) ObjectManager->RefreshPlayerNameplates();
 }
 
 void UJMPartyManager::Invite(int32 TargetId)

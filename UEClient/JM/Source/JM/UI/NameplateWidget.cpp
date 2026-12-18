@@ -71,9 +71,27 @@ void UNameplateWidget::Setup(const FString& Name, int32 InNpcTemplateId)
 	RefreshMarker();
 }
 
+void UNameplateWidget::SetupLine(const FString& Line, const FLinearColor& Color)
+{
+	bSingleLine = true;
+	NpcTemplateId = 0;
+	if (TxtName)
+	{
+		TxtName->SetText(FText::FromString(Line));
+		TxtName->SetColorAndOpacity(FSlateColor(Color));
+	}
+	RefreshMarker();
+}
+
 void UNameplateWidget::RefreshMarker()
 {
 	if (TxtMarker == nullptr) return;
+	// 한 줄 이름표는 표식 줄 자리도 남기지 않는다(머리 위 점에 이름이 바로 붙게)
+	if (bSingleLine)
+	{
+		TxtMarker->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
 	const UJMQuestManager* Quest = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMQuestManager>() : nullptr;
 	const FString Marker = (Quest && NpcTemplateId != 0) ? Quest->GetNpcMarker(NpcTemplateId) : FString();
 	if (Marker != ShownMarker)
