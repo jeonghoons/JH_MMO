@@ -46,6 +46,8 @@ def _import(fbx, dest_dir, dest_name, ui):
     t.replace_existing = True
     t.options = ui
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+    from jm_kit import garment
+    garment.flip_varco_normals(t.imported_object_paths)   # VARCO FBX 노멀은 OpenGL 방식
     return [p.split(".")[0] for p in t.imported_object_paths]
 
 

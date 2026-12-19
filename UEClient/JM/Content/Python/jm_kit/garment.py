@@ -43,6 +43,55 @@ SLOT_RULES = {
 
 
 # ---------------------------------------------------------------- 입출력
+def flip_varco_normals(object_paths):
+    """VARCO 노멀 맵은 OpenGL 방식(초록 = 위)이라 UE(DirectX 방식)에서는 초록 채널을 뒤집어야 한다.
+    안 뒤집으면 요철이 반대로 보여 얼굴이 코를 따라 갈리고 저폴리 소품이 찌그러져 보인다(2026-12-19 PL4).
+    object_paths 중 노멀 압축 텍스처만 뒤집는다. 반환: 뒤집은 경로 목록."""
+    done = []
+    for p in object_paths:
+        t = unreal.load_asset(p.split(".")[0])
+        if not isinstance(t, unreal.Texture2D):
+            continue
+        if t.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_NORMALMAP:
+            continue
+        if not t.get_editor_property("flip_green_channel"):
+            t.set_editor_property("flip_green_channel", True)
+            EAL.save_loaded_asset(t)
+        done.append(p.split(".")[0])
+    return done
+
+
+def is_varco_normal(tex):
+    """VARCO FBX에서 들어온 노멀인지: 가져온 원본이 <이름>.fbm/normal.png(FBX 안에 든 이미지)."""
+    aid = tex.get_editor_property("asset_import_data")
+    fs = aid.extract_filenames() if aid else []
+    return bool(fs) and fs[0].replace("\\", "/").lower().endswith(".fbm/normal.png")
+
+
+def varco_normals(root="/Game", apply=False):
+    """root 아래 VARCO 출처 노멀 텍스처를 찾아(apply=True면) 초록 채널 뒤집기를 켠다.
+    다른 팩(Paragon·_ThirdParty·CoreC·polyhaven DX)의 노멀은 이미 DirectX 방식이라 건드리지 않는다.
+    반환: {found, flipped_now, already, paths(뒤집지 않은 것)}."""
+    ar = unreal.AssetRegistryHelpers.get_asset_registry()
+    flt = unreal.ARFilter(class_paths=[unreal.TopLevelAssetPath("/Script/Engine", "Texture2D")],
+                          package_paths=[root], recursive_paths=True)
+    found, todo = [], []
+    for ad in ar.get_assets(flt):
+        p = str(ad.package_name)
+        t = unreal.load_asset(p)
+        if t is None or t.get_editor_property("compression_settings") != unreal.TextureCompressionSettings.TC_NORMALMAP:
+            continue
+        if not is_varco_normal(t):
+            continue
+        found.append(p)
+        if not t.get_editor_property("flip_green_channel"):
+            todo.append(p)
+    if apply:
+        flip_varco_normals(todo)
+    return {"found": len(found), "flipped_now": len(todo) if apply else 0,
+            "already": len(found) - len(todo), "paths": todo}
+
+
 def import_fbx(fbx_path, dest_dir, replace=True):
     """FBX를 정적 메시(+머티리얼·텍스처)로 가져온다. 반환: 정적 메시 경로. 경로가 길면 조용히 실패하므로 짧은 경로에서 가져올 것."""
     t = unreal.AssetImportTask()
@@ -60,6 +109,7 @@ def import_fbx(fbx_path, dest_dir, replace=True):
     o.static_mesh_import_data.combine_meshes = True
     t.options = o
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+    flip_varco_normals(t.imported_object_paths)   # VARCO FBX 노멀은 OpenGL 방식
     meshes = [p.split(".")[0] for p in t.imported_object_paths if isinstance(unreal.load_asset(p), unreal.StaticMesh)]
     if not meshes:
         raise RuntimeError(f"임포트 실패(경로 길이 확인): {fbx_path} → {list(t.imported_object_paths)}")
