@@ -1,6 +1,6 @@
-# 명명 규약·구조 규칙 (CC11 D-331, CC12 D-340)
+# 명명 규약·구조 규칙
 
-이 프로젝트에서 이름을 짓는 규칙(§1~§5)과 코드를 나누는 규칙(§6)입니다. 지금 코드에서 가장 많이 쓰는 형태를 규칙으로 삼았고, 어긋나던 것은 CC11에서 고쳤습니다. 아래 "허용 예외"에 적힌 것만 규칙과 다르게 둡니다. 새 코드는 이 문서를 따르고, 규칙에 없는 경우는 같은 폴더의 기존 코드를 따릅니다.
+이 프로젝트에서 이름을 짓는 규칙(§1~§5)과 코드를 나누는 규칙(§6)입니다. 지금 코드에서 가장 많이 쓰는 형태를 규칙으로 삼았습니다. 아래 "허용 예외"에 적힌 것만 규칙과 다르게 둡니다. 새 코드는 이 문서를 따르고, 규칙에 없는 경우는 같은 폴더의 기존 코드를 따릅니다.
 
 공통
 - 주석은 그 파일의 언어(대부분 한국어)를 따릅니다. 한글이 든 C++ 파일은 UTF-8 BOM을 유지합니다.
@@ -39,7 +39,7 @@
 ## 2. 클라이언트 (UE C++ — `UEClient/JM/Source`)
 
 - UE 접두를 지킵니다: `U`(UObject)·`A`(Actor)·`F`(구조체·UObject 아닌 클래스)·`E`(열거형)·`I`(인터페이스).
-- **`JM` 접두는 역할로 정합니다**(사용자 결정, D-331). 게임의 뼈대 클래스에는 붙이고, 개별 기능 클래스에는 붙이지 않습니다.
+- **`JM` 접두는 역할로 정합니다**(사용자 결정). 게임의 뼈대 클래스에는 붙이고, 개별 기능 클래스에는 붙이지 않습니다.
   - 붙임: GameInstance·PlayerController·CheatManager·캐릭터 베이스와 플레이어(`AJMCharacterBase`·`AJMPlayer`·`AJMMyPlayer`), GameInstanceSubsystem 매니저 전부(`UJMDataManager`·`UJMNetworkManager`·`UJMObjectManager` …), 공용 부모(`UJMUserWidget`·`UJMAnimInstance`), 설정(`UJMDataSettings`), 매니저가 가진 사본 구조체(`FJMInventoryItem`), 로그 카테고리(`LogJM*`), 델리게이트(`FOnJM<X>Changed`).
   - 붙이지 않음: 개별 위젯(`UInventoryWidget`), 부품(`UMyCastComponent`), 데이터 행(`FItemTableRow`), 게임 액터(`ADropItemActor`·`ANpcCharacter`), 애님 노티파이, 에디터 모듈 도구.
   - 파일 이름은 클래스 이름에서 UE 접두를 뺀 것입니다(`UJMDataManager` → `JMDataManager.h`).
@@ -47,7 +47,7 @@
 - 패킷 핸들러는 `Handle_SC_<패킷>`(`FPacketHandler`), 매니저의 처리 함수는 `HandleX`.
 - 로그는 `JMLog.h`의 카테고리, 개발 콘솔 명령은 `UJMCheatManager`(`UEClient/JM/CLAUDE.md` "구조 규칙").
 - 클래스 이름을 바꾸면 `Config/DefaultEngine.ini` `[CoreRedirects]`에 `+ClassRedirects`를 넣고, 그 클래스의 ini 구역(`[/Script/JM.<이름>]`)도 함께 바꿉니다.
-- UObject가 아닌 클래스도 `F`를 붙입니다(`FNetworkSession`·`FSendBuffer`·`FRecvWorker`·`FSendWorker`·`FPacketHandler`, D-332). 파일 이름은 접두를 뺀 것(`PacketHandler.h`)이고, 엔진에 같은 이름의 헤더가 있으면 폴더를 붙여 include합니다(`#include "Network/PacketHandler.h"`).
+- UObject가 아닌 클래스도 `F`를 붙입니다(`FNetworkSession`·`FSendBuffer`·`FRecvWorker`·`FSendWorker`·`FPacketHandler`). 파일 이름은 접두를 뺀 것(`PacketHandler.h`)이고, 엔진에 같은 이름의 헤더가 있으면 폴더를 붙여 include합니다(`#include "Network/PacketHandler.h"`).
 - 허용 예외: `Network/SendBuffer`(`FSendBuffer`)의 `_buffer`·`_writePos`(서버 코드와 같은 꼴로 옮겨 온 버퍼).
 
 ## 3. 에셋 (`UEClient/JM/Content`)
@@ -65,16 +65,16 @@
 | 파티클 | `P_` | |
 | 입력 액션 / 매핑 컨텍스트 | `IA_` / `IMC_` | `IA_Attack` |
 | 스켈레탈 메시(UE 템플릿·리타깃 원본) | `SKM_` | `SKM_Manny_Simple`, `SKM_YBot` |
-| Mixamo 원본 애니메이션 | `MX_`(D-132) | |
+| Mixamo 원본 애니메이션 | `MX_` | |
 | UE 템플릿 애니메이션 | `MM_`(남)·`MF_`(여) | |
-| IK 리그 / 리타기터 / 컨트롤 리그 | `IK_` / `RTG_`(D-129) / `CR_` | |
+| IK 리그 / 리타기터 / 컨트롤 리그 | `IK_` / `RTG_` / `CR_` | |
 | 물리 에셋 | `PA_` | |
 | 랜드스케이프 레이어 정보 / 조명 프리셋 | `LI_` / `LGT_` | |
 | 글꼴 / 글꼴 페이스 | `F_` / `FF_` | |
-| **맵(레벨)** | **접두 없음**, PascalCase(사용자 결정, D-331) | `Continent01`, `TestLevel`, `GearGallery` |
+| **맵(레벨)** | **접두 없음**, PascalCase(사용자 결정) | `Continent01`, `TestLevel`, `GearGallery` |
 
 - 블루프린트 이름은 C++ 부모 이름과 꼭 같지 않아도 됩니다(사용자 결정) — 이름만 보고 부모 클래스를 알 수 있으면 됩니다(`BP_MyPlayer` → `AJMMyPlayer`, `BP_GameMode` → `AIngameGameModeBase`).
-- 무기 애셋 이름은 D-030·D-072(`AS_`·`AM_`·`BS_<무기 애셋명>_<동작>`, 공용 `AM_Common_<동작>`), 장비 폴더·키는 D-241(`kit-gear` 스킬).
+- 무기 애셋 이름은 `AS_`·`AM_`·`BS_<무기 애셋명>_<동작>`, 공용 `AM_Common_<동작>`.
 - 위젯 안의 요소 이름은 공용 스타일 규칙을 따릅니다: 창 바탕 `Panel…`, 칸 바탕 `SlotBg…`, 버튼 `Btn…`, 글자 `Txt…`, 제목 `TxtTitle…`(`UEClient/JM/CLAUDE.md` "공용 UI 스타일").
 - 외부 팩과 템플릿 원본(`_ThirdParty`·`Paragon*`·`CoreC`·`Character/Mannequin`·`Character/Rampage`)은 원래 이름을 그대로 둡니다(예: `HitReact_Front1`).
 
@@ -85,9 +85,9 @@
 
 ## 5. 쓰지 않는 코드
 
-부르는 곳이 없는 함수·멤버·파일은 남겨 두지 않고 지웁니다(D-331, 외부 라이브러리 제외). "나중에 쓸" 뼈대도 지금 쓰지 않으면 지우고 git 기록에서 되살립니다. UE 리플렉션 대상(`UFUNCTION`·`UPROPERTY`·`UCLASS`)은 C++ 말고도 에셋·ini에서 쓰일 수 있으므로, 지우기 전에 `Content`의 `.uasset`·`.umap`과 `Config/*.ini`에서 이름을 찾아봅니다.
+부르는 곳이 없는 함수·멤버·파일은 남겨 두지 않고 지웁니다(외부 라이브러리 제외). "나중에 쓸" 뼈대도 지금 쓰지 않으면 지우고 git 기록에서 되살립니다. UE 리플렉션 대상(`UFUNCTION`·`UPROPERTY`·`UCLASS`)은 C++ 말고도 에셋·ini에서 쓰일 수 있으므로, 지우기 전에 `Content`의 `.uasset`·`.umap`과 `Config/*.ini`에서 이름을 찾아봅니다.
 
-## 6. 구조 규칙 (CC12, D-340)
+## 6. 구조 규칙
 
 SOLID를 그대로 따르지 않습니다. 기준은 **사용자가 읽고 고치기 쉬운가**와 **AI가 필요한 부분만 찾아 읽고 고칠 수 있는가**입니다. 구조를 고를 때는 "한 가지를 바꿀 때 몇 곳을 열어야 하나"와 "이름으로 찾을 수 있나"를 따집니다.
 
@@ -96,7 +96,7 @@ SOLID를 그대로 따르지 않습니다. 기준은 **사용자가 읽고 고�
 3. **나누는 기준은 크기가 아니라 기능·책임입니다**(사용자 결정). 함수·클래스는 이름 한 줄로 말할 수 있는 한 가지 일만 합니다(`LoadItemTable` = 아이템 표 읽기, `UJMObjectManager` = 서버가 준 오브젝트 사본 보관, `UJMFxManager` = 전투 연출 재생). 다른 책임이 섞이면 짧아도 나누고, 한 가지 일이면 길어도 둡니다. 줄 수 기준은 두지 않습니다.
 4. **이름으로 찾을 수 있게.** 호출하는 곳을 이름 검색으로 찾을 수 있어야 합니다. 문자열·매크로로 고르는 디스패치나 과한 템플릿은 새로 만들지 않습니다. 패킷 등록표와 `PushJob(&RoomX::Fn)`은 그대로 씁니다.
 5. **추상화는 필요할 때만.** 인터페이스·가상 함수는 구현이 둘 이상이거나 시험에서 실제로 바꿔 끼울 때만 만듭니다. 서버 전역(`GPascal`)과 클라이언트 `GetSubsystem<T>()`는 허용합니다.
-6. **서버 권위 사본은 읽기 전용.** 클라이언트 매니저가 가진 서버 사본은 private에 두고 const 조회 함수로만 내보냅니다. 값은 그 매니저의 패킷 처리 함수만 바꿉니다(D-002).
-7. **의도된 예외**(이유가 결정에 있음): Room 부품의 `friend`와 부품 추가 때 `Room.h` 여러 곳 수정(D-329), 몬스터 상태 switch FSM(D-315), `AJMMyPlayer` 부품의 `friend`·부활 창 직접 조회(D-327), ServerCore의 `SessionFactory` 주입(D-048), 서버 `Player`의 기능별 공개 필드(§1 표).
+6. **서버 권위 사본은 읽기 전용.** 클라이언트 매니저가 가진 서버 사본은 private에 두고 const 조회 함수로만 내보냅니다. 값은 그 매니저의 패킷 처리 함수만 바꿉니다.
+7. **의도된 예외**: Room 부품의 `friend`와 부품 추가 때 `Room.h` 여러 곳 수정(부품이 Room 목록을 락 없이 바로 읽음), 몬스터 상태 switch FSM, `AJMMyPlayer` 부품의 `friend`·부활 창 직접 조회, ServerCore의 `SessionFactory` 주입(ServerCore가 게임 헤더를 모르게), 서버 `Player`의 기능별 공개 필드(§1 표).
 
 새 코드는 이 규칙을 따릅니다. 기능 작업 중에 규칙에 어긋난 기존 코드를 보면 그 작업에서 고치지 않고 ROADMAP 백로그에 한 줄 적습니다(작업 범위가 커지지 않게).

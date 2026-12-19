@@ -12,7 +12,7 @@ world_continent01.json의 dress.items에서
 import json
 import os
 
-PATH = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "UEClient", "JM", "Content", "Python", "jm_kit", "world_continent01.json")
+PATH = os.path.join(os.path.dirname(__file__), "..", "..", "UEClient", "JM", "Content", "Python", "jm_kit", "world_continent01.json")
 # 소품 폴더는 테마 기준(D-245, 2026-11-21 — 옛 /Game/World/Props/). P + "<이름>/SM_<이름>" → /Game/Environment/<테마>/<분류>/<이름>/SM_<이름>
 _THEME = {**dict.fromkeys(("Banner", "Cart", "InnTent", "MarketStall", "TradeAwning"), "/Game/Environment/Village/Props"),
           **dict.fromkeys(("Palisade", "Rampart", "GateFrame", "ClosedGate"), "/Game/Environment/Village/Architecture"),

@@ -5,7 +5,7 @@
 import json
 import os
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "UEClient", "JM", "Content", "Python", "jm_kit", "world_continent01_dungeon.json")
 
 R = "/Game/ParagonProps/Monolith/Ruins/Meshes/"
@@ -278,7 +278,7 @@ def build():
 def main():
     surfaces, runs, props, lights = build()
     d = {
-        "_comment": "던전 레벨 Continent01_Dungeon 정의(DG4). .claude/skills/world-build/scripts/dg4_layout.py가 만든 파일 — 구도는 그 스크립트를 고쳐 다시 만든다. 단위 m, x = 북(+), y = 동(+). Landscape 없음(바닥 윗면 높이 0). 구성: 시작 방(출구 포털) → 방1 → 통로(동쪽으로 갔다 북쪽으로 꺾임) → 방2 → 통로(북쪽으로 갔다 서쪽으로 꺾임) → 우두머리 방. 조립은 world_step dg_build(jm_kit.dungeon), 마커는 world_place_markers, 조명은 world_step lighting. 서버는 구역 이름 boss의 스폰을 우두머리로 본다(SpawnTable).",
+        "_comment": "던전 레벨 Continent01_Dungeon 정의(DG4). Tools/World/dg4_layout.py가 만든 파일 — 구도는 그 스크립트를 고쳐 다시 만든다. 단위 m, x = 북(+), y = 동(+). Landscape 없음(바닥 윗면 높이 0). 구성: 시작 방(출구 포털) → 방1 → 통로(동쪽으로 갔다 북쪽으로 꺾임) → 방2 → 통로(북쪽으로 갔다 서쪽으로 꺾임) → 우두머리 방. 조립은 world_step dg_build(jm_kit.dungeon), 마커는 world_place_markers, 조명은 world_step lighting. 서버는 구역 이름 boss의 스폰을 우두머리로 본다(SpawnTable).",
         "level": "/Game/Maps/Continent01_Dungeon",
         "size": 128, "spacing_cm": 100.0, "z_scale": 100.0,
         "rolling": [], "border": {"inner_m": 500.0, "width_m": 10.0, "height_m": 0.0}, "flats": [], "mounds": [],

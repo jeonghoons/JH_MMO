@@ -168,7 +168,7 @@ SHEET_ORIGIN = (0.0, 6000.0, 0.0)   # TestLevel 바닥 위, 장비 미리보기(
 
 def sheet(name, seq, times, yaw=0.0, spacing=None, cam_dist=None, label=None, view=None, look=None, weapon=None):
     """한 동작을 시점(초)마다 하나씩 세워 따로 찍는다 → Saved/MCShots/<label>_<i>.png 목록.
-    한 장으로 이어 붙이기는 .claude/skills/varco-gear/scripts/tile.py(에디터 Python에 PIL이 없음).
+    한 장으로 이어 붙이기는 Tools/Varco/tile.py(에디터 Python에 PIL이 없음).
     카메라는 +X(메시 기준)에서 view = [앞뒤 기울기(+면 +Y 쪽에서), 높이 비율]로 본다. yaw로 메시를 돌려 보는 면을 고른다
     (늑대는 +Y를 보므로 yaw 0이면 옆면, 짐승인·수비병은 yaw 90)."""
     from jm_kit import preview

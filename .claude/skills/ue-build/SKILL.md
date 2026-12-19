@@ -5,7 +5,7 @@ description: UE 클라이언트(JM) C++를 고친 뒤 명령줄로 컴파일할 
 
 # UE 클라이언트 빌드 (에디터 재시작 포함)
 
-에디터가 켜져 있으면 Live Coding 때문에 `Unable to build while Live Coding is active`로 막힌다. 사용자는 닫기·빌드·재실행을 Claude가 **묻지 않고 직접** 하길 원한다(2026-11-12).
+에디터가 켜져 있으면 Live Coding 때문에 `Unable to build while Live Coding is active`로 막힌다. 사용자는 닫기·빌드·재실행을 Claude가 **묻지 않고 직접** 하길 원한다.
 
 ## 순서
 

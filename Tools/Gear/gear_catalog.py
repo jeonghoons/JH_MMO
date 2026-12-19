@@ -4,7 +4,7 @@
         <저장소>/SourceArt/Icons/T_Icon_<키>.png(KitTools.icon_shoot), Saved/MCShots/gallery_<세트>_<M|F>_<front|back>.png(eq_gallery_shots).
 쓰는 것: UEClient/JM/Saved/Catalog/index.html + img/*.jpg → Artifact로 게시(files에 img 폴더).
 
-실행: python -I -X utf8 .claude/skills/kit-gear/scripts/gear_catalog.py
+실행: python -I -X utf8 Tools/Gear/gear_catalog.py
 """
 import csv
 import html
@@ -12,7 +12,7 @@ import json
 import os
 import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 UE = os.path.join(ROOT, "UEClient", "JM")
 DT = os.path.join(ROOT, "Common", "DataTable")
 OUT = os.path.join(UE, "Saved", "Catalog")
