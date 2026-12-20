@@ -1639,14 +1639,8 @@
   },
   "03_Head": {
     "slot": "head",
-    "source": "/Game/Equipment/_Armor/Unisex/Head/SM_03_Head",
-    "varco": {
-      "image_node_short": "0ec695ec",
-      "generate3d_node_short": "97f0e57b",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/03_Helmet.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
+    "row_id": 1401,
+    "source": "/Game/Equipment/_Armor/LaurelGuard/SM_03_Head",
     "attach": {
       "socket": "head",
       "fit": "helm",
@@ -1660,7 +1654,50 @@
         "hair"
       ]
     },
-    "src_dir": "/Game/Equipment/_Armor/Source/03_Head"
+    "manual": {
+      "attach": {
+        "F": {
+          "loc": [
+            5.0588925053296805,
+            1.058659318808587,
+            2.6860552395646664e-06
+          ],
+          "rot": [
+            -0.04735257396824118,
+            -0.7055194388161095,
+            0.04735296103287229,
+            -0.7055194857951634
+          ],
+          "scale": [
+            0.295,
+            0.295,
+            0.295
+          ]
+        },
+        "M": {
+          "loc": [
+            6.424897945241611,
+            0.93687155925708,
+            4.217711818910175e-06
+          ],
+          "rot": [
+            2.3737764101943897e-08,
+            -0.7071067130757699,
+            2.6210665958474344e-08,
+            -0.7071067427978106
+          ],
+          "scale": [
+            0.299,
+            0.299,
+            0.299
+          ]
+        }
+      }
+    },
+    "helmet_hair": {
+      "F": "/Game/Equipment/_Armor/LaurelGuard/Female/SK_03_Hair_F",
+      "M": "/Game/Equipment/_Armor/LaurelGuard/Male/SK_03_Hair_M"
+    }
   },
   "01_Top": {
     "slot": "top",
@@ -1720,29 +1757,19 @@
   },
   "03_Top": {
     "slot": "top",
-    "source": "/Game/Equipment/_Armor/Source/03_Top/SM_03_Top_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Top/SK_03_Top_{body}",
+    "row_id": 2401,
+    "source": "/Game/Equipment/_Preview/LaurelGuard/Source/LG_Top/LG_Top",
+    "out": "/Game/Equipment/_Armor/LaurelGuard/{body_dir}/SK_03_Top_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": 0,
-      "clear_cm": 1.5
-    },
-    "varco": {
-      "image_node_short": "d8113d5f",
-      "generate3d_node_short": "eb91fb82",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/03_Top.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/LaurelGuard/Full/{body}/SK_LG_Top_{body}",
+      "material": "/Game/Equipment/_Armor/LaurelGuard/Materials/MI_03_Top",
+      "target_tris": 6000,
+      "pose_weights": "SourceArt/LaurelGuard/Shoulder_{body}.json",
+      "shoulder": {
+        "radius": 5.0,
+        "amount": 0.45
+      }
     },
     "mask": {}
   },
@@ -1775,28 +1802,14 @@
   },
   "03_Bottom": {
     "slot": "bottom",
-    "source": "/Game/Equipment/_Armor/Source/03_Bottom/SM_03_Bottom_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Bottom/SK_03_Bottom_{body}",
+    "row_id": 3401,
+    "source": "/Game/Equipment/_Preview/LaurelGuard/Source/LG_Bottom/LG_Bottom",
+    "out": "/Game/Equipment/_Armor/LaurelGuard/{body_dir}/SK_03_Bottom_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
-    },
-    "varco": {
-      "image_node_short": "08e93a12",
-      "generate3d_node_short": "077a3e61",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/03_Bottom.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/LaurelGuard/Full/{body}/SK_LG_Bottom_{body}",
+      "material": "/Game/Equipment/_Armor/LaurelGuard/Materials/MI_03_Bottom",
+      "target_tris": 5000
     },
     "mask": {}
   },
@@ -1836,36 +1849,103 @@
   },
   "03_Gloves": {
     "slot": "gloves",
-    "source": "/Game/Equipment/_Armor/Source/03_Gloves/SM_03_Gloves_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Gloves/SK_03_Gloves_{body}",
+    "row_id": 4401,
+    "source": "/Game/Equipment/_Preview/LaurelGuard/Full/M/SK_LG_Gloves_M",
+    "out": "/Game/Equipment/_Armor/LaurelGuard/{body_dir}/SK_03_Gloves_{body}",
     "fit": {
-      "method": "kit_hand",
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": null,
-      "paint": "Royal",
-      "clean_cuff": true
-    },
-    "varco": {
-      "image_node_short": "b47f7176",
-      "generate3d_node_short": "9516b84c",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/03_Gloves.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/LaurelGuard/Full/{body}/SK_LG_Gloves_{body}",
+      "material": "/Game/Equipment/_Armor/LaurelGuard/Materials/MI_03_Gloves_{body}",
+      "target_tris": 2000
     },
     "mask": {},
     "icon": {
       "yaw": -90.0,
       "pitch": 5.0
+    },
+    "sleeve": {
+      "top": 2401,
+      "keep_cm": 2.0
+    },
+    "grip_offsets": {
+      "6401": {
+        "M": {
+          "loc": [
+            -0.15,
+            -0.6,
+            0.9
+          ],
+          "rot": [
+            0.0,
+            -0.75,
+            0.0
+          ]
+        },
+        "F": {
+          "loc": [
+            -0.6,
+            -0.3,
+            -0.45
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "6402": {
+        "M": {
+          "loc": [
+            -0.72,
+            -0.6,
+            -0.33
+          ],
+          "rot": [
+            0.0,
+            -0.75,
+            0.0
+          ]
+        },
+        "F": {
+          "loc": [
+            -0.9,
+            -0.75,
+            1.0
+          ],
+          "rot": [
+            -8.25,
+            -0.5,
+            0.0
+          ]
+        }
+      },
+      "6403": {
+        "M": {
+          "loc": [
+            0.53,
+            -0.6,
+            1.05
+          ],
+          "rot": [
+            7.15,
+            -3.1,
+            0.0
+          ]
+        },
+        "F": {
+          "loc": [
+            -0.15,
+            0.0,
+            0.15
+          ],
+          "rot": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
     }
   },
   "01_Boots": {
@@ -1897,28 +1977,14 @@
   },
   "03_Boots": {
     "slot": "boots",
-    "source": "/Game/Equipment/_Armor/Source/03_Boots/SM_03_Boots_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Boots/SK_03_Boots_{body}",
+    "row_id": 5401,
+    "source": "/Game/Equipment/_Preview/LaurelGuard/Source/LG_Boots/LG_Boots",
+    "out": "/Game/Equipment/_Armor/LaurelGuard/{body_dir}/SK_03_Boots_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.34
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.17
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
-    },
-    "varco": {
-      "image_node_short": "dc8ec796",
-      "generate3d_node_short": "af60d5bb",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/03_Boots.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/LaurelGuard/Full/{body}/SK_LG_Boots_{body}",
+      "material": "/Game/Equipment/_Armor/LaurelGuard/Materials/MI_03_Boots",
+      "target_tris": 3000
     },
     "mask": {}
   }

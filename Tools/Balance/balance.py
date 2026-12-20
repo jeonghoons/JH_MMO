@@ -728,7 +728,7 @@ def datatable_plan():
 
 
 ITEM_PATH_COLS = ["Icon", "MeshM", "MeshF", "StaticMesh", "AttachSocket", "AttachM", "AttachF", "Mask", "HideHair",
-                  "BackSocket", "BackM", "BackF"]
+                  "BackSocket", "BackM", "BackF", "HelmetHairM", "HelmetHairF", "SleeveTopId", "SleeveKeepCm", "GripOffsets"]
 
 
 def item_shop_drop_plans():

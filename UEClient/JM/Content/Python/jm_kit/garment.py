@@ -1214,6 +1214,9 @@ def build_item(key, bodies=("M", "F"), overwrite=True):
         return {b: {"attach": str(static_attachment(key, b)["transform"])} for b in bodies}
     fit = it.get("fit", {})
     out = {}
+    if fit.get("method") == "fitted":
+        from . import armor
+        return {b: armor.build_fitted(it, b, overwrite) for b in bodies}
     for b in bodies:
         if it["slot"] == "gloves" and fit.get("method") == "kit_hand":
             out[b] = build_gloves_kit_hand(it["source"], b, out_path(it, b), paint=fit.get("paint", "Cloth"), overwrite=overwrite,

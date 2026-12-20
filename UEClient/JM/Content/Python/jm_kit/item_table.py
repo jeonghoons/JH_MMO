@@ -3,8 +3,8 @@
 - ItemTable: 서버 열·기존 클라 열은 그대로 두고 외형 열만 다시 쓴다.
   AttachSocket·AttachM·AttachF = 머리·무기의 부착 본과 체형별 상대 변환(garment.static_attachment 계산 결과 — 투구 배율은 체형별 머리 상자 기준이라 런타임에 계산하지 않음),
   Mask = 몸 마스크 파라미터(kit_profiles.json 슬롯 기본값 + items.json 아이템 mask), HideHair = attach.hide_parts에 hair가 있으면 1.
-  items.json 아이템 ↔ CSV 행은 메시 경로(MeshM = out{M}, StaticMesh = source)로 맞춘다. 맞는 아이템이 없는 행이 있으면 실패.
-  Slot이 None인 행(장착할 수 없는 아이템 — 소비 아이템, A3.2)은 메시가 없으므로 건너뛴다(외형 열은 손으로 넣은 기본값 그대로).
+  row_id가 지정된 외형은 슬롯과 행을 검증한 뒤 메시 경로도 갱신한다. 나머지는 기존 메시로 찾는다.
+  Slot이 None인 행은 빈 외형 열만 기본값으로 채운다.
 - BodyTable: kit_profiles.json bodies → Name 1(M)·2(F), Leader·Eyes·Teeth·Hair·BodyMaterial(MI_Body_<M|F>)·AnimClass,
   kit_profiles.json montages(hit·death, 공용 1벌) → HitMontage·DeathMontage(MC4.2, DECISIONS 2026-11-08). 비면 빈 칸.
 
@@ -22,7 +22,8 @@ import unreal
 from . import body_mask, garment, profiles
 
 CSV_DIR = os.path.normpath(os.path.join(unreal.Paths.project_dir(), "../../Common/DataTable"))
-ITEM_COLS = ["AttachSocket", "AttachM", "AttachF", "Mask", "HideHair", "BackSocket", "BackM", "BackF"]
+ITEM_COLS = ["AttachSocket", "AttachM", "AttachF", "Mask", "HideHair", "BackSocket", "BackM", "BackF",
+             "HelmetHairM", "HelmetHairF", "SleeveTopId", "SleeveKeepCm", "GripOffsets"]
 BODY_COLS = ["Name", "Leader", "Eyes", "Teeth", "Hair", "BodyMaterial", "AnimClass", "HitMontage", "DeathMontage"]
 BODY_IDS = {"M": 1, "F": 2}   # = Protocol PlayerType MALE/FEMALE
 ANIM_CLASS = "/Game/Character/Mannequin/Anims/ABP_PlayerBase.ABP_PlayerBase_C"   # 플레이어 공용 AnimBP(DECISIONS 2026-11-07)
@@ -77,6 +78,43 @@ def _item_by_mesh():
     return out
 
 
+def _hand_transform(delta):
+    x, y, z = delta.get("loc", [0, 0, 0])
+    roll, pitch, yaw = delta.get("rot", [0, 0, 0])
+    return unreal.Transform(location=unreal.Vector(x, y, z),
+                            rotation=unreal.Rotator(roll, pitch, yaw)).export_text()
+
+
+def _combined_values(it, slots):
+    hair = it.get("helmet_hair", {})
+    sleeve = it.get("sleeve", {})
+    grips = it.get("grip_offsets", {})
+    if hair and (it["slot"] != "head" or set(hair) != {"M", "F"}):
+        raise ValueError("투구 전용 헤어는 남녀 모두 지정해야 합니다.")
+    if (sleeve or grips) and it["slot"] != "gloves":
+        raise ValueError("손목과 파지 보정은 장갑에 지정해야 합니다.")
+    if sleeve and (slots.get(str(sleeve["top"])) != "Top" or sleeve["keep_cm"] < 0):
+        raise ValueError(sleeve)
+    offsets = []
+    for weapon_id, pair in grips.items():
+        if slots.get(weapon_id) != "Weapon" or not set(pair) <= {"M", "F"}:
+            raise ValueError(weapon_id)
+        offsets.append(f"(WeaponId={weapon_id},OffsetM={_hand_transform(pair.get('M', {}))},"
+                       f"OffsetF={_hand_transform(pair.get('F', {}))})")
+    values = {"HelmetHairM": _obj(hair.get("M")), "HelmetHairF": _obj(hair.get("F")),
+              "SleeveTopId": str(sleeve.get("top", 0)), "SleeveKeepCm": str(sleeve.get("keep_cm", 0)),
+              "GripOffsets": "(" + ",".join(offsets) + ")"}
+    if "row_id" in it:
+        values.update(MeshM=_obj(garment.out_path(it, "M")) if "out" in it else "",
+                      MeshF=_obj(garment.out_path(it, "F")) if "out" in it else "",
+                      StaticMesh=_obj(it["source"]) if "attach" in it else "")
+        for name in ("MeshM", "MeshF", "StaticMesh", "HelmetHairM", "HelmetHairF"):
+            asset = _pkg(values[name])
+            if asset and ("/_Preview/" in asset or not unreal.EditorAssetLibrary.does_asset_exist(asset)):
+                raise ValueError(asset)
+    return values
+
+
 def item_values(key):
     """items.json 아이템 키 → 외형 열 값 dict."""
     it = garment.load_items()[key]
@@ -107,6 +145,16 @@ def export_items(write=True):
             header.append(c)
     col = {c: i for i, c in enumerate(header)}
     by_mesh = _item_by_mesh()
+    items = garment.load_items()
+    slots = {r[col["Name"]]: r[col["Slot"]] for r in rows}
+    by_id = {}
+    for key, it in items.items():
+        if "row_id" not in it:
+            continue
+        rid = str(it["row_id"])
+        if rid in by_id or slots.get(rid, "").lower() != it["slot"]:
+            raise ValueError(f"중복되거나 슬롯이 다른 외형 행 {rid}")
+        by_id[rid] = key
     changed, missing, skipped = [], [], []
     for r in rows:
         r += [""] * (len(header) - len(r))
@@ -114,6 +162,7 @@ def export_items(write=True):
             # 소비 아이템·전리품: 메시가 없어도 구조체 열은 빈 칸이면 DT 임포트가 실패하므로 기본값을 채운다(IT3, 2026-11-22)
             empty = {"AttachSocket": "", "AttachM": _identity_text(), "AttachF": _identity_text(), "Mask": _mask_text({}),
                      "HideHair": "0", "BackSocket": "", "BackM": _identity_text(), "BackF": _identity_text()}
+            empty.update(_combined_values({}, slots))
             for c, v in empty.items():
                 if c in col and r[col[c]] == "" and v != "":
                     changed.append({"id": r[col["Name"]], "item": None, "col": c, "old": "", "new": v})
@@ -121,11 +170,13 @@ def export_items(write=True):
             skipped.append(r[col["Name"]])
             continue
         mesh = _pkg(r[col["MeshM"]]) or _pkg(r[col["StaticMesh"]])
-        key = by_mesh.get(mesh)
+        key = by_id.get(r[col["Name"]], by_mesh.get(mesh))
         if key is None:
             missing.append(r[col["Name"]])
             continue
-        for c, v in item_values(key).items():
+        values = item_values(key)
+        values.update(_combined_values(items[key], slots))
+        for c, v in values.items():
             if r[col[c]] != v:
                 changed.append({"id": r[col["Name"]], "item": key, "col": c, "old": r[col[c]], "new": v})
                 r[col[c]] = v

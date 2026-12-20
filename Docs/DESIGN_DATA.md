@@ -127,7 +127,9 @@
 - **장착할 수 없는 아이템**: `Slot` `None` + `Tier` `None`(항상 함께). 장비는 `MaxStack` 1·`UseEffect` `None`. 소비 아이템은 `UseEffect`(`HealHp`/`HealMp`)와 `UseValue` > 0, 전리품은 `UseEffect` `None`·`UseValue`·`UseCooldownMs` 0. 어기면 시작 중단.
 - `SellPrice`: 상점에 팔 때 1개당 골드, 0 = 팔 수 없음.
 - 클라이언트 전용 열: `DisplayName`, `Icon`, `MeshM`/`MeshF`(스켈레탈 슬롯의 체형별 메시), `StaticMesh`(머리·무기·보조손), `AttachSocket`·`AttachM`/`AttachF`(붙는 본과 체형별 상대 변환), `Mask`(입었을 때 몸 마스크 파라미터), `HideHair`(1 = 헤어 숨김), `BackSocket`·`BackM`·`BackF`(무기를 등에 멜 때의 본과 변환, 비면 등에 메지 않음).
-- 외형 열(`AttachSocket`~`BackF`)은 `jm_kit.item_table.export`(MCP `item_table_export`)가 생성하므로 손으로 고치지 않습니다. 이 도구는 `Slot` `None` 행을 건너뛰므로 그 행의 외형 열은 기본값을 손으로 넣습니다.
+- 투구의 `HelmetHairM`과 `HelmetHairF`는 체형별 전용 헤어다. 비어 있거나 로드에 실패하면 `HideHair`를 따른다. 장갑의 `SleeveTopId`가 착용한 상의 ID이고 팔을 숨길 때만 `SleeveKeepCm`을 적용한다. 대상이 없으면 ID는 0이다.
+- 장갑의 `GripOffsets`는 무기 ID인 `WeaponId`와 남녀 손 부착 보정 `OffsetM`, `OffsetF`의 배열이다. 일치하는 항목이 없으면 원래 장착 변환을 쓴다. 등과 방패에는 적용하지 않는다. 이 값들은 클라이언트 전용이다.
+- [장비 설정](../UEClient/JM/Content/Python/jm_kit/items.json)의 `row_id`는 기존 행의 슬롯을 확인한 뒤 새 메시로 교체할 때 쓴다. 미지정 행은 기존 메시 경로로 찾는다. 외형 열은 `item_table_export`로 생성하고 `DT_ItemTable`을 재임포트한다. 소비 아이템은 빈 외형 열에 기본값을 채운다.
 
 ### DropTable
 - 처치 때 그 몬스터의 모든 행을 **각각 독립으로** 굴립니다. `DropRate`는 만분율(1~10000 난수가 이하면 나옴), 수량은 `MinCount`~`MaxCount` 균등.

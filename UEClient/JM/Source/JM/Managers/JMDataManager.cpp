@@ -421,6 +421,8 @@ void UJMDataManager::PreloadGameAssets(FSimpleDelegate OnDone)
 			if (Row == nullptr) continue;
 			AddPath(Row->MeshM.ToSoftObjectPath());
 			AddPath(Row->MeshF.ToSoftObjectPath());
+			AddPath(Row->HelmetHairM.ToSoftObjectPath());
+			AddPath(Row->HelmetHairF.ToSoftObjectPath());
 			AddPath(Row->StaticMesh.ToSoftObjectPath());
 			AddPath(Row->Icon.ToSoftObjectPath());   // 바닥 드랍의 아이콘 판(FP1 D-287)
 		}

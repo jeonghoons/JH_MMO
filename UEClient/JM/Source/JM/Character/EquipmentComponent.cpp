@@ -98,6 +98,7 @@ void UEquipmentComponent::Refresh()
 			continue;
 		}
 		Add((bFemale ? Item->MeshF : Item->MeshM).ToSoftObjectPath());
+		Add((bFemale ? Item->HelmetHairF : Item->HelmetHairM).ToSoftObjectPath());
 		Add(Item->StaticMesh.ToSoftObjectPath());
 	}
 
@@ -152,6 +153,35 @@ void UEquipmentComponent::OnAssetsLoaded(int32 Serial)
 		S.BackAttach = bFemale ? Item->BackF : Item->BackM;
 		MergeMask(Look.Mask, Item->Mask);
 		Look.bHideHair |= Item->HideHair != 0;
+		if (Item->Slot == EEquipSlot::Head && S.Static)
+		{
+			if (USkeletalMesh* Fringe = (bFemale ? Item->HelmetHairF : Item->HelmetHairM).Get())
+			{
+				Look.Hair = Fringe;
+				Look.bHideHair = false;
+			}
+		}
+	}
+
+	// 전체 목록을 먼저 조립해야 장착 순서에 따라 보정이 누적되거나 사라지지 않는다.
+	constexpr int32 GlovesIndex = static_cast<int32>(EEquipSlot::Gloves) - 1;
+	constexpr int32 TopIndex = static_cast<int32>(EEquipSlot::Top) - 1;
+	if (Look.Slots[GlovesIndex].Skeletal)
+	{
+		const FItemTableRow* Gloves = Data->FindItemById(Items[GlovesIndex]);
+		if (Gloves->SleeveTopId > 0 && Gloves->SleeveTopId == Items[TopIndex] && Look.Mask.HideArms > 0.f)
+		{
+			Look.Mask.ArmKeepCm = Gloves->SleeveKeepCm;
+		}
+		FEquipSlotLook& Hand = Look.Slots[WEAPON_SLOT_INDEX];
+		for (const FGloveGripOffset& Grip : Gloves->GripOffsets)
+		{
+			if (Hand.Static && Grip.WeaponId == Items[WEAPON_SLOT_INDEX])
+			{
+				Hand.Attach = (bFemale ? Grip.OffsetF : Grip.OffsetM) * Hand.Attach;
+				break;
+			}
+		}
 	}
 
 	if (Appearance == nullptr)

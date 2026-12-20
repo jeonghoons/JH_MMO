@@ -82,10 +82,21 @@ struct FBodyMaskParams
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float HideHands = 0.f;
 };
 
+// 특정 장갑과 무기 조합에만 적용하는 손 소켓 기준 보정. 등 부착은 그대로 둔다.
+USTRUCT(BlueprintType)
+struct FGloveGripOffset
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 WeaponId = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FTransform OffsetM = FTransform::Identity;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) FTransform OffsetF = FTransform::Identity;
+};
+
 // Common/DataTable/ItemTable.csv 의 한 행. 컬럼명은 CSV 헤더와 1:1이다.
 // RowName = itemId 문자열(슬롯 1자리 + 티어 1자리 + 일련번호 2자리, 예: 6101 = 천 한손검, 8001 = HP 물약 — Slot·Tier None).
 // 스탯 수치의 권위는 서버이며, 클라이언트는 외형·UI에만 쓴다.
-// 외형 열(AttachSocket~HideHair)은 jm_kit.item_table.export가 items.json·kit_profiles.json에서 생성한다 — CSV를 손으로 고치지 않는다(MC4.1).
+// 외형 열은 jm_kit.item_table.export가 items.json·kit_profiles.json에서 생성한다.
 USTRUCT(BlueprintType)
 struct FItemTableRow : public FTableRowBase
 {
@@ -127,4 +138,11 @@ struct FItemTableRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FName BackSocket;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FTransform BackM;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) FTransform BackF;
+	// 투구 전용 머리카락이 없으면 기존 HideHair 규칙을 따른다.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<USkeletalMesh> HelmetHairM;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<USkeletalMesh> HelmetHairF;
+	// 장갑을 벗거나 다른 상의를 입으면 상의 본래의 손목 노출 길이를 쓴다.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 SleeveTopId = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float SleeveKeepCm = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<FGloveGripOffset> GripOffsets;
 };
