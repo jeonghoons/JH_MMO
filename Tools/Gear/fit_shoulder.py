@@ -66,4 +66,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.source.resolve() == args.output.resolve():
         parser.error("출력 경로가 입력과 같습니다.")
-    args.output.write_text(json.dumps(solve(json.loads(args.source.read_text(encoding="utf-8")))), encoding="utf-8")
+    source = json.loads(args.source.read_text(encoding="utf-8"))
+    result = solve(source)
+    if "geometry" in source:
+        result = {"body": source["body"], "geometry": source["geometry"], "rows": result}
+    with args.output.open("x", encoding="utf-8") as f:
+        json.dump(result, f, allow_nan=False)

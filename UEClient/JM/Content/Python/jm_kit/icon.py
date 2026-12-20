@@ -16,6 +16,7 @@ import math
 import os
 import struct
 import zlib
+import uuid
 
 import unreal
 
@@ -40,7 +41,7 @@ BODY = "M"
 LABEL = "T_IconSubject"
 CUFF_TRIM_CM = 4.0   # 장갑 아이콘: 손목 끝(톱니)에서 이만큼 손 쪽을 평면으로 자름
 INFO = {}
-TMP_MESH = "/Game/Dev/MC/SM_IconTmp"   # 장갑 오른손 임시 메시(Content/Dev는 git 제외)
+TMP_MESH = "/Game/Dev/MC/SM_IconTmp_" + uuid.uuid4().hex   # 장갑 오른손 임시 메시(Content/Dev는 git 제외)
 
 
 # ---------------------------------------------------------------- 피사체 배치
@@ -339,12 +340,16 @@ def warm_clear():
     return {"cleared": True}
 
 
-def shoot(keys=None, import_assets=True, sheet=True):
+def shoot(keys=None, import_assets=True, sheet=True, *, output_dir=None):
     """items.json 아이템 아이콘을 찍는다(keys 없으면 전부). 반환: {키: {png, asset, fill, crop_px}, "_sheet": 경로}."""
     garment._not_playing()
     items = garment.load_items()
     keys = list(keys or items.keys())
     world = UES.get_editor_world()
+    if output_dir is not None:
+        if import_assets or sheet:
+            raise ValueError("시험 출력은 import_assets=False, sheet=False로 실행하세요.")
+        os.makedirs(output_dir, exist_ok=False)
     preview.clear(LABEL)
     rep, pixels = {}, {}
     for key in keys:
@@ -361,7 +366,7 @@ def shoot(keys=None, import_assets=True, sheet=True):
         finally:
             EAS.destroy_actor(actor)
         out, fill, side = _crop_resize(px, ov.get("margin", MARGIN))
-        png = os.path.join(SRC_DIR, f"T_Icon_{key}.png")
+        png = os.path.join(output_dir or SRC_DIR, f"T_Icon_{key}.png")
         _write_png(png, out, SIZE, SIZE)
         r = {"png": png, "fill": fill, "crop_px": side}
         if it.get("out") and garment.out_path(it, BODY) in INFO:

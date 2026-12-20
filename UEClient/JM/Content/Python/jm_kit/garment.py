@@ -906,7 +906,8 @@ def _glove_mi(src_static, path, base_color, normal, orm=None):
     return mi
 
 
-def build_gloves_kit_hand(src_static, body, out_path, paint="Cloth", overwrite=False, clean_cuff=False):
+def build_gloves_kit_hand(src_static, body, out_path, paint="Cloth", overwrite=False, clean_cuff=False,
+                          *, target_tris=None, cuff_cm=GLOVE_CUFF_CM, offset_cm=GLOVE_OFFSET_CM, style_options=None):
     """장갑 = 키트 손을 부풀린 형상(방법 B) + glove_paint 무늬(paint = 스타일 이름). 텍스처·MI는 out_path와 같은 폴더."""
     _not_playing()
     if EAL.does_asset_exist(out_path) and not overwrite:
@@ -916,10 +917,10 @@ def build_gloves_kit_hand(src_static, body, out_path, paint="Cloth", overwrite=F
     folder, name = out_path.rsplit("/", 1)
     stem = name[3:] if name.startswith("SK_") else name          # SK_00_Gloves_M → 00_Gloves_M
     rep = {"body": body, "slot": "gloves", "out": out_path, "method": "kit_hand", "paint": paint}
-    dm, rep["kit_tris"] = _kit_hand_mesh(body, target_tris=rule["tris"], clean_cuff=clean_cuff)   # 키트 손 약 5천 → 슬롯 예산
+    dm, rep["kit_tris"] = _kit_hand_mesh(body, cuff_cm, target_tris or rule["tris"], clean_cuff)   # 키트 손 약 5천 → 슬롯 예산
     rep["tris"] = _tris(dm)
     oo = unreal.GeometryScriptMeshOffsetOptions()
-    oo.offset_distance = GLOVE_OFFSET_CM
+    oo.offset_distance = offset_cm
     oo.solve_steps = 0      # 기본 스무딩(5단계)은 열린 소매 끝을 오그라뜨려 손목 위 부분이 피부 밑으로 숨었다(2026-11-05)
     oo.smooth_alpha = 0.0
     dm = unreal.GeometryScript_MeshModeling.apply_mesh_offset(dm, oo)
@@ -928,10 +929,8 @@ def build_gloves_kit_hand(src_static, body, out_path, paint="Cloth", overwrite=F
     dm = unreal.GeometryScript_UVs.repack_mesh_u_vs(dm, 0, ro)   # 몸 아틀라스의 손 조각 → 0~1 전체로
     dm, rep["restricted_verts"] = _restrict(dm, rule["bones"])
     # 무늬: VARCO 장갑에서 자른 패턴을 영역별로 칠한다(베이크는 모양이 달라 무늬가 옮겨지지 않았음 — glove_paint 설명)
-    import importlib
     from . import glove_paint
-    importlib.reload(glove_paint)   # 툴셋 reload_kit 목록에 없던 시절(에디터 재시작 전)에도 고친 내용이 반영되게
-    png, rep["paint_report"] = glove_paint.paint(dm, body, paint, f"T_{stem}_BaseColor")
+    png, rep["paint_report"] = glove_paint.paint(dm, body, paint, f"T_{stem}_BaseColor", style_options)
     t_bc = glove_paint.import_texture(png, folder)
     t_nm = unreal.load_asset("/Engine/EngineMaterials/DefaultNormal")
     t_orm = None

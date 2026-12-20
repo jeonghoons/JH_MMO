@@ -137,7 +137,7 @@ def item_values(key):
             "Mask": _mask_text(p), "HideHair": "0", **back}
 
 
-def export_items(write=True):
+def export_items(write=True, *, allowed_rows=None):
     path = os.path.join(CSV_DIR, "ItemTable.csv")
     header, rows, bom, eol = _read(path)
     for c in ITEM_COLS:
@@ -182,6 +182,11 @@ def export_items(write=True):
                 r[col[c]] = v
     if missing:
         raise RuntimeError(f"items.json에 맞는 아이템이 없는 행: {missing}")
+    if allowed_rows is not None:
+        from .armor_rules import check_export
+        if not allowed_rows or not set(allowed_rows) <= {int(v) for v in slots}:
+            raise ValueError("내보낼 방어구 행을 확인하세요.")
+        check_export({"items": {"changed": changed}, "bodies": export_bodies(False)}, allowed_rows)
     if write and changed:
         _write(path, header, rows, bom, eol)
     return {"csv": path, "rows": len(rows), "skipped": skipped, "changed": changed, "written": bool(write and changed)}
@@ -219,3 +224,16 @@ def export(write=True):
     if unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world() is not None:
         raise RuntimeError("Simulate/PIE 중에는 내보낼 수 없음 — 종료(StopPIE) 후 다시 호출")
     return {"items": export_items(write), "bodies": export_bodies(write)}
+
+
+def export_armor(row_ids, *, write=False):
+    """명시한 방어구 행의 외형만 허용한다. 체형 표는 읽기만 한다."""
+    from .armor_rules import SLOTS
+    garment._not_playing()
+    path = os.path.join(CSV_DIR, "ItemTable.csv")
+    header, rows, _, _ = _read(path)
+    allowed = {int(r[header.index("Name")]) for r in rows if r[header.index("Slot")] in SLOTS}
+    ids = set(row_ids)
+    if not ids or not ids <= allowed:
+        raise ValueError(f"방어구 행이 아닙니다. {ids - allowed}")
+    return export_items(write=write, allowed_rows=ids)

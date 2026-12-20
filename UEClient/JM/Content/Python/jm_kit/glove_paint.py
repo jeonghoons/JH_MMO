@@ -58,7 +58,6 @@ PANEL_S = (-6.5, -0.8)           # 손등 패널: 너클 선(middle_01) 기준 �
 BACK_PANEL, BACK_STRIPE = 0.30, 0.50   # 손등 쪽 판정(정점 노멀 · 손등 방향)
 STRIPE_HALF_CM = 0.75            # 손가락 자수 줄 반폭
 TILE_CM = 4.0                    # 리넨·가죽 패턴 한 장 크기
-BAND_H_CM = CUFF_HI - CUFF_LO    # 자수 띠 높이 = 패턴 세로
 
 
 # ---------------------------------------------------------------- PNG
@@ -204,33 +203,55 @@ def _leather(st, pats, u, v):
 
 def _color(st, pats, arm, dist, s, back, arc, finger, q, lat):
     """반환: (RGB, 영역 이름) — 영역은 ORM 칠하기에 쓴다(band/panel/stripe/trim/leather)."""
+    lo, hi = st.get("cuff_band", (CUFF_LO, CUFF_HI))
+    width = st.get("trim_cm", TRIM_CM)
+    height = st.get("band_height", hi - lo)
     trim = st["trim"]
     half = st.get("stripe_half", STRIPE_HALF_CM)
-    if arm and dist >= CUFF_LO - TRIM_CM:
-        if dist < CUFF_LO or dist > CUFF_HI:
+    if arm and dist >= lo - width:
+        if dist < lo or dist > hi:
             return trim, "trim"
-        return pats["band"].at(arc / (BAND_H_CM * pats["band"].w / pats["band"].h), (dist - CUFF_LO) / BAND_H_CM, wrap_v=False), "band"
+        return pats["band"].at(arc / (height * pats["band"].w / pats["band"].h), (dist - lo) / height, wrap_v=False), "band"
     if not arm:
         if finger in st["stripe_fingers"] and s > 0.8 and back > BACK_STRIPE:
             # 손가락 축 옆 위치 q의 기준: 손가락별 축 → q는 lateral 좌표 차이(정점 계산 시 손가락 시작점 기준)
             sp = pats["stripe"]
             if abs(q) <= half:
                 return sp.at(s / (2 * half * sp.w / sp.h), 0.5 + q / (2 * half), wrap_v=False), "stripe"
-            if abs(q) <= half + TRIM_CM:
+            if abs(q) <= half + width:
                 return trim, "trim"
         if PANEL_S[0] <= s <= PANEL_S[1] and back > BACK_PANEL:
             edge = min(s - PANEL_S[0], PANEL_S[1] - s, (back - BACK_PANEL) * 8.0)
-            if edge < TRIM_CM:
+            if edge < width:
                 return trim, "trim"
             return pats["panel"].at(lat / TILE_CM, s / TILE_CM), "panel"
     return _leather(st, pats, (lat if not arm else arc) / TILE_CM, (s if not arm else dist) / TILE_CM), "leather"
 
 
+def _decoration(st, color, region, s, lat):
+    # 원본 무늬의 명암을 살리고 지정한 손등 영역에만 자수를 넣는다.
+    if region in st.get("tints", {}):
+        rgb, base, divisor = st["tints"][region]
+        color = tuple((base + sum(color) / divisor) * x for x in rgb)
+    panel = st.get("embroidery")
+    if panel and region == "panel":
+        left, right, width = panel["bounds"]
+        if left < s < right and abs(lat) < width:
+            color = panel["ground"]
+            x, dx, y, dy = panel["stitch"]
+            if abs(abs(lat) - x) < dx and abs(s - y - abs(lat)) < dy:
+                color = panel["thread"]
+    return color
+
+
 # ---------------------------------------------------------------- 래스터화
-def paint(dm, body, style, name):
+def paint(dm, body, style, name, options=None):
     """장갑 dm(UV0 재배치 완료)에 style 무늬를 칠한 PNG를 Saved/GlovePaint/<name>.png로 쓴다.
     스타일에 orm이 있으면 ORM PNG(<name>의 BaseColor → ORM)도 쓰고 보고서 "orm_png"에 넣는다. 반환: (PNG 경로, 보고서)."""
-    st = STYLES[style]
+    st = {**STYLES[style], **(options or {})}
+    lo, hi = st.get("cuff_band", (CUFF_LO, CUFF_HI))
+    if hi <= lo or st.get("band_height", hi - lo) <= 0 or st.get("trim_cm", TRIM_CM) < 0:
+        raise ValueError("손목 띠나 테두리 범위를 확인하세요.")
     pats = {"band": _Pat(st["band"]), "panel": _Pat(st["panel"]), "leather": _Pat(st["leather_src"]),
             "stripe": _Pat(st.get("stripe", st["band"]))}
     orm_tab = st.get("orm")
@@ -282,6 +303,7 @@ def paint(dm, body, style, name):
                     continue
                 vals = [w0 * attrs[0][k] + w1 * attrs[1][k] + w2 * attrs[2][k] for k in range(6)]
                 c, kind = _color(st, pats, arm, vals[0], vals[1], vals[2], vals[3], finger, vals[4], vals[5])
+                c = _decoration(st, c, kind, vals[1], vals[5])
                 o = i * 3
                 rgb[o], rgb[o + 1], rgb[o + 2] = (int(min(255, max(0, ch))) for ch in c)
                 if orm is not None:

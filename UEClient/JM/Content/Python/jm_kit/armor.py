@@ -3,6 +3,7 @@ import json
 import math
 from pathlib import Path
 import unreal as u
+from .armor_rules import geometry_key, validate_weights
 from . import garment as g, posed as p, skeleton_check as sk
 
 
@@ -105,25 +106,38 @@ def build_fitted(item, body, overwrite=False):
     if exists and not overwrite:
         raise FileExistsError(target)
     dm = reduce_fitted(src, body, item['slot'], fit['target_tris'], fit.get('shoulder'))
+    opt = u.GeometryScriptCopyMeshToAssetOptions()
+    opt.set_editor_property('replace_materials', True)
+    opt.set_editor_property('new_materials', [material])
+    opt.set_editor_property('new_material_slot_names', ['Armor'])
+    if fit.get('pose_weights'):
+        import uuid
+        folder = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).parents[1]
+        path = folder / fit['pose_weights'].format(body=body)
+        weights = json.loads(path.read_text(encoding='utf-8'))
+        if isinstance(weights, dict) and weights['body'] != body:
+            raise ValueError('어깨 가중치의 체형이 다릅니다.')
+        # 스켈레탈 메시로 변환할 때 정점 순서와 정밀도가 달라진다. 출력 전에 같은 변환을 거친 후보를 검사한다.
+        scratch = '/Game/Equipment/_Preview/SK_Weights_' + uuid.uuid4().hex
+        probe = g.EAL.duplicate_asset(src, scratch)
+        if not probe:
+            raise RuntimeError(scratch)
+        try:
+            _, result = g.A.copy_mesh_to_skeletal_mesh(dm, probe, opt, u.GeometryScriptMeshWriteLOD())
+            if result != u.GeometryScriptOutcomePins.SUCCESS:
+                raise RuntimeError(f'가중치 기준본 생성 실패 {src}')
+            dm = apply_weights(g._dm_skel(scratch), weights)
+        finally:
+            if not g.EAL.delete_asset(scratch):
+                raise RuntimeError(f'임시 가중치 후보 정리 실패 {scratch}')
     if not exists:
         g.EAL.make_directory(target.rsplit('/', 1)[0])
     mesh = u.load_asset(target) if exists else g.EAL.duplicate_asset(src, target)
     if not mesh:
         raise RuntimeError(target)
-    opt = u.GeometryScriptCopyMeshToAssetOptions()
-    opt.set_editor_property('replace_materials', True)
-    opt.set_editor_property('new_materials', [material])
-    opt.set_editor_property('new_material_slot_names', ['Armor'])
     _, result = g.A.copy_mesh_to_skeletal_mesh(dm, mesh, opt, u.GeometryScriptMeshWriteLOD())
     if result != u.GeometryScriptOutcomePins.SUCCESS:
         raise RuntimeError(f'형상 교체 실패 {target}')
-    if fit.get('pose_weights'):
-        folder = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).parents[1]
-        path = folder / fit['pose_weights'].format(body=body)
-        current = apply_weights(g._dm_skel(target), json.loads(path.read_text(encoding='utf-8')))
-        _, result = g.A.copy_mesh_to_skeletal_mesh(current, mesh, opt, u.GeometryScriptMeshWriteLOD())
-        if result != u.GeometryScriptOutcomePins.SUCCESS:
-            raise RuntimeError(f'동작 가중치 적용 실패 {target}')
     mesh.set_editor_property('physics_asset', None)
     check = sk.check(target, body, item['slot'])
     if not check['ok']:
@@ -150,6 +164,7 @@ def export_poses(path, body, poses, output):
         _, ws, _ = g.BW.get_vertex_bone_weights(dm, v)
         weights.append({names[q.bone_index]: q.weight for q in ws if q.weight > 0})
     data = {'points': list(points.values()), 'weights': weights, 'tri': list(p._tris(dm).values()), 'poses': {}}
+    data.update(body=body, geometry=geometry_key(data['points'], data['tri']))
     basis = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)]
     try:
         rec = p.rig(prefix, body, {'top': path})
@@ -171,15 +186,16 @@ def export_poses(path, body, poses, output):
 
 def apply_weights(dm, rows):
     names, _ = g._bone_names(dm)
-    data = {tuple(row['p']): row['w'] for row in rows}
-    seen = set()
-    for v, pos in p._verts(dm).items():
+    points = p._verts(dm)
+    if isinstance(rows, dict):
+        if rows['geometry'] != geometry_key(points.values(), p._tris(dm).values()):
+            raise ValueError('기준 메시의 정점 순서 또는 면이 달라졌습니다.')
+        rows = rows['rows']
+    data = validate_weights(points.values(), rows, names)
+    for v, pos in points.items():
         key = tuple(round(a, 4) for a in pos)
         if key not in data:
             continue
-        seen.add(key)
-        if not 1 <= len(data[key]) <= 6 or not math.isclose(sum(data[key].values()), 1., abs_tol=1e-4):
-            raise ValueError(key)
         ws = []
         for name, value in data[key].items():
             w = u.GeometryScriptBoneWeight()
@@ -187,6 +203,4 @@ def apply_weights(dm, rows):
             w.weight = value
             ws.append(w)
         g._set_weights(dm, v, ws)
-    if not seen or len(seen) != len(data):
-        raise ValueError(f'기준 메시 불일치 {len(seen)}/{len(data)}')
     return dm

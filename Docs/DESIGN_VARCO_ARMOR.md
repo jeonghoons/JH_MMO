@@ -11,7 +11,7 @@
 
 ## 자동화와 직접 보정의 경계
 
-**승인된 기준본에서 반복되는 계산은 자동화한다.** 새 원본의 판금 경계, 손잡이 중심, 가릴 헤어는 새로 판단한다. 자동 계산에서 수치가 좋아져도 외형이 무너지면 이전 후보를 유지한다.
+**공용 도구는 반복 계산과 비교를 맡고, 작업하는 AI는 결과를 보며 보정값을 조정한다.** 같은 장비 안에서도 재질과 부위에 따라 필요한 여유와 굽힘이 다르다. 문서에는 증상을 구분하는 방법, 조정 방향과 채택 기준을 적는다. 개별 장비에서 확정한 수치는 해당 원본과 체형에만 연결하고 재질별 기본값으로 쓰지 않는다.
 
 | 단계 | 자동화할 일 | 직접 결정하거나 보정할 일 |
 |---|---|---|
@@ -34,6 +34,15 @@
 
 ## 체형과 변형 보정
 
+### AI의 반복 보정 방법
+
+1. **문제를 재현한다.** 체형별로 기준 자세와 문제가 가장 잘 드러나는 동작을 고른다. 같은 카메라와 동작 시점에서 피부 마스크를 끈 화면과 켠 화면을 비교해 메시 관통과 피부 숨김 오류를 구분한다.
+2. **원인을 좁힌다.** 가만히 있어도 몸이 뚫리면 해당 부위의 위치와 간격부터 확인한다. 팔을 들 때만 소매가 파고들면 관절 가중치와 소매가 당겨지는 방향을 먼저 본다. 감축 뒤에만 생기면 원본과 해당 LOD의 면 배치를 비교한다.
+3. **한 번에 한 원인씩 조정한다.** 관통한 곳은 국소적으로 간격을 늘리고 옷이 뜨는 곳은 줄인다. 부드러운 소매는 주름을 살리며 이동량을 주변에 나누고, 단단한 보호판은 판의 윤곽을 유지하며 관절과 맞닿는 경계에서 굽혀지게 한다. 같은 상의에서도 두 영역을 따로 조정한다.
+4. **같은 조건에서 다시 비교한다.** 관통 위치와 깊이, 윤곽, 주름, 인접 장비와의 겹침을 함께 본다. 개선되면 다른 동작과 단독·혼합 착용에서도 확인한다. 다른 자세에서 틈이 생기거나 재질의 형태가 무너지면 이전 후보로 돌아가 조정 범위나 원인을 바꿔 반복한다. 문제가 해소되고 기존에 정상인 동작과 경계가 유지된 후보를 채택한다.
+
+### 작업 순서
+
 1. 체형별 CoreC 의상을 기준으로 전체 배율과 위치를 맞춘다. 상체는 목과 어깨, 소매 끝 중심, 하체는 허리와 무릎, 발목부터 확인한다. 정점 이동량은 경계에서 서서히 줄인다. 개별 원본의 좌표나 보정량을 다른 세트에 복사하지 않는다.
 2. 바깥에서 보이지 않는 면만 제거한다. 목·겨드랑이·허리·소매·장화 안쪽은 아래와 뒤에서도 확인한다. 모든 구멍을 한 번에 메우면 정상 입구까지 막힌다. 신발은 연결된 면으로 좌우를 나누고 밑창 장축과 발목 중심을 각각 맞춘다.
 3. 신체 BVH에서 안쪽 정점과 가장 가까운 표면을 구한다. 관통한 부위를 바깥으로 밀고 **이동량**을 주변과 섞는다. 큰 삼각형은 정점이 모두 바깥이어도 면 중앙이 몸을 통과할 수 있다. 마스크를 끈 상태와 켠 상태를 모두 본다.
@@ -52,6 +61,66 @@
 
 ## 제작 도구와 재작업 범위
 
+### 입력 확인
+
+저장소 루트의 외부 Python에서 [입력 검사](../Tools/Gear/armor_inputs.py)를 먼저 실행한다. UE에 가져온 원본으로 시작할 때는 외부 FBX가 없어도 된다. 다시 임포트할 때는 FBX가 필요하다. `tracked`는 로컬 Git 추적본, `modified`는 커밋과 다른 파일, `local`은 로컬에만 있는 파일, `missing`은 누락이다. 다른 PC에서 작업할 때는 게임용 장비 외에도 원본과 제작 설정, [CoreC](ExternalAssets.md)가 있는지 확인한다.
+
+```powershell
+python -I -X utf8 Tools/Gear/armor_inputs.py 00 --source Cloth00
+python -I -X utf8 Tools/Gear/armor_inputs.py 01
+python -I -X utf8 Tools/Gear/test_armor.py
+```
+
+에셋 수정과 PIE 전에 미저장 작업을 확인하고 저장소의 `ue-editor` 잠금을 잡는다. 실행 중인 PIE가 있으면 작업을 시작하지 않는다. 시험은 별도 사본에서 진행한다. 원래 게임 경로와 CSV를 교체하기 전에는 승인된 대상과 백업을 확인한다.
+
+### 착용 후보 만들기
+
+[천 장비 입력](../SourceArt/Cloth00/Fitting.json)은 해당 원본을 다시 시험하는 예시다. 천 장비를 재현하려면 `/Game/Equipment/_Preview/Cloth00`의 제작 원본과 체형별 기준본, `SourceArt/Cloth00/Shoulder_{body}.json`을 별도로 준비한다. 게임에 등록된 장비의 탈착 검사에는 이 제작 자료가 필요하지 않다.
+
+새 원본에서는 단면과 관절 위치를 다시 측정한다. AI는 [반복 보정 방법](#ai의-반복-보정-방법)을 따라 한 후보씩 비교한다. 입력을 조절해도 공용 코드나 다른 장비의 설정이 바뀌지 않아야 한다.
+
+1. UE Python에서 [체형 보정 도구](../UEClient/JM/Content/Python/jm_kit/armor_fit.py)로 원본 좌표를 내보낸다. 실행 이름과 출력 파일은 새 이름으로 지정한다.
+
+```python
+import json, unreal
+from pathlib import Path
+from jm_kit import armor_fit as fit
+
+repo = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).parents[1]
+work = repo / "UEClient/JM/Saved/ArmorTrial"
+work.mkdir(exist_ok=False)
+recipe = json.loads((repo / "SourceArt/Cloth00/Fitting.json").read_text(encoding="utf8"))
+fit.export_sections(recipe, work / "raw.json")
+```
+
+2. 외부 Python과 NumPy로 [단면과 장화](../Tools/Gear/fit_sections.py)를 계산한다. 발목 위 정점과 밑창 아래 정점이 각 발을 대표하는지 화면에서 확인한다. 좌우 경계를 가로지르는 면이 있으면 축과 분리 위치부터 고친다. 앞코를 판정할 수 없으면 각 발의 발목에서 앞코를 향한 XY 벡터를 `feet.toe`의 `-1`과 `1`에 지정한다. 단면이나 장화 설정을 바꾸면 배치 결과도 다시 계산한다.
+
+```powershell
+python -I -X utf8 Tools/Gear/fit_sections.py UEClient/JM/Saved/ArmorTrial/raw.json SourceArt/Cloth00/Fitting.json UEClient/JM/Saved/ArmorTrial/placed.json
+```
+
+3. 같은 UE 세션에서 아래와 같이 착용 후보를 만든다. 먼저 `build`를 생략해 원본과 예정 경로를 확인한다. 실제 출력은 `/Game/Equipment/_Preview/`에만 만든다. 이미 있는 이름은 거부한다.
+
+```python
+placed = json.loads((work / "placed.json").read_text(encoding="utf8"))
+print(fit.candidate("TrialFitA", "F", "top", recipe, placed))
+fitted = {slot + b: fit.candidate("TrialFitA", b, slot, recipe, placed, build=True)
+          for slot in recipe for b in "FM"}
+keys = ["00_" + part for part in ("Head", "Top", "Bottom", "Gloves", "Boots")]
+staged = fit.stage("TrialGameA", keys, candidates=fitted, build=True)
+```
+
+| 확인할 증상 | 다음 조정 |
+|---|---|
+| 옷깃이 두건과 겹치거나 허리가 뜬다 | `regions`에서 해당 부위만 옮긴다. `where`의 축과 시작·끝 위치가 영향이 커지는 방향을 결정한다. 좌우 대칭은 `abs_x`를 쓴다. |
+| 피부가 비치거나 장식이 납작해진다 | `before`와 `after`의 깊이와 위치를 대조한다. `surface`에서 이동량을 섞을 범위를 조절하고, 여유가 더 필요한 곳만 `ease`로 넓힌다. 주름이 사라지면 `smooth`의 영역과 강도를 줄인다. |
+| 무릎이나 발볼이 어긋난다 | `sections`의 높이 순서와 각 보정 배열의 길이를 확인한다. 장화의 접지가 맞는데 발끝만 꺾이면 `bend`에서 발볼과 종아리의 영향을 조절한다. |
+| 장갑 손목이나 장식이 소매에 가려진다 | 장갑 형상은 `cuff_cm`, `offset_cm`으로 조절한다. 채색은 `style_options`에서 띠 범위와 테두리, 자수 위치를 바꾼다. 맨손과 무기 파지를 같은 동작으로 비교한다. |
+
+게임용 재질이 준비된 부위만 감축한다. `stage`에 `candidates`를 생략하면 승인한 기준본을 쓴다. 두건은 기본적으로 등록된 정적 메시를 복제한다. 가져온 원본부터 비교하려면 `head_source`를 지정한다. 상의 기준이 달라지면 아래 어깨 절차에서 새 가중치를 구한 후 진행한다. 시험용 경로를 게임 표에 연결하지 않는다.
+
+### 기존 도구
+
 - [제작 설정](../UEClient/JM/Content/Python/jm_kit/items.json)은 아이템별로 관리한다. `row_id`가 있으면 슬롯이 일치하는 기존 행에만 외형을 연결한다. 생성 원본과 체형별 착용 기준본, 게임용 출력 경로를 구분한다. 생성 원본이 바뀌면 이전 정점 보정을 폐기하고 체형 맞춤 단계부터 다시 검토한다.
 - [체형별 감축과 검사](../UEClient/JM/Content/Python/jm_kit/armor.py)는 `fit.method = fitted`인 부위에 적용한다. 체형별 기준본, 게임용 재질, 목표 삼각형 수가 필요하다. 기존 제작 도구의 장비 빌드에서 이 설정을 사용한다. 정적 투구에는 체형별 부착 변환과 별도의 정적 LOD가 필요하다.
 - 어깨는 첫 감축본에서 양손검 대기·들기·내려치기·회전, 활 당기기, 검 치켜들기와 도약 준비 자세를 비교한다. [가중치 계산 도구](../Tools/Gear/fit_shoulder.py)는 UE에서 내보낸 기준 정점과 동작별 본 변환으로 기존 영향 본 안에서 가중치를 조정한다. NumPy가 있는 외부 Python에서 입력 JSON과 새 출력 JSON을 지정한다. 새 후보의 압축·늘어남·피부 관통을 모두 확인한 후에만 `pose_weights`에 승인 파일을 지정한다. 좌표가 달라지면 이전 값의 사용을 중단한다.
@@ -65,9 +134,25 @@
 1. 상의 설정을 복사해 출력 경로를 시험용으로 바꾸고 복사본에서만 `fit.pose_weights`를 뺀다. 목표 삼각형 수와 어깨 보정 범위는 유지한다.
 2. UE Python에서 첫 감축본을 대상으로 `jm_kit.armor.export_poses(메시경로, 체형, 자세목록, 입력파일)`을 실행한다. 근위 상의의 자세 목록은 `th_raise`, `th_swing`, `th_spin`, `sword_windup`, `bow_draw`, `sword_skill_up`, `th_idle`이다.
 3. 저장소 루트에서 `python Tools/Gear/fit_shoulder.py 입력파일 후보파일`을 실행한다. 두 파일은 서로 다른 JSON 경로를 쓴다. 후보를 시험용 설정에 연결해 같은 자세로 비교한다.
-4. 승인한 가중치만 세트별 원본 폴더에 둔다. 근위 상의의 `fit.pose_weights`는 `SourceArt/LaurelGuard/Shoulder_{body}.json`이며 체형은 `F`와 `M`이다. 재제작에는 체형별 착용 기준본도 필요하므로 시험용 에셋을 정리할 때 보존한다.
+4. 승인한 가중치만 세트별 원본 폴더에 둔다. 근위 상의의 `fit.pose_weights`는 `SourceArt/LaurelGuard/Shoulder_{body}.json`이며 체형은 `F`와 `M`이다. 재제작에는 체형별 착용 기준본도 필요하므로 시험용 에셋을 정리할 때 보존한다. 새 파일은 체형과 정점 순서, 면 연결도 검사한다. 기존 좌표 목록은 기록된 정점과 본만 확인할 수 있으므로 원본을 바꿨다면 다시 내보낸다.
 
 ## 적용과 승인
+
+### 전시와 실제 착용 검사
+
+UE Python에서 실행한다. `Cloth`, `Leather`, `Plate`, `Ornate`는 장비 표의 `Tier`다. 아래 호출은 각각 끝난 후 다음 호출을 실행한다. 비동기 시험은 반환된 `Saved/ArmorReview` 하위 폴더의 `result.json`에서 `done`과 오류, 실패한 조합을 확인한다. 출력 폴더가 생성된 것만으로는 완료가 아니다.
+
+```python
+from jm_kit import armor_review, armor_pie, item_table
+```
+
+- **전시** — TestLevel에서 [전시 도구](../UEClient/JM/Content/Python/jm_kit/armor_review.py)의 `armor_review.review("Cloth", shoot_icons=True)`를 실행한다. 이미 게임 경로에 연결된 메시를 사용한다. 원본과 새 후보를 비교할 때는 프로젝트 사본에만 후보를 적용하고 같은 구도로 찍는다. 전시 액터는 촬영 후 정리한다. 피부 마스크 전후의 앞뒤와 발목, 투명 아이콘을 확인한다. 실밥과 자수가 뭉개지면 텍스처 로딩을 확인한 후 다시 촬영한다.
+- **재질** — 새 스켈레탈 메시의 재질 사용 설정을 저장할 때만 `save_materials=True`를 지정한다. 파일 점유로 실패하면 다른 에디터의 미저장 작업을 확인하고 저장 단계부터 재시도한다. TestLevel 전시를 먼저 열면 누락된 사용 설정이 메모리에서 보완될 수 있다. 새 프로세스의 DevMap에서 실제로 착용한 뒤 외부에서 `python -I -X utf8 Tools/Gear/armor_inputs.py 00 --log 로그경로`를 실행한다. 기본 재질 대체나 사용 설정 누락이 검출되면 재질을 다시 저장한다.
+- **표** — `item_table.export_armor(armor_review.Set("Cloth").ids)`로 변경할 행과 열을 검토한다. 대상 밖 변경과 체형 표 변경은 차단한다. 승인된 교체에서만 `write=True`로 내보내고 `DT_ItemTable`을 재임포트한다. 재검사 시 변경이 없어야 한다.
+- **단독과 혼합 착용** — TestLevel에서 [실제 착용 검사](../UEClient/JM/Content/Python/jm_kit/armor_pie.py)의 `armor_pie.start("Cloth")`를 실행한다. 남녀별로 빈 슬롯부터 완전 착용까지 검사한다. 다른 한 등급과 섞어 입을 때는 양쪽 완전 착용을 제외한 모든 조합을 확인한다. 무기는 장갑 유무에 따라 공격 중 손 부착과 대기 후 등 부착을 모두 본다. 근위 장갑의 전용 파지도 확인하려면 `Ornate`로 반복한다.
+- **두 클라이언트** — 시험 계정과 실행기 포트를 잠그고 두 계정의 장비·보유품·HP·골드를 먼저 조회한다. 두 계정 모두 대상 세트를 입고 있어야 한다. 시험 서버와 두 줄의 임시 로그인 설정을 준비한 뒤 DevMap에서 `armor_pie.start("Cloth", "online")`을 실행한다. 두 캐릭터가 서로 보이지 않으면 중간 지점으로 걷는다. 지형에 막히면 같은 장소로 이동한 뒤 다시 시작한다. 서버 교체 제한 시간과 본인·상대 반영을 모두 기다린다. 새 세션에서 `armor_pie.start("Cloth", "reconnect")`로 아이콘과 착용 상태를 확인한다. 실패한 경우에도 해제한 슬롯을 복원하고 서버가 저장을 마친 뒤 계정 상태를 대조한다. 로그인 설정을 복구하고 잠금을 푼다.
+
+### 통과 기준
 
 | 확인 지점 | 통과 기준 |
 |---|---|

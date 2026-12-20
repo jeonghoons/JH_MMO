@@ -2,27 +2,19 @@
   "_comment": "장비 아이템 제작 데이터(MC2.2). source = 가져온 원본 정적 메시(VARCO), out = 체형별 결과 스켈레탈 메시({body} = M/F). fit: ratio·rel_off는 키트 틀 상자 기준(EditImage로 틀 실루엣을 유지했으면 1/0), target_tris 0 = 단순화 안 함. varco = 재다운로드용 노드·작업 ID. mask = 이 아이템이 슬롯 기본 마스크 파라미터를 덮어쓰는 값(kit_profiles.json mask 참고). attach = 정적 부착 아이템(머리·무기): socket 본, fit \"head\"(머리+헤어 상자에 ratio·rel_off) 또는 \"length\"(가장 긴 축 = length_cm, grip_frac 지점을 소켓에, rot·offset), hide_parts = 통째로 숨길 부위. fit.method \"kit_hand\" = 장갑을 키트 손 형상으로 만들고 fit.paint 스타일(glove_paint, 기본 Cloth)로 칠한다(VARCO 장갑은 패턴 원본으로만). varco.texture3d_node = 텍스처만 다시 입힌 Texture3D 노드. attach.fit \"helm\" = 투구: 헤어 뺀 머리 상자에 균일 배율(width_ratio·depth_ratio), yaw로 정면 맞춤, 꼭대기 = 정수리 + top_cm.",
   "00_Top": {
     "slot": "top",
-    "source": "/Game/Equipment/_Armor/Source/00_Top/SM_00_Top_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Top/SK_00_Top_{body}",
+    "row_id": 2101,
+    "source": "/Game/Equipment/_Preview/Cloth00/Source/C00_Top/C00_Top",
+    "out": "/Game/Equipment/_Armor/Cloth00/{body_dir}/SK_00_Top_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
-    },
-    "varco": {
-      "edit_image_node": "d67d2b88-45bf-4f7e-a76c-94fe8bf0dddf",
-      "generate3d_node": "f03af7b0-9e8d-4ecd-af67-920a2e2dc5d4",
-      "texture3d_node": "7acb2371-4694-45a6-89b2-260ce4c0ead6",
-      "polygon_count": 6000
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/Cloth00/Soft/{body}/SK_C00_Top_{body}",
+      "material": "/Game/Equipment/_Armor/Cloth00/Materials/MI_00_Top",
+      "target_tris": 6000,
+      "shoulder": {
+        "radius": 4.5,
+        "amount": 0.45
+      },
+      "pose_weights": "SourceArt/Cloth00/Shoulder_{body}.json"
     },
     "mask": {}
   },
@@ -319,78 +311,40 @@
   },
   "00_Bottom": {
     "slot": "bottom",
-    "source": "/Game/Equipment/_Armor/Source/00_Bottom/SM_00_Bottom_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Bottom/SK_00_Bottom_{body}",
+    "row_id": 3101,
+    "source": "/Game/Equipment/_Preview/Cloth00/Source/C00_Bottom/C00_Bottom",
+    "out": "/Game/Equipment/_Armor/Cloth00/{body_dir}/SK_00_Bottom_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
-    },
-    "varco": {
-      "edit_image_node": "879198a1-d9be-4da4-a79b-b835a28848f8",
-      "generate3d_node": "29f623fd-2280-43cc-9f5d-51987463c054",
-      "polygon_count": 5000
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/Cloth00/Full/{body}/SK_C00_Bottom_{body}",
+      "material": "/Game/Equipment/_Armor/Cloth00/Materials/MI_00_Bottom",
+      "target_tris": 5000
     },
     "mask": {}
   },
   "00_Boots": {
     "slot": "boots",
-    "source": "/Game/Equipment/_Armor/Source/00_Boots/SM_00_Boots_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Boots/SK_00_Boots_{body}",
+    "row_id": 5101,
+    "source": "/Game/Equipment/_Preview/Cloth00/Source/C00_Boots/C00_Boots",
+    "out": "/Game/Equipment/_Armor/Cloth00/{body_dir}/SK_00_Boots_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.34
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.17
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
-    },
-    "varco": {
-      "edit_image_node": "704390cb-dd6e-47f2-9fb1-5e0ca7e7644a",
-      "generate3d_node": "2640087c-b884-454f-b9b7-18865c597e37",
-      "polygon_count": 3000
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/Cloth00/Full/{body}/SK_C00_Boots_{body}",
+      "material": "/Game/Equipment/_Armor/Cloth00/Materials/MI_00_Boots",
+      "target_tris": 3000
     },
     "mask": {}
   },
   "00_Gloves": {
     "slot": "gloves",
-    "source": "/Game/Equipment/_Armor/Source/00_Gloves/SM_00_Gloves_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Gloves/SK_00_Gloves_{body}",
+    "row_id": 4101,
+    "source": "/Game/Equipment/_Preview/Cloth00/Full/M/SK_C00_Gloves_M",
+    "out": "/Game/Equipment/_Armor/Cloth00/{body_dir}/SK_00_Gloves_{body}",
     "fit": {
-      "method": "kit_hand",
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": null,
-      "clean_cuff": true
-    },
-    "varco": {
-      "edit_image_node": "74646725-bd20-4a40-9337-c94077ebb1cf",
-      "generate3d_node": "e7927822-5ff7-4702-bd4e-b30865c02fcf",
-      "polygon_count": 2000
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/Cloth00/Full/{body}/SK_C00_Gloves_{body}",
+      "material": "/Game/Equipment/_Armor/Cloth00/Materials/MI_00_Gloves_{body}",
+      "target_tris": 2000
     },
     "mask": {},
     "icon": {
@@ -400,31 +354,56 @@
   },
   "00_Head": {
     "slot": "head",
-    "source": "/Game/Equipment/_Armor/Unisex/Head/SM_00_Head",
-    "varco": {
-      "image_node": "ff92a578-96d9-4c2e-bfc0-9997dc8062de",
-      "generate3d_node": "64630d1e-5231-4bda-9a25-4ac57a810f3c",
-      "polygon_count": 4000
-    },
+    "row_id": 1101,
+    "source": "/Game/Equipment/_Armor/Cloth00/SM_00_Head",
     "attach": {
       "socket": "head",
-      "fit": "head",
-      "ratio": [
-        1.12,
-        1.199,
-        1.197
-      ],
-      "rel_off": [
-        0.0,
-        -0.0351,
-        0.0542
-      ],
+      "fit": "helm",
+      "target_tris": 4000,
       "hide_parts": [
         "hair"
-      ],
-      "box": "head"
+      ]
     },
-    "src_dir": "/Game/Equipment/_Armor/Source/00_Head"
+    "manual": {
+      "attach": {
+        "F": {
+          "loc": [
+            3.770482604671429,
+            2.120817886441138,
+            8.147623972831752e-05
+          ],
+          "rot": [
+            -0.04735257396824118,
+            -0.7055194388161095,
+            0.04735296103287229,
+            -0.7055194857951634
+          ],
+          "scale": [
+            0.32531960707539836,
+            0.44984181136869794,
+            0.31644270515083706
+          ]
+        },
+        "M": {
+          "loc": [
+            4.2070954205812825,
+            1.4976055063583353,
+            8.414712118565149e-05
+          ],
+          "rot": [
+            2.3737764101943897e-08,
+            -0.7071067130757699,
+            2.6210665958474344e-08,
+            -0.7071067427978106
+          ],
+          "scale": [
+            0.32930311246815835,
+            0.46172442525390883,
+            0.3264885053143557
+          ]
+        }
+      }
+    }
   },
   "00_OneHandSword": {
     "slot": "weapon",
