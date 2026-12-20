@@ -164,6 +164,12 @@ from jm_kit import armor_review, armor_pie, item_table
 
 장착 상태 자동 검사는 메시와 표시 여부, 마스크, 헤어, 변환의 일치 여부를 판정한다. 모든 동작에서 외형이 자연스럽다는 보장은 없다. **에디터 전시, 실제 장착, 패키징 결과를 각각 확인한다.** 전시물의 눈 아이콘으로 부위를 숨겨도 실제 탈착과 같은 처리가 실행되지 않는다.
 
+## 기본 천 방어구
+
+[기본 천 세트](../SourceArt/Concept/Cloth_Set.png)는 기존 색과 문양을 계승한다. 상의·두건·하의·장화는 VARCO로 생성하고 장갑은 체형별 CoreC 손에서 만든다. 게임용 경로는 `/Game/Equipment/_Armor/Cloth00`, 아이콘은 `/Game/Equipment/_Icons/T_Icon_00_*`이다. 기존 보유품에도 같은 모습이 표시되도록 아이템 ID와 아이콘 경로를 유지한다. 가입 시 지급하는 한손검을 포함해 무기와 방패, 공용 소켓은 유지한다.
+
+고개를 돌릴 때 정적 두건과 상의가 서로 뚫리지 않도록 두건 밑단과 옷깃을 함께 맞춘다. 처음 얻은 장비 한 부위만 바꿔도 자연스럽도록 허리띠는 하의에만 두고 소매와 바짓단은 장갑과 장화를 벗어도 완성된 형태로 남긴다.
+
 ## 근위 등급 적용 예시
 
 [월계 근위대](../SourceArt/Concept/LaurelGuard_Set.png)는 기존 근위 등급 방어구와 아이콘을 대체한다. 등급·이름·스탯·아이템 ID와 무기 공용 소켓은 유지한다. 게임용 경로는 `/Game/Equipment/_Armor/LaurelGuard`, 아이콘은 `/Game/Equipment/_Icons/T_Icon_03_*`이다. TestLevel의 `LaurelGuard`에는 무기별로 여성과 남성 한 명씩 배치한다. `GreyPlateFull`은 별도의 착용 비교 기준이다.
