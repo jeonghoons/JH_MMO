@@ -12,7 +12,7 @@ class RoomQuest
 public:
 	explicit RoomQuest(Room& room) : _room(room) {}
 
-	// ---- 퀘스트 (Q1, D-259·D-261 — Docs/DESIGN_BALANCE.md §9) ----
+	// ---- 퀘스트 (Q1, D-259·D-261 — Docs/Server/Quest.md "상태") ----
 	// 서버에 "퀘스트 창을 연 상태"는 없다. 요청마다 CheckQuestRequest(상점과 같은 순서)를 거친다.
 	// 거부는 본인에게 SC_QUEST_RESULT, 성공은 SC_QUEST_UPDATE(완료는 그 앞에 SC_INVENTORY_UPDATE, 뒤에 SC_GAIN_EXP).
 	// 요청 하나(CS_QUEST_REQUEST, D-264): 퀘스트 존재·그 NPC의 퀘스트를 본 뒤 서버의 상태로 할 일을 정한다 —

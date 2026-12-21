@@ -46,7 +46,7 @@ Input Action의 키는 `Content/Input/IMC_Default`에 매핑돼 있습니다. �
 | 마우스 이동 | `IA_MouseLook` | 카메라 회전 |
 | 좌클릭 | `IA_Attack` | 기본 공격, 조준 중이면 스킬 확정. 커서가 보이면 공격하지 않음 |
 | 우클릭 | `IA_CancelAim` | 조준 취소. 커서가 보이면 NPC·포털 자동 걷기, 플레이어 메뉴 |
-| 1~5 | `IA_Skill1`, `IA_QuickSlot2`~`5` | 액티브 칸. 스킬은 조준, 소비 아이템은 사용 |
+| 1~5 | `IA_Skill1`, `IA_QuickSlot2`~`5` | 액티브 칸. 근접 스킬은 바로 시전, 활 스킬은 조준([Combat.md](../Design/Combat.md)), 소비 아이템은 사용 |
 | F | `IA_Interact` | 줍기, NPC, 포털 |
 | I | `IA_Inventory` | 인벤토리 창 |
 | P | `IA_Party` | 파티 창 |

@@ -5,7 +5,7 @@
 #include "UI/JMUserWidget.h"
 #include "PartyWidget.generated.h"
 
-// 파티 창 (DG2, DESIGN_PARTY_DUNGEON §5-5). 한 위젯에 화면 두 개가 있다.
+// 파티 창 (DG2, Docs/Client/World.md "파티"). 한 위젯에 화면 두 개가 있다.
 //  - PanelInvite: 받은 초대의 수락·거절
 //  - PanelParty: 파티원 목록(파티장 표시·이름·레벨·있는 곳), 탈퇴 버튼. 파티가 없으면 안내 글만
 // 내용은 UJMPartyManager(서버가 보낸 상태의 사본)를 그대로 그린다. 조작은 요청만 보내고 화면은 서버 패킷이 와야 바뀐다.

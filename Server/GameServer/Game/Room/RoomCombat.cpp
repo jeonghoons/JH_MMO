@@ -244,7 +244,7 @@ void RoomCombat::CommitCast(shared_ptr<Character> caster, const SkillData& skill
 		_room.BroadcastAOI(caster, PacketSerializer::MAKE_SC_MONSTER_ATTACK(caster->GetId(), skill->skillId, targetId, yaw, ax, ay), true);
 
 	// 피해 = 스킬 BaseDamage + 시전자 공격력 × AttackScale ÷ 100 (D-112·D-253). 시전 순간에 확정해 즉시 판정·투사체·장판(틱마다 같은 값)에 쓴다
-	// (판정 전에 무기를 바꿔도 이미 나간 공격은 그대로 — DESIGN_COMBAT_SKILL.md). 방어력 감소는 나중(Character::OnDamaged).
+	// (판정 전에 무기를 바꿔도 이미 나간 공격은 그대로 — Docs/Server/Combat.md "피해와 판정"). 방어력 감소는 나중(Character::OnDamaged).
 	const int damage = ComputeSkillDamage(*skill, caster->GetStat().GetAttackDamage());
 
 	_room.ReserveJob(static_cast<DWORD>(timing.hitDelayMs), &RoomCombat::ExecuteSkillHit, caster->GetId(), skill->skillId, targetId, yaw, ax, ay, damage);

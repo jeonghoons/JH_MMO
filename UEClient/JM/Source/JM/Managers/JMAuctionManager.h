@@ -33,7 +33,7 @@ struct FJMAuctionMail
 
 DECLARE_MULTICAST_DELEGATE(FOnJMAuctionChanged);
 
-// 경매 창의 클라이언트 상태 (A6.3b D-234 → AU2b D-281, DESIGN_ITEMS_TRADE "경매장").
+// 경매 창의 클라이언트 상태 (A6.3b D-234 → AU2b D-281, Docs/Client/UI.md "경매").
 // 서버가 보낸 검색 결과·내 등록·수령함을 담아 창(UAuctionWidget)이 그리게 하고, 조작은 요청만 보낸다.
 // 골드·아이템은 UJMInventoryManager가 맡는다.
 //

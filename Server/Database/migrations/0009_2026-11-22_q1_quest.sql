@@ -1,4 +1,4 @@
--- 2026-11-22 Q1 퀘스트 (D-259·D-261, Docs/DESIGN_BALANCE.md §9)
+-- 2026-11-22 Q1 퀘스트 (D-259·D-261, Docs/Server/Quest.md "진행 저장")
 --   Player_Quest: (PlayerId, QuestId) = 그 캐릭터가 받은 퀘스트 1건. 행 없음 = 받지 않음.
 --     State 1 진행 중 · 2 완료. 완료한 행은 지우지 않는다(한 번만 할 수 있는 퀘스트 — 다시 받지 못하게 하는 기록).
 --     Progress = 처치형의 처치 수(0 ~ QuestTable.Count). 수집형은 인벤토리 수량으로 판정하므로 0으로 둔다.

@@ -61,7 +61,7 @@ public:
 };
 
 // Leader = 캐릭터 기본 Mesh(보이는 몸, 애니메이션 재생). 눈·이·헤어·스켈레탈 슬롯은 Leader Pose로 따라가고,
-// 정적 슬롯은 본/소켓에 부착, 몸이 장비에 덮이는 영역은 몸 섹션 MID의 마스크 파라미터로 지운다(Docs/DESIGN_CHARACTER_EQUIPMENT.md).
+// 정적 슬롯은 본/소켓에 부착, 몸이 장비에 덮이는 영역은 몸 섹션 MID의 마스크 파라미터로 지운다(Docs/Client/CharacterEquipment.md "피부 마스크와 헤어").
 UCLASS()
 class JM_API ULeaderPoseAppearance : public UEquipmentAppearance
 {

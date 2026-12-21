@@ -18,7 +18,7 @@
 #include "Data/AccountTableRow.h"
 #include "JMDataManager.generated.h"
 
-// DataTable 조회 창구. 애셋 경로는 UJMDataSettings(DefaultGame.ini)에서만 읽는다. (Docs/DESIGN_DATA.md)
+// DataTable 조회 창구. 애셋 경로는 UJMDataSettings(DefaultGame.ini)에서만 읽는다. (Docs/Design/DataTables.md "공통 규약")
 UCLASS()
 class JM_API UJMDataManager : public UGameInstanceSubsystem
 {

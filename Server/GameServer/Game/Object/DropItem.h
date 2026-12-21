@@ -1,7 +1,7 @@
 #pragma once
 #include "Game/Object/GameObject.h"
 
-// 바닥에 떨어진 아이템·골드 하나 (A3.4, D-157, Docs/DESIGN_ITEMS_TRADE.md "드랍·줍기·버리기").
+// 바닥에 떨어진 아이템·골드 하나 (A3.4, D-157, Docs/Server/ItemsTrade.md "드랍").
 // ObjectInfo.template_id = ItemTable ID(0 = 골드), item_count = 수량(골드는 금액). 움직이지 않고 DB에 없다(서버를 재시작하면 사라짐).
 // Room::_drops에만 들어간다 — Room::_objects(캐릭터 전용: 전투·시야 코드가 Character로 바로 캐스팅함)에는 넣지 않는다.
 // Room 잡 안에서만 읽고 쓴다.

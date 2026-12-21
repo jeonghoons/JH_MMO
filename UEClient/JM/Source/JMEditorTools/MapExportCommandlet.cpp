@@ -181,7 +181,7 @@ bool UMapExportCommandlet::ExportGeometry(UWorld* World, const FString& OutBinPa
 		}
 	}
 
-	// 지형(Landscape): 컴포넌트마다 LOD 0 높이 격자를 월드 좌표로 읽어 삼각형으로 내보낸다(D-173, DESIGN_WORLD §11).
+	// 지형(Landscape): 컴포넌트마다 LOD 0 높이 격자를 월드 좌표로 읽어 삼각형으로 내보낸다(D-173, Docs/Server/World.md "내비메시").
 	// 스태틱메시와 같은 기준(충돌 켜짐 + Pawn Block)인 지형만. 컴포넌트 경계의 정점은 양쪽에 중복되지만 Recast는 삼각형 단위로 래스터화하므로 문제없다.
 	int32 LandscapeComps = 0;
 	for (TActorIterator<ALandscapeProxy> It(World); It; ++It)

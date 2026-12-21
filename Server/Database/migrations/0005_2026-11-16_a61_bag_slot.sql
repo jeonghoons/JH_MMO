@@ -1,4 +1,4 @@
--- 2026-11-16 A6.1 인벤토리 칸 위치 (Docs/DESIGN_ITEMS_TRADE.md "인벤토리", D-166)
+-- 2026-11-16 A6.1 인벤토리 칸 위치 (Docs/Server/ItemsTrade.md "인벤토리", D-166)
 --   Player_Item.BagSlot: 인벤토리(Location 1) 행의 칸 번호(0부터). 그 밖의 위치(장착·경매 보관·수령함)는 -1.
 --   UX_Player_Item_BagSlot: 한 캐릭터의 같은 칸에 두 행이 들어가지 못하게 한다(칸 수 상한도 서버가 0 ~ 칸 수 - 1만 배정해 지킨다).
 --   기존 인벤토리 행은 캐릭터별로 ItemDbId 순서대로 0부터 번호를 매긴다(지금까지 화면에 보이던 순서).

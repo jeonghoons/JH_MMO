@@ -1,4 +1,4 @@
--- 2026-11-21 A4.3 경매장 (Docs/DESIGN_ITEMS_TRADE.md "경매장", D-159·D-234·D-235)
+-- 2026-11-21 A4.3 경매장 (Docs/Server/Auction.md "등록 테이블", D-159·D-234·D-235)
 --   Auction_Listing: 등록 1건 = 1행. State 1 판매 중 · 2 팔림 · 3 만료 · 4 취소. 끝난 행도 지우지 않는다(이력).
 --     올린 아이템은 Player_Item.Location 3(경매 보관)으로 옮겨 두고 ItemDbId로 가리킨다. ExpireAt은 UTC다.
 --   Player_Mail: 수령함 1건 = 1행. Kind 1 판매 대금(Gold) · 2 구매품 · 3 만료 반환 · 4 취소 반환(ItemDbId — Player_Item.Location 4).

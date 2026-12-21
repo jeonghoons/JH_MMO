@@ -1,31 +1,60 @@
 ---
 name: run-server
-description: GameServer를 빌드·실행하거나 종료할 때 사용(PIE 확인, 원시 소켓·DummyClient 봇 시험 준비). Debug 재빌드, Server/GameServer 작업 폴더, 백그라운드 실행, 끝난 뒤 종료까지.
+description: GameServer를 빌드·실행·종료할 때 사용(PIE 확인, 원시 소켓·봇 시험 준비). 빌드 명령, 백그라운드 실행, 정상 종료와 강제 종료, 시험 계정 잠금.
 ---
 
-# GameServer 빌드·실행
+# GameServer 빌드·실행·종료
 
-## 빌드 (PIE 전에는 Debug를 반드시 다시 빌드)
+시험 계정 잠금과 남의 서버를 끄지 않는 규칙은 [AGENTS.md](../../../AGENTS.md)의 "공유 실행 자원"에 있습니다.
 
-Release만 빌드하면 Debug exe가 옛 스키마로 남아 로그인이 `LOGIN_RESULT_SERVER_ERROR`로 실패한다.
+## 빌드
 
-```
-msbuild Server/GameServer/GameServer.vcxproj /p:Configuration=Debug /p:Platform=x64
-```
+1. 실행 중인 서버가 있으면 exe를 덮어쓰지 못하므로 빌드 전에 먼저 끕니다(내가 띄운 서버만).
+2. 서버를 빌드합니다. PIE 전에는 Debug를 다시 빌드합니다. Release만 빌드하면 Debug exe가 옛 코드로 남아 스키마 버전이 맞지 않아 시작하지 못하거나 옛 동작으로 돕니다.
 
-출력은 `Server/Binaries/<구성>/`(exe·lib), 중간 파일은 `Server/Intermediate/<프로젝트>/<구성>/`(`Server/Directory.Build.props` — `SolutionDir`도 여기서 정하므로 `/p:SolutionDir`는 필요 없다). 다른 프로젝트도 vcxproj를 직접 빌드한다(솔루션 대상 이름은 가상 폴더 때문에 `3_Tools\DummyClient` 꼴). `GameServerLib`(게임 서버 본체 lib)·`ServerCore`는 참조로 함께 빌드된다. 실행 중인 서버가 있으면 exe를 덮어쓰지 못하므로 먼저 종료한다.
+   ```bash
+   msbuild Server/GameServer/GameServer.vcxproj /p:Configuration=Debug /p:Platform=x64
+   ```
+
+- 출력은 `Server/Binaries/<구성>/`, 중간 파일은 `Server/Intermediate/<프로젝트>/<구성>/`입니다. `Server/Directory.Build.props`가 `SolutionDir`도 정하므로 `/p:SolutionDir`는 필요 없습니다.
+- 다른 프로젝트도 vcxproj를 직접 빌드합니다. 솔루션 대상 이름은 가상 폴더 때문에 `3_Tools\DummyClient` 꼴입니다. `GameServerLib`·`ServerCore`는 참조로 함께 빌드됩니다.
 
 ## 실행
 
-- 작업 폴더는 상관없다 — 서버는 exe 위치의 두 단계 위(`Server/`)를 루트로 `Data/Config/ServerConfig.ini`(+ 같은 폴더의 `ServerConfig.local.ini`)를 읽고, 설정 `[Paths]`로 `Data/Map/<레벨>/`·`Common/DataTable`을 찾으며, 로그·`metrics.csv`는 `Server/Saved/`에 쓴다. 시작 로그의 `Paths.*` 줄로 실제 경로를 확인한다.
-- `..\Binaries\Debug\GameServer.exe`를 **Bash `run_in_background`로** 띄운다(세션 종료 훅이 정리할 수 있게, `Start-Process` 분리 금지).
-- SQL Server Express가 필요하다.
-- 서버를 띄웠으면 사용자에게 알린다. 실행 중에는 사용자가 VS로 빌드할 때 "쓰기용으로 열 수 없습니다" 오류가 난다.
+1. 서버 실행에는 SQL Server Express가 필요합니다.
+2. 오래 도는 프로세스(서버·봇·에디터)는 Bash·PowerShell 도구의 `run_in_background`로 띄우고, `GameServer.exe`는 Bash로 띄웁니다. `Start-Process`나 `cmd /c start`로 분리하면 부모가 끊겨 세션 종료 훅이 정리하지 못합니다.
+   - 백그라운드로 띄울 때는 정상 종료할 수 있게 표준 입력을 제어 파일에 이어 둡니다.
+
+   ```bash
+   : > Server/Saved/ctl.txt; tail -f Server/Saved/ctl.txt | Server/Binaries/Debug/GameServer.exe
+   ```
+
+3. 서버는 exe 위치의 두 단계 위(`Server/`)를 루트로 설정을 읽으므로 작업 폴더는 무관합니다. 시작 로그의 `Paths.*` 줄로 실제 경로를 확인합니다.
+4. 서버를 띄웠으면 사용자에게 알립니다. 실행 중에는 사용자가 VS로 빌드할 때 '쓰기용으로 열 수 없습니다' 오류가 납니다.
 
 ## 종료
 
-서버는 저절로 꺼지지 않는다(DummyClient 봇은 기본 모드에서 `--duration` 뒤 종료). 해당 ROADMAP 항목이 끝나면(커밋 직후) 직접 종료한다.
+서버는 저절로 꺼지지 않으므로 해당 ROADMAP 항목이 끝나면(커밋 직후) 직접 끕니다. 봇은 기본 모드에서 `--duration` 뒤 끝납니다.
 
-- **정상 종료**: 접속자의 마지막 저장까지 하고 끝내려면 표준 입력에 `quit` 한 줄(사람은 콘솔에서 Ctrl+C). 백그라운드로 띄울 때 표준 입력을 제어 파일에 이어 둔다: `: > ctl.txt; tail -f ctl.txt | GameServer.exe ... &` → `echo quit >> ctl.txt`(시험 스크립트는 `Tests/env.sh`의 `stop_server_quit <PID> <ctl>`). 로그에 `[Shutdown] 종료 완료`가 남고 코드 0.
-- 저장이 필요 없거나 멈췄을 때: **내가 띄운 서버의 PID만** `taskkill /PID <PID> /T /F`(마지막 주기 저장 이후 진행은 사라짐). PID는 명령줄로 찾는다: `Get-CimInstance Win32_Process -Filter "Name='GameServer.exe'" | Select ProcessId, CommandLine`. 같은 작업 트리에서 다른 세션의 서버가 돌 수 있으므로 `/IM GameServer.exe`로 모두 끄지 않는다.
-- Test 계정으로 PIE를 하려고 서버를 띄우면 `bash Server/Tests/lock.sh hold test-accounts "<목적>"`으로 시험 계정 잠금을 잡고, 끝나면 토큰으로 푼다(`AGENTS.md` 작업 절차 7).
+- 정상 종료는 표준 입력에 `quit` 한 줄(사람은 Ctrl+C)입니다. 백그라운드로 띄웠으면 제어 파일에 `quit`을 씁니다(시험 스크립트는 `Server/Tests/env.sh`의 `stop_server_quit`). 로그에 `[Shutdown] 종료 완료`가 남고 종료 코드 0입니다.
+
+  ```bash
+  echo quit >> Server/Saved/ctl.txt
+  ```
+
+- 저장이 필요 없거나 서버가 멈췄을 때는 내가 띄운 서버의 PID만 `taskkill /PID <PID> /T /F`로 끕니다(마지막 주기 저장 이후 진행은 사라짐). `/IM GameServer.exe`로 모두 끄지 않습니다.
+- PID는 `Get-CimInstance Win32_Process -Filter "Name='GameServer.exe'"`의 `CommandLine`으로 찾습니다.
+
+  ```powershell
+  Get-CimInstance Win32_Process -Filter "Name='GameServer.exe'" | Select-Object ProcessId, CommandLine
+  taskkill /PID <PID> /T /F
+  ```
+
+## 시험 계정 잠금
+
+Test 계정으로 PIE를 하려고 서버를 띄우면 `bash Server/Tests/lock.sh hold test-accounts "<목적>"`으로 시험 계정 잠금을 잡고, 끝나면 출력된 토큰으로 풉니다.
+
+```bash
+JH_LOCK_OWNER="<에이전트> <작업 이름>" bash Server/Tests/lock.sh hold test-accounts "<목적>"
+bash Server/Tests/lock.sh release test-accounts <토큰>
+```

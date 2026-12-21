@@ -11,7 +11,7 @@ struct MoveGrant;
 class Player;
 class GameSession;
 
-// 전역 서비스(DG3a, D-215 — DESIGN_PARTY_DUNGEON §3): 접속자 명부, 채널과 그 Room, 채널 자동 배정.
+// 전역 서비스(DG3a, D-215 — Docs/Server/World.md "전역 서비스 `WorldService`"): 접속자 명부, 채널과 그 Room, 채널 자동 배정.
 // AuthLobby와 같은 꼴이다 — 자체 잡 큐를 갖고, 아래 상태는 모두 이 서비스의 잡 안에서만 읽고 쓴다(밖에서는 PushJob).
 // 중복 접속 차단 목록(AuthLobby::_online, A2.7)과는 따로 둔다(D-222): 이 명부는 더미 봇을 포함하고 채널·있는 Room을 안다.
 //
@@ -72,7 +72,7 @@ public:
 	void OnDungeonCleared(int instanceId);
 	void OnInstanceClearTimeout(int instanceId);
 
-	// ---- 파티(DG2, D-217 — DESIGN_PARTY_DUNGEON §5). 패킷 핸들러가 Room을 거치지 않고 바로 넣는다 ----
+	// ---- 파티(DG2, D-217 — Docs/Server/World.md "파티"). 패킷 핸들러가 Room을 거치지 않고 바로 넣는다 ----
 	// 초대: targetId(오브젝트 id)가 0이면 targetName으로 찾는다. 파티가 없는 사람 또는 파티장만. 거부는 본인에게 SC_PARTY_RESULT.
 	void PartyInvite(shared_ptr<Player> player, int targetId, wstring targetName);
 	// 받은 초대에 답한다. 수락하면 초대한 사람의 파티에 들어간다(파티가 없었으면 그 사람이 파티장인 파티가 생김).
@@ -141,7 +141,7 @@ private:
 	};
 	// 인스턴스를 만든다. 실패하면 nullptr과 사유(상한 = DUNGEON_FULL, 맵 오류 = NOT_AVAILABLE).
 	Instance* CreateInstance(int channel, const string& levelName, Protocol::MoveResult& outResult);
-	// 던전 입구 요청의 판정(DESIGN_PARTY_DUNGEON §6-2 표). 통과하면 grant에 도착 Room·인스턴스·함께 갈 파티원을 채운다.
+	// 던전 입구 요청의 판정(Docs/Design/PartyDungeon.md "입장"). 통과하면 grant에 도착 Room·인스턴스·함께 갈 파티원을 채운다.
 	void ResolveDungeonEnter(int sessionId, const shared_ptr<Room>& source, const string& levelName, MoveGrant& grant);
 	void JoinInstance(Instance& instance, int sessionId, RosterEntry& entry);
 	// 인스턴스에서 뺀다(여러 번 불러도 됨). 비면 닫는다.

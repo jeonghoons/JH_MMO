@@ -16,7 +16,7 @@ struct FJMPartyMember
 
 DECLARE_MULTICAST_DELEGATE(FOnJMPartyChanged);
 
-// 파티의 클라이언트 사본 (DG2, D-217 — DESIGN_PARTY_DUNGEON §5).
+// 파티의 클라이언트 사본 (DG2, D-217 — Docs/Client/World.md "파티").
 // 서버가 보낸 상태(SC_PARTY_STATE)와 받은 초대(SC_PARTY_INVITE)를 그대로 담고, 조작은 요청만 보낸다. 화면(UPartyWidget)은 서버 상태가 와야 바뀐다.
 // 거부·초대 결과(SC_PARTY_RESULT)는 시스템 메시지 창으로 알린다.
 // 파티는 Room 이동·레벨 전환(던전 DG3c)에도 이어지므로 레벨을 바꿀 때 비우지 않고, 로그인 화면으로 돌아갈 때만 비운다.

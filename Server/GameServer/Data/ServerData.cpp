@@ -713,7 +713,7 @@ bool DataManager::LoadItemTable(const fs::path& dir)
 				where, d.itemId, slot, slotDigit, tier, static_cast<int>(d.tier));
 			return false;
 		}
-		// 무기는 Sword/Bow + 공격력 보너스만, 방어구는 None + 최대 HP 보너스만 (Docs/DESIGN_CHARACTER_EQUIPMENT.md)
+		// 무기는 Sword/Bow + 공격력 보너스만, 방어구는 None + 최대 HP 보너스만 (Docs/Design/DataTables.md "보너스와 기본 장비")
 		const bool isWeapon = d.slot == ItemSlot::Weapon;
 		if (isWeapon && d.weaponType != WeaponType::Sword && d.weaponType != WeaponType::Bow && d.weaponType != WeaponType::TwoHandSword)
 		{
@@ -911,7 +911,7 @@ bool DataManager::LoadEconomyTable(const fs::path& dir)
 {
 	std::string err;
 
-	// EconomyTable(서버 전용): 행 1001 하나. 열과 허용 범위는 아래 표 (Docs/DESIGN_ITEMS_TRADE.md "EconomyTable")
+	// EconomyTable(서버 전용): 행 1001 하나. 열과 허용 범위는 아래 표 (Docs/Design/DataTables.md "EconomyTable")
 	CsvFile economy;
 	if (!economy.Load((dir / "EconomyTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
 	{
@@ -977,7 +977,7 @@ bool DataManager::LoadEconomyTable(const fs::path& dir)
 	return true;
 }
 
-// AccountTable(서버·UE 공용, SV1): 행 1001 하나. 앞 표 의존 없음 (Docs/DESIGN_DATA.md "AccountTable")
+// AccountTable(서버·UE 공용, SV1): 행 1001 하나. 앞 표 의존 없음 (Docs/Design/DataTables.md "AccountTable")
 bool DataManager::LoadAccountTable(const fs::path& dir)
 {
 	std::string err;

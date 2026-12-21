@@ -6,7 +6,7 @@
 
 class UMaterialInterface;
 
-// 맵 제작용 지형 생성 도우미(에디터 전용, Docs/DESIGN_WORLD.md L2a).
+// 맵 제작용 지형 생성 도우미(에디터 전용, Docs/Design/World.md L2a).
 // 에디터 MCP와 에디터 Python에는 Landscape를 만드는 함수가 없어 여기서 만들고 jm_mcp WorldTools(jm_kit.world)가 감싼다.
 // 결과 문자열이 "ERROR:"로 시작하면 실패(레벨을 바꾸지 않음).
 UCLASS()

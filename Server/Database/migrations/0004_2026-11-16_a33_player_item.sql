@@ -1,4 +1,4 @@
--- 2026-11-16 A3.3 인벤토리 (Docs/DESIGN_ITEMS_TRADE.md "아이템 인스턴스와 DB", D-153)
+-- 2026-11-16 A3.3 인벤토리 (Docs/Server/ItemsTrade.md "`Player_Item` 테이블", D-153)
 --   1) Player_Item: 아이템 한 개(스택이면 한 묶음) = 한 행. Location 1 인벤토리 · 2 장착 · 3 경매 보관 · 4 수령함.
 --      장착 중이면 EquipSlot = Protocol::EquipPart(1~7), 아니면 0. 아이템은 행을 지우지 않고 OwnerId·Location만 바꿔 이동한다.
 --   2) Player_Equipped의 행을 Location 2(장착)로 옮기고 Player_Equipped를 삭제한다.

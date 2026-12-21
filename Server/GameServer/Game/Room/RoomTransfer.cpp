@@ -331,7 +331,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Room 간 이동 (DG3b, D-216 — DESIGN_PARTY_DUNGEON §4-2)
+// Room 간 이동 (DG3b, D-216 — Docs/Server/World.md "Room 이동")
 // 규칙: Player의 필드는 그 플레이어를 가진 Room(_ownerRoom)의 잡 안에서만 만진다. 출발 Room이 _objects·_players에서 뺀 뒤
 // _ownerRoom을 도착 Room으로 바꾸고 들어오기 잡을 넣으면, 그 뒤로는 도착 Room만 이 플레이어를 만진다.
 // DB 결과는 요청한 Room으로 돌아오므로(DatabaseWorker), 떠나기 전에 DB에 가 있는 작업이 0건이어야 한다(Player::HasUnfinishedWork)

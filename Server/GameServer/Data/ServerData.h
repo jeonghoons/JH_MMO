@@ -26,7 +26,7 @@ struct DB_PlayerProgress {
 constexpr int QUICK_SLOT_COUNT = 5;
 using QuickSlotArray = std::array<int32_t, QUICK_SLOT_COUNT>;
 
-// Player_Item.Location (DESIGN_ITEMS_TRADE "아이템 인스턴스와 DB")
+// Player_Item.Location (Docs/Server/ItemsTrade.md "`Player_Item` 테이블")
 constexpr int ITEM_LOC_INVENTORY = 1;
 constexpr int ITEM_LOC_EQUIPPED = 2;
 constexpr int ITEM_LOC_AUCTION = 3;   // 경매 보관(에스크로, A4.3)
@@ -245,7 +245,7 @@ enum class SkillTargeting
 };
 
 // 스킬이 종속되는 무기 타입 (SkillTable.WeaponType, ItemTable.WeaponType). 플레이어는 장착 무기가 정하고(비면 Unarmed),
-// 몬스터 스킬은 Monster로 두되 MonsterTable.SkillId로 찾는다. (Docs/DESIGN_COMBAT_SKILL.md)
+// 몬스터 스킬은 Monster로 두되 MonsterTable.SkillId로 찾는다. (Docs/Design/DataTables.md "MonsterTable")
 enum class WeaponType
 {
 	None,      // ItemTable: 무기가 아닌 아이템
@@ -338,7 +338,7 @@ struct NpcData
 	bool hasQuest;             // QuestTable의 어느 행이 이 NPC를 가리킨다(로더가 QuestTable을 읽으며 켠다) = 퀘스트 NPC. 상점·경매와 겸하지 않는다 (Q1)
 };
 
-// QuestTable 한 행 = 퀘스트 하나 (Q1, D-259·D-261 — Docs/DESIGN_BALANCE.md §9). 서버·UE 공용 CSV이고 이름·설명은 클라이언트 전용이라 읽지 않는다.
+// QuestTable 한 행 = 퀘스트 하나 (Q1, D-259·D-261 — Docs/Design/DataTables.md "QuestTable"). 서버·UE 공용 CSV이고 이름·설명은 클라이언트 전용이라 읽지 않는다.
 // 한 번만 할 수 있고 순서가 없다. RecommendLevel은 안내용이라 서버는 범위만 검사한다(수락을 막지 않는다).
 enum class QuestKind
 {
@@ -378,7 +378,7 @@ struct DropResult
 	int count;
 };
 
-// EconomyTable(행 1001 하나): 인벤토리·드랍·거래·경매 수치. 서버 전용 (Docs/DESIGN_ITEMS_TRADE.md)
+// EconomyTable(행 1001 하나): 인벤토리·드랍·거래·경매 수치. 서버 전용 (Docs/Design/DataTables.md "EconomyTable")
 struct EconomyData
 {
 	int inventorySlots;          // 인벤토리 칸 수(장착품 제외)
@@ -520,7 +520,7 @@ enum class MonsterSkillAim
 	Spread    // 시야 안 대상 가능 플레이어 최대 targetCount명의 발밑(모자라면 대상 주변 지점)
 };
 
-// MonsterSkillTable(서버 전용): 몬스터가 기본 공격 말고 언제 어떤 스킬을 쓰나 (D-336, Docs/DESIGN_MONSTER_AI.md §2-3)
+// MonsterSkillTable(서버 전용): 몬스터가 기본 공격 말고 언제 어떤 스킬을 쓰나 (D-336, Docs/Design/DataTables.md "MonsterSkillTable")
 struct MonsterSkillData
 {
 	int id;
@@ -544,7 +544,7 @@ enum class MonsterPhaseTrigger
 	HpBelowPct    // HP가 TriggerValue% 아래로 처음 내려갈 때 한 번
 };
 
-// MonsterPhaseTable(서버 + UE — UE는 NoticeText만): 보스 단계 (보스 전투, D-338, Docs/DESIGN_MONSTER_AI.md §2-4). 행이 없는 몬스터는 계속 1단계
+// MonsterPhaseTable(서버 + UE — UE는 NoticeText만): 보스 단계 (보스 전투, D-338, Docs/Design/DataTables.md "MonsterPhaseTable"). 행이 없는 몬스터는 계속 1단계
 struct MonsterPhaseData
 {
 	int id;               // 행 번호(SC_BOSS_PHASE.phase_row_id — 클라이언트가 문구를 찾는다)

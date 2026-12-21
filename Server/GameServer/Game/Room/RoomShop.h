@@ -12,7 +12,7 @@ class RoomShop
 public:
 	explicit RoomShop(Room& room) : _room(room) {}
 
-	// ---- 상점 NPC (L4, D-201·D-202 — DESIGN_ITEMS_TRADE "상점 NPC") ----
+	// ---- 상점 NPC (L4, D-201·D-202 — Docs/Server/ItemsTrade.md "상점과 마을 NPC") ----
 	// 서버에 "상점을 연 상태"는 없다. 세 요청 모두 매번 방 안 → 더미 봇 아님 → 생존 → 요청 간격·진행 중인 작업 → 거래 중 아님 → NPC·상점 존재 → 거리를 본다.
 	// 품목 요청: SC_SHOP_OPEN(품목·구매가). DB를 쓰지 않는다.
 	void PlayerShopOpen(shared_ptr<Player> player, int npcId);

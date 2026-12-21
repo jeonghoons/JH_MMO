@@ -110,7 +110,7 @@ struct FItemTableRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 BonusMaxHp = 0;                         // 방어구만 (표시용, 계산은 서버)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 BonusMaxMp = 0;                         // 투구만 (표시용, 계산은 서버 — IT3)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 Starter = 0;                            // 1 = 가입 시 기본 장비 (지급은 서버, MC3.3)
-	// A3.2 (Docs/DESIGN_ITEMS_TRADE.md) — 검사·적용은 서버, 클라이언트는 표시용
+	// A3.2 (Docs/Design/DataTables.md "사용과 판매") — 검사·적용은 서버, 클라이언트는 표시용
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 RequiredLevel = 1;                      // 장착(소비 아이템은 사용)에 필요한 레벨
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MaxStack = 1;                           // 한 칸에 겹치는 최대 수량. 장비는 1
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) EItemUseEffect UseEffect = EItemUseEffect::None;   // 장비는 None

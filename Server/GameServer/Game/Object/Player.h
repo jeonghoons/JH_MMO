@@ -199,7 +199,7 @@ public:
 	// Room 이동과 접속 해제가 겹치는 순간에 두 Room이 함께 볼 수 있어 원자적으로 둔다(DG3b).
 	atomic<bool> closedNotified = false;
 
-	// ---- Room 간 이동 상태(DG3b, D-216 — DESIGN_PARTY_DUNGEON §4-2). 이 플레이어를 가진 Room의 잡 안에서만 읽고 쓴다 ----
+	// ---- Room 간 이동 상태(DG3b, D-216 — Docs/Server/World.md "Room 이동"). 이 플레이어를 가진 Room의 잡 안에서만 읽고 쓴다 ----
 	using MoveReason = PlayerMoveReason;
 	struct RoomMoveState
 	{

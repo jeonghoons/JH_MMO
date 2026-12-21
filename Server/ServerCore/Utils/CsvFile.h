@@ -4,7 +4,7 @@
 #include <unordered_map>
 
 // Common/DataTable/*.csv 를 읽는 단순 CSV 파서.
-// 규약(Docs/DESIGN_DATA.md): UTF-8(BOM 허용), 쉼표 구분, 첫 행은 헤더, 첫 컬럼 Name = 정수 ID.
+// 규약(Docs/Design/DataTables.md "공통 규약"): UTF-8(BOM 허용), 쉼표 구분, 첫 행은 헤더, 첫 컬럼 Name = 정수 ID.
 // 형식이 틀리면 조용히 넘어가지 않고 줄 번호가 포함된 오류 메시지를 돌려준다.
 
 class CsvRow

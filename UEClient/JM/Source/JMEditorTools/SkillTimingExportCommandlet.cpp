@@ -17,7 +17,7 @@ namespace
 	// 몽타주 재생 범위를 고르는 슬롯. (Docs/DECISIONS.md 2026-10-27: UpperBody = 상체, DefaultSlot = 전신)
 	const TArray<FName> AllowedSlots = { FName(TEXT("UpperBody")), FName(TEXT("DefaultSlot")) };
 
-	// 이 CSV는 따옴표를 쓰지 않는다(DESIGN_DATA.md). 따옴표가 있으면 열을 잘못 셀 수 있으므로 중단한다.
+	// 이 CSV는 따옴표를 쓰지 않는다(Docs/Design/DataTables.md "형식"). 따옴표가 있으면 열을 잘못 셀 수 있으므로 중단한다.
 	bool SplitCsvLine(const FString& Line, TArray<FString>& OutCells)
 	{
 		if (Line.Contains(TEXT("\""))) return false;

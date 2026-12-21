@@ -666,7 +666,7 @@ void RoomItems::ApplyEquipResult(ItemOpContext& ctx)
 	}
 	if (!inRoom) return;
 
-	// 여기서는 사망·시전 여부를 다시 보지 않는다 — 이미 DB에 반영됐다(DESIGN_ITEMS_TRADE "장착 검사 확장").
+	// 여기서는 사망·시전 여부를 다시 보지 않는다 — 이미 DB에 반영됐다(Docs/Server/ItemsTrade.md "트랜잭션과 결과 적용").
 	if (op.newDbId != 0) ctx.SetEquipPart(op.newDbId, op.equipPart, -1);
 	if (op.oldDbId != 0) ctx.SetEquipPart(op.oldDbId, 0, op.oldSlot);
 	if (op.offhandDbId != 0) ctx.SetEquipPart(op.offhandDbId, 0, op.offhandSlot);

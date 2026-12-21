@@ -4,7 +4,7 @@
 #include "Engine/DataTable.h"
 #include "MovementTableRow.generated.h"
 
-// Common/DataTable/MovementTable.csv 의 한 행. 컬럼명은 CSV 헤더와 1:1이다. (Docs/DESIGN_DATA.md)
+// Common/DataTable/MovementTable.csv 의 한 행. 컬럼명은 CSV 헤더와 1:1이다. (Docs/Design/DataTables.md "MovementTable")
 // RowName = ID 문자열 (플레이어 기본값 = "1001").
 USTRUCT(BlueprintType)
 struct FMovementTableRow : public FTableRowBase

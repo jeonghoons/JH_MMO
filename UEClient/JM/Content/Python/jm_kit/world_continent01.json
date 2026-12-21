@@ -1,5 +1,5 @@
 {
-  "_comment": "첫 대륙 레벨 Continent01 지형 정의(Docs/DESIGN_WORLD.md §15, D-178·D-179 — 한 변 504m). 단위 m, x = 북(+)·남(-), y = 동(+)·서(-). 걸을 곳 30° 이하, 막을 곳 60° 이상(D-172). zones·roads는 배치도용, 도구는 flats·mounds·border·blockout·markers를 읽는다. 생성 스크립트로 만든 파일이라 손으로 고쳐도 된다.",
+  "_comment": "첫 대륙 레벨 Continent01 지형 정의(Docs/Design/World.md \"대륙 레벨 `Continent01`\", D-178·D-179 — 한 변 504m). 단위 m, x = 북(+)·남(-), y = 동(+)·서(-). 걸을 곳 30° 이하, 막을 곳 60° 이상(D-172). zones·roads는 배치도용, 도구는 flats·mounds·border·blockout·markers를 읽는다. 생성 스크립트로 만든 파일이라 손으로 고쳐도 된다.",
   "level": "/Game/Maps/Continent01",
   "size": 505,
   "spacing_cm": 100.0,
@@ -1918,7 +1918,7 @@
     }
   ],
   "lighting": {
-    "_comment": "본 조명(L2f, world_step lighting). 야외 주간 고정·동적 조명·라이트맵 없음(DESIGN_WORLD). props = 컴포넌트 프로퍼티, settings = 후처리(override 자동). 색: color = 0~255, linear = 0~1",
+    "_comment": "본 조명(L2f, world_step lighting). 야외 주간 고정·동적 조명·라이트맵 없음(Docs/Design/World.md). props = 컴포넌트 프로퍼티, settings = 후처리(override 자동). 색: color = 0~255, linear = 0~1",
     "actors": [
       {
         "label": "Env_Sun",

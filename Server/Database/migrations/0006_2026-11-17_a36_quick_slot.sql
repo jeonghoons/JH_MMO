@@ -1,4 +1,4 @@
--- 2026-11-17 A3.6 액티브 칸 배치 저장 (Docs/DESIGN_ITEMS_TRADE.md "소비 아이템과 액티브 칸", D-154)
+-- 2026-11-17 A3.6 액티브 칸 배치 저장 (Docs/Server/ItemsTrade.md "소비 아이템과 액티브 칸", D-154)
 --   Player_QuickSlot: (PlayerId, SlotIndex 1~5) = 그 칸에 올린 아이템 종류(ItemId). 빈 칸은 행이 없다.
 --   서버가 5칸을 한 문장(MERGE)으로 저장한다(DbQueries::SaveQuickSlots).
 -- 다시 실행해도 안전하다(이미 있는 것은 건너뜀). USE 문이 없다 — migrate.ps1이 대상 DB를 정해 실행한다.

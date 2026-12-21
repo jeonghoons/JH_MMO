@@ -33,7 +33,7 @@ struct FJMTradeOffer
 
 DECLARE_MULTICAST_DELEGATE(FOnJMTradeChanged);
 
-// 1:1 거래의 클라이언트 사본 (A6.3a, DESIGN_ITEMS_TRADE "1:1 거래").
+// 1:1 거래의 클라이언트 사본 (A6.3a, Docs/Client/UI.md "거래").
 // 서버가 보낸 상태(SC_TRADE_STATE)를 그대로 담고, 조작은 요청만 보낸다. 화면(UTradeWidget)은 서버 상태가 와야 바뀐다.
 // 거부(SC_TRADE_RESULT)와 끝난 이유(SC_TRADE_END)는 시스템 메시지 창으로 알린다.
 UCLASS()

@@ -14,7 +14,7 @@ struct FJMShopEntry
 
 DECLARE_MULTICAST_DELEGATE(FOnJMShopChanged);
 
-// 상점 NPC 창의 클라이언트 상태 (L4, D-201·D-202, DESIGN_ITEMS_TRADE "상점 NPC").
+// 상점 NPC 창의 클라이언트 상태 (L4, D-201·D-202, Docs/Client/UI.md "상점").
 // 서버에는 "상점을 연 상태"가 없다 — 열기 응답(SC_SHOP_OPEN)으로 받은 품목을 담아 창을 띄우고, 구매·판매는 요청만 보낸다.
 // 결과는 SC_INVENTORY_UPDATE(성공)·SC_ITEM_RESULT(거부)로 오므로 골드·아이템은 UJMInventoryManager가 맡는다.
 // NPC에서 멀어지거나 죽거나 1:1 거래가 시작되면 창을 닫는다(AJMMyPlayer가 0.1초마다 UpdateFromPlayer를 부른다).

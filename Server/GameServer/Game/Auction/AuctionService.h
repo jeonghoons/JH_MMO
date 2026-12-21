@@ -12,7 +12,7 @@ class Room;
 class Player;
 class GameSession;
 
-// 경매장 전역 서비스 (A4.3, D-159·D-234·D-235 → AU2 재기획 D-281 — Docs/DESIGN_ITEMS_TRADE.md "경매장"). 전역 GAuction, 수명 = 프로세스.
+// 경매장 전역 서비스 (A4.3, D-159·D-234·D-235 → AU2 재기획 D-281 — Docs/Server/Auction.md "서비스와 Room"). 전역 GAuction, 수명 = 프로세스.
 // AuthLobby·WorldService와 같은 꼴: 자체 잡 큐를 갖고, 상태(판매 중 목록)는 서비스 잡 안에서만 읽고 쓴다. 밖에서는 GAuction->PushJob.
 //
 // 목록의 권위는 DB(Auction_Listing)이고, 메모리 목록은 검색과 "같은 등록에 온 요청끼리 판정이 어긋나지 않게" 하는 데 쓴다.

@@ -20,7 +20,7 @@ public:
 	void PlayerUsePortal(shared_ptr<Player> player, int portalId);
 	// 포털의 도착지를 정하는 유일한 곳(D-200·D-204). 같은 레벨의 짝 포털 자리(outPos)와 그 마커의 구역(outArea)을 준다.
 	PortalRoute ResolvePortalTarget(const struct PortalTriggerPoint& portal, Protocol::PositionInfo& outPos, string& outArea) const;
-	// ---- Room 간 이동(DG3b, D-216 — DESIGN_PARTY_DUNGEON §4-2). 순서: BeginMove(②) → TryAdvanceMove(③) → WorldService::RequestMove(④)
+	// ---- Room 간 이동(DG3b, D-216 — Docs/Server/World.md "Room 이동"). 순서: BeginMove(②) → TryAdvanceMove(③) → WorldService::RequestMove(④)
 	//      → OnMoveResolved(⑤ 떠나기, 출발 Room) → PlayerArriveRoom(⑥⑦ 들어오기, 도착 Room) → WorldService::OnPlayerMoved(⑧) ----
 	// ⑤ 서비스가 도착 Room을 알려 줬다(없으면 grant.dest가 nullptr). 그 사이 끊김·사망·끝나지 않은 일이 생겼으면 취소하고(잡아 둔 인스턴스 자리는 돌려준다),
 	// 아니면 이 방에서 빼고 도착 Room에 넘긴다. 파티장의 던전 입장이면 떠난 뒤 같은 방 파티원의 이동을 시작한다(grant.followers).

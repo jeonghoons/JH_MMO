@@ -1,4 +1,4 @@
--- 2026-11-23 AU2a 경매장 재기획 (D-281, Docs/DESIGN_ITEMS_TRADE.md "경매장")
+-- 2026-11-23 AU2a 경매장 재기획 (D-281, Docs/Server/Auction.md "등록 테이블")
 --   Auction_Listing: 가격을 1개당 가격(UnitPrice)으로, Count = 남은 수량(부분 구매로 줄어듦), InitialCount = 처음 올린 수량.
 --     묶음 전체 값(Price)과 구매자(BuyerId) 열은 없앤다 — 부분 구매라 구매자가 여럿이고, 판매 한 건은 Auction_Sale 한 행이다.
 --     기존 등록은 UnitPrice = Price / Count(내림, 최소 1)로 옮긴다(나누어 떨어지지 않으면 판매 중인 등록의 값이 조금 줄어든다 — 시험 DB 전용 데이터).

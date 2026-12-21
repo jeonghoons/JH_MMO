@@ -3,7 +3,7 @@
 #include "Game/World/GameMap.h"
 #include "Data/ServerData.h"
 
-// 마을 NPC 하나 (L4, D-202, Docs/DESIGN_ITEMS_TRADE.md "상점 NPC").
+// 마을 NPC 하나 (L4, D-202, Docs/Server/ItemsTrade.md "상점과 마을 NPC").
 // 레벨의 Npc 마커(npcTemplateId) + NpcTable 행으로 만든다. ObjectInfo.template_id = NpcTable ID, name = 표시 이름,
 // player_type = 체형, equip_items = 장착 외형(매니퀸 + 기존 장비, D-170). 움직이지 않고 대상이 되지 않는다.
 // Room::_npcs에만 들어간다 — Room::_objects(캐릭터 전용: 전투·시야 코드가 Character로 바로 캐스팅함)에는 넣지 않는다.

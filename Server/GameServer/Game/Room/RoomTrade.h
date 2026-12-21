@@ -3,7 +3,7 @@
 
 class Room;
 
-// ---- 1:1 거래 상태 (A4.1, D-158, DESIGN_ITEMS_TRADE "1:1 거래") ----
+// ---- 1:1 거래 상태 (A4.1, D-158, Docs/Server/ItemsTrade.md "개인 거래") ----
 // 거래는 같은 방의 두 플레이어 사이에서만 하고, 상태는 Room이 갖는다(Player에는 tradeId만). 모든 전이는 Room 잡 안에서 일어난다.
 // 취소는 이 메모리 상태만 버리면 된다 — 확정 전에는 DB를 건드리지 않는다.
 struct TradeItem

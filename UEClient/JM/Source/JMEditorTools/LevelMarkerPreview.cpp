@@ -143,7 +143,7 @@ namespace
 		return V;
 	}
 
-	// CSV 한 줄을 칸으로 나눈다 — 따옴표로 감싼 칸 안의 쉼표는 나누지 않는다(서버 CSV 규약, DESIGN_DATA)
+	// CSV 한 줄을 칸으로 나눈다 — 따옴표로 감싼 칸 안의 쉼표는 나누지 않는다(서버 CSV 규약, Docs/Design/DataTables.md "형식")
 	TArray<FString> SplitCsvLine(const FString& Line)
 	{
 		TArray<FString> Out;

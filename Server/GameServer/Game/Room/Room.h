@@ -71,10 +71,10 @@ class RoomTransfer;
 
 struct SkillData;
 
-// Room의 종류(DESIGN_PARTY_DUNGEON §2-1). 마을·사냥터는 채널마다 하나씩, 던전은 인스턴스마다 하나.
+// Room의 종류(Docs/Server/World.md "Room 구성"). 마을·사냥터는 채널마다 하나씩, 던전은 인스턴스마다 하나.
 enum class RoomKind { Town, Field, Dungeon };
 
-// 구역 이름(맵 마커의 area, DG3b — DESIGN_PARTY_DUNGEON §2-3). 같은 레벨을 마을 Room과 사냥터 Room이 나눠 쓴다.
+// 구역 이름(맵 마커의 area, DG3b — Docs/Server/World.md "구역과 맵 마커"). 같은 레벨을 마을 Room과 사냥터 Room이 나눠 쓴다.
 inline const char* const AREA_TOWN = "town";
 inline const char* const AREA_FIELD = "field";
 inline const char* const AREA_DUNGEON = "dungeon";   // 던전 인스턴스 Room의 구역 이름(DG3c). 던전 레벨의 마커는 이 이름이거나 비어 있다

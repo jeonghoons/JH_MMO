@@ -12,7 +12,7 @@ class RoomAuction
 public:
 	explicit RoomAuction(Room& room) : _room(room) {}
 
-	// ---- 경매장 (A4.3, D-159·D-234·D-235 — DESIGN_ITEMS_TRADE "경매장") ----
+	// ---- 경매장 (A4.3, D-159·D-234·D-235 — Docs/Server/Auction.md "서비스와 Room") ----
 	// 쓰는 곳(D-234): 검색·구매·내 목록은 던전 밖 어디서나, 등록·취소·수령은 경매 NPC(TownNpc::IsAuction) 근처에서만.
 	// 결과는 본인에게 SC_AUCTION_RESULT(성공·거부 모두), 아이템·골드 변화는 SC_INVENTORY_UPDATE.
 	// 검색·내 목록: 여기서는 검증만 하고 경매 서비스가 세션에 직접 답한다(itemOp를 쓰지 않는다). 더미 봇도 검색은 할 수 있다.

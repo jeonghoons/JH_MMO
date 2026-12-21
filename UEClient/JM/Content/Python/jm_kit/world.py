@@ -1,4 +1,4 @@
-"""맵 제작 도구(L2, Docs/DESIGN_WORLD.md): 지형 정의(JSON) → 높이맵(.r16) → Landscape.
+"""맵 제작 도구(L2, Docs/Design/World.md): 지형 정의(JSON) → 높이맵(.r16) → Landscape.
 
 지형은 손으로 조각하지 않고 식으로 만든다(평지·완만한 기복·둔덕·가장자리 능선).
 Landscape 생성은 C++ ULandscapeBuildLibrary(JMEditorTools)가 하고 여기서는 높이 계산과 레벨 준비만 한다.
