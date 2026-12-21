@@ -26,7 +26,7 @@ class GameSession;
 //   - 취소·만료는 그 등록에 "끝내는 중"(closing) 표시를 한 뒤 DB로 보낸다. 진행 중인 구매가 있는 등록은 취소를 거부(LISTING_BUSY)하고 만료는 미룬다.
 //   - 결과를 알 수 없는 실패(롤백 여부 불명) 뒤에는 그 등록의 진행 중인 구매가 모두 끝난 뒤 DB의 State·Count를 다시 읽어 맞춘다(needVerify → VerifyListing).
 //     그동안 그 등록에 온 구매·취소는 LISTING_BUSY.
-//   - 서비스는 Player의 필드를 만지지 않는다(필드는 소유 Room 잡에서만 — Server/CLAUDE.md "구역별 Room"). 필요한 값은 DB_ItemOp·SearchRequest에 실려 온다.
+//   - 서비스는 Player의 필드를 만지지 않는다(필드는 소유 Room 잡에서만 — Server/AGENTS.md "구역별 Room"). 필요한 값은 DB_ItemOp·SearchRequest에 실려 온다.
 class AuctionService : public enable_shared_from_this<AuctionService>
 {
 public:

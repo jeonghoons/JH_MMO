@@ -1,0 +1,6 @@
+# 이 저장소에서 Codex가 쓰는 프로젝트 설정입니다. 신뢰한 프로젝트에서만 읽힙니다.
+# 개인 설정(모델, 사용량 등)은 ~/.codex/config.toml에 둡니다.
+
+# UE 에디터 MCP(에디터가 켜져 있을 때만 연결됨). Claude 쪽 같은 설정은 루트 .mcp.json입니다.
+[mcp_servers.unreal]
+url = "http://127.0.0.1:8000/mcp"

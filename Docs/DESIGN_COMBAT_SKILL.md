@@ -38,7 +38,7 @@
   - 서버는 잠금 동안 받는 이동 합계를 `MovementTable.ServerMoveLockSlackCm`까지만 인정하고(넘으면 보정), 잠금 구간 시간은 이동 예산으로 쌓지 않습니다.
   - 클라이언트는 이동 입력을 받지 않고 즉시 멈춰 멈춘 자리를 서버에 알립니다. 봇도 `SkillTable`로 같은 잠금 시간을 계산해 그동안 이동을 보내지 않습니다.
 - **거부는 반드시 알립니다**: 서버 `CastSkill`에 거부 조건을 추가하면 조용히 `return`하지 말고 `reject(사유)`를 부릅니다. 거부는 본인에게만 `SC_ATTACK_RESULT`로 가고, 빠지면 클라이언트가 응답 대기 시간(2초) 동안 다음 시전을 못 보냅니다.
-- 새 패킷이 필요하면 [Common/Protocol/CLAUDE.md](../Common/Protocol/CLAUDE.md)의 절차를 따릅니다.
+- 새 패킷이 필요하면 [Common/Protocol/AGENTS.md](../Common/Protocol/AGENTS.md)의 절차를 따릅니다.
 
 ## 조작과 조준
 - 3인칭 마우스 회전 카메라, 전투 중 커서는 숨김. `Left Alt`를 누르는 동안 자유 커서, 창이 열려 있으면 커서 유지. WASD는 카메라 기준 이동. 조준은 **화면 중앙(크로스헤어)** 기준입니다.

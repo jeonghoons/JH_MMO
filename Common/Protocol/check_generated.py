@@ -9,7 +9,7 @@ protoc는 서버 빌드(vcpkg)가 받아 둔 Server/vcpkg_installed/x64-windows/
 사용법:
   python -I Common/Protocol/check_generated.py              작업 폴더 기준 검사(수동 확인)
   python -I Common/Protocol/check_generated.py --staged     스테이징된 내용 기준 검사(git pre-commit 훅)
-  python -I Common/Protocol/check_generated.py --stop-hook  Claude Code Stop 훅(stdin JSON, 낡았으면 exit 2)
+  python -I Common/Protocol/check_generated.py --stop-hook  Claude Code·Codex Stop 훅(stdin JSON, 낡았으면 exit 2)
 
 고치는 방법은 항상 같습니다: Common/Protocol/GanPackets.bat nopause 실행 → (커밋이면) 생성 파일 git add.
 """

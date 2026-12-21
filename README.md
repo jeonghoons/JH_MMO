@@ -29,9 +29,9 @@ AI(Claude Code)와 함께 혼자 만든 MMORPG입니다. **자체 C++ IOCP 게�
 
 사람이 항목과 합격 기준을 정하고 결과를 판정하며, AI가 계획·구현·시험을 맡습니다.
 
-- [`AGENTS.md`](AGENTS.md)·[`CLAUDE.md`](CLAUDE.md) — 모든 AI 세션이 먼저 읽는 작업 규칙 (하위 폴더별 `CLAUDE.md` 포함)
-- [`.claude/skills/`](.claude/skills/) — 빌드, 서버 실행, 패킷 생성, 부하 시험, 맵 제작 같은 반복 절차
-- [`Docs/ROADMAP.md`](Docs/ROADMAP.md) — 한 번에 한 항목씩, 완료 기준과 함께
+- [`AGENTS.md`](AGENTS.md)·[`CLAUDE.md`](CLAUDE.md) — 모든 AI 세션이 먼저 읽는 작업 규칙 (하위 폴더별 `AGENTS.md` 포함)
+- [`.agents/skills/`](.agents/skills/) — 빌드, 서버 실행, 패킷 생성, 부하 시험, 맵 제작 같은 반복 절차
+- [`Docs/Project/ROADMAP.md`](Docs/Project/ROADMAP.md) — 한 번에 한 항목씩, 완료 기준과 함께
 - `.githooks/` — `.proto`를 고치고 생성 코드를 다시 만들지 않은 커밋을 막는 pre-commit 훅
 
 ## 빌드

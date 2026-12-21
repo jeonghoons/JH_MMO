@@ -42,7 +42,7 @@
 ### 새 표를 추가할 때
 1. `Common/DataTable/<이름>Table.csv` — 위 "CSV 규약".
 2. 서버가 읽으면 `DataManager::Init()`에 추가하고 검증(형식·범위·다른 표 참조)을 넣습니다. 조회 함수는 `Get<이름>Data`.
-3. UE가 읽으면 Row 구조체 `F<이름>TableRow`(`Id` 필드 없음) → `create_from_csv`로 `DT_<이름>Table` → `UJMDataSettings`에 경로(`DefaultGame.ini`) → 조회는 `UJMDataManager`. [UEClient/JM/CLAUDE.md](../UEClient/JM/CLAUDE.md)의 DataTable 표 목록에도 넣습니다.
+3. UE가 읽으면 Row 구조체 `F<이름>TableRow`(`Id` 필드 없음) → `create_from_csv`로 `DT_<이름>Table` → `UJMDataSettings`에 경로(`DefaultGame.ini`) → 조회는 `UJMDataManager`. [UEClient/JM/AGENTS.md](../UEClient/JM/AGENTS.md)의 DataTable 표 목록에도 넣습니다.
 4. 봇(`Tools/DummyClient/Data/BotData.cpp`)은 `SkillTable`·`NpcTable`·`EconomyTable`만 직접 읽습니다. 봇 행동에 필요할 때만 넣습니다.
 5. 아래 "테이블 목록"에 행을 넣고, 뜻이 분명하지 않은 열이 있으면 표별 절을 씁니다.
 

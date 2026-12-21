@@ -45,7 +45,7 @@
   - 파일 이름은 클래스 이름에서 UE 접두를 뺀 것입니다(`UJMDataManager` → `JMDataManager.h`).
 - 멤버·함수는 PascalCase, bool은 `b` 접두(`bIsDead`).
 - 패킷 핸들러는 `Handle_SC_<패킷>`(`FPacketHandler`), 매니저의 처리 함수는 `HandleX`.
-- 로그는 `JMLog.h`의 카테고리, 개발 콘솔 명령은 `UJMCheatManager`(`UEClient/JM/CLAUDE.md` "구조 규칙").
+- 로그는 `JMLog.h`의 카테고리, 개발 콘솔 명령은 `UJMCheatManager`(`UEClient/JM/AGENTS.md` "구조 규칙").
 - 클래스 이름을 바꾸면 `Config/DefaultEngine.ini` `[CoreRedirects]`에 `+ClassRedirects`를 넣고, 그 클래스의 ini 구역(`[/Script/JM.<이름>]`)도 함께 바꿉니다.
 - UObject가 아닌 클래스도 `F`를 붙입니다(`FNetworkSession`·`FSendBuffer`·`FRecvWorker`·`FSendWorker`·`FPacketHandler`). 파일 이름은 접두를 뺀 것(`PacketHandler.h`)이고, 엔진에 같은 이름의 헤더가 있으면 폴더를 붙여 include합니다(`#include "Network/PacketHandler.h"`).
 - 허용 예외: `Network/SendBuffer`(`FSendBuffer`)의 `_buffer`·`_writePos`(서버 코드와 같은 꼴로 옮겨 온 버퍼).
@@ -75,13 +75,13 @@
 
 - 블루프린트 이름은 C++ 부모 이름과 꼭 같지 않아도 됩니다(사용자 결정) — 이름만 보고 부모 클래스를 알 수 있으면 됩니다(`BP_MyPlayer` → `AJMMyPlayer`, `BP_GameMode` → `AIngameGameModeBase`).
 - 무기 애셋 이름은 `AS_`·`AM_`·`BS_<무기 애셋명>_<동작>`, 공용 `AM_Common_<동작>`.
-- 위젯 안의 요소 이름은 공용 스타일 규칙을 따릅니다: 창 바탕 `Panel…`, 칸 바탕 `SlotBg…`, 버튼 `Btn…`, 글자 `Txt…`, 제목 `TxtTitle…`(`UEClient/JM/CLAUDE.md` "공용 UI 스타일").
+- 위젯 안의 요소 이름은 공용 스타일 규칙을 따릅니다: 창 바탕 `Panel…`, 칸 바탕 `SlotBg…`, 버튼 `Btn…`, 글자 `Txt…`, 제목 `TxtTitle…`(`UEClient/JM/AGENTS.md` "공용 UI 스타일").
 - 외부 팩과 템플릿 원본(`_ThirdParty`·`Paragon*`·`CoreC`·`Character/Mannequin`·`Character/Rampage`)은 원래 이름을 그대로 둡니다(예: `HitReact_Front1`).
 
 ## 4. Python (`Content/Python/jm_kit`·`jm_mcp`, `Tools/`, 시험 스크립트)
 
 - 모듈·함수·변수는 snake_case, 모듈 안에서만 쓰는 것은 `_` 접두, 상수는 UPPER_SNAKE.
-- MCP 툴셋 인자는 `X | None = None` 형식(`UEClient/JM/CLAUDE.md` "에디터 MCP").
+- MCP 툴셋 인자는 `X | None = None` 형식(`UEClient/JM/AGENTS.md` "에디터 MCP").
 
 ## 5. 쓰지 않는 코드
 
@@ -91,7 +91,7 @@
 
 SOLID를 그대로 따르지 않습니다. 기준은 **사용자가 읽고 고치기 쉬운가**와 **AI가 필요한 부분만 찾아 읽고 고칠 수 있는가**입니다. 구조를 고를 때는 "한 가지를 바꿀 때 몇 곳을 열어야 하나"와 "이름으로 찾을 수 있나"를 따집니다.
 
-1. **바꿀 곳은 한 곳에.** 한 변경이 여러 곳에 흩어질 수밖에 없으면 컴파일러가 빠뜨림을 잡게 합니다. 서버는 열거형 switch에 `default`를 두지 않고(빠진 case = 오류 C4062, `Server/Directory.Build.props`), 무시하는 값은 case를 나열하고 `break`합니다. 컴파일러로 못 잡으면 하위 CLAUDE.md에 "추가할 때" 목록으로 적습니다(예: 새 아이템 작업).
+1. **바꿀 곳은 한 곳에.** 한 변경이 여러 곳에 흩어질 수밖에 없으면 컴파일러가 빠뜨림을 잡게 합니다. 서버는 열거형 switch에 `default`를 두지 않고(빠진 case = 오류 C4062, `Server/Directory.Build.props`), 무시하는 값은 case를 나열하고 `break`합니다. 컴파일러로 못 잡으면 하위 AGENTS.md에 "추가할 때" 목록으로 적습니다(예: 새 아이템 작업).
 2. **순서·조건이 얽힌 흐름은 한 함수에 명시적으로.** 경우마다 다르게 처리하는 흐름은 델리게이트·가상 함수로 흩지 않고 한 함수에 목록으로 두고 이유를 주석에 적습니다(예: 클라이언트 `ReturnToLogin`·`SwitchGameMapLevel`의 매니저 정리).
 3. **나누는 기준은 크기가 아니라 기능·책임입니다**(사용자 결정). 함수·클래스는 이름 한 줄로 말할 수 있는 한 가지 일만 합니다(`LoadItemTable` = 아이템 표 읽기, `UJMObjectManager` = 서버가 준 오브젝트 사본 보관, `UJMFxManager` = 전투 연출 재생). 다른 책임이 섞이면 짧아도 나누고, 한 가지 일이면 길어도 둡니다. 줄 수 기준은 두지 않습니다.
 4. **이름으로 찾을 수 있게.** 호출하는 곳을 이름 검색으로 찾을 수 있어야 합니다. 문자열·매크로로 고르는 디스패치나 과한 템플릿은 새로 만들지 않습니다. 패킷 등록표와 `PushJob(&RoomX::Fn)`은 그대로 씁니다.

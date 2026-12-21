@@ -70,7 +70,7 @@ void Room::Close()
 	GetCombat().Clear();
 	GetNpcs().Clear();
 
-	// 잡 큐의 보낼 세션 목록을 모두 내보낸다(Server/CLAUDE.md "송신 묶기" 주의 ②) — 방금 이 방을 떠난 세션이 목록에 남아 있을 수 있다.
+	// 잡 큐의 보낼 세션 목록을 모두 내보낸다(Server/AGENTS.md "송신 묶기" 주의 ②) — 방금 이 방을 떠난 세션이 목록에 남아 있을 수 있다.
 	_jobQueue->CloseSendBatch();
 
 	GRoomManager->Remove(_info.roomId);

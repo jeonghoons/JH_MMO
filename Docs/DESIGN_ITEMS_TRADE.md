@@ -1,6 +1,6 @@
 # 아이템·인벤토리·거래 설계
 
-아이템 인스턴스·인벤토리·드랍·소비 아이템·골드·중복 접속 차단·1:1 거래·경매장·상점 NPC·퀘스트 아이템 작업의 규칙과 그 이유입니다. 장비 외형·슬롯은 [DESIGN_CHARACTER_EQUIPMENT.md](DESIGN_CHARACTER_EQUIPMENT.md), CSV 열의 허용 범위와 현재 행은 [DESIGN_DATA.md](DESIGN_DATA.md), 서버 코드 규칙은 [Server/CLAUDE.md](../Server/CLAUDE.md)에 있습니다.
+아이템 인스턴스·인벤토리·드랍·소비 아이템·골드·중복 접속 차단·1:1 거래·경매장·상점 NPC·퀘스트 아이템 작업의 규칙과 그 이유입니다. 장비 외형·슬롯은 [DESIGN_CHARACTER_EQUIPMENT.md](DESIGN_CHARACTER_EQUIPMENT.md), CSV 열의 허용 범위와 현재 행은 [DESIGN_DATA.md](DESIGN_DATA.md), 서버 코드 규칙은 [Server/AGENTS.md](../Server/AGENTS.md)에 있습니다.
 
 ## 범위와 하지 않는 것
 - **하지 않는 것**: 경매 입찰, 수수료, 분배 규칙(주사위·순번 — 파티 중 드랍은 파티원 누구나 줍는 공유만), 피해 기여 소유권, 인벤토리 안에서 스택 나누기·합치기, 자동 정렬, 강화·옵션, 상점 되사기·재고, 귀속(거래 불가) 아이템, 다른 Room 플레이어와의 1:1 거래, 바닥 아이템의 DB 저장, 골드 버리기.
@@ -234,7 +234,7 @@
 - 금액은 세 자리마다 쉼표(`JMUIStyle::GoldText`), 입력칸은 숫자만입니다.
 
 ## 패킷 규칙
-- 새 번호는 `Enum.proto`의 마지막 번호 다음부터 이어 씁니다. 절차는 [Common/Protocol/CLAUDE.md](../Common/Protocol/CLAUDE.md).
+- 새 번호는 `Enum.proto`의 마지막 번호 다음부터 이어 씁니다. 절차는 [Common/Protocol/AGENTS.md](../Common/Protocol/AGENTS.md).
 - `item_db_id`·`listing_id`·`mail_id`·골드·가격·수량 필드는 int64입니다. `CS_CHANGE_EQUIP_PACKET`의 옛 `item_id`(2번)는 `reserved`입니다.
 - 결과 enum은 기능별로 둡니다(`ItemResult`·`EquipResult`·`TradeResult`·`AuctionResult`·`QuestResult`). `*_NONE` = 0, `*_SUCCESS` = 1로 시작하고 값은 2부터 이어 붙입니다(번호를 바꾸지 않음).
 - 거부만 알리는 결과 패킷(`SC_ITEM_RESULT` 등)은 요청 패킷 id + 사유를 싣고, `SC_AUCTION_RESULT`만 성공도 알립니다.

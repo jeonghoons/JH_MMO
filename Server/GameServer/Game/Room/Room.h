@@ -317,7 +317,7 @@ template<> inline RoomTrade& Room::Part<RoomTrade>() { return GetTrade(); }
 template<> inline RoomTransfer& Room::Part<RoomTransfer>() { return GetTransfer(); }
 
 // roomId → Room 보관소. 배정·생성 판단은 WorldService가 한다(DG3a). 지표 리포터 스레드가 순회한다.
-// Remove는 Room::Close만 부른다 — 그 Room 잡 큐의 보낼 세션 목록을 먼저 내보낸 뒤여야 한다(Server/CLAUDE.md "송신 묶기", DG3c).
+// Remove는 Room::Close만 부른다 — 그 Room 잡 큐의 보낼 세션 목록을 먼저 내보낸 뒤여야 한다(Server/AGENTS.md "송신 묶기", DG3c).
 class RoomManager
 {
 public:

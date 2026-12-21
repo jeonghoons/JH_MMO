@@ -5,7 +5,7 @@ description: 외부 에이전트(Codex CLI)에게 교차 검토·조사·범위�
 
 # Codex 호출
 
-Codex는 루트 `AGENTS.md`만 스스로 읽습니다. 바뀐 경로가 속한 폴더의 `CLAUDE.md`(`Server/`·`UEClient/JM/`·`Common/Protocol/`)는 요청문에 이름으로 적습니다.
+Codex는 루트 `AGENTS.md`만 스스로 읽습니다. 바뀐 경로가 속한 폴더의 `AGENTS.md`(`Server/`·`UEClient/JM/`·`Common/Protocol/`)는 요청문에 이름으로 적습니다.
 
 ## 사용량
 
@@ -52,6 +52,6 @@ git worktree remove --force $W
 
 요청문에 고칠 파일 목록을 적고, 목록 밖 수정·커밋·빌드·서버 실행을 금지합니다. 빌드·시험은 Claude가 합니다.
 
-## 에디터 MCP로 PIE 맡기기
+## 에디터 MCP로 에셋 작업·PIE 맡기기
 
-`-c 'mcp_servers.unreal.url="http://127.0.0.1:8000/mcp"' -c 'mcp_servers.unreal.default_tools_approval_mode="approve"'`를 붙입니다(승인 모드를 빼면 MCP 호출이 모두 막힘). 잠금·서버·`TestLogin.txt` 준비와 정리는 Claude가 하고, Codex가 도는 동안 Claude는 unreal MCP를 부르지 않습니다. 오래 걸리므로 `timeout`을 넉넉히 줍니다.
+`Content/` 에셋 작업은 이 방법으로 `-m gpt-6.3-astra -c 'model_reasoning_effort="high"'`에게 맡깁니다. `-c 'mcp_servers.unreal.url="http://127.0.0.1:8000/mcp"' -c 'mcp_servers.unreal.default_tools_approval_mode="approve"'`를 붙입니다(승인 모드를 빼면 MCP 호출이 모두 막힘). `ue-editor` 잠금·서버·`TestLogin.txt` 준비와 정리는 Claude가 하고, Codex가 도는 동안 Claude는 unreal MCP를 부르지 않습니다. 오래 걸리므로 `timeout`을 넉넉히 줍니다.

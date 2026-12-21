@@ -1,6 +1,6 @@
 # CLIENT_INTERNALS
 
-UE 클라이언트(`UEClient/JM/Source/JM/`) 공통 기반의 배경과, 코드만 봐서는 알기 어려운 약속입니다. 작업 때 지킬 규칙·함정은 [UEClient/JM/CLAUDE.md](../UEClient/JM/CLAUDE.md)에 한 번만 적고, 기능별 설계는 각 `DESIGN_*.md`에 있습니다.
+UE 클라이언트(`UEClient/JM/Source/JM/`) 공통 기반의 배경과, 코드만 봐서는 알기 어려운 약속입니다. 작업 때 지킬 규칙·함정은 [UEClient/JM/AGENTS.md](../UEClient/JM/AGENTS.md)에 한 번만 적고, 기능별 설계는 각 `DESIGN_*.md`에 있습니다.
 
 ## 1. 매니저와 내 캐릭터 부품
 

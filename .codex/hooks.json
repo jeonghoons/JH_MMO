@@ -1,0 +1,17 @@
+{
+  "description": "JH_MMO 저장소 훅. Claude 쪽 같은 훅은 .claude/settings.json입니다.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"$(git rev-parse --show-toplevel)/Common/Protocol/check_generated.py\" --stop-hook",
+            "timeout": 60,
+            "statusMessage": "프로토콜 생성 코드 검사"
+          }
+        ]
+      }
+    ]
+  }
+}
