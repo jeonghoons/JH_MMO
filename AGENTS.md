@@ -10,6 +10,21 @@ JH_MMO는 자체 제작 MMORPG입니다. 서로 동기화돼야 하는 구성 �
 - `Common/Protocol/` — 프로토콜(`.proto`)의 단일 진실 공급원입니다. 규칙은 [Common/Protocol/AGENTS.md](Common/Protocol/AGENTS.md), 재생성 절차는 `gen-packets` 스킬에 있습니다.
 - `Common/DataTable/` — 서버와 UE가 함께 읽는 CSV
 
+## 이 작업을 할 때 읽을 문서
+
+지킬 규칙은 영역 `AGENTS.md`에, 구조와 그 이유는 `Docs/`에, 실행 절차는 `.agents/skills/`에 있습니다.
+
+| 작업 | 먼저 읽을 문서 |
+|---|---|
+| 서버 코드 | [Server/AGENTS.md](Server/AGENTS.md)와 그 문서 지도의 [Docs/Server/](Docs/Server/) |
+| 패킷 추가·`.proto` 수정 | [Common/Protocol/AGENTS.md](Common/Protocol/AGENTS.md), [Server/AGENTS.md](Server/AGENTS.md#패킷-추가), [gen-packets](.agents/skills/gen-packets/SKILL.md) 스킬 |
+| 클라이언트 C++·에디터 에셋 | [UEClient/JM/AGENTS.md](UEClient/JM/AGENTS.md)와 [Docs/Client/](Docs/Client/), [ue-build](.agents/skills/ue-build/SKILL.md)·[editor-mcp](.agents/skills/editor-mcp/SKILL.md) 스킬 |
+| 게임 규칙·수치·데이터 표 | [Docs/Design/](Docs/Design/) — 표 열의 뜻은 [DataTables.md](Docs/Design/DataTables.md), 수치 근거는 [Balance.md](Docs/Design/Balance.md) |
+| 아트·장비 외형·외부 에셋 | [Docs/Art/](Docs/Art/) |
+| 맵 제작 | [Docs/Design/World.md](Docs/Design/World.md), [world-build](.agents/skills/world-build/SKILL.md)·[nav-export](.agents/skills/nav-export/SKILL.md) 스킬 |
+| 시험·성능 측정·PIE 확인 | [Docs/QA/Testing.md](Docs/QA/Testing.md), [load-test](.agents/skills/load-test/SKILL.md)·[run-server](.agents/skills/run-server/SKILL.md)·[pie-check](.agents/skills/pie-check/SKILL.md) 스킬 |
+| 일정·큰 결정 | [Docs/Project/ROADMAP.md](Docs/Project/ROADMAP.md), [Docs/Project/Decisions.md](Docs/Project/Decisions.md) |
+
 ## 세 구성 요소를 가로지르는 규칙
 
 - `.proto`를 고치면 반드시 `GanPackets.bat`을 실행해 서버·UE 두 사본을 다시 만듭니다(`gen-packets` 스킬). 빠지면 서버와 클라이언트 프로토콜이 조용히 어긋납니다.
