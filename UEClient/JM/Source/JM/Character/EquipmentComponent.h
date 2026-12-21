@@ -43,7 +43,7 @@ private:
 
 	int32 PlayerType = 0;
 	TArray<int32> Items;
-	bool bWeaponOnBack = true;   // 처음 보이는 캐릭터는 등에 멘 상태(DESIGN_ANIMATION)
+	bool bWeaponOnBack = true;   // 처음 보이는 캐릭터는 등에 멘 상태(Docs/Client/Animation.md "무기 꺼내기와 넣기")
 
 	// 늦게 끝난 옛 로드 결과를 버리기 위한 요청 번호
 	int32 RequestSerial = 0;

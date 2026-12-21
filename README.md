@@ -39,7 +39,7 @@ AI(Claude Code)와 함께 혼자 만든 MMORPG입니다. **자체 C++ IOCP 게�
 - **처음 한 번**: 저장소 최상위에서 `powershell -NoProfile -ExecutionPolicy Bypass -File Server\Scripts\Setup\setup_deps.ps1` — vcpkg(Visual Studio 2022에 포함)가 `Server/vcpkg.json`의 protobuf를 받아 빌드하고(처음 10분 안팎) UE 쪽에도 같은 버전을 복사합니다.
 - **서버**: Visual Studio 2022에서 `Server/Server.sln` 빌드 (x64). DB는 SQL Server(ODBC)가 필요하고, `Server/Database/schema.sql`로 만듭니다.
 - **클라이언트**: `UEClient/JM/JM.uproject` (Unreal Engine 5.8)
-- 일부 외부 에셋(Fab 팩)은 용량·라이선스 때문에 저장소에 없습니다. 목록은 [Docs/ExternalAssets.md](Docs/ExternalAssets.md)를 참고하세요.
+- 일부 외부 에셋(Fab 팩)은 용량·라이선스 때문에 저장소에 없습니다. 목록은 [Docs/Art/ExternalAssets.md](Docs/Art/ExternalAssets.md)를 참고하세요.
 
 ## 에셋 출처
 

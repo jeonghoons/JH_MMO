@@ -53,7 +53,7 @@ namespace JMUIStyle
 	JM_API float Value(const UObject* WorldContext, FName Key, float Fallback);
 	// Info에 FontKey 글꼴과 SizeKey 크기를 함께 입힌다(크기 행이 없으면 크기는 그대로). C++로 만드는 글자용
 	JM_API void ApplyTextStyle(const UObject* WorldContext, FSlateFontInfo& Info, FName FontKey, FName SizeKey);
-	// 아이템 등급 테두리 색(행 Grade_<등급 이름> — DESIGN_ART_CONCEPT §2, Epic은 D-270)
+	// 아이템 등급 테두리 색(행 Grade_<등급 이름> — Docs/Art/ArtConcept.md "장비 세트", Epic은 D-270)
 	JM_API FLinearColor GradeColor(const UObject* WorldContext, uint8 Grade);
 	// 표의 브러시 행(Texture·MarginPx·Color)으로 Out을 채운다. 행·텍스처가 없으면 false(Out은 그대로)
 	JM_API bool MakeBrush(const UObject* WorldContext, FName Key, FSlateBrush& Out);

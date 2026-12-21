@@ -1,6 +1,6 @@
 """장비 아이콘 촬영(MC2.4) — 최종 메시를 SceneCapture로 같은 각도·조명·투명 배경으로 찍어 T_Icon_<Item>을 만든다.
 
-- 규격(DESIGN_ART_CONCEPT §5): 512×512 PNG, 원본 SourceArt/Icons/, 에셋은 Content/Equipment/_Icons/T_Icon_<Item>(D-241).
+- 규격(Docs/Art/ArtConcept.md "아이콘"): 512×512 PNG, 원본 SourceArt/Icons/, 에셋은 Content/Equipment/_Icons/T_Icon_<Item>(D-241).
   테두리(등급 색)는 UI가 그린다.
 - 각도: 방어구 = 정면 3/4(캐릭터 정면 +Y에서 왼쪽(+X, 태양 쪽)으로 YAW_ARMOR, 위에서 PITCH_ARMOR),
   무기 = 긴 축을 화면 대각선 45°(손잡이 왼쪽 아래 → 끝 오른쪽 위)로 눕혀 정면에서.

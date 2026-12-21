@@ -9,7 +9,7 @@
 
 // Common/DataTable/WeaponTypeTable.csv 의 한 행(클라이언트 전용, 서버는 읽지 않는다). 컬럼명은 CSV 헤더와 1:1이다.
 // RowName = EWeaponType 값(1 Unarmed, 2 Sword, 3 Bow — SkillTable ID 첫째 자리와 같다). 무기 "종류"마다 달라지는 연출 값을 둔다(DECISIONS 2026-11-08).
-// 무기 타입을 추가하면 enum 항목과 이 표의 행, 레이어 AnimBP·몽타주만 더하면 된다(Docs/DESIGN_ANIMATION.md).
+// 무기 타입을 추가하면 enum 항목과 이 표의 행, 레이어 AnimBP·몽타주만 더하면 된다(Docs/Client/Animation.md "무기 타입 추가").
 USTRUCT(BlueprintType)
 struct FWeaponTypeTableRow : public FTableRowBase
 {

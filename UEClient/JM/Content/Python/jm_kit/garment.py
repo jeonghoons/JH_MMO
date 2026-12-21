@@ -33,7 +33,7 @@ ED = unreal.GeometryScript_MeshEdits
 SIM = unreal.GeometryScript_MeshSimplification
 EAL = unreal.EditorAssetLibrary
 
-# 슬롯 규칙: 허용 본 접두사, 삼각형 예산(DESIGN_ART_CONCEPT 3장). 틀이 없는 슬롯(장갑)은 리더 기준(MC2.2 장갑에서 보완)
+# 슬롯 규칙: 허용 본 접두사, 삼각형 예산(Docs/Art/ArtConcept.md "슬롯별 기준"). 틀이 없는 슬롯(장갑)은 리더 기준(MC2.2 장갑에서 보완)
 SLOT_RULES = {
     "top":    {"bones": ("pelvis", "spine", "clavicle", "neck", "upperarm", "lowerarm"), "tris": 6000},
     "bottom": {"bones": ("pelvis", "spine_01", "thigh", "calf"), "tris": 5000},

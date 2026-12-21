@@ -1,6 +1,6 @@
 """UI 에셋 도구(UI1, D-270): 폰트 반입.
 
-- 원본: 저장소 SourceArt/Fonts/<글꼴>/ (OFL — 라이선스 파일 함께, 출처는 Docs/ExternalAssets.md)
+- 원본: 저장소 SourceArt/Fonts/<글꼴>/ (OFL — 라이선스 파일 함께, 출처는 Docs/Art/ExternalAssets.md)
 - 에셋: /Game/UI/Fonts/ — FontFace(글꼴 파일 하나) + Font(F_Body·F_Title, 런타임 캐시 Composite Font)
 - Composite Font의 내부 구조체(FTypeface 등)는 파이썬에 노출되지 않으므로, Font 에셋의 CompositeFont 값은
   MCP ObjectTools.set_properties(JSON)로 넣는다 — ui_font_values가 그 JSON을 만든다.

@@ -48,7 +48,7 @@ def build_material(args):
     path = f"{DECAL_DIR}/{MAT_NAME}"
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         mat = unreal.load_asset(path)
-        for _ in range(8):   # 한 번에 절반만 지워진다(world-build 함정 ②)
+        for _ in range(8):   # 한 번에 절반만 지워진다(editor-mcp 스킬 "메시·머티리얼")
             mel.delete_all_material_expressions(mat)
     else:
         mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(MAT_NAME, DECAL_DIR, unreal.Material, unreal.MaterialFactoryNew())

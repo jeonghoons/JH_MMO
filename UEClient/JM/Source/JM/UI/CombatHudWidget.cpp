@@ -60,7 +60,7 @@ void UCombatHudWidget::NativeOnInitialized()
 		}
 	}
 
-	// 메뉴 버튼: 글 옆에 단축키를 작게(UI8 버튼 + CLIENT_INTERNALS §7 키 배치)
+	// 메뉴 버튼: 글 옆에 단축키를 작게(UI8 버튼 + Docs/Client/Architecture.md "키 배치")
 	AddMenuKey(BtnMenuInventory, TEXT("I"));
 	AddMenuKey(BtnMenuQuest, TEXT("L"));
 	AddMenuKey(BtnMenuParty, TEXT("P"));
