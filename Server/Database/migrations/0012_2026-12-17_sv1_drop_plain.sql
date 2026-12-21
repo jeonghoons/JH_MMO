@@ -1,7 +1,7 @@
 -- 2026-12-17 SV1 로그인 보안 (D-372) — 2단계: 해시 열을 NOT NULL로, 평문 비밀번호 열 삭제
 --   앞 단계: migrate.ps1이 이 파일 직전에 0012_2026-12-17_sv1_hash_passwords.py를 실행해 모든 계정의 해시를 채운다.
 --   하나라도 비었거나 형식이 틀리면(길이·16진·반복 횟수 범위) 아무것도 바꾸지 않고 멈춘다(평문 열 보존 → 스크립트를 고쳐 다시 실행).
---   주의: migrate.ps1의 전환 전 백업(.bak)에는 평문이 남는다 — 필요 없으면 지운다(Docs/SERVER_INTERNALS.md §7).
+--   주의: migrate.ps1의 전환 전 백업(.bak)에는 평문이 남는다 — 필요 없으면 지운다(Server/AGENTS.md "DB와 스키마").
 -- requires-pre-step  (migrate.ps1이 이 줄을 보고 같은 순번의 .py가 없으면 멈춘다)
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;

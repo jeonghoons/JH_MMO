@@ -50,8 +50,8 @@
 
 ### 3-5. 규칙·문서·도구 재정비
 위에서부터 한 항목씩, 항목마다 커밋 1개로 합니다. 재적립 다섯 항목은 기존 규칙·스킬·기획 결정·메모리를 후보 목록으로 뽑아 검토 페이지에서 사용자 승인을 받고, 승인된 것만 Claude·Codex가 함께 읽는 구조(`AGENTS.md` 계층, `.agents/skills`)와 직군별 `Docs/`에 다시 적습니다. 판정은 규칙 중요도별로 모델을 나눕니다(최상은 Fable과 Astra가 따로 판정). VARCO 제작·UE 다듬기 과정의 문서·도구는 제외합니다.
-- [완료] 재적립 1 — 공용 구조와 공통 규칙: 영역 규칙 파일을 `AGENTS.md`로 바꾸는 뼈대, `.agents/skills`·`.codex/` 구조, 기존 프로토콜 검사 훅을 새 구조로 옮김(Claude·Codex Stop 훅 + pre-commit), `Docs/Project/`(ROADMAP·Decisions), 검토 페이지, 후보 목록 뽑기와 판정, 루트 `AGENTS.md` 공통·협업 규칙, 전역 지침, 메모리 백업. 완료: 새 Claude 세션과 Codex가 규칙·스킬을 읽는 것을 확인(Claude 테스트), 공통 분야 검토(사용자 승인)
-- [예정] 재적립 2 — 서버·프로토콜: `Server/AGENTS.md`, `Common/Protocol/AGENTS.md`, `Docs/Server/`(구조·기능별 구현·코딩 규칙). 완료: 최상 등급 규칙의 교차 판정 끝(Claude 테스트), 분야 검토(사용자 승인)
+- [완료] 재적립 1 — 공용 구조와 공통 규칙: 영역 규칙 파일을 `AGENTS.md`로 바꾸는 뼈대, `.agents/skills`·`.codex/` 구조, 기존 프로토콜 검사 훅을 새 구조로 옮김(Claude·Codex Stop 훅 + pre-commit), `Docs/Project/`(ROADMAP·Decisions), 검토 페이지, 후보 목록 뽑기와 판정, 루트 `AGENTS.md` 공통·협업 규칙, 전역 지침, 메모리 백업. 완료: 새 Claude 세션과 Codex가 규칙·스킬을 읽는 것을 확인(Claude 테스트), 공통 분야 검토(사용자 승인) [1fcadff]
+- [완료] 재적립 2 — 서버·프로토콜: `Server/AGENTS.md`, `Common/Protocol/AGENTS.md`, `Docs/Server/`(구조·기능별 구현·코딩 규칙). 완료: 최상 등급 규칙의 교차 판정 끝(Claude 테스트), 분야 검토(사용자 승인)
 - [예정] 재적립 3 — 클라이언트·아트: `UEClient/JM/AGENTS.md`, `Docs/Client/`(구조·기능별 구현·애니메이션·코딩 규칙), `Docs/Art/`. 완료: 분야 검토(사용자 승인)
 - [예정] 재적립 4 — 기획·시험: `Docs/Design/`(기획만, 표 열의 뜻 포함), `Docs/QA/`. 완료: 분야 검토(사용자 승인)
 - [예정] 재적립 5 — 일정·결정·스킬·마무리: `Docs/Project/ROADMAP.md` 새 형식(완료 작업은 `작업 이름 (완료) [커밋]` 한 줄), `Docs/Project/Decisions.md`(큰 결정만, 지난 결정도 소급), 스킬 재작성과 실행 확인, README, 메모리 비우기·끄기, 옛 원본 삭제와 누락 대조. 완료: 승인 없이 빠진 규칙 0건·끊긴 링크 0건(Claude 테스트), 최종 확인(사용자 승인)

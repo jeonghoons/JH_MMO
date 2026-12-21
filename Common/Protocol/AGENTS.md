@@ -1,36 +1,42 @@
 # Common/Protocol/AGENTS.md
 
-이 문서는 `Common/Protocol/` 디렉토리에서 작업할 때 참고하는 가이드입니다. 프로젝트 전체 구조는 [루트 AGENTS.md](../../AGENTS.md)를 참고하세요.
+`Common/Protocol/`은 네트워크 프로토콜(`.proto`)의 단일 진실 공급원이고, 이 문서는 여기서 `.proto`와 생성 코드를 다룰 때 지킬 규칙과 함정입니다. 재생성·검사 명령과 새 패킷을 추가하는 순서는 [`gen-packets` 스킬](../../.agents/skills/gen-packets/SKILL.md)에 있고, 서버와 UE가 protobuf 한 버전을 함께 쓰는 구조는 [Docs/Server/Architecture.md](../../Docs/Server/Architecture.md)에 있습니다.
 
-`Common/Protocol/`은 네트워크 프로토콜(Protobuf `.proto` 파일)의 단일 진실 공급원입니다.
+## 생성 코드와 두 사본
 
-## 프로토콜 재생성 (`.proto` 파일을 수정할 때마다 반드시 실행)
+- **서버와 UE는 생성된 protobuf 소스를 각자 컴파일하고 공유 빌드 참조가 없으므로, `.proto`를 고친 뒤 `GanPackets.bat`으로 두 사본을 다시 만드는 것이 둘을 맞추는 유일한 방법입니다.** 두 사본은 `GanPackets.bat`이 복사하는 것으로만 맞추고 한쪽만 손으로 복사하지 않습니다.
+- 생성된 `.pb.h`/`.pb.cc`는 `Server/GameServer/Protocol/Generated/`와 `UEClient/JM/ThirdParty/JMProtocol/` 두 곳에 복사됩니다. 이 두 곳에만 두고, `Common/Protocol/`에는 원본 `.proto`만 둡니다.
+- **생성된 `.pb.h`·`.pb.cc`는 손으로 고치지 않습니다.** 다시 생성하면 사라지고 다른 사본과 어긋납니다.
+- UE 사본은 UE가 자동으로 컴파일하지 않는 `UEClient/JM/ThirdParty/JMProtocol/`에 두고, `Source/JM/Protocol/JMProtocol_*.cpp`가 경고·매크로 보호 안에서 컴파일합니다. 게임 코드는 래퍼 `Protocol/JMProtocol.h`만 include합니다.
+- DummyClient는 생성 코드를 `Server/GameServer/Protocol/Generated/`에서 직접 컴파일하므로 `GanPackets.bat` 뒤에 봇 쪽으로 따로 복사할 것이 없습니다.
+- `GanPackets.bat`은 vcpkg가 받아 둔 protoc(`Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe`)를 씁니다. protoc와 런타임 버전은 `Server/vcpkg.json` 한 곳에서 정하며, 다른 protoc로 만들면 생성 코드가 런타임 버전 검사에 걸려 빌드가 깨집니다.
 
-`Common/Protocol/`에서 `GanPackets.bat`을 실행하세요. 이 배치 파일은 서버 빌드(vcpkg)가 받아 둔 protoc(`Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe` — 버전은 `Server/vcpkg.json`, 런타임과 같음)를 `Enum.proto`, `Struct.proto`, `Protocol.proto`에 대해 실행한 뒤, 생성된 `.pb.h`/`.pb.cc` 파일을 다음 두 곳에 복사합니다. 이 폴더에는 원본(`.proto`)만 둡니다.
+## 자동 검사
 
-- `Server/GameServer/Protocol/Generated/`
-- `UEClient/JM/ThirdParty/JMProtocol/` — UE가 자동으로 컴파일하지 않는 곳. JM 모듈의 `Source/JM/Protocol/JMProtocol_*.cpp`가 경고·매크로 보호(`THIRD_PARTY_INCLUDES_START`, `check`·`verify` 치우기) 안에서 컴파일하고, 게임 코드는 래퍼 `Protocol/JMProtocol.h`만 include합니다
+- **pre-commit 훅**(`.githooks/pre-commit`)은 스테이징된 `.proto`와 서버·UE 생성 파일이 서로 맞지 않으면 커밋을 거부하므로 셋을 같은 커밋에 함께 add합니다. 훅은 클론마다 한 번 `git config core.hooksPath .githooks`를 실행해야 켜집니다.
+- **Stop 훅**: Claude(`.claude/settings.json`)와 Codex(`.codex/hooks.json`)의 Stop 훅은 응답을 끝낼 때 생성 코드가 `.proto`와 다르면 종료를 막고 재생성하라고 돌려줍니다. 응답 끝에만 검사하므로 여러 `.proto`를 차례로 고치는 도중에는 걸리지 않습니다.
+  - Claude Code Stop 훅은 응답을 끝낼 때 프로토콜 파일이 HEAD와 다르면 작업 폴더의 생성 코드를 검사하고, `.proto`와 어긋나 있으면 종료를 한 번 막고 재생성을 요청합니다. protoc가 없으면 검사하지 않습니다.
 
-새로 받은 저장소에서는 protoc가 아직 없으므로 서버를 한 번 빌드(또는 `Server` 폴더에서 `vcpkg install`)한 뒤 실행합니다.
+## 파일 나누기
 
-서버와 UE 클라이언트는 각각 생성된 protobuf 소스를 **자체적으로** 컴파일합니다 — 공유되는 빌드 참조가 없으므로, 재생성 후 이 배치 파일이 다시 복사하게 하는 것이 두 쪽을 동기화하는 유일한 방법입니다. 생성된 `.pb.h`/`.pb.cc` 파일은 절대 손으로 수정하지 마세요.
+- 여러 패킷이 함께 쓰는 값 타입은 `Struct.proto`에 둡니다.
+- `Protocol.proto`에는 방향별로 묶은 패킷 메시지(`CS_*_PACKET` 다음 `SC_*_PACKET`)와 한 패킷만 쓰는 하위 메시지를 둡니다.
 
-- 실행: 더블클릭은 인자 없이(끝에 `pause`). Claude·스크립트는 `cmd //c "Common\\Protocol\\GanPackets.bat nopause"`처럼 **인자를 하나 주면** `pause`를 생략합니다. bat이 스스로 자기 폴더로 이동하고 protoc를 전체 경로로 부르므로 어느 폴더에서 실행해도 됩니다. 실패하면 종료 코드 1과 실패 메시지를 냅니다. `GanPackets.bat`은 **CP949** 파일이라 Edit 도구로 고치지 말고 바이트 단위로 고칩니다.
-- 검사: `python -I Common/Protocol/check_generated.py` — `.proto`를 임시 폴더에서 다시 생성해 두 사본(서버·UE)과 비교(줄바꿈 무시)합니다. protoc가 아직 없으면 훅은 안내만 하고 통과시킵니다.
-- 자동 방어(ROADMAP W1):
-  - **git pre-commit 훅** `.githooks/pre-commit` — 스테이징된 `.proto`·`.pb.*`가 서로 맞지 않으면 커밋을 거부합니다(재생성 뒤 `git add`를 빠뜨린 경우 포함). **클론마다 한 번** `git config core.hooksPath .githooks`를 실행해야 켜집니다.
-  - **Claude Code Stop 훅**(`.claude/settings.json`) — Claude가 응답을 끝낼 때 작업 폴더의 생성 코드가 낡았으면 종료를 막고 재생성하라는 메시지를 돌려줍니다. 프로토콜 파일이 HEAD와 같으면 protoc를 돌리지 않습니다. 여러 `.proto`를 차례로 고치는 도중에는 검사하지 않습니다(PostToolUse를 쓰지 않는 이유).
+## 패킷 번호와 필드 형식
 
-## 프로토콜 컨벤션
+- `PacketId`는 클라이언트에서 서버로 보내는 `CS_*`에 1000부터, 서버에서 클라이언트로 보내는 `SC_*`에 2000부터 방향별로 번호를 배정합니다.
+- **새 패킷은 `Enum.proto`에서 같은 방향의 마지막 배정 번호 뒤에 추가하고, 사용을 중단한 번호는 재사용하지 않습니다.** 어기면 서버와 클라이언트가 같은 번호를 다른 메시지로 해석합니다.
+- `item_db_id`, `listing_id`, `mail_id`, 골드와 가격은 `int64`를 사용합니다.
+- 수량은 패킷별 기존 형식을 유지합니다. 상점 구매·판매와 경매 등록은 `int32`, 경매 구매와 거래 제시 수량은 `int64`입니다.
+- `CS_CHANGE_EQUIP_PACKET`의 필드 번호 `2`는 예약 상태로 둡니다.
+- `PlayerType`은 플레이어 체형 전용입니다. 몬스터·NPC 종류를 여기에 추가하지 않고 `ObjectType`으로 구분한 뒤 종류는 `ObjectInfo.template_id`로 보냅니다.
 
-- `Enum.proto`는 `PacketId`(와이어 식별자, `CS_*`=클라이언트→서버는 1000부터, `SC_*`=서버→클라이언트는 2000부터 시작)와 공유 게임플레이 enum(`MoveState`, `ObjectType`, `PlayerType`, `EquipPart`)을 정의합니다.
-- `Struct.proto`는 여러 패킷에서 재사용되는 공유 값 타입(`PositionInfo`, `StatInfo`, `ObjectInfo`)을 정의합니다.
-- `Protocol.proto`는 방향별로 그룹화된 실제 패킷 메시지(`CS_*_PACKET` / `SC_*_PACKET`)를 정의합니다.
+## 결과 열거형과 결과 패킷
 
-## 새 패킷을 추가할 때
+- 아이템·장착·거래·경매·퀘스트 결과는 기능별 열거형으로 두고 `*_NONE = 0`, `*_SUCCESS = 1` 뒤에 사유를 추가합니다. **이미 배정한 번호는 변경하거나 재사용하지 않습니다.** 사용을 중단한 사유까지 번호를 보존해야 기존 수신 측의 해석이 유지됩니다.
+- 거부만 알리는 결과 패킷(`SC_ITEM_RESULT`·`SC_TRADE_RESULT`·`SC_QUEST_RESULT`)은 요청 패킷 id와 사유를 싣고, 성공은 상태 패킷(`SC_INVENTORY_UPDATE` 등)으로 알립니다. `SC_AUCTION_RESULT`만 성공도 알립니다.
 
-1. `Enum.proto`에 enum 값 추가
-2. `Protocol.proto`에 메시지 추가
-3. `GanPackets.bat` 실행
-4. `Server/GameServer/Packet/PacketHandler.cpp`에 `Handle_CS_*` 구현 (`PacketHandler::Init()`에 등록, 송신 패킷 생성은 같은 폴더 `PacketSerializer`) — 서버 구조 세부 내용은 [Server/AGENTS.md](../../Server/AGENTS.md) 참고
-5. UE 클라이언트의 `FPacketHandler`/`NetworkManager`에 대응하는 처리 구현 — 클라이언트 구조 세부 내용은 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md) 참고
+## 함정
+
+- `GanPackets.bat`은 CP949 파일이라 편집 도구로 고치지 않고 바이트 단위로 고칩니다. UTF-8로 저장되면 한글이 깨져 배치가 오동작합니다.
+- protobuf well-known types(`Timestamp`·`Any` 등 `google/protobuf/...` import)를 쓰게 되면 원본 `.proto`를 `Common/Protocol` 아래에 두고 `GanPackets.bat`에 `-I`를 추가합니다. 저장소에는 그 원본이 없어 그대로는 protoc가 실패합니다.

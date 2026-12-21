@@ -6,35 +6,9 @@
 - 주석은 그 파일의 언어(대부분 한국어)를 따릅니다. 한글이 든 C++ 파일은 UTF-8 BOM을 유지합니다.
 - 줄임말은 널리 쓰는 것만 쓰고 첫 글자만 대문자로 씁니다(`Id`·`Db`·`Npc`·`Hp`·`Mp`·`Aoi` — `DbConnection`, `NpcMove`). 같은 뜻의 이름이 이미 있으면 그 표기를 따릅니다. 예외: `DB_` 구조체(아래), SQL·DB 객체 이름.
 
-## 1. 서버 (C++ — `Server/ServerCore`·`GameServer`·`Tools`)
+## 1. 서버
 
-| 대상 | 형태 | 예 |
-|---|---|---|
-| 클래스·구조체 | PascalCase, 접두 없음(`C`·`I` 없음) | `Room`, `GameSession`, `RoomCombat` |
-| 타입 별칭 | `using` + PascalCase(`typedef` 안 씀) | `using TimePoint = ...` |
-| 함수·메서드 | PascalCase | `CastSkill`, `PushJob` |
-| 패킷 핸들러 | `Handle_<패킷 이름>` | `Handle_CS_LOGIN` |
-| 값을 꺼내는 함수 | `GetX()`, bool은 `IsX`·`HasX`·`CanX` | `GetCombat()`, `IsTcpNoDelay()` |
-| 비공개 멤버 변수 | `_camelCase` | `_players`, `_closed` |
-| static 멤버 변수 | `_camelCase`(인스턴스 멤버와 같음) | `_alive`, `_skillTable` |
-| 데이터 구조체의 필드·공개 필드 | 접두 없는 camelCase — 객체의 내부 상태는 public에 두지 않음(private + `_`) | `ServerConfig::workerThreads`, `Player::partyId` |
-| 지역 변수·매개변수 | camelCase | `targetId`, `nowMs` |
-| 함수 안의 static 상수 표 | `kPascal` | `kEquipColumns` |
-| 전역 변수 | `GPascal`(파일 전용 익명 네임스페이스 포함) | `GRoomManager`, `GReporterMutex` |
-| 스레드 전용(`thread_local`) 변수 | `LPascal` | `LCurrentJobQueue`, `LCurrentJob` |
-| `constexpr` 상수·매크로 | UPPER_SNAKE | `MAX_PACKET_SIZE`, `LOG_INFO` |
-| 열거형 | `enum class` + PascalCase 값 | `MonsterState::Trace`, `RoomKind::Town` |
-| 네임스페이스 | PascalCase | `Metrics`, `ServerPaths` |
-| 파일 | 담은 클래스 이름 그대로(PascalCase) `.h`/`.cpp` | `RoomCombat.h` |
-| 폴더 | PascalCase | `Game/Room/` |
-
-- 두 프로젝트(ServerCore·GameServer)에 같은 파일 이름을 만들지 않습니다(include 경로가 겹침).
-- 허용 예외(이유가 있어 그대로 둠)
-  - `DB_` 접두 구조체(`DB_PlayerInfo`, `DB_ItemOp` 등): DB 행·DB 작업과 1:1인 구조체임을 표시합니다.
-  - `ITEM_LOC_*`처럼 DB 값과 맞춘 상수, protobuf 생성 이름(`Protocol::…`, UPPER 열거값), `pch.h`, 진입점 `main.cpp`(DummyClient).
-  - 이미 있는 짧은 명사형 접근 함수는 그대로 둡니다(사용자 결정). 전체 목록: 버퍼 `ReadPos`·`WritePos`·`DataSize`·`FreeSize`·`Buffer`, 파일 래퍼 `Path`·`Rows`·`Line`, 컨테이너·계수 `Items`·`Entries`·`Count`·`NumPlayers`·`UsedSlots`·`NodeCount`·`MaxDepth`·`LoadingCount`·`StartCount`, 상태 `Active`·`BossAlive`·`LeveledUp`·`CurrentWorldData`, 시각 `LastRecvMs`·`LastFlushMs`·`RemainMs`. 이 목록 밖의 새 접근 함수는 `GetX`·`IsX`로 짓습니다.
-  - 지표 계수기: `Metrics`·`NetStats` 네임스페이스 안의 `inline atomic` 계수기(`Metrics::ItemOpSent` 등 120여 개)는 `G` 없이 PascalCase로 둡니다 — 네임스페이스 이름이 전역임을 드러냅니다(사용자 결정).
-  - `operator<<`가 내는 로그 문자열은 이름과 별개입니다(`MonsterState::Trace` → `"TRACE"`).
+서버 C++ 규칙은 [Docs/Server/CodingStyle.md](Server/CodingStyle.md)에 있습니다.
 
 ## 2. 클라이언트 (UE C++ — `UEClient/JM/Source`)
 
