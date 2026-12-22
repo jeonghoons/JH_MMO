@@ -1752,6 +1752,33 @@
     },
     "mask": {}
   },
+  "02_Bottom": {
+    "slot": "bottom",
+    "source": "/Game/Equipment/_Armor/Source/01_Bottom/SM_01_Bottom_Src",
+    "out": "/Game/Equipment/_Armor/{body_dir}/Bottom/SK_01_Bottom_{body}",
+    "fit": {
+      "ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rel_off": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": 0.0,
+      "target_tris": 0
+    },
+    "varco": {
+      "image_node_short": "77504855",
+      "generate3d_node_short": "954a8fed",
+      "polygon_count": 30000,
+      "fbx": "SourceArt/IT2b/01_Bottom.fbx",
+      "_note": "IT2b_log.md의 짧은 ID"
+    },
+    "mask": {}
+  },
   "01_Bottom": {
     "slot": "bottom",
     "source": "/Game/Equipment/_Armor/Source/01_Bottom/SM_01_Bottom_Src",
@@ -1791,6 +1818,40 @@
       "target_tris": 5000
     },
     "mask": {}
+  },
+  "02_Gloves": {
+    "slot": "gloves",
+    "source": "/Game/Equipment/_Armor/Source/01_Gloves/SM_01_Gloves_Src",
+    "out": "/Game/Equipment/_Armor/{body_dir}/Gloves/SK_01_Gloves_{body}",
+    "fit": {
+      "method": "kit_hand",
+      "ratio": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rel_off": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": 0.0,
+      "target_tris": null,
+      "paint": "Leather",
+      "clean_cuff": true
+    },
+    "varco": {
+      "image_node_short": "3ebc1693",
+      "generate3d_node_short": "301f9d7d",
+      "polygon_count": 30000,
+      "fbx": "SourceArt/IT2b/01_Gloves.fbx",
+      "_note": "IT2b_log.md의 짧은 ID"
+    },
+    "mask": {},
+    "icon": {
+      "yaw": -90.0,
+      "pitch": 5.0
+    }
   },
   "01_Gloves": {
     "slot": "gloves",
@@ -1926,6 +1987,33 @@
         }
       }
     }
+  },
+  "02_Boots": {
+    "slot": "boots",
+    "source": "/Game/Equipment/_Armor/Source/01_Boots/SM_01_Boots_Src",
+    "out": "/Game/Equipment/_Armor/{body_dir}/Boots/SK_01_Boots_{body}",
+    "fit": {
+      "ratio": [
+        1.0,
+        1.0,
+        1.34
+      ],
+      "rel_off": [
+        0.0,
+        0.0,
+        0.17
+      ],
+      "yaw": 0.0,
+      "target_tris": 0
+    },
+    "varco": {
+      "image_node_short": "f8e858b4",
+      "generate3d_node_short": "7200e19a",
+      "polygon_count": 30000,
+      "fbx": "SourceArt/IT2b/01_Boots.fbx",
+      "_note": "IT2b_log.md의 짧은 ID"
+    },
+    "mask": {}
   },
   "01_Boots": {
     "slot": "boots",
