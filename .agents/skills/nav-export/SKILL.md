@@ -24,10 +24,10 @@ description: UE 맵 지오메트리를 다시 내보내고 내비메시(.nav)를
 
 ## NavGenerator
 
-NavGenerator만 빌드할 때는 vcxproj를 직접 빌드합니다.
+NavGenerator만 빌드할 때는 vcxproj를 직접 빌드합니다. `MSBuild.exe` 경로를 찾는 법과 `-p:`로 쓰는 이유는 `run-server` 스킬의 "빌드"에 있습니다.
 
 ```bash
-msbuild Server/Tools/NavGenerator/NavGenerator.vcxproj /p:Configuration=Debug /p:Platform=x64
+"$MSB" Server/Tools/NavGenerator/NavGenerator.vcxproj -p:Configuration=Debug -p:Platform=x64 -m -v:m
 ```
 
 - `NavGenerator.exe <GeoBinPath> <NavOutputPath>`로 실행합니다. 인자가 없으면 `Continent01`, 맵 이름 하나면 그 맵의 `Server/Data/Map/<맵>/<맵>_Geo.bin`을 읽어 같은 폴더에 `_Geo.nav`를 냅니다. 기준점은 `_Geo.bin`과 같은 폴더의 `_Logic.json`에서 읽습니다.
@@ -44,7 +44,7 @@ Server/Binaries/Debug/NavGenerator.exe --query Server/Data/Map/<맵>/<맵>_Geo.n
 
 ## 함정
 
-- `MapExport.bat`이 줄이 깨져 실행되지 않으면 두 단계를 직접 실행하고, 작업 폴더에 생기는 `NavMesh_Output.obj`·`NavMesh_Samples.csv`는 지웁니다.
+- `MapExport.bat`이 줄이 깨져 실행되지 않으면(지금 bat은 줄바꿈이 섞여 깨져 있음, ROADMAP 백로그) 두 단계를 직접 실행합니다. 작업 폴더에 `NavMesh_Output.obj`·`NavMesh_Samples.csv`가 생기므로 `Server/Saved/` 아래 빈 폴더에서 실행하고 끝나면 지웁니다. 커맨드렛은 40초, NavGenerator는 20초쯤 걸립니다.
 
   ```
   "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" <JM.uproject 전체 경로> -run=MapExport -Map=<맵> -unattended -nopause

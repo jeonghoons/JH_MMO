@@ -56,6 +56,7 @@ PIE 화면 확인도 Claude가 Test 계정으로 직접 하고, PIE 로그인을
 2. `UEClient/JM/Saved/TestLogin.txt`에 PIE 창 순서대로 줄마다 `Test1 1234`를 씁니다.
 3. 2인 PIE면 `LevelEditorPlaySettings.PlayNumberOfClients`를 2로 합니다.
 4. 로그인 화면이 있는 `DevMap`에서 `StartPIE`합니다. 로그인 화면이 서버 연결을 확인하는 순간 그 줄의 계정으로 로그인합니다.
+   - 레벨을 불러온 뒤에도 에셋 로딩이 끝나야 입장하므로(빌드 직후 첫 PIE는 30초쯤), 서버 로그 `[metrics]`의 `players`가 늘거나 `pie_pawn`이 폰을 돌려줄 때까지 기다린 뒤 조작합니다.
 5. 끝나면 `Saved/TestLogin.txt`를 지웁니다. 남기면 사용자 PIE도 Test 계정으로 들어갑니다.
 6. 2인 PIE였으면 `UEClient/JM/Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini`에서 `PlayNumberOfClients`를 1로 되돌립니다. 되돌리지 않으면 사용자의 다음 PIE가 창 두 개로 뜹니다.
 
@@ -81,7 +82,7 @@ PIE 조작·조회는 마우스 대신 `WorldTools.world_step`의 `pie_*` 단계
 ### UI 조작
 
 - PIE 위젯 조작은 `world_step`의 `ui_pie`(`set`·`type`·`click`·`enter`·`read`)로 합니다.
-- `ui_frame`은 창 틀 옮기기·닫기 확인에 쓰고, 돌려주는 크기 값은 Python 바인딩에서 0으로 나올 수 있으니 쓰지 않고 위치 값만 믿습니다.
+- `ui_frame`은 창 틀 옮기기·닫기 확인에 쓰고, 돌려주는 크기 값(`frame_size`·`area_size`)은 Python 바인딩에서 0으로 나오므로 쓰지 않고 위치 값(`translation`)만 믿습니다. 창 위치는 종류별로 기억되므로 옮겨 본 창은 끝나면 같은 거리만큼 되돌립니다.
 - UI 확인은 개발 명령 `UIToggle <창 이름>`으로 창을 열고, PIE를 1920×992 별도 창으로 띄워 `Shot showui`로 UI까지 찍습니다.
 
 ```text
@@ -135,7 +136,7 @@ python UEClient/JM/Saved/World/perf.py <라벨> <x_m> <y_m> <z_m> <pitch> <yaw> 
 - 에디터가 뒤에 있으면 초당 3~4프레임으로 떨어지고 GPU 파티클·풀이 진행되지 않으므로, 측정·촬영 전에 아래 명령으로 끄고 끝나면 되돌립니다.
 
   ```text
-  ObjectTools.set_properties("/Script/UnrealEd.Default__EditorPerformanceSettings", {"bThrottleCPUWhenNotForeground": false})
+  ObjectTools.set_properties(instance={"refPath": "/Script/UnrealEd.Default__EditorPerformanceSettings"}, values='{"bThrottleCPUWhenNotForeground": false}')
   ```
 
 - 풀은 카메라 주변에 천천히 생기므로 스로틀을 끄고 카메라를 옮긴 뒤 10초쯤 기다렸다 찍습니다.

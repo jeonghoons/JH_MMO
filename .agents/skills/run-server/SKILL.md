@@ -13,10 +13,13 @@ description: GameServer를 빌드·실행·종료할 때 사용(PIE 확인, 원�
 2. 서버를 빌드합니다. PIE 전에는 Debug를 다시 빌드합니다. Release만 빌드하면 Debug exe가 옛 코드로 남아 스키마 버전이 맞지 않아 시작하지 못하거나 옛 동작으로 돕니다.
 
    ```bash
-   msbuild Server/GameServer/GameServer.vcxproj /p:Configuration=Debug /p:Platform=x64
+   MSB="$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -find 'MSBuild\**\Bin\MSBuild.exe')"
+   "$MSB" Server/GameServer/GameServer.vcxproj -p:Configuration=Debug -p:Platform=x64 -m -v:m
    ```
 
-- 출력은 `Server/Binaries/<구성>/`, 중간 파일은 `Server/Intermediate/<프로젝트>/<구성>/`입니다. `Server/Directory.Build.props`가 `SolutionDir`도 정하므로 `/p:SolutionDir`는 필요 없습니다.
+- Git Bash에는 `msbuild`가 PATH에 없어 `vswhere`로 경로를 찾습니다. 스위치는 `-p:`로 씁니다. `/p:`는 Git Bash가 경로로 바꿔 `p:`가 되어 "프로젝트를 하나만 지정할 수 있습니다"(MSB1008)로 실패합니다.
+- 빌드 끝에 나오는 `'pwsh.exe'은(는) 내부 또는 외부 명령…` 한 줄은 vcpkg가 시스템 PowerShell로 넘어가는 안내라 무시합니다.
+- 출력은 `Server/Binaries/<구성>/`, 중간 파일은 `Server/Intermediate/<프로젝트>/<구성>/`입니다. `Server/Directory.Build.props`가 `SolutionDir`도 정하므로 `-p:SolutionDir`는 필요 없습니다.
 - 다른 프로젝트도 vcxproj를 직접 빌드합니다. 솔루션 대상 이름은 가상 폴더 때문에 `3_Tools\DummyClient` 꼴입니다. `GameServerLib`·`ServerCore`는 참조로 함께 빌드됩니다.
 
 ## 실행
@@ -41,6 +44,8 @@ description: GameServer를 빌드·실행·종료할 때 사용(PIE 확인, 원�
   ```bash
   echo quit >> Server/Saved/ctl.txt
   ```
+
+  서버가 끝난 뒤에도 `tail -f`는 다음 쓰기 전까지 남아 백그라운드 작업이 닫히지 않으므로, 종료 완료를 확인한 뒤 제어 파일에 빈 줄을 한 번 더 씁니다(`echo >> Server/Saved/ctl.txt`).
 
 - 저장이 필요 없거나 서버가 멈췄을 때는 내가 띄운 서버의 PID만 `taskkill /PID <PID> /T /F`로 끕니다(마지막 주기 저장 이후 진행은 사라짐). `/IM GameServer.exe`로 모두 끄지 않습니다.
 - PID는 `Get-CimInstance Win32_Process -Filter "Name='GameServer.exe'"`의 `CommandLine`으로 찾습니다.

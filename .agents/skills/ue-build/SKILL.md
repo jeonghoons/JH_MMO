@@ -34,7 +34,7 @@ description: UE 클라이언트 C++를 고친 뒤 명령줄로 컴파일할 때 
    "/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor.exe" "<저장소>/UEClient/JM/JM.uproject"
    ```
 
-6. 에디터를 다시 띄운 뒤 `curl -s -X POST http://127.0.0.1:8000/mcp`가 응답할 때까지 2초 간격으로 확인하고(보통 10초 안팎) 바로 도구를 부릅니다. 첫 호출이 ECONNRESET이면 한 번만 다시 하고, `/mcp` 재연결은 필요 없습니다.
+6. 에디터를 다시 띄운 뒤 `curl -s -X POST http://127.0.0.1:8000/mcp`가 응답할 때까지 2초 간격으로 확인하고(보통 10~30초, 빌드 직후 첫 실행이 더 김) 바로 도구를 부릅니다. 첫 호출이 ECONNRESET이면 한 번만 다시 하고, `/mcp` 재연결은 필요 없습니다.
 
 ## 함정
 

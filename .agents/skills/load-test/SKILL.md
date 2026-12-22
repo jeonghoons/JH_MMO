@@ -31,6 +31,8 @@ description: 회귀·단위·DummyClient 봇 부하·원시 소켓·드랍 롤 �
 
 ## 봇 부하
 
+- `load.sh`는 Release `GameServer.exe`·`DummyClient.exe`를 쓰므로 먼저 두 프로젝트를 Release로 빌드합니다(`run-server` 스킬의 빌드 명령에서 `-p:Configuration=Release`). 빠지면 옛 코드를 잽니다. 다른 exe는 `SERVER_EXE=`·`BOT_EXE=`로 줍니다.
+
 1. 짧은 부하를 돌리고 결과 폴더(`Server/PerfResults/<날짜_시각>_load/hunt_200/`)를 요약합니다.
 
    ```bash

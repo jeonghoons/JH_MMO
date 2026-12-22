@@ -9,7 +9,7 @@ UE 에디터에 붙은 Epic 공식 MCP 서버로 에셋·레벨·블루프린트
 
 ## 연결
 
-- 에디터가 켜지면 `http://127.0.0.1:8000/mcp`가 자동으로 시작되고 저장소 루트 `.mcp.json`의 `unreal` 서버로 연결됩니다. 세션이 에디터보다 먼저 시작됐다면 `/mcp`로 다시 연결합니다.
+- 에디터가 켜지면 `http://127.0.0.1:8000/mcp`가 자동으로 시작되고 저장소 루트 `.mcp.json`의 `unreal` 서버로 연결됩니다. 세션이 에디터보다 먼저 시작됐으면 Claude Code는 `unreal` 도구를 부르거나 ToolSearch로 찾을 때 다시 연결하므로, `/mcp`는 그래도 안 될 때만 씁니다.
   - Codex는 `.codex/config.toml`의 `[mcp_servers.unreal]`로 같은 주소에 연결합니다.
 - 에디터를 다시 띄운 뒤 MCP가 응답할 때까지 기다리는 방법은 `ue-build` 스킬의 마지막 단계에 있습니다.
 - 세션 시작 때 `unreal` 연결이 실패해도 에디터 서버는 살아 있을 수 있으므로, `initialize` → `tools/call`(`call_tool`) JSON-RPC로 직접 부릅니다. 같은 순서로 부르는 로컬 스크립트가 `UEClient/JM/Saved/World/call.py <toolset> <tool> '<args json>' <out.json>`입니다(git 밖).
@@ -39,6 +39,7 @@ POST http://127.0.0.1:8000/mcp
 
 - 레벨을 열고 닫거나 액터를 대량으로 만드는 MCP 호출 뒤에는 `UnrealEditor` 프로세스와 `Saved/Logs/JM.log`의 `Fatal`로 에디터가 살아 있는지 한 번 확인합니다. 빠지면 크래시를 모른 채 결과만 기다립니다.
 - 에디터 MCP 호출이 2분을 넘겨 백그라운드로 넘어가면 결과만 기다리지 말고, 바로 `Get-Process UnrealEditor`·`CrashReportClientEditor`와 `UEClient/JM/Saved/Logs/JM.log`의 `Fatal`·`Critical error`로 에디터가 살아 있는지 확인합니다.
+- `CrashReportClientEditor`는 에디터가 정상일 때도 감시 프로세스로 함께 떠 있다가 에디터와 같이 끝나므로, 있다는 것만으로 크래시로 보지 않고 `UnrealEditor`가 사라졌는지와 `Fatal`로 판단합니다.
 - 에디터가 크래시났으면 사용자에게 먼저 알리고 원인(로그 직전 줄)과 피해 범위(저장된 것·잃은 것)를 보고합니다.
 
 ```powershell

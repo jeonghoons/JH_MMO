@@ -36,7 +36,7 @@
 - [완료] 재적립 2 — 서버·프로토콜: `Server/AGENTS.md`, `Common/Protocol/AGENTS.md`, `Docs/Server/`(구조·기능별 구현·코딩 규칙). 완료: 최상 등급 규칙의 교차 판정 끝(Claude 테스트), 분야 검토(사용자 승인) [43b4b83]
 - [완료] 재적립 3 — 클라이언트·아트: `UEClient/JM/AGENTS.md`, `Docs/Client/`(구조·기능별 구현·애니메이션·코딩 규칙), `Docs/Art/`, 에디터 쪽 스킬(pie-check·editor-mcp·world-build·ue-build). 완료: 클라이언트 폴더 읽기 시험(Claude haiku·Codex sol 통과, Claude 테스트), 분야 검토(사용자 일괄 지시 "모두 제안대로"로 판정 제안을 따름, 두 판정이 갈린 VARCO 18줄은 규칙으로 자동 결정) [e8124fa]
 - [완료] 재적립 4 — 기획·시험: `Docs/Design/`(기획만, 표 열의 뜻 포함), `Docs/QA/`, 서버·시험 쪽 스킬(load-test·run-server·gen-packets·nav-export·codex-review). 완료: 저장소 최상위 읽기 시험(Claude haiku·Codex sol 통과, Claude 테스트), 분야 검토(사용자 일괄 지시 "모두 제안대로"로 판정 제안을 따름) [05ad53a]
-- [확인 대기] 재적립 5 — 일정·결정·스킬·마무리: `Docs/Project/ROADMAP.md` 새 형식(완료 작업은 `작업 이름 (완료) [커밋]` 한 줄), `Docs/Project/Decisions.md`(큰 결정만, 지난 결정도 소급), 스킬 재작성과 실행 확인, README, 메모리 비우기·끄기, 옛 원본 삭제와 누락 대조. 완료: 승인 없이 빠진 규칙 0건·끊긴 링크 0건은 끝남(Claude 테스트), 최종 확인(사용자 승인) 남음. 재적립 3~5의 모든 줄은 사용자 일괄 지시 "모두 제안대로"에 따라 판정 제안을 따랐고, 원래 물을 결정은 추천안으로 정해 백로그에 "(자동 결정: …)"으로 남김
+- [확인 대기] 재적립 5 — 일정·결정·스킬·마무리: `Docs/Project/ROADMAP.md` 새 형식(완료 작업은 `작업 이름 (완료) [커밋]` 한 줄), `Docs/Project/Decisions.md`(큰 결정만, 지난 결정도 소급), 스킬 재작성과 실행 확인, README, 메모리 비우기·끄기, 옛 원본 삭제와 누락 대조. 완료: 승인 없이 빠진 규칙 0건·끊긴 링크 0건, 스킬 실행 확인(서버 쪽 스킬 전부와 회귀·부하, 클라이언트 빌드·맵 내보내기·에디터 MCP·서버 PIE; world-build는 맵을 고치는 절차라 돌리지 않음)은 끝남(Claude 테스트), 최종 확인(사용자 승인) 남음. 재적립 3~5의 모든 줄은 사용자 일괄 지시 "모두 제안대로"에 따라 판정 제안을 따랐고, 원래 물을 결정은 추천안으로 정해 백로그에 "(자동 결정: …)"으로 남김
 - [예정] Tools 자동화 스크립트 정리: 개발 보조 스크립트를 `Tools/` 한 곳에 역할별 폴더로 모으고(`Server/Scripts`, git 밖 `UEClient/JM/Saved/World` 스크립트 편입), 폴더마다 용도를 한 줄로 적고, 일회성 스크립트를 지우고, 옮긴 스크립트와 그 경로를 부르는 스킬·문서를 한 번에 고칩니다. `Tools/Varco`·`Tools/Art`·`Tools/Gear`는 제외합니다. 완료: 스킬·문서의 스크립트 경로가 모두 맞고, 맵 내보내기·밸런스 표 생성·봇 패키지 만들기를 한 번씩 실행해 확인(Claude 테스트)
 - [예정] 훅으로 강제할 규칙 추가: 문서 검사 스크립트(끊긴 링크, 결정 문서 제목 링크, 스킬 짝, `AGENTS.md` 크기)와, 재적립 검토에서 "훅으로 강제할 수 있음"으로 표시된 규칙(예상: `git add -A` 차단, 남의 서버까지 한꺼번에 끄는 명령 차단)을 Claude·Codex 훅과 pre-commit에 넣습니다. 완료: 위반 예시를 일부러 만들어 막히는 것을 확인(Claude 테스트)
 
@@ -153,7 +153,8 @@
 - **시험 계정 고정 상태의 아이템**: `restore_accounts.sql`의 고정 상태에 01·03등급 장비와 8002~8055가 없어 Test1~4가 `ItemTable`의 모든 종류를 늘 갖고 있지는 않습니다. (자동 결정: 고정 상태에는 넣지 않고 필요할 때 `fill_items.py`로 채움, [Testing.md](../QA/Testing.md#시험-계정))
 - **`balance.py`의 동작 길이**: `balance.py`가 CSV가 아니라 `SKILLS`에 박힌 `AnimMs`로 계산해, 몽타주를 바꾼 뒤에는 옛 길이로 검사합니다. CSV의 `AnimMs`를 읽게 고칠지 정합니다.
 - **NavGenerator 실패 종료 코드**: 정점 수가 단일 타일 상한을 넘어 실패해도 `MapLoad.cpp`의 `main`이 종료 코드 0을 돌려 `MapExport.bat`이 성공처럼 끝나고 옛 `.nav`가 남습니다. 실패면 0이 아닌 종료 코드를 돌려줍니다.
-- **`MapExport.bat` 줄바꿈**: `Server/Scripts/MapExport.bat`의 줄바꿈이 LF·CRLF로 섞여 있어 bat 줄 깨짐 함정(`nav-export` 스킬)의 원인 후보입니다. Tools 자동화 스크립트 정리 때 CRLF로 맞춥니다.
+- **`MapExport.bat` 줄바꿈**: `Server/Scripts/MapExport.bat`의 줄바꿈이 LF·CRLF로 섞여 있고 지금 실행하면 줄이 깨져 인자도 읽지 못하고 실패합니다(`nav-export` 스킬의 두 단계 직접 실행으로 대신함). Tools 자동화 스크립트 정리 때 CRLF로 맞춥니다.
+- **회귀 실행기 머리 주석의 개수**: `Server/Tests/Integration/regress.sh` 머리 주석은 73개(raw 8)라고 적었지만 실제로는 74개(raw 9)가 돕니다. 개수를 지우거나 맞춥니다.
 - **`skill_fx.py` 재질 식 지우기**: `jm_kit/skill_fx.py`가 `delete_all_material_expressions`를 한 번만 부릅니다. 다른 도구처럼 0이 될 때까지 반복합니다.
 - **낡은 주석(내비메시·커밋 훅)**: `RecastNavMesh.cpp`의 "계단 오르기 45cm"·"등반 각도 45도"는 실제 값이 50cm·50°이고, `.githooks/pre-commit`의 "세 사본"은 실제 두 사본입니다. 주석을 고칩니다.
 - **`ProtobufCore/Include`의 `.proto` 사본**: `UEClient/JM/Source/ProtobufCore/Include`에 git이 추적하지 않는 `.proto` 사본이 남아 있습니다. well-known types 함정([Common/Protocol/AGENTS.md](../../Common/Protocol/AGENTS.md))과 함께 정리할지 확인합니다.
