@@ -1568,28 +1568,26 @@
   },
   "01_Head": {
     "slot": "head",
-    "source": "/Game/Equipment/_Armor/Unisex/Head/SM_01_Head",
-    "varco": {
-      "image_node_short": "f4bfdfd3",
-      "generate3d_node_short": "2aebbfb5",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/01_Helmet.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
+    "row_id": 1201,
+    "source": "/Game/Equipment/_Armor/LeatherB/SM_01_Head",
     "attach": {
       "socket": "head",
       "fit": "helm",
       "target_tris": 4000,
-      "yaw": 0.0,
-      "width_ratio": 1.25,
-      "depth_ratio": 1.15,
-      "top_cm": 1.5,
-      "y_off_cm": 0.0,
+      "yaw": 0,
+      "width_ratio": 1.21,
+      "depth_ratio": 1.1,
+      "top_cm": 1.8,
+      "y_off_cm": -1.15,
       "hide_parts": [
         "hair"
       ]
     },
-    "src_dir": "/Game/Equipment/_Armor/Source/01_Head"
+    "varco": {
+      "flow": "TestP",
+      "generate3d_node": "126e5c0c-70ab-4158-bb8b-15465cfd3ec3",
+      "image": "SourceArt/Concept/LeatherB_Helmet.png"
+    }
   },
   "02_Head": {
     "slot": "head",
@@ -1680,31 +1678,26 @@
   },
   "01_Top": {
     "slot": "top",
-    "source": "/Game/Equipment/_Armor/Source/01_Top/SM_01_Top_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Top/SK_01_Top_{body}",
+    "row_id": 2201,
+    "source": "/Game/Equipment/_Preview/LeatherB/Source/LeatherB_Top/LeatherB_Top",
+    "out": "/Game/Equipment/_Armor/LeatherB/{body_dir}/SK_01_Top_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": 0,
-      "clear_cm": 1.5
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/LeatherB/Fit/{body}/SK_LeatherB_Top_{body}",
+      "material": "/Game/Equipment/_Armor/LeatherB/Materials/MI_01_Top",
+      "target_tris": 6000,
+      "shoulder": {
+        "radius": 4.5,
+        "amount": 0.45
+      },
+      "pose_weights": "SourceArt/LeatherB/Shoulder_{body}.json"
     },
+    "mask": {},
     "varco": {
-      "image_node_short": "c3cc0202",
-      "generate3d_node_short": "20f5c584",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/01_Top.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
-    "mask": {}
+      "flow": "TestP",
+      "generate3d_node": "24e14829-cb03-4498-833c-a79f993762a1",
+      "image": "SourceArt/Concept/LeatherB_Top.png"
+    }
   },
   "02_Top": {
     "slot": "top",
@@ -1781,30 +1774,21 @@
   },
   "01_Bottom": {
     "slot": "bottom",
-    "source": "/Game/Equipment/_Armor/Source/01_Bottom/SM_01_Bottom_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Bottom/SK_01_Bottom_{body}",
+    "row_id": 3201,
+    "source": "/Game/Equipment/_Preview/LeatherB/Source/LeatherB_Bottom/LeatherB_Bottom",
+    "out": "/Game/Equipment/_Armor/LeatherB/{body_dir}/SK_01_Bottom_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/LeatherB/Fit/{body}/SK_LeatherB_Bottom_{body}",
+      "material": "/Game/Equipment/_Armor/LeatherB/Materials/MI_01_Bottom",
+      "target_tris": 5000
     },
+    "mask": {},
     "varco": {
-      "image_node_short": "77504855",
-      "generate3d_node_short": "954a8fed",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/01_Bottom.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
-    "mask": {}
+      "flow": "TestP",
+      "generate3d_node": "6935e5b3-d678-41ae-b031-7fbe93c5984a",
+      "image": "SourceArt/Concept/LeatherB_Bottom.png"
+    }
   },
   "03_Bottom": {
     "slot": "bottom",
@@ -1855,31 +1839,14 @@
   },
   "01_Gloves": {
     "slot": "gloves",
-    "source": "/Game/Equipment/_Armor/Source/01_Gloves/SM_01_Gloves_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Gloves/SK_01_Gloves_{body}",
+    "row_id": 4201,
+    "source": "/Game/Equipment/_Preview/LeatherB/Source/LeatherB_Top/LeatherB_Top",
+    "out": "/Game/Equipment/_Armor/LeatherB/{body_dir}/SK_01_Gloves_{body}",
     "fit": {
-      "method": "kit_hand",
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": null,
-      "paint": "Leather",
-      "clean_cuff": true
-    },
-    "varco": {
-      "image_node_short": "3ebc1693",
-      "generate3d_node_short": "301f9d7d",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/01_Gloves.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/LeatherB/Fit/{body}/SK_LeatherB_Gloves_{body}",
+      "material": "/Game/Equipment/_Armor/LeatherB/Materials/MI_01_Gloves_{body}",
+      "target_tris": 2000
     },
     "mask": {},
     "icon": {
@@ -2017,30 +1984,21 @@
   },
   "01_Boots": {
     "slot": "boots",
-    "source": "/Game/Equipment/_Armor/Source/01_Boots/SM_01_Boots_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Boots/SK_01_Boots_{body}",
+    "row_id": 5201,
+    "source": "/Game/Equipment/_Preview/LeatherB/Source/LeatherB_Boots/LeatherB_Boots",
+    "out": "/Game/Equipment/_Armor/LeatherB/{body_dir}/SK_01_Boots_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.34
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.17
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/LeatherB/Fit/{body}/SK_LeatherB_Boots_{body}",
+      "material": "/Game/Equipment/_Armor/LeatherB/Materials/MI_01_Boots",
+      "target_tris": 3000
     },
+    "mask": {},
     "varco": {
-      "image_node_short": "f8e858b4",
-      "generate3d_node_short": "7200e19a",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/01_Boots.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
-    "mask": {}
+      "flow": "TestP",
+      "generate3d_node": "b530ebbf-e5dd-42bc-8041-b65b404fe904",
+      "image": "SourceArt/Concept/LeatherB_Boots.png"
+    }
   },
   "03_Boots": {
     "slot": "boots",
