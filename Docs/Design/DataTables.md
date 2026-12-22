@@ -33,7 +33,7 @@
 
 - `<Table>.csv`가 서버와 UE가 읽는 기준 파일입니다. UTF-8, 쉼표 구분이고 첫 행이 헤더입니다.
 - 문구 열을 포함해 값에 쉼표를 쓰지 않습니다. UE 구조체 값 열만 따옴표로 감싸 씁니다.
-- 열 이름은 PascalCase이고 Row 구조체 프로퍼티와 1:1입니다. 단위는 접미사로 씁니다(`Sec`, `Ms`, `Cm`, `Deg`, `Pct`).
+- 열 이름은 PascalCase이고 Row 구조체 프로퍼티와 1:1입니다. 단위는 접미사로 씁니다(`Sec`, `Ms`, `Cm`, `Deg`, `Pct`, `Px`). 두 단위를 합친 단위는 이어 붙입니다(`AccelCmSec2`는 cm/s², `RotationRateYawDegSec`는 °/s). 이미 있는 `Percent` 열(`HpRegenPercent` 등)은 이름을 바꾸지 않고, 새 백분율 열에는 `Pct`를 씁니다.
 - 값 표기: enum은 UENUM 항목 이름 문자열, 숫자 칸은 비우지 않고 `0`, 켜고 끄는 값은 정수 `0`/`1`로 씁니다.
 - 애셋 참조는 전체 소프트 경로 문자열로 적습니다. C++ Row에서는 `TSoftObjectPtr`/`TSoftClassPtr`로 받습니다.
 - CSV enum 값이 `Enum.proto`의 enum과 겹치면 항목 이름과 번호를 같게 둡니다. 예: `ItemTable.Slot`과 `EquipPart`.

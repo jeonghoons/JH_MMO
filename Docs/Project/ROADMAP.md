@@ -74,15 +74,11 @@
 - **DB 읽기 오류 구분**: `DbConnection::Fetch`의 결과를 행 있음, 정상 종료, 읽기 오류로 구분하고 모든 호출부에 반영합니다. 경매 잔량이나 등록 상태를 읽지 못한 경우에는 완판이나 등록 없음으로 확정하지 않습니다.
 - **경매 switch의 default 제거**: `AuctionService`의 `switch (op.kind)` 두 곳(요청 검사, `OnOpDone`)에 `default`가 있어 새 경매 작업 종류의 분기를 빠뜨려도 컴파일이 통과합니다. 경매 종류만 case로 적고 나머지를 명시해 `default`를 없앨지 정합니다.
 - **경매 만료 검사 색인**: `AuctionService::CheckExpire`가 판매 중 목록 전체를 훑으므로 등록이 아주 많아지면 만료 시각 색인(`_all[REMAIN]`)을 앞에서부터 보게 바꿉니다.
-- **상점 판매가와 구매가가 같은 값**: `ShopTable` 로더는 `BuyPrice`가 `SellPrice`보다 낮을 때만 거부해 같은 값도 통과합니다(지금 데이터는 모두 판매가가 구매가보다 낮음). 같은 값이면 사고팔아도 골드가 줄지 않습니다. (자동 결정: [DataTables.md](../Design/DataTables.md#shoptable)의 "`BuyPrice`는 `SellPrice` 이상" 규칙대로 로더를 그대로 둠)
 - **파티 초대 간격 데이터화**: 파티 초대 최소 간격 1초가 CSV가 아니라 `WorldService.cpp`의 코드 상수 `PARTY_INVITE_MIN_INTERVAL_MS`입니다. 수치를 `Common/DataTable`에서 읽는 규칙대로 표로 옮깁니다.
-- **단위 접미사와 다른 기존 열**: 단위를 접미사(`Sec`·`Ms`·`Cm`·`Deg`·`Pct`)로 쓰는 [DataTables.md](../Design/DataTables.md) 규칙과 달리 `HpRegenPercent`·`ReviveHpPercent`·`MpRegenPercent*`·`PickScreenRadiusPx`·`MarginPx`·`AccelCmSec2`·`RotationRateYawDegSec` 같은 열이 있습니다. 열 이름을 바꿀지 규칙에 단위를 더할지 정합니다. (사용자 결정 필요)
 - **`ServerData.cpp` 표 주석**: `MonsterSkillTable`·`NpcTable` 로더 주석의 "서버 전용"이 낡았습니다. UE도 두 표를 임포트합니다.
 - **몬스터가 복귀 없이 잠드는 경로**: 시야 갱신 경로(`Room.cpp`에서 부르는 `Monster::SleepIfNoPlayer`)는 마지막 플레이어가 시야를 벗어나면 복귀 없이 바로 잠들어 HP·단계가 그대로 남습니다. 기획은 추격·공격 중이었으면 먼저 복귀한 뒤 잠드는 것입니다([MonsterAI.md](../Design/MonsterAI.md#잠들기)). (자동 결정: 기획대로 복귀한 뒤 잠들게 고침)
-- **선공 때 무리 호출**: `Monster::CallPack`은 몬스터가 맞았을 때만 부르고, 선공으로 대상을 잡을 때(`Monster::UpdatePatrol`)는 부르지 않습니다. (자동 결정: 맞았을 때만 부르는 지금 동작을 기획으로 둠, [MonsterAI.md](../Design/MonsterAI.md#무리-호출))
 - **몬스터 공격 자리 나누기**: 동쪽 초원에서 3마리 이상 교전을 20회 재서 겹침 정도와 첫 타격 시간을 본 뒤 넣을지 정합니다. 넣으면 초원 늑대만 데이터 열로 켜고 패킷·DB는 바꾸지 않습니다.
 - **몬스터 AI 주기 상수**: 배회·경로 탐색 주기 500ms가 코드 상수라 추격 제한을 조금 넘어갈 수 있습니다. 데이터로 옮길지 정하고 경로 실패 때 홈으로 돌아가는 분기를 확인합니다.
-- **틱 예약 기준**: 다음 100ms 틱을 실행 시각 기준으로 예약해 늦은 만큼 밀립니다. 타이머 해상도는 이미 1ms이므로, 유휴 틱 지연을 다시 잰 뒤 예정 시각 기준 예약으로 바꿀지 정합니다.
 - **틱 시간 상한 확인**: 틱 간격 `dt` 클램프는 재현 수단이 없어 코드 검토만 했으므로 단위 시험으로 확인합니다.
 - **서버 빌드 형 변환 경고**: 서버 빌드 형 변환 경고 4건을 재확인합니다.
 - **포털 거부 안내**: 시전 중이거나 재사용 대기 중에 포털이 거부되면 응답과 안내가 없습니다. 사망 중 거부는 원시 소켓 시험으로 확인합니다.
@@ -113,29 +109,27 @@
 - **스킬 판정 범위 재측정**: 한손검 2001·2002의 반경과 각도를 지금 공격 모션 기준으로 다시 재서 `SkillTable.csv`와 맞는지 확인합니다.
 - **로딩 화면 이미지**: 사용자가 이미지를 구해 오면 `WBP_SystemMessage` 대기 배경에 적용.
 - **경매 분류 목록**: 경매 분류 필터를 만들 때 왼쪽 세로 분류 목록을 함께 넣습니다.
-- **카메라 줌·점프·회피 결정**: 줌 범위와 점프·회피를 넣을지 아직 정하지 않았습니다(지금은 고정 거리 카메라, 점프·회피 없음). (사용자 결정 필요)
+- **카메라 줌**: 마우스 휠로 카메라 거리를 줄이고 늘리는 줌을 넣습니다([ControlCamera.md](../Design/ControlCamera.md#이동과-카메라)). 범위와 단계는 `MovementTable`에 열로 더하고, 휠 키는 [키 배치 표](../Client/Architecture.md#키-배치)에도 적습니다. 점프·회피는 만들지 않습니다.
 - **거래·파티 초대 키**: `IA_Trade`(T)·`IA_PartyInvite`(G)가 `IMC_Default`에 매핑돼 있지만 C++ 바인딩이 없어 눌러도 아무 일이 없습니다. (자동 결정: 기획대로 거래·파티 초대는 플레이어 메뉴로만 열고 `IMC_Default`에서 두 매핑을 뺌)
-- **장착·거래 거부 문구 예외**: 다른 `BUSY`·`TOO_FREQUENT` 거부는 문구를 띄우지 않는데 장착 `EQUIP_RESULT_TOO_FREQUENT`와 거래 `TRADE_RESULT_BUSY`만 "잠시 후 다시 시도해 주세요."를 띄웁니다. 의도인지 정합니다. (자동 결정: [Client/UI.md](../Client/UI.md#거부-문구)의 승인 문장대로 지금 동작을 유지)
 - **거래·상점 입력칸**: 거래 창과 상점 입력칸이 "금액은 세 자리마다 쉼표, 입력칸은 숫자만" 규칙([Client/UI.md](../Client/UI.md#스타일))을 덜 따릅니다. 숫자 외 글자를 지우는 입력칸은 경매뿐입니다.
 - **거래 완료 안내 방식**: 거래 완료 안내를 확인 창(`ShowSystemMessage`, `JMTradeManager.cpp`)으로 띄워 "확인이 필요 없는 안내는 `ShowNotice`" 규칙([UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md))과 어긋납니다. (자동 결정: 규칙대로 `ShowNotice`로 바꿈)
 - **거래 요청 화면 문구**: `TradeWidget.cpp`의 "님이 거래를 요청했습니다."에 '요청'이 들어 있습니다. [UI 문구 규칙](../Design/UI.md#문구-규칙)의 개발 용어에 드는지 확인합니다.
 - **보스 단계 알림 마침표**: `MonsterPhaseTable.csv`의 `NoticeText` "던전 군주가 분노합니다"에 마침표가 없어 [UI 문구 규칙](../Design/UI.md#문구-규칙)과 어긋납니다.
 - **퀘스트 문구의 몬스터 이름**: `QuestTable` 설명의 '숲의 우두머리'·'던전의 우두머리'·'돌을 던지는 짐승인'이 `MonsterTable` 이름(숲 우두머리·던전 우두머리·돌 던지는 짐승인)과 다릅니다. (자동 결정: 퀘스트 문구도 `DisplayName`을 그대로 쓴다는 [DataTables.md](../Design/DataTables.md#monstertable) 규칙대로 `QuestTable` 문구를 고침)
-- **경비대 의뢰의 무기 안내**: 4번 의뢰 설명에서 "받은 골드로 상점에서 활이나 양손검을 사 보세요" 같은 무기 안내가 빠져, 1번 의뢰만 끝내면 무기를 바꿀 수 있다는 것을 놓칠 수 있습니다. 되살릴지 정합니다. (사용자 결정 필요)
-- **몬스터 루트 모션**: 몬스터 AnimBP(`ABP_MonsterBase`·`ABP_Rampage`)는 `RootMotionMode`가 기본값(`RootMotionFromMontagesOnly`)이고 몬스터 시퀀스는 모두 `bEnableRootMotion`이 켜져 있어, 몽타주가 몬스터를 옮겨 서버 위치와 어긋날 수 있습니다. (자동 결정: 애니메이션은 캐릭터를 옮기지 않는다는 [Animation.md](../Client/Animation.md) 규칙대로 몬스터도 루트 모션을 끄고 화면으로 확인)
+- **경비대 의뢰의 무기 안내 되살리기**: 화면 문구를 다듬을 때 4번 의뢰(`QuestTable` 4) 설명에서 빠진 "받은 골드로 상점에서 활이나 양손검을 사 보세요."를 되살리고 `DT_QuestTable`을 다시 가져옵니다. 빠지면 1번 의뢰만 끝내도 무기를 바꿀 수 있다는 것을 놓칠 수 있습니다.
+- **몬스터 루트 모션**: 몬스터 AnimBP(`ABP_MonsterBase`·`ABP_Rampage`)는 `RootMotionMode`가 기본값(`RootMotionFromMontagesOnly`)이고 몬스터 시퀀스는 모두 `bEnableRootMotion`이 켜져 있어, 몽타주가 몬스터를 옮겨 서버 위치와 어긋날 수 있습니다. (자동 결정: 애니메이션은 캐릭터를 옮기지 않는다는 [Animation.md](../Client/Animation.md) 규칙대로 몬스터 AnimBP도 `RootMotionMode`를 `IgnoreRootMotion`으로 두고 화면으로 확인. 시퀀스의 `bEnableRootMotion`은 그대로 둠 — 끄면 돌진 동작에서 메시가 캡슐을 벗어났다가 튀어 돌아옴)
 - **낡은 주석(무기 종류 표·스킬 타이밍 내보내기)**: `WeaponTypeTableRow.h`의 "0이면 항상 손에 든다(지금 검)"와 달리 검은 지금 5초이고, `ExportSkillTiming.bat`의 주석·안내는 `HitDelayMs`만 말하지만 `AnimMs`·`MoveLockMs`도 쓰며, `SkillTimingExportCommandlet.cpp`의 "몽타주를 지정하지 않은 행(몬스터 기본 공격 등)"과 달리 지금은 몬스터 스킬 행에도 모두 `Montage`가 있습니다. 주석을 고칩니다.
 
 ### 아트·맵
 
 - **겹쳐 입기·어깨·망토 슬롯**: 상의 위 흉갑 같은 겹쳐 입기와 어깨·망토 슬롯을 더합니다. 지금 장비 칸은 머리·상의·하의·장갑·장화·무기·보조손 7개입니다.
 - **여성 헤어 단순화 검토**: 클라이언트 성능 측정에서 CoreC 여성 헤어(약 1.66만 삼각형)의 LOD0 부담이 크게 나오면 헤어만 줄입니다.
-- **02 강철 세트 외형**: 02 강철 상의의 아이콘·메시(지금은 브리건딘)가 기획의 세공 문양 판금·금 트림과 다르고, 강철 하의·장갑·장화는 01 가죽 메시를 같이 씁니다. (자동 결정: [ArtConcept.md](../Art/ArtConcept.md#장비-세트)의 기획을 목표로 두고 에셋을 기획에 맞춰 다시 만듦)
 - **`SK_03_Hair_M` 머티리얼 수**: `SK_03_Hair_M`만 머티리얼이 2개라 "아이템 하나는 머티리얼 1개"([ArtConcept.md](../Art/ArtConcept.md#머티리얼과-텍스처))의 예외입니다.
 - **이름 규칙 예외 에셋**: `Content/Dev`의 `SKM_VF_*`·`SKM_AF_Armor_F`·`SKM_SocketCarrier`(git이 추적하지 않는 작업 폴더)와 `OneHandSword/AM_Sword_Sheathe`가 [AssetNaming.md](../Art/AssetNaming.md) 이름 규칙과 다릅니다.
 - **외부 에셋 출처 누락**: 로그인 배경, `Environment/Common/Props`, `Village/Architecture`, 몬스터·NPC 메시, 매니퀸 템플릿 동작의 출처가 [ExternalAssets.md](../Art/ExternalAssets.md)에 없습니다.
 - **숲·던전 적 외형**: 숲 원거리 짐승인·숲 군주·던전 군주 외형 변경(바꾸면 패턴·피격·사망 몽타주까지 다시 만듦). 싼 중간안은 1005 `MonsterTable.Mesh`만 같은 뼈대의 `Rampage_Elemental` 스킨으로 바꾸기(화풍은 사용자 판정).
 - **서문·북쪽 길 지형 다듬기**: 서문 바위를 묶고 북쪽 나무로 길을 좁히는 일은 충돌이 바뀌므로 지형 내보내기와 내비메시 재생성이 함께 필요합니다.
-- **서·동 사냥터 대비 보강**: 대비가 부족하면 배회 반경·호출 반경을 구역별로 나눕니다. 늑대 템플릿을 나눌지 `SpawnTable`에 덮어쓰기 열을 둘지는 사용자가 정합니다.
+- **서·동 사냥터 대비 보강**: 대비가 부족하면 배회 반경·호출 반경을 구역별로 나눕니다. 나눌 때는 `SpawnTable`에 덮어쓰기 열을 두지 않고 늑대 템플릿을 `MonsterTable` 행으로 나눕니다(표 형식과 로더를 바꾸지 않아도 됨).
 - **맵·마을 남은 것**: 정거장 승강장 회색, 넓은 광장 비어 보임, 모닥불 불꽃 이펙트 없음, 닫힌 문에 포털 이펙트 없음(F 안내 글자로만), 벽 가까운 나무 꼭대기가 마을 안에서 보일 수 있음. 정거장 포털 110은 승강장 위라 걷는 영역에서 1.35m 떨어짐(트리거 반경 안). 얇은 나무 줄기(반지름 14~25cm)는 서버 이동 검증이 막지 못함.
 - **북문 태양기 식별**: 북문 태양기가 문 밖 첫 화면에서 알아보기 어려움(경미).
 - **쓰지 않는 제목줄 텍스처**: `T_UI_TitleBar`를 아무 곳에서도 쓰지 않습니다(참조가 자기 자신뿐). (자동 결정: 부르는 곳이 없는 파일은 지운다는 규칙대로 지움)
@@ -150,7 +144,6 @@
 - **스킬 타이밍 내보내기 확인**: 에디터를 닫고 `ExportSkillTiming.bat`을 돌려 `SkillTable` 1001이 변경 없음으로 나오는지 확인합니다.
 - **부하 봇 다듬기**: 사냥 봇이 남의 드랍을 주우려다 `NOT_OWNER`를 받는 것이 줍기 요청의 약 40%이고, 활 봇도 190cm까지 다가가 쏘며, 거래 상대가 취소한 직후의 제시·잠금이 `NOT_ALLOWED`로 거부됩니다.
 - **회귀 개수 표기**: `Server/Tests/README.md`는 67, `regress.sh` 머리 주석은 73, 묶음별 `WANT` 합은 74로 셋이 다릅니다. 개수는 `WANT`가 정하므로 README와 주석에서 개수를 빼거나 맞춥니다.
-- **시험 계정 고정 상태의 아이템**: `restore_accounts.sql`의 고정 상태에 01·03등급 장비와 8002~8055가 없어 Test1~4가 `ItemTable`의 모든 종류를 늘 갖고 있지는 않습니다. (자동 결정: 고정 상태에는 넣지 않고 필요할 때 `fill_items.py`로 채움, [Testing.md](../QA/Testing.md#시험-계정))
 - **`balance.py`의 동작 길이**: `balance.py`가 CSV가 아니라 `SKILLS`에 박힌 `AnimMs`로 계산해, 몽타주를 바꾼 뒤에는 옛 길이로 검사합니다. CSV의 `AnimMs`를 읽게 고칠지 정합니다.
 - **NavGenerator 실패 종료 코드**: 정점 수가 단일 타일 상한을 넘어 실패해도 `MapLoad.cpp`의 `main`이 종료 코드 0을 돌려 `MapExport.bat`이 성공처럼 끝나고 옛 `.nav`가 남습니다. 실패면 0이 아닌 종료 코드를 돌려줍니다.
 - **`MapExport.bat` 줄바꿈**: `Server/Scripts/MapExport.bat`의 줄바꿈이 LF·CRLF로 섞여 있고 지금 실행하면 줄이 깨져 인자도 읽지 못하고 실패합니다(`nav-export` 스킬의 두 단계 직접 실행으로 대신함). Tools 자동화 스크립트 정리 때 CRLF로 맞춥니다.
