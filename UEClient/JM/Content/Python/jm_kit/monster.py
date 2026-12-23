@@ -16,7 +16,8 @@ EAL = unreal.EditorAssetLibrary
 ROOT = "/Game/Character/Monster"
 # 마을 NPC(GP5, D-351)도 같은 공정(VARCO 사람형 리그 + 매니퀸 동작 리타깃)이라 이 도구를 쓴다 — 폴더·접두만 다름
 NPC_ROOT = "/Game/Character/Npc"
-NPC_NAMES = {"Merchant", "Auctioneer", "GuardCaptain"}
+NPC_NAMES = {"Merchant", "Auctioneer", "GuardCaptain", "GeneralMerchant", "AuctionClerk", "WatchCaptain",
+             "Blacksmith", "Innkeeper", "Storekeeper", "GateGuard", "Ferryman"}
 
 
 def _pfx(name):
@@ -115,7 +116,8 @@ def set_base_color(name, png=None, tex=None, param="BaseColor"):
     return {"mi": mi.get_path_name().split(".")[0], param: t.get_path_name().split(".")[0]}
 
 
-def import_anim(name, key, fbx):
+def import_anim(name, key, fbx, scale=1.0):
+    """scale: 메시를 가져올 때 쓴 배율과 같아야 한다. 다르면 동작을 틀 때 몸이 원래 크기(1m)로 줄어든다"""
     mesh = unreal.load_asset(_mesh_path(name))
     if mesh is None:
         raise RuntimeError(f"{_mesh_path(name)} 없음 — 메시 먼저")
@@ -128,6 +130,8 @@ def import_anim(name, key, fbx):
     o.import_textures = False
     o.skeleton = mesh.get_editor_property("skeleton")
     o.automated_import_should_detect_type = False
+    if scale != 1.0:
+        o.anim_sequence_import_data.set_editor_property("import_uniform_scale", float(scale))
     paths = _import(fbx, f"{_dir(name)}/Anims", f"AS_{name}_{key}", o)
     seqs = [p for p in paths if isinstance(unreal.load_asset(p), unreal.AnimSequence)]
     if not seqs:
@@ -271,7 +275,7 @@ def _interp_keys(keys, t):
     return keys[-1][1]
 
 
-def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop_root_xy=None, loop_xy=False):
+def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop_root_xy=None, loop_xy=False, loop_blend=0.0):
     """원본 시퀀스의 구간을 잘라(필요하면 구간마다 늘이거나 줄여) 새 시퀀스로 만든다(GP1, 2026-12-15 — Astra 추천 구간).
     segments = [[원본 시작초, 원본 끝초, 결과 길이초], ...] 를 차례로 잇는다(결과 길이 = 끝-시작이면 1배속).
     hold = 끝 자세를 이만큼 더 유지(사망). 원본 시각은 root_fix와 같은 기준(UE 시퀀스 시각 = GLB 시각).
@@ -281,6 +285,8 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
     floor_z = 뿌리 뼈(골반) 높이의 하한(cm) — 쓰러진 몸이 바닥에 묻히지 않게 모자란 만큼 올린다(사망).
     drop_root_xy = glb_root_delta.py 출력 JSON — root_fix로 더한 Root 수평 이동을 다시 빼 제자리에 둔다(사망 미끄러짐).
     loop_xy = 반복 동작: 돌린 뒤 뿌리 뼈 수평 위치의 시작·끝 차이를 시간에 비례해 빼 이음새가 튀지 않게 한다.
+    loop_blend = 반복 동작: 끝의 이 시간(초) 동안 첫 구간 바로 앞의 자세로 섞어 끝 자세가 시작 자세와 같아지게 한다.
+      첫 구간 시작 앞에 그만큼의 원본이 있어야 한다.
     원본의 메타데이터(JMRootFix 등)는 복제로 함께 옮겨지고, 자른 정보는 JMCrop 태그로 남긴다."""
     import json
     lib = unreal.AnimationLibrary
@@ -309,11 +315,18 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
                 break
             acc += d
         times.append(st)
+    if loop_blend and (loop_blend > segments[0][0] + 1e-6 or segments[0][1] < segments[0][0]):
+        raise RuntimeError(f"loop_blend {loop_blend}초만큼의 앞부분이 원본에 없음: {segments[0]}")
     keys = {}
     for b in bones:
         pos, rot, scl = [], [], []
-        for st in times:
+        for f, st in enumerate(times):
             x = lib.get_bone_pose_for_time(a, b, st, False)
+            left = total * (n - f) / n
+            if loop_blend and left < loop_blend:
+                share = 1.0 - left / loop_blend
+                share = share * share * (3.0 - 2.0 * share)
+                x = unreal.MathLibrary.t_lerp(x, lib.get_bone_pose_for_time(a, b, segments[0][0] - left, False), share)
             pos.append(x.translation)
             rot.append(x.rotation)
             scl.append(x.scale3d)
@@ -1505,10 +1518,10 @@ def run(step, args):
         return out
     if step == "mn_crop":
         # args: name, items = [{"src": "XBIdle", "out": "CBIdle", "segments": [[3.23, 4.77, 1.54]], "hold": 0}, ...]
-        # 선택: "yaw": 도 또는 [[결과초, 도], ...], "floor_z": cm, "drop_root_xy": Root 이동 JSON 경로
+        # 선택: "yaw": 도 또는 [[결과초, 도], ...], "floor_z": cm, "drop_root_xy": Root 이동 JSON 경로, "loop_blend": 초
         return [crop(args["name"], it["src"], it["out"], it["segments"], it.get("hold", 0.0),
                      yaw=it.get("yaw", 0.0), floor_z=it.get("floor_z"), drop_root_xy=it.get("drop_root_xy"),
-                     loop_xy=it.get("loop_xy", False))
+                     loop_xy=it.get("loop_xy", False), loop_blend=float(it.get("loop_blend", 0.0)))
                 for it in args["items"]]
     if step == "mn_anim_cleanup":
         # args: name, delete = ["X*", "Idle", ...], renames = {"NIdle": "Idle", ...}, dry_run(기본 true)
@@ -1539,7 +1552,7 @@ def run(step, args):
         name = args["name"]
         out = {"mesh": import_mesh(name, args["mesh"], args.get("scale", 1.0)) if args.get("mesh") else None, "anims": {}}
         for key, fbx in (args.get("anims") or {}).items():
-            out["anims"][key] = import_anim(name, key, fbx)
+            out["anims"][key] = import_anim(name, key, fbx, args.get("scale", 1.0))
         return out
     if step == "mn_info":
         return info(args["name"])

@@ -2133,6 +2133,18 @@ def run_step(name, step, args=None):
         from jm_kit import monster
         importlib.reload(monster)
         return monster.run(step, args)
+    if step.startswith("nb_"):
+        # 고폴리 캐릭터를 줄이고 노멀을 굽기: jm_kit.npc_body
+        import importlib
+        from jm_kit import npc_body
+        importlib.reload(npc_body)
+        return npc_body.run(step, args)
+    if step.startswith("nh_"):
+        # 캐릭터 동작의 손가락 굽히기: jm_kit.npc_hands
+        import importlib
+        from jm_kit import npc_hands
+        importlib.reload(npc_hands)
+        return npc_hands.run(step, args)
     if step.startswith("at_"):
         # 캐릭터 메시에 단단한 부착물을 합쳐 에셋 하나로 만들기: jm_kit.npc_attach
         import importlib

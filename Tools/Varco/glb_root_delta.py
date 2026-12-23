@@ -4,7 +4,8 @@ VARCO 리깅 뼈대는 Root(뼈 아님) → Hips(또는 spine) 구조이고 몸 
 뼈로 받지 않아 이 이동을 버린다 → jm_kit.monster `mn_root_fix`가 이 파일을 읽어 UE 뿌리 뼈 위치 키에 더한다.
 축 대응: UE (X, Y, Z) = GLB (x, z, y) × 100 (짐승인 손·머리 위치로 확인).
 
-사용: python -I -X utf8 glb_root_delta.py <동작.glb> <출력.json>   (출력을 - 로 주면 표준 출력)
+사용: python -I -X utf8 glb_root_delta.py <동작.glb> <출력.json> [배율]   (출력을 - 로 주면 표준 출력)
+배율 = mn_import에 준 scale(기본 1). 메시와 동작을 키워 가져왔으면 이동도 같은 만큼 커야 한다.
 """
 import json
 import struct
@@ -29,7 +30,7 @@ def acc(j, bin_, i):
     return [list(vals[k * n:(k + 1) * n]) for k in range(a["count"])]
 
 
-def main(src, out):
+def main(src, out, scale=1.0):
     j, b = load(src)
     nodes = j["nodes"]
     root = [i for i, n in enumerate(nodes) if n.get("name", "").lower() == "root"]
@@ -50,7 +51,7 @@ def main(src, out):
             # 적용기(jm_kit.monster.root_fix)는 선형 보간만 한다 — STEP·CUBICSPLINE은 값 배열 모양부터 다름(Astra 검토 2026-12-15)
             raise SystemExit(f"지원하지 않는 보간 {s['interpolation']} — LINEAR만 지원")
         times = [t[0] for t in acc(j, b, s["input"])]
-        deltas = [[(v[0] - rest[0]) * 100, (v[2] - rest[2]) * 100, (v[1] - rest[1]) * 100] for v in acc(j, b, s["output"])]
+        deltas = [[(v[i] - rest[i]) * 100 * scale for i in (0, 2, 1)] for v in acc(j, b, s["output"])]
     data = {"times": times, "deltas": deltas}
     if out == "-":
         # 표준 출력: JSON만 내보내고 요약은 stderr로(파이프로 받는 쪽이 JSON만 읽게)
@@ -67,4 +68,4 @@ def main(src, out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 1.0)

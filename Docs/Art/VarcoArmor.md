@@ -319,16 +319,31 @@
 - `Generate3D` 노멀맵은 텍스처 크기를 4096으로 줘도 2048로 나옵니다.
 - VARCO에는 플로우 안의 플로우나 플로우끼리 잇는 연결이 없으므로 기준 이미지는 출력 URL을 각 플로우의 `ImageInput`에 복사해 넣고, 플로우당 노드는 약 50개 이하로 둡니다.
 - 이미지 모델은 플로우마다 하나로 고정합니다. 모델이 바뀌면 화풍이 달라집니다.
+- `Generate3D`를 15만 삼각형으로 뽑으면 노멀맵이 나오지 않습니다. 얼굴이 필요한 캐릭터는 15만으로 뽑아 `nb_reduce`로 줄이고 `nb_bake_normal`로 노멀맵을 굽습니다. 소품은 노멀맵이 함께 나오는 3만으로 뽑습니다.
+- VARCO `Rig`는 뒷머리 정점을 목 뼈에 묶는 일이 있어, 동작을 넣으면 얼굴과 뒷머리가 갈라집니다. 기준 자세에서는 보이지 않습니다. 가져온 직후 `nb_weights`를 한 번 돌려 고칩니다.
 
 ### 재질과 텍스처
 
 - VARCO 노멀맵은 OpenGL 방식이라 UE에서 초록 채널을 한 번 뒤집어야 합니다. `jm_kit`의 FBX 가져오기(`garment.import_fbx`·`import_source`, `monster` `mn_import`)는 가져온 노멀맵을 출처를 가리지 않고 뒤집으므로 VARCO FBX에만 쓰고, 이미 가져온 에셋은 `garment.varco_normals`로 VARCO 출처만 찾아 고칩니다.
 - VARCO 금속성은 피부·천·가죽에도 0.2~0.3이 들어가 번들거리므로 `python -I -X utf8 Tools/Art/npc_orm_fix.py <base_color.png> <orm.png> <출력 orm.png>`로 고칩니다.
+- 생성된 무늬에 쓰면 안 되는 문양이 섞이면 `Tools/Varco/glb_erase_emblem.py`로 그 자리의 색과 ORM을 둘레 천으로 덮습니다.
 - FBX Lambert 재질(`DiffuseColorMap`)을 쓰는 메시(짐승인·늑대)는 `mn_basecolor`에 `param`을 넘깁니다. 빼면 쓰이지 않는 `BaseColor` 항목이 생깁니다.
 
 ### 동작
 
 - VARCO 동작의 몸 전체 이동(높이 포함)은 뼈대 위 `Root` 노드에 있는데 UE FBX 가져오기가 이 노드를 버려, 그대로 쓰면 사망이 공중에 뜨고 걷기의 위아래 흔들림이 사라지며 발이 묻힙니다. 같은 동작의 GLB에서 `Tools/Varco/glb_root_delta.py`로 Root 이동을 뽑아 `world_step` `mn_root_fix`로 뿌리 뼈에 더하고, 다시 하려면 FBX부터 다시 가져옵니다.
 - `Animate`의 `inPlace`는 이동·공격·피격 동작은 1, 사망은 0으로 둡니다. 사망은 쓰러지며 50cm 안팎 밀리는 이동이 남으며, 미끄러져 보이면 `mn_crop`의 `drop_root_xy`로 뺍니다.
+- 메시에 키 배율을 구워 넣었으면 동작(`mn_import`의 `scale`)과 뿌리 이동(`glb_root_delta.py`의 셋째 인자)에도 같은 배율을 줍니다. 빠지면 골반 높이가 어긋나 몸이 뜨거나 묻힙니다.
+- 반복 동작의 끝과 처음이 다르면 `mn_crop`의 `loop_blend`로 끝을 첫 자세에 섞습니다. 큰 움직임이 없는 대기는 앞으로 갔다가 거꾸로 돌아오는 두 구간으로 잘라도 됩니다.
+- VARCO 동작에는 손가락 움직임이 없어 손이 펴져 있습니다. 물건을 쥔 손은 `nh_curl`로 동작마다 한 번 굽힙니다.
 - VARCO 동작은 구간마다 몸 방향이 달라지므로 `mn_facing`으로 방향을 재고 `mn_crop`의 `yaw`로 +Y에 맞춰 다시 자릅니다.
 - VARCO 네발 동물(개·말 등) 동작에는 공격이 없고 공격 동작은 고릴라 같은 일부 괴수에만 있으므로, 동물형 몬스터를 정하기 전에 동작 목록에서 공격과 피격이 있는지 먼저 확인합니다.
+
+### 부착물 합치기
+
+통짜 캐릭터에 단단한 부착물을 합치는 순서는 `at_import` → `at_atlas` → `at_place`로 자리 확인 → `at_merge` → `nb_game_lods` → 판정 → `nb_finish`입니다. 인자는 `jm_kit/npc_attach.py`와 `npc_body.py`의 머리 주석에 있습니다.
+
+- 막대 모양(노·미늘창)은 비스듬히 누워 나오므로 `at_import`의 `length_cm`으로 세우고 길이를 맞춥니다. 자루가 굵으면 `slim`으로 자루만 가늘게 합니다.
+- 화면 판정은 `at_place`로 실제 레벨에 세우고 찍습니다. `at_shot`에는 간접광이 없어 그늘이 실제보다 어둡고, 자리 확인에만 씁니다.
+- `nb_finish`는 고폴리 몸을 지웁니다. 지운 뒤에는 부착물을 다시 합칠 수 없으므로 판정이 끝난 뒤에 돌립니다.
+- LOD 설정은 줄이는 중에는 `LODS_Npc`, 게임에 쓰는 메시에는 `LODS_NpcGame`입니다. `LODS_Npc`는 첫 LOD를 원본으로 남겨 두는 설정이라 게임에 쓰면 고폴리 메시가 함께 실립니다.
