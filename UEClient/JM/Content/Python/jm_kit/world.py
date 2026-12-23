@@ -2133,6 +2133,12 @@ def run_step(name, step, args=None):
         from jm_kit import monster
         importlib.reload(monster)
         return monster.run(step, args)
+    if step.startswith("at_"):
+        # 캐릭터 메시에 단단한 부착물을 합쳐 에셋 하나로 만들기: jm_kit.npc_attach
+        import importlib
+        from jm_kit import npc_attach
+        importlib.reload(npc_attach)
+        return npc_attach.run(step, args)
     if step.startswith("eq_"):
         # 장비 에셋 폴더 정리(IT0, D-241): jm_kit.equip_layout — 맵과 무관하므로 name은 비워도 됨
         import importlib
