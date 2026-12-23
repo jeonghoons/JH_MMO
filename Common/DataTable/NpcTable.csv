@@ -1,4 +1,9 @@
 Name,DisplayName,ShopId,Auction,Body,Head,Top,Bottom,Gloves,Boots,Weapon,Offhand,Mesh,IdleAnim
-1001,잡화 상인,1,0,Male,0,2301,3301,4101,5301,0,0,/Game/Character/Npc/Merchant/SK_Npc_Merchant.SK_Npc_Merchant,/Game/Character/Npc/Merchant/Anims/AS_Merchant_Idle.AS_Merchant_Idle
-1002,경매 관리인,0,1,Female,0,2101,3101,4101,5101,0,0,/Game/Character/Npc/Auctioneer/SK_Npc_Auctioneer.SK_Npc_Auctioneer,/Game/Character/Npc/Auctioneer/Anims/AS_Auctioneer_Idle.AS_Auctioneer_Idle
-1003,경비대장,0,0,Male,1301,2301,3301,4301,5301,6301,7301,/Game/Character/Npc/GuardCaptain/SK_Npc_GuardCaptain.SK_Npc_GuardCaptain,/Game/Character/Npc/GuardCaptain/Anims/AS_GuardCaptain_Idle.AS_GuardCaptain_Idle
+1001,잡화 상인,1,0,Male,0,2301,3301,4101,5301,0,0,/Game/Character/Npc/GeneralMerchant/SK_Npc_GeneralMerchant.SK_Npc_GeneralMerchant,/Game/Character/Npc/GeneralMerchant/Anims/AS_GeneralMerchant_Idle.AS_GeneralMerchant_Idle
+1002,경매 관리인,0,1,Female,0,2101,3101,4101,5101,0,0,/Game/Character/Npc/AuctionClerk/SK_Npc_AuctionClerk.SK_Npc_AuctionClerk,/Game/Character/Npc/AuctionClerk/Anims/AS_AuctionClerk_Idle.AS_AuctionClerk_Idle
+1003,경비대장,0,0,Male,1301,2301,3301,4301,5301,6301,7301,/Game/Character/Npc/WatchCaptain/SK_Npc_WatchCaptain.SK_Npc_WatchCaptain,/Game/Character/Npc/WatchCaptain/Anims/AS_WatchCaptain_Idle.AS_WatchCaptain_Idle
+1004,대장장이,0,0,Male,0,2101,3101,4101,5101,0,0,/Game/Character/Npc/Blacksmith/SK_Npc_Blacksmith.SK_Npc_Blacksmith,/Game/Character/Npc/Blacksmith/Anims/AS_Blacksmith_ForgeLoop.AS_Blacksmith_ForgeLoop
+1005,여관 주인,0,0,Female,0,2101,3101,4101,5101,0,0,/Game/Character/Npc/Innkeeper/SK_Npc_Innkeeper.SK_Npc_Innkeeper,/Game/Character/Npc/Innkeeper/Anims/AS_Innkeeper_Idle.AS_Innkeeper_Idle
+1006,창고지기,0,0,Male,0,2101,3101,4101,5101,0,0,/Game/Character/Npc/Storekeeper/SK_Npc_Storekeeper.SK_Npc_Storekeeper,/Game/Character/Npc/Storekeeper/Anims/AS_Storekeeper_Count.AS_Storekeeper_Count
+1007,문지기,0,0,Male,0,2101,3101,4101,5101,0,0,/Game/Character/Npc/GateGuard/SK_Npc_GateGuard.SK_Npc_GateGuard,/Game/Character/Npc/GateGuard/Anims/AS_GateGuard_Stand.AS_GateGuard_Stand
+1008,정거장 뱃사공,0,0,Male,0,2101,3101,4101,5101,0,0,/Game/Character/Npc/Ferryman/SK_Npc_Ferryman.SK_Npc_Ferryman,/Game/Character/Npc/Ferryman/Anims/AS_Ferryman_Stand.AS_Ferryman_Stand
