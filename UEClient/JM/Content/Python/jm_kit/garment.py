@@ -1510,20 +1510,23 @@ GLOW_KEYS = ("03_OneHandSword", "03_TwoHandSword", "03_Bow", "03_Shield")
 # 03 컨셉 G05v2(장식 판금)의 금색. 강도 15 = 2026-11-22 TestLevel 캡처로 정함(3은 낮 조명에서 안 보임, 50은 날이 하얗게 날아감 —
 # Saved/MCShots/IT2_glow_*). 던전에서 과하면 apply_grade_glow(params)로 덮어쓴다.
 GLOW_DEFAULTS = {"GlowColor": (1.0, 0.62, 0.22), "GlowIntensity": 15.0, "MetalMask": 0.8,
-                 "FresnelExp": 3.0, "FresnelBase": 0.25, "PulseSpeed": 0.5, "PulseMin": 0.55}
+                 "FresnelExp": 3.0, "FresnelBase": 0.25, "PulseSpeed": 0.5, "PulseMin": 0.55,
+                 "GoldMask": 0.0}   # 1이면 금색 부분만 빛난다
 
 
 def ensure_glow_master(rebuild=False):
-    """M_Equip_PBR과 같은 그래프(BaseColor·Normal·ORM)에 발광을 더한 부모 머티리얼(D-267).
-    Emissive = BaseColor × GlowColor × GlowIntensity × lerp(1, 금속도(ORM.B), MetalMask) × (Fresnel^FresnelExp + FresnelBase) × 맥동,
-    맥동 = lerp(PulseMin, 1, 0.5 + 0.5·sin(2π·Time·PulseSpeed))."""
+    """M_Equip_PBR과 같은 그래프(BaseColor·Normal·ORM)에 발광을 더한 부모 머티리얼(D-267). rebuild는 그래프만 다시 만들어 인스턴스 값을 지킨다.
+    Emissive = BaseColor × GlowColor × GlowIntensity × lerp(1, 금속도(ORM.B), MetalMask) × (Fresnel^FresnelExp + FresnelBase) × 맥동 × 금색 가중,
+    맥동 = lerp(PulseMin, 1, 0.5 + 0.5·sin(2π·Time·PulseSpeed)), 금색 가중 = lerp(1, saturate((BaseColor.R - BaseColor.B - 0.1) × 5), GoldMask)."""
     if EAL.does_asset_exist(GLOW_MASTER) and not rebuild:
         return GLOW_MASTER
     MEL = unreal.MaterialEditingLibrary
     folder, name = GLOW_MASTER.rsplit("/", 1)
     if EAL.does_asset_exist(GLOW_MASTER):
-        EAL.delete_asset(GLOW_MASTER)
-    mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+        mat = unreal.load_asset(GLOW_MASTER)
+        MEL.delete_all_material_expressions(mat)
+    else:
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
     MP = unreal.MaterialProperty
     ST = unreal.MaterialSamplerType
     E = unreal
@@ -1601,7 +1604,22 @@ def ensure_glow_master(rebuild=False):
     m3 = op(E.MaterialExpressionMultiply, m2, "", lerp_m, "", -100, 600)
     m4 = op(E.MaterialExpressionMultiply, m3, "", rim, "", 50, 700)
     m5 = op(E.MaterialExpressionMultiply, m4, "", pulse, "", 200, 800)
-    MEL.connect_material_property(m5, "", MP.MP_EMISSIVE_COLOR)
+    # 금색 가중(03 근위 무기): 강철과 남색은 R이 B보다 크지 않아 빠진다
+    warm = op(E.MaterialExpressionSubtract, bc, "R", bc, "B", -1000, 1550)
+    over = node(E.MaterialExpressionSubtract, -800, 1550)
+    over.set_editor_property("const_b", 0.1)
+    MEL.connect_material_expressions(warm, "", over, "A")
+    gain = node(E.MaterialExpressionMultiply, -650, 1550)
+    gain.set_editor_property("const_b", 5.0)
+    MEL.connect_material_expressions(over, "", gain, "A")
+    sat = node(E.MaterialExpressionSaturate, -500, 1550)
+    MEL.connect_material_expressions(gain, "", sat, "")
+    gold = node(E.MaterialExpressionLinearInterpolate, -200, 1550)
+    gold.set_editor_property("const_a", 1.0)
+    MEL.connect_material_expressions(sat, "", gold, "B")
+    MEL.connect_material_expressions(scalar("GoldMask", d["GoldMask"], -350, 1650), "", gold, "Alpha")
+    m6 = op(E.MaterialExpressionMultiply, m5, "", gold, "", 350, 900)
+    MEL.connect_material_property(m6, "", MP.MP_EMISSIVE_COLOR)
     MEL.recompile_material(mat)
     EAL.save_loaded_asset(mat)
     return GLOW_MASTER

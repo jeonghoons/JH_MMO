@@ -13,6 +13,7 @@
   wn_apply {keys}    kit_sockets.json 작성(소켓 값이 비어 있을 때만) → 메시 굽기 → items.json attach/back을 소켓 방식으로
 새 무기(IT2): items.json에 예전처럼 attach(fit length/shield)를 적고 garment_import_source 뒤 wn_apply {keys: [새 키]}.
 """
+import datetime
 import json
 import os
 
@@ -149,12 +150,12 @@ def apply(keys=None):
         res = _bake(k, n)
         it = raw[k]
         old_at = it["attach"]
-        it["norm"] = {"date": "2026-11-21", **info, "attach_before": old_at}
-        it["attach"] = {"socket": SOCKET[(it["slot"], old_at["socket"])], "fit": "socket",
+        it["norm"] = {"date": datetime.date.today().isoformat(), **info, "attach_before": old_at}
+        two_hand = k.endswith("_TwoHandSword")   # 양손검은 손·등 소켓이 따로
+        it["attach"] = {"socket": "WeaponSocket_TwoHand" if two_hand else SOCKET[(it["slot"], old_at["socket"])], "fit": "socket",
                         **({"target_tris": old_at["target_tris"]} if "target_tris" in old_at else {})}
         if "back" in it:
             it["norm"]["back_before"] = it["back"]
-            two_hand = "/TwoHandSword/" in it["source"]   # 양손검(D-240)은 등 소켓이 따로
             it["back"] = {"socket": "BackSocket_TwoHand" if two_hand else BACK[old_at["socket"]], "fit": "socket"}
         it.pop("manual", None)   # 맞춤 레벨 수동값은 소켓 초기값으로 옮겨짐
         done[k] = res

@@ -185,7 +185,7 @@ def export_items(write=True, *, allowed_rows=None):
     if allowed_rows is not None:
         from .armor_rules import check_export
         if not allowed_rows or not set(allowed_rows) <= {int(v) for v in slots}:
-            raise ValueError("내보낼 방어구 행을 확인하세요.")
+            raise ValueError("내보낼 장비 행을 확인하세요.")
         check_export({"items": {"changed": changed}, "bodies": export_bodies(False)}, allowed_rows)
     if write and changed:
         _write(path, header, rows, bom, eol)
@@ -226,14 +226,14 @@ def export(write=True):
     return {"items": export_items(write), "bodies": export_bodies(write)}
 
 
-def export_armor(row_ids, *, write=False):
-    """명시한 방어구 행의 외형만 허용한다. 체형 표는 읽기만 한다."""
+def export_gear(row_ids, *, write=False):
+    """명시한 방어구·무기·방패 행의 외형만 허용한다. 체형 표는 읽기만 한다."""
     from .armor_rules import SLOTS
     garment._not_playing()
     path = os.path.join(CSV_DIR, "ItemTable.csv")
     header, rows, _, _ = _read(path)
-    allowed = {int(r[header.index("Name")]) for r in rows if r[header.index("Slot")] in SLOTS}
+    allowed = {int(r[header.index("Name")]) for r in rows if r[header.index("Slot")] in (*SLOTS, "Weapon", "Offhand")}
     ids = set(row_ids)
     if not ids or not ids <= allowed:
-        raise ValueError(f"방어구 행이 아닙니다. {ids - allowed}")
+        raise ValueError(f"장비 행이 아닙니다. {ids - allowed}")
     return export_items(write=write, allowed_rows=ids)

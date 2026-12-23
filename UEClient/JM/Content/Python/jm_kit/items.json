@@ -879,29 +879,29 @@
   },
   "03_TwoHandSword": {
     "slot": "weapon",
-    "source": "/Game/Equipment/_Weapon/TwoHandSword/SM_03_TwoHandSword",
-    "varco": {
-      "image_node": "c909bd6e-7b68-4fb4-afb5-355c82dc2c44",
-      "generate3d_node": "b5588eaf-d9ea-4819-984f-81e93cd90c62",
-      "polygon_count": 30000
-    },
+    "row_id": 6403,
+    "source": "/Game/Equipment/_Weapon/LaurelGuard/SM_03_TwoHandSword",
     "attach": {
       "socket": "WeaponSocket_TwoHand",
       "fit": "socket",
       "target_tris": 5000
     },
-    "src_dir": "/Game/Equipment/_Weapon/Source/03_TwoHandSword",
     "back": {
       "socket": "BackSocket_TwoHand",
       "fit": "socket"
     },
+    "varco": {
+      "flow": "TestP",
+      "generate3d_node": "48c065a2-929a-4eb0-9484-e88358e8d900",
+      "image": "SourceArt/Concept/LaurelGuard_TwoHandSword.png"
+    },
     "norm": {
-      "date": "2026-11-21",
-      "scale": 1.39664,
+      "date": "2026-12-24",
+      "scale": 1.46525,
       "origin_raw": [
-        -0.003,
-        -0.004,
-        -22.504
+        0.005,
+        -0.011,
+        -23.619
       ],
       "x_raw": [
         0.0,
@@ -918,37 +918,16 @@
         "fit": "length",
         "length_cm": 140,
         "grip_frac": 0.275,
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "align": "grip",
-        "target_tris": 5000,
-        "_note": "grip_frac = 가드 바로 아래(GLB 폭 분포로 잰 가드 시작 - 0.045, D-256)"
+        "target_tris": 5000
       },
       "back_before": {
         "socket": "spine_05",
-        "fit": "back",
-        "length_cm": 140,
-        "grip_frac": 0.275,
-        "center": [
-          -14,
-          -24,
-          150
-        ],
-        "dir": [
-          1,
-          0,
-          -1.3
-        ],
-        "face": [
-          0,
-          -1,
-          0
-        ],
-        "_note": "초기값(2026-11-21) — 맞춤 레벨에서 사용자가 잡은 값은 manual.back"
+        "fit": "back"
       }
+    },
+    "icon": {
+      "yaw": -25,
+      "pitch": -20
     }
   },
   "01_OneHandSword": {
@@ -1101,30 +1080,29 @@
   },
   "03_OneHandSword": {
     "slot": "weapon",
-    "source": "/Game/Equipment/_Weapon/OneHandSword/SM_03_OneHandSword",
-    "varco": {
-      "image_node_short": "3da2cd36",
-      "generate3d_node_short": "215d5508",
-      "polygon_count": 30000,
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
+    "row_id": 6401,
+    "source": "/Game/Equipment/_Weapon/LaurelGuard/SM_03_OneHandSword",
     "attach": {
       "socket": "WeaponSocket_R",
       "fit": "socket",
       "target_tris": 5000
     },
-    "src_dir": "/Game/Equipment/_Weapon/Source/03_OneHandSword",
     "back": {
       "socket": "BackSocket_Sword",
       "fit": "socket"
     },
+    "varco": {
+      "flow": "TestP",
+      "generate3d_node": "d9ae7b8d-fb2e-41a4-bb59-30490e4b2346",
+      "image": "SourceArt/Concept/LaurelGuard_OneHandSword.png"
+    },
     "norm": {
-      "date": "2026-11-21",
-      "scale": 0.95544,
+      "date": "2026-12-24",
+      "scale": 0.95249,
       "origin_raw": [
-        0.049,
-        -0.023,
-        -37.809
+        0.017,
+        -0.003,
+        -37.784
       ],
       "x_raw": [
         0.0,
@@ -1141,36 +1119,16 @@
         "fit": "length",
         "length_cm": 95,
         "grip_frac": 0.12,
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "align": "grip",
         "target_tris": 5000
       },
       "back_before": {
         "socket": "spine_05",
-        "fit": "back",
-        "length_cm": 95,
-        "grip_frac": 0.12,
-        "center": [
-          -14,
-          -24,
-          150
-        ],
-        "dir": [
-          1,
-          0,
-          -1.3
-        ],
-        "face": [
-          0,
-          -1,
-          0
-        ],
-        "_note": "초기값(2026-11-21) — 맞춤 레벨에서 사용자가 잡은 값은 manual.back"
+        "fit": "back"
       }
+    },
+    "icon": {
+      "yaw": -25,
+      "pitch": -20
     }
   },
   "01_Bow": {
@@ -1337,30 +1295,29 @@
   },
   "03_Bow": {
     "slot": "weapon",
-    "source": "/Game/Equipment/_Weapon/Bow/SM_03_Bow",
-    "varco": {
-      "image_node_short": "f4a9f67b",
-      "generate3d_node_short": "0f0f2e83",
-      "polygon_count": 30000,
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
+    "row_id": 6402,
+    "source": "/Game/Equipment/_Weapon/LaurelGuard/SM_03_Bow",
     "attach": {
       "socket": "WeaponSocket_L",
       "fit": "socket",
       "target_tris": 5000
     },
-    "src_dir": "/Game/Equipment/_Weapon/Source/03_Bow",
     "back": {
       "socket": "BackSocket_Bow",
       "fit": "socket"
     },
+    "varco": {
+      "flow": "TestP",
+      "generate3d_node": "334f629f-ffa3-4365-997c-d8732887f159",
+      "image": "SourceArt/Concept/LaurelGuard_Bow.png"
+    },
     "norm": {
-      "date": "2026-11-21",
-      "scale": 1.24855,
+      "date": "2026-12-24",
+      "scale": 1.25345,
       "origin_raw": [
-        -4.1,
-        -0.005,
-        -0.03
+        -5.09,
+        0.756,
+        0.113
       ],
       "x_raw": [
         1.0,
@@ -1377,42 +1334,14 @@
         "fit": "length",
         "length_cm": 125,
         "grip_frac": 0.5,
-        "offset": [
-          2.0,
-          0,
-          0
-        ],
-        "align": "grip",
         "grip_local": {
-          "x": -4.1
+          "x": -5.09
         },
-        "grip_axis": "knuckles",
-        "depth_to_wrist": true,
         "target_tris": 5000
       },
       "back_before": {
         "socket": "spine_05",
-        "fit": "back",
-        "length_cm": 125,
-        "grip_frac": 0.5,
-        "grip_local": {
-          "x": -4.1
-        },
-        "center": [
-          0,
-          -27,
-          118
-        ],
-        "dir": [
-          1,
-          0,
-          1.1
-        ],
-        "face": [
-          0,
-          1,
-          0
-        ]
+        "fit": "back"
       }
     }
   },
@@ -1518,26 +1447,25 @@
   },
   "03_Shield": {
     "slot": "offhand",
-    "source": "/Game/Equipment/_Weapon/Shield/SM_03_Shield",
-    "varco": {
-      "image_node_short": "d31a3457",
-      "generate3d_node_short": "16a74ba5",
-      "polygon_count": 30000,
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
+    "row_id": 7401,
+    "source": "/Game/Equipment/_Weapon/LaurelGuard/SM_03_Shield",
     "attach": {
       "socket": "ShieldSocket_L",
       "fit": "socket",
       "target_tris": 5000
     },
-    "src_dir": "/Game/Equipment/_Weapon/Source/03_Shield",
+    "varco": {
+      "flow": "TestP",
+      "generate3d_node": "28c05eda-af4c-4626-8146-0002d51bf88f",
+      "image": "SourceArt/Concept/LaurelGuard_Shield.png"
+    },
     "norm": {
-      "date": "2026-11-21",
-      "scale": 0.84862,
+      "date": "2026-12-24",
+      "scale": 0.85012,
       "origin_raw": [
-        -0.052,
-        -10.321,
-        -0.032
+        -0.008,
+        -10.3,
+        0.008
       ],
       "x_raw": [
         0.0,
@@ -1552,16 +1480,12 @@
       "attach_before": {
         "socket": "hand_l",
         "fit": "shield",
-        "face_dir": "back",
         "length_cm": 85,
         "face": "+y",
         "up": "+z",
-        "gap_cm": 9.0,
-        "offset": [
-          0,
-          0,
-          0
-        ],
+        "grip_local": {
+          "y": -10.3
+        },
         "target_tris": 5000
       }
     }

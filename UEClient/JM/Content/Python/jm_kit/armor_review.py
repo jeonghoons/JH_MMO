@@ -33,7 +33,10 @@ class Set:
             mesh = row["MeshM"] or row["StaticMesh"]
             if mesh:
                 self.keys[i] = mesh_keys[mesh.split(".")[0]]
-        self.textures = {i: u.load_asset(self.csv[i]["Icon"]) for i in self.ids}
+        # 지금 방식으로 만든 무기와 방패(items.json에 row_id가 있음)도 메시와 아이콘을 함께 검사한다.
+        self.checked = self.ids + tuple(self.group[s] for s in (*WEAPONS, "Offhand")
+                                        if s in self.group and "row_id" in self.item(self.group[s]))
+        self.textures = {i: u.load_asset(self.csv[i]["Icon"]) for i in self.checked}
         self.dt = {int(row["Name"]): row for row in json.loads(
             u.DataTableFunctionLibrary.export_data_table_to_json_string(u.load_asset("/Game/Data/DT_ItemTable")))}
         for i in self.group.values():
@@ -58,12 +61,12 @@ class Set:
 
     def audit(self):
         diff = item_table.export(write=False)
-        check_export(diff, self.ids, unchanged=True)
+        check_export(diff, self.checked, unchanged=True)
         registry = u.AssetRegistryHelpers.get_asset_registry()
         options = u.AssetRegistryDependencyOptions(include_hard_package_references=True,
                                                    include_soft_package_references=True)
         meshes = {}
-        for i in self.ids:
+        for i in self.checked:
             tex = self.textures[i]
             require(tex.blueprint_get_size_x() == tex.blueprint_get_size_y() == 512 and
                     tex.get_editor_property("lod_group") == u.TextureGroup.TEXTUREGROUP_UI, f"아이콘 {i}")
