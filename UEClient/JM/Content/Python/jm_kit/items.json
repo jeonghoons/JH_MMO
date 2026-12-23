@@ -1591,28 +1591,26 @@
   },
   "02_Head": {
     "slot": "head",
-    "source": "/Game/Equipment/_Armor/Unisex/Head/SM_02_Head",
-    "varco": {
-      "image_node_short": "0de10dc7",
-      "generate3d_node_short": "4a643fa0",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/02_Helmet.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
+    "row_id": 1301,
+    "source": "/Game/Equipment/_Armor/Steel02/SM_02_Head",
     "attach": {
       "socket": "head",
       "fit": "helm",
       "target_tris": 4000,
-      "yaw": 0.0,
-      "width_ratio": 1.6,
-      "depth_ratio": 1.5,
-      "top_cm": 3.0,
-      "y_off_cm": -1.0,
+      "yaw": 0,
+      "width_ratio": 1.67,
+      "depth_ratio": 1.54,
+      "top_cm": 3.3,
+      "y_off_cm": -1.5,
       "hide_parts": [
         "hair"
       ]
     },
-    "src_dir": "/Game/Equipment/_Armor/Source/02_Head"
+    "varco": {
+      "flow": "TestP",
+      "generate3d_node": "9941beaf-15d6-4c96-b9eb-b7c76f5004a1",
+      "image": "SourceArt/Concept/Steel02_Helmet.png"
+    }
   },
   "03_Head": {
     "slot": "head",
@@ -1701,31 +1699,26 @@
   },
   "02_Top": {
     "slot": "top",
-    "source": "/Game/Equipment/_Armor/Source/02_Top/SM_02_Top_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Top/SK_02_Top_{body}",
+    "row_id": 2301,
+    "source": "/Game/Equipment/_Preview/Steel02/Source/Steel02_Top/Steel02_Top",
+    "out": "/Game/Equipment/_Armor/Steel02/{body_dir}/SK_02_Top_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": 0,
-      "clear_cm": 1.5
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/Steel02/Fit/{body}/SK_Steel02_Top_{body}",
+      "material": "/Game/Equipment/_Armor/Steel02/Materials/MI_02_Top",
+      "target_tris": 6000,
+      "shoulder": {
+        "radius": 4.5,
+        "amount": 0.2
+      },
+      "pose_weights": "SourceArt/Steel02/Shoulder_{body}.json"
     },
+    "mask": {},
     "varco": {
-      "image_node_short": "2c3e5fe5",
-      "generate3d_node_short": "bacf6483",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/02_Top.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
-    "mask": {}
+      "flow": "TestP",
+      "generate3d_node": "0ccba2a5-4245-4ff1-ad8d-cdfbd44d183e",
+      "image": "SourceArt/Concept/Steel02_Top.png"
+    }
   },
   "03_Top": {
     "slot": "top",
@@ -1747,30 +1740,21 @@
   },
   "02_Bottom": {
     "slot": "bottom",
-    "source": "/Game/Equipment/_Armor/Source/01_Bottom/SM_01_Bottom_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Bottom/SK_01_Bottom_{body}",
+    "row_id": 3301,
+    "source": "/Game/Equipment/_Preview/Steel02/Source/Steel02_Bottom/Steel02_Bottom",
+    "out": "/Game/Equipment/_Armor/Steel02/{body_dir}/SK_02_Bottom_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/Steel02/Fit/{body}/SK_Steel02_Bottom_{body}",
+      "material": "/Game/Equipment/_Armor/Steel02/Materials/MI_02_Bottom",
+      "target_tris": 5000
     },
+    "mask": {},
     "varco": {
-      "image_node_short": "77504855",
-      "generate3d_node_short": "954a8fed",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/01_Bottom.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
-    "mask": {}
+      "flow": "TestP",
+      "generate3d_node": "1bd1321a-c02e-4098-9f5e-3a4a790816d1",
+      "image": "SourceArt/Concept/Steel02_Bottom.png"
+    }
   },
   "01_Bottom": {
     "slot": "bottom",
@@ -1805,31 +1789,14 @@
   },
   "02_Gloves": {
     "slot": "gloves",
-    "source": "/Game/Equipment/_Armor/Source/01_Gloves/SM_01_Gloves_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Gloves/SK_01_Gloves_{body}",
+    "row_id": 4301,
+    "source": "/Game/Equipment/_Preview/Steel02/Source/Steel02_Top/Steel02_Top",
+    "out": "/Game/Equipment/_Armor/Steel02/{body_dir}/SK_02_Gloves_{body}",
     "fit": {
-      "method": "kit_hand",
-      "ratio": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "yaw": 0.0,
-      "target_tris": null,
-      "paint": "Leather",
-      "clean_cuff": true
-    },
-    "varco": {
-      "image_node_short": "3ebc1693",
-      "generate3d_node_short": "301f9d7d",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/01_Gloves.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/Steel02/Fit/{body}/SK_Steel02_Gloves_{body}",
+      "material": "/Game/Equipment/_Armor/Steel02/Materials/MI_02_Gloves_{body}",
+      "target_tris": 2000
     },
     "mask": {},
     "icon": {
@@ -1957,30 +1924,21 @@
   },
   "02_Boots": {
     "slot": "boots",
-    "source": "/Game/Equipment/_Armor/Source/01_Boots/SM_01_Boots_Src",
-    "out": "/Game/Equipment/_Armor/{body_dir}/Boots/SK_01_Boots_{body}",
+    "row_id": 5301,
+    "source": "/Game/Equipment/_Preview/Steel02/Source/Steel02_Boots/Steel02_Boots",
+    "out": "/Game/Equipment/_Armor/Steel02/{body_dir}/SK_02_Boots_{body}",
     "fit": {
-      "ratio": [
-        1.0,
-        1.0,
-        1.34
-      ],
-      "rel_off": [
-        0.0,
-        0.0,
-        0.17
-      ],
-      "yaw": 0.0,
-      "target_tris": 0
+      "method": "fitted",
+      "fitted": "/Game/Equipment/_Preview/Steel02/Fit/{body}/SK_Steel02_Boots_{body}",
+      "material": "/Game/Equipment/_Armor/Steel02/Materials/MI_02_Boots",
+      "target_tris": 3000
     },
+    "mask": {},
     "varco": {
-      "image_node_short": "f8e858b4",
-      "generate3d_node_short": "7200e19a",
-      "polygon_count": 30000,
-      "fbx": "SourceArt/IT2b/01_Boots.fbx",
-      "_note": "IT2b_log.md의 짧은 ID"
-    },
-    "mask": {}
+      "flow": "TestP",
+      "generate3d_node": "9b626215-7eb0-440a-b81f-d58720a2eec6",
+      "image": "SourceArt/Concept/Steel02_Boots.png"
+    }
   },
   "01_Boots": {
     "slot": "boots",
