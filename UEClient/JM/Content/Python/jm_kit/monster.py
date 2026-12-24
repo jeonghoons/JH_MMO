@@ -17,7 +17,7 @@ EAL = unreal.EditorAssetLibrary
 ROOT = "/Game/Character/Monster"
 # 마을 NPC(GP5, D-351)도 같은 공정(VARCO 사람형 리그 + 매니퀸 동작 리타깃)이라 이 도구를 쓴다 — 폴더·접두만 다름
 NPC_ROOT = "/Game/Character/Npc"
-NPC_NAMES = {"Merchant", "Auctioneer", "GuardCaptain", "GeneralMerchant", "AuctionClerk", "WatchCaptain",
+NPC_NAMES = {"GeneralMerchant", "AuctionClerk", "WatchCaptain",
              "Blacksmith", "Innkeeper", "Storekeeper", "GateGuard", "Ferryman"}
 
 
