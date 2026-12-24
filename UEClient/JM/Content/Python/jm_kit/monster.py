@@ -1340,6 +1340,84 @@ GALLERY_CAST = GALLERY_PREFIX + "Cast_"
 RAMPAGE_LOCOMOTION = "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Blendspaces/Locomotion_Quad"
 
 
+def _idle_of(row):
+    """표의 한 줄이 게임에서 서 있을 때 재생하는 동작. NPC는 IdleAnim, 몬스터는 이동 블렌드스페이스의 속도 0 샘플."""
+    if row.get("IdleAnim"):
+        return unreal.load_asset(row["IdleAnim"].split(".")[0])
+    bs = unreal.load_asset((row.get("Locomotion") or RAMPAGE_LOCOMOTION).split(".")[0])
+    samples = bs.get_editor_property("sample_data")
+    best = min(samples, key=lambda q: q.get_editor_property("sample_value").length())
+    return best.get_editor_property("animation")
+
+
+def gallery_cast(rows_y=(-5000.0, -6300.0), gap=110.0, z=2.0):
+    """TestLevel의 Gallery에 NpcTable·MonsterTable의 모든 외형을 게임 크기·Idle로 한 줄씩 세운다(있던 것은 지우고 다시).
+    정면은 장비 전시와 같은 +Y이고, 레벨 저장은 부르는 쪽이 한다. 표에 줄을 더하면 이 함수를 다시 부르기만 하면 된다."""
+    import csv
+    from jm_kit import equip_layout, item_table, preview
+    if not preview.UES.get_editor_world().get_path_name().startswith("/Game/Maps/TestLevel."):
+        raise RuntimeError("TestLevel을 먼저 연다")
+    preview.clear(GALLERY_CAST)
+    placed = []
+    for table, y in zip(("NpcTable", "MonsterTable"), rows_y):
+        with open(os.path.join(item_table.CSV_DIR, table + ".csv"), encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        meshes = [unreal.load_asset(r["Mesh"].split(".")[0]) for r in rows]
+        scales = [float(r.get("Scale") or 1.0) for r in rows]
+        halves = [max(60.0, m.get_bounds().box_extent.x * k) for m, k in zip(meshes, scales)]
+        x = -(sum(halves) * 2 + gap * (len(rows) - 1)) / 2.0
+        folder = "Gallery/" + ("Npc" if table == "NpcTable" else "Monster")
+        for r, mesh, k, half in zip(rows, meshes, scales, halves):
+            x += half
+            short = mesh.get_name().replace("SK_", "").replace("Npc_", "").replace("Monster_", "")
+            pre = f"{GALLERY_CAST}{table[:-5]}_{r['Name']}_{short}"
+            a = EAS().spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(x, y, z), unreal.Rotator())
+            a.set_actor_label(pre)
+            a.set_actor_scale3d(unreal.Vector(k, k, k))
+            a.set_folder_path(folder)
+            c = a.skeletal_mesh_component
+            c.set_skeletal_mesh_asset(mesh)
+            c.set_collision_profile_name("NoCollision")
+            c.set_editor_property("visibility_based_anim_tick_option", unreal.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
+            idle = _idle_of(r)
+            if idle is None:
+                raise RuntimeError(f"Idle 동작 없음: {r['Name']}")
+            c.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+            d = unreal.SingleAnimationPlayData()
+            d.set_editor_property("anim_to_play", idle)
+            d.set_editor_property("saved_looping", True)
+            d.set_editor_property("saved_playing", True)
+            c.set_editor_property("animation_data", d)
+            if r.get("WeaponMesh"):
+                w = _attach_weapon(c, {"mesh": r["WeaponMesh"].split(".")[0], "socket": "WeaponSocket"}, k, pre + "_Weapon")
+                w.static_mesh_component.set_collision_profile_name("NoCollision")
+                w.set_folder_path(folder)
+            top = (mesh.get_bounds().origin.z + mesh.get_bounds().box_extent.z) * k
+            t = equip_layout._text(pre + "_Label", f"{r['Name']} {short.replace('_', ' ')}", (x, y, z + top + 35.0), 24)
+            t.set_folder_path(folder)
+            t.set_editor_property("is_editor_only_actor", True)
+            t.text_render.set_editor_property("text_render_color", unreal.Color(0, 0, 0, 255))
+            for icon in t.get_components_by_class(unreal.BillboardComponent):
+                icon.set_visibility(False)
+            placed.append({"id": r["Name"], "name": r["DisplayName"], "mesh": mesh.get_name(), "idle": idle.get_name(),
+                           "x": round(x), "y": y, "half_width": round(half), "top": round(top)})
+            x += half + gap
+    return {"placed": placed, "play": gallery_play()}
+
+
+def gallery_play():
+    """TestLevel에 세워 둔 모든 캐릭터를 에디터 화면에서 움직이게 한다. 이 상태는 레벨에 저장되지 않으므로 레벨을 연 뒤마다 부른다(PIE·Simulate에서는 필요 없음)."""
+    n = 0
+    for a in EAS().get_all_level_actors():
+        if isinstance(a, unreal.SkeletalMeshActor):
+            c = a.skeletal_mesh_component
+            c.set_update_animation_in_editor(True)
+            if c.get_editor_property("animation_data").get_editor_property("anim_to_play"):
+                n += 1
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).editor_set_viewport_realtime(True)
+    return n
+
+
 def show_side_by_side(names, seq="Idle", origin=(0.0, 3000.0, 0.0), spacing=170.0, yaw=-90.0, lods=None, labels=None):
     """TestLevel에 여러 캐릭터를 옆으로 나란히(+Y 방향) 세워 같은 동작을 반복 재생하고, 에디터 뷰포트를 +X 정면에서 비춘다.
     사용자가 에디터에서 바로 보게 하려고 뷰포트 실시간을 켠다(꺼져 있으면 T자세로 멈춰 보임). yaw -90 = 카메라(+X)를 봄.
@@ -1843,6 +1921,14 @@ def run(step, args):
     if step == "mn_showcase":
         return showcase(args["rows"], origin=tuple(args.get("origin", (0.0, 3000.0, 0.0))), spacing=args.get("spacing", 220.0),
                         row_gap=args.get("row_gap", 320.0), scale=args.get("scale", 1.5), label=args.get("label", True))
+    if step == "mn_gallery_action":
+        import importlib
+        from jm_kit import gallery_loop
+        return importlib.reload(gallery_loop).run(step, args)
+    if step == "mn_gallery":
+        return gallery_cast(tuple(args.get("rows_y", (-5000.0, -6300.0))), args.get("gap", 110.0))
+    if step == "mn_gallery_play":
+        return gallery_play()
     if step == "mn_showcase_clear":
         from jm_kit import preview
         preview.clear(SHOW_PREFIX)

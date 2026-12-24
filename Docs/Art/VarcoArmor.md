@@ -57,6 +57,8 @@
 - 새 동작을 추가하면 근위 장갑과 상의를 착용한 상태에서 양손검을 내려칠 때의 보조손 파지와 겨드랑이 경계를 우선 검사합니다.
 - TestLevel의 `LaurelGuard`에는 무기별로 여성과 남성 한 명씩 세워 두고, `GreyPlateFull`은 별도의 착용 비교 기준으로 둡니다.
 - TestLevel의 `Gallery`에는 게임에 등록된 모든 방어구·무기·방패를 등급마다 한 줄로, 무기별 남녀에게 입혀 둡니다. 장비 메시를 새 경로로 바꾸거나 피부 마스크 값을 바꾸면 이 전시와 `/Game/Equipment/_Preview/Gallery`의 몸 재질도 함께 고칩니다.
+- `Gallery`의 NPC·몬스터 줄은 `mn_gallery`가 `NpcTable`·`MonsterTable`을 읽어 게임 크기와 Idle로 세웁니다. 두 표에 줄을 더하거나 외형을 바꾸면 TestLevel을 열고 다시 부르고 `mn_gallery_action`까지 부른 뒤 저장합니다. 에디터 화면에서 움직이게 하려면 레벨을 연 뒤마다 `mn_gallery_play`를 부릅니다.
+- `mn_gallery_action`은 TestLevel에서 무기를 든 캐릭터와 몬스터가 달리기와 기본 공격을 번갈아 되풀이하게 합니다. 공격 동작이 없는 마을 NPC와 무기 없는 비교용 몸은 Idle로 둡니다. 이때 이어 붙인 동작은 외부 팩 동작을 담고 있어 git에서 빠진 `Content/Dev/Gallery/Loops`에 두므로, 저장소를 새로 받았거나 달리기·공격 동작을 바꿨으면 다시 부릅니다.
 
 ## 작업 순서
 
