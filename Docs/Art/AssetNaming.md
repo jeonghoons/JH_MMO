@@ -29,12 +29,13 @@
 
 - 블루프린트 이름은 C++ 부모 이름과 꼭 같지 않아도 되며(사용자 결정), 이름만 보고 부모 클래스를 알 수 있으면 됩니다(`BP_MyPlayer` → `AJMMyPlayer`, `BP_GameMode` → `AIngameGameModeBase`).
 - 외부 팩과 템플릿 원본(`_ThirdParty`·`Paragon*`·`CoreC`·`Character/Mannequin`·`Character/Rampage`)은 원래 이름을 그대로 둡니다.
+- VARCO에서 가져온 캐릭터의 재질·텍스처도 가져온 이름을 그대로 둡니다. 제작 도구가 그 이름으로 찾으므로 바꾸면 도구가 찾지 못합니다.
 
 ## 애니메이션
 
 - 무기 애셋 이름은 `AS_`·`AM_`·`BS_<무기 애셋명>_<동작>`이고, 공용은 `AM_Common_<동작>`입니다.
-- 공격·스킬은 몽타주이고 이름은 `AM_<WeaponType>_<Action>`(예: `AM_OneHandSword_Attack`, `AM_Bow_Skill1`), 위치는 `Content/Character/Mannequin/Anims/<WeaponType>/`입니다.
-- Mixamo 시퀀스는 `MX_<무기>_<동작>`으로 이름을 바꾼 뒤 리타깃하면 `AS_<무기>_<동작>`이 됩니다.
+- 공격·스킬은 몽타주이고 이름은 `AM_<무기 애셋명>_<동작>`(예: `AM_OneHandSword_Attack`, `AM_Bow_Skill1`), 위치는 `Content/Character/Mannequin/Anims/<무기 애셋명>/`입니다.
+- Mixamo 시퀀스는 `MX_<무기 애셋명>_<동작>`으로 이름을 바꾼 뒤 리타깃하면 `AS_<무기 애셋명>_<동작>`이 됩니다.
   - 이름을 바꾸지 않은 `MX_<이름>`(밑줄 없음)은 리타깃 때 팩 이름이 붙어 `AS_<팩>_<이름>`이 됩니다(예: `MX_GreatSwordIdle` → `AS_TwoHandSword_GreatSwordIdle`).
 
 Mixamo 동작의 출처와 다운로드 설정은 [ExternalAssets.md](ExternalAssets.md#애니메이션), 애니메이션 구조는 [Client/Animation.md](../Client/Animation.md)에 있습니다.

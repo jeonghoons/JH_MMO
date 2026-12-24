@@ -111,6 +111,6 @@
 
 ## UI
 
-- UI 시안·사양은 `SourceArt/UI/Concept/`에 있고 고른 안은 `A_refined/tokens.md`입니다.
+- UI 시안은 `SourceArt/UI/Concept/`에 있고 고른 안은 `A_refined`입니다. `A_refined/tokens.md`는 당시 제안값이고, 지금 쓰는 값은 `Common/DataTable/UIStyleTable.csv`에 있습니다.
 
 UI 콘셉트와 화면 문구 규칙은 [Design/UI.md](../Design/UI.md)에 있습니다.

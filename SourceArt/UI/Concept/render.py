@@ -1,7 +1,7 @@
 # UI10 목업 렌더: 안 폴더의 hud/inventory/auction.html을 로컬 Chrome 헤드리스로 1920x1080 PNG로 찍습니다.
 # 세 안을 모두 이 스크립트 하나로 찍어 조건을 같게 둡니다. 글꼴 검사도 합니다(shared/check.js가 제목에 결과를 씀).
 # 실행(저장소 루트): python -I -X utf8 SourceArt/UI/Concept/render.py [안 폴더 ...]   (없으면 모든 안)
-# 결과: SourceArt/UI/Concept/out/<안>_<화면>.png (커밋하지 않음)
+# 결과: SourceArt/UI/Concept/out/<안>_<화면>.png (저장소에 커밋된 시안 그림)
 import os
 import re
 import subprocess

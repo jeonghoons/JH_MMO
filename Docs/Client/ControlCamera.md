@@ -7,7 +7,7 @@
 ## 내 캐릭터 이동 전송
 
 - 내 캐릭터는 CharacterMovement로 바로 움직이고(예측), 움직이는 동안 `MoveSendIntervalMs`마다, 그리고 입력이 바뀌거나 완전히 멈춘 순간·방향이 `MoveSendTurnDeg` 넘게 바뀐 순간에 `CS_MOVE`(위치·yaw·속도·상태 + `correction_seq`)를 보냅니다.
-  - 정지 중에는 보내지 않습니다. 조준 중 제자리에서 방향이 `MoveSendTurnDeg` 넘게 바뀔 때만 보냅니다.
+  - 정지 중에는 주기로 보내지 않고, 조준 중 제자리에서 방향이 `MoveSendTurnDeg` 넘게 바뀔 때와 위치 보정·순간이동·부활·Room 도착·이동 잠금 뒤에 한 번씩만 보냅니다.
 - 서버가 `ServerMinMoveIntervalMs`보다 잦은 이동 패킷을 버리므로 그 안의 전송은 미뤘다가 보냅니다.
 - `MaxWalkSpeed`는 서버 스탯 `move_speed`에 조준 배율을 곱한 값이며, 서버도 같은 값으로 이동을 검증합니다.
 

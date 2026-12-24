@@ -1,5 +1,7 @@
 # UI10 UI 콘셉트 시안 — 작업 지시서
 
+> 시안을 고르던 당시의 자료입니다. 지금 기준은 [Docs/Design/UI.md](../../../Docs/Design/UI.md)와 `Common/DataTable/UIStyleTable.csv`입니다.
+
 JH_MMO(반실사 중세 판타지 MMORPG, UE 5.8)의 UI 외형을 고르기 위한 화면 목업입니다. 같은 세 화면(HUD·인벤토리·경매)을 세 안으로 만들어 사용자가 하나를 고릅니다. 고른 안은 엔진의 스타일 토큰(`Common/DataTable/UIStyleTable.csv`)과 창 틀 텍스처(`SourceArt/UI/draw_ui_frame.py`)로 옮기고, 배치는 다음 작업(전 창 적용)에서 위젯에 반영합니다.
 
 ## 세 안의 방향 (서로 겹치지 않게)
