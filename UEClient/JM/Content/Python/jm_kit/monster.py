@@ -276,7 +276,83 @@ def _interp_keys(keys, t):
     return keys[-1][1]
 
 
-def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop_root_xy=None, loop_xy=False, loop_blend=0.0):
+# VARCO 네발 뼈대의 다리(위 → 발끝)
+QUAD_LIMBS = [[b + s for b in chain] for s in ("_L", "_R")
+              for chain in (("upper_arm", "forearm", "hand", "f_toe"), ("thigh", "shin", "foot", "toe"))]
+PAW_FOLLOW_CM = 8.0   # 발이 쉰 높이보다 이만큼 들리면 발바닥이 다리를 완전히 따라 꺾인다
+
+
+def axis_fix(name, seq, yaw):
+    """VARCO는 네발짐승이 +Y(GLB +Z)를 본다고 보고 동작을 입힌다. 다른 쪽을 보는 메시를 리깅에 넣으면 몸 방향은 그대로인데
+    다리를 옆으로 젓는다(2026-12-24 늑대). 몸통은 쉰 자세 기준 회전 변화를 yaw만큼 돌린 축으로 옮긴다.
+    다리는 회전 변화가 아니라 뼈가 향하는 방향을 yaw만큼 돌려 맞춘다 — VARCO가 다리뼈 방향을 통째로 넣기 때문에,
+    회전 변화만 옮기면 메시의 쉰 자세 굽힘이 지워져 뒷다리가 펴지고 발목이 앞으로 뒤집힌다.
+    yaw = +Y에서 메시가 실제로 보는 쪽까지의 각도(도, -X를 보면 90). mn_root_fix 뒤, mn_crop 앞에 한 번만 한다."""
+    from jm_kit import anim_keys
+    a = unreal.load_asset(seq if seq.startswith("/") else f"{_dir(name)}/Anims/AS_{name}_{seq}")
+    if EAL.get_metadata_tag(a, "JMAxisFix"):
+        raise RuntimeError("이미 축 보정됨 — 다시 하려면 FBX부터 다시 가져올 것")
+    rest = {}
+    act, c = anim_keys._posed_component(name, {})
+    try:
+        bones = anim_keys._bones(c)
+        parent = {b: str(c.get_parent_bone(b)) for b in bones}
+        for b in bones:
+            rest[b] = c.get_socket_transform(b, unreal.RelativeTransformSpace.RTS_COMPONENT)
+    finally:
+        EAS().destroy_actor(act)
+    q = unreal.Quat()
+    q.set_from_euler(unreal.Vector(0.0, 0.0, float(yaw)))
+    side = q.rotate_vector(unreal.Vector(1.0, 0.0, 0.0))
+    root, lib = bones[0], unreal.AnimationLibrary
+    n = lib.get_num_frames(a)
+    keys = {b: ([], [], []) for b in bones}
+    child = {u: v for limb in QUAD_LIMBS for u, v in zip(limb, limb[1:])}
+    paw = {limb[-1]: limb[-2] for limb in QUAD_LIMBS}
+    for fr in range(n + 1):
+        old, new, at = {}, {}, {}
+        local = {b: lib.get_bone_pose_for_frame(a, b, fr, False) for b in bones}
+        for b in bones:
+            x = local[b]
+            p = parent[b]
+            old[b] = x.rotation if b == root else old[p] * x.rotation
+            t = x.translation
+            if b == root:
+                p0 = rest[b].translation
+                t = p0 + q.rotate_vector(t - p0)
+                at[b] = t
+            else:
+                at[b] = at[p] + new[p].rotate_vector(rest[p].rotation.unrotate_vector(rest[b].translation - rest[p].translation))
+            if b in child:
+                k = child[b]
+                bone = rest[k].translation - rest[b].translation
+                want = q.rotate_vector(old[b].rotate_vector(local[k].translation))
+                # 옆으로 벌어진 정도는 쉰 자세 그대로 둔다 — 어깨 폭이 VARCO의 개와 달라 그대로 쓰면 앞발이 서로 엇갈린다
+                want -= side * want.dot(side)
+                out = bone.dot(side) / bone.length()
+                want = want * (math.sqrt(1.0 - out * out) / want.length()) + side * out
+                new[b] = unreal.MathLibrary.quat_find_between_vectors(bone, want) * rest[b].rotation
+            elif b in paw:
+                # 디딜 때는 쉰 자세처럼 평평하게, 들린 만큼 다리를 따라 꺾는다
+                f = min(max((at[b].z - rest[b].translation.z) / PAW_FOLLOW_CM, 0.0), 1.0)
+                leg = new[paw[b]] * rest[paw[b]].rotation.inversed() * rest[b].rotation
+                new[b] = unreal.MathLibrary.quat_slerp(rest[b].rotation, leg, f * f * (3 - 2 * f))
+            else:
+                new[b] = q * (old[b] * rest[b].rotation.inversed()) * q.inversed() * rest[b].rotation
+            keys[b][0].append(t)
+            keys[b][1].append(new[b] if b == root else new[p].inversed() * new[b])
+            keys[b][2].append(x.scale3d)
+    ctrl = a.get_editor_property("controller")
+    ctrl.open_bracket(unreal.Text("JM axis fix"), True)
+    for b in bones:
+        ctrl.set_bone_track_keys(b, *keys[b], True)
+    ctrl.close_bracket(True)
+    EAL.set_metadata_tag(a, "JMAxisFix", str(yaw))
+    EAL.save_loaded_asset(a, False)
+    return {"seq": a.get_path_name(), "frames": n + 1, "bones": len(bones)}
+
+
+def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop_root_xy=None, loop_xy=False, loop_blend=0.0, center=None):
     """원본 시퀀스의 구간을 잘라(필요하면 구간마다 늘이거나 줄여) 새 시퀀스로 만든다(GP1, 2026-12-15 — Astra 추천 구간).
     segments = [[원본 시작초, 원본 끝초, 결과 길이초], ...] 를 차례로 잇는다(결과 길이 = 끝-시작이면 1배속).
     hold = 끝 자세를 이만큼 더 유지(사망). 원본 시각은 root_fix와 같은 기준(UE 시퀀스 시각 = GLB 시각).
@@ -288,6 +364,8 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
     loop_xy = 반복 동작: 돌린 뒤 뿌리 뼈 수평 위치의 시작·끝 차이를 시간에 비례해 빼 이음새가 튀지 않게 한다.
     loop_blend = 반복 동작: 끝의 이 시간(초) 동안 첫 구간 바로 앞의 자세로 섞어 끝 자세가 시작 자세와 같아지게 한다.
       첫 구간 시작 앞에 그만큼의 원본이 있어야 한다.
+    center = [x, y]: 뿌리 뼈의 수평 위치를 여기로 옮긴다(반복 동작은 평균, 아니면 첫 자세 기준).
+      동작마다 원본의 몸 자리가 달라 동작이 바뀔 때 몸이 옆으로 튀는 것을 막는다.
     원본의 메타데이터(JMRootFix 등)는 복제로 함께 옮겨지고, 자른 정보는 JMCrop 태그로 남긴다."""
     import json
     lib = unreal.AnimationLibrary
@@ -356,6 +434,10 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
     if loop_xy:
         dx, dy = pos[-1].x - pos[0].x, pos[-1].y - pos[0].y
         pos = [unreal.Vector(p.x - dx * f / n, p.y - dy * f / n, p.z) for f, p in enumerate(pos)]
+    if center:
+        used = pos[:-1] if loop_xy else pos[:1]
+        dx, dy = (center[i] - sum((p.x, p.y)[i] for p in used) / len(used) for i in (0, 1))
+        pos = [unreal.Vector(p.x + dx, p.y + dy, p.z) for p in pos]
     keys[root] = (pos, rot, scl)
     if EAL.does_asset_exist(out_path):
         # 지우고 다시 만들지 않고 키만 덮어쓴다 — 몽타주가 참조하는 시퀀스를 지우면 강제 삭제로 디스크 파일이 남음(2026-12-15)
@@ -363,8 +445,12 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
         have = {str(b) for b in lib.get_animation_track_names(seq)}
         if have != set(bones):
             raise RuntimeError(f"뼈 트랙이 달라 덮어쓸 수 없음: {out_path}")
+        have_fps = seq.get_editor_property("platform_target_frame_rate").get_editor_property("default").numerator
+        if have_fps != fps:
+            raise RuntimeError(f"재생 프레임률이 다름({have_fps} → {fps}): 블렌드스페이스에서 빼고(mn_fit_locomotion remove) "
+                               f"mn_delete로 지운 뒤 다시 자를 것: {out_path}")
     else:
-        seq = EAL.duplicate_asset(src_path, out_path)
+        seq = EAL.duplicate_asset(src_path, out_path if fps == 30 else out_path + "_Tmp")
     c = seq.get_editor_property("controller")
     c.open_bracket(unreal.Text("JM crop"), True)
     c.set_frame_rate(unreal.FrameRate(fps, 1), True)
@@ -372,6 +458,15 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
     for b in bones:
         c.set_bone_track_keys(b, *keys[b], True)
     c.close_bracket(True)
+    if seq.get_name() != out_path.rsplit("/", 1)[-1]:
+        # 압축·재생 프레임률은 키 프레임률과 따로 있고(기본 30) Python에서 읽기 전용이다. 복제하면 키 프레임률을 따라온다
+        # — 빠지면 60으로 잘라도 30으로 재생되고 get_num_frames가 절반만 세어 mn_limb_fix가 앞 절반만 쓴다
+        seq = c = None   # 임시본을 붙잡고 있으면 지워지지 않고 메모리에 남아, 다음 '모두 저장' 때 디스크에 생긴다
+        seq = EAL.duplicate_asset(out_path + "_Tmp", out_path)
+        if not EAL.delete_asset(out_path + "_Tmp") or EAL.does_asset_exist(out_path + "_Tmp"):
+            raise RuntimeError(f"임시본을 못 지움: {out_path}_Tmp")
+    if lib.get_num_frames(seq) != n:
+        raise RuntimeError(f"프레임 수 불일치 {lib.get_num_frames(seq)} != {n}: {out_path}")
     # 쓴 뒤 확인: 길이와 첫·끝 키(첫 뼈)
     if abs(seq.get_play_length() - total) > 0.5 / fps:
         raise RuntimeError(f"길이 불일치 {seq.get_play_length():.3f} != {total:.3f}")
@@ -383,6 +478,7 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
     EAL.remove_metadata_tag(seq, "JMFloat")   # 키를 원본에서 다시 썼으므로 띄운 것도 처음으로 돌아간다
     EAL.set_metadata_tag(seq, "JMCrop", f"{src_path.rsplit('/', 1)[-1]} {segments} hold {hold} yaw {yaw} floor {floor_z} "
                                         f"drop_xy {bool(drop_root_xy)} loop_xy {loop_xy}")
+    EAL.remove_metadata_tag(seq, "JMLimbFix")   # 다시 잘랐으므로 손발 맞춤(limb_fix)도 다시 해야 한다
     if not EAL.save_loaded_asset(seq, False):
         raise RuntimeError(f"저장 실패: {out_path}")
     return {"seq": out_path, "sec": round(total, 3), "frames": n + 1}
@@ -446,7 +542,7 @@ def finalize(drop_dirs, renames, dry_run=True):
         for p in EAL.list_assets(src, True, False):
             pkg = p.split(".")[0]
             rel, name = pkg[len(src) + 1:].rsplit("/", 1) if "/" in pkg[len(src) + 1:] else ("", pkg[len(src) + 1:])
-            if rel == "Anims":
+            if rel == "Anims" and name.startswith("AS_"):   # 몽타주·블렌드스페이스는 몬스터 이름만 바꾼다
                 key = name[len(f"AS_{r['from']}_"):]
                 if key in drop:
                     plan.append(("delete", pkg, None))
@@ -1238,6 +1334,12 @@ def showcase(rows, origin=(0.0, 3000.0, 0.0), spacing=220.0, row_gap=320.0, scal
     return {"placed": placed, "camera": cam, "realtime": realtime}
 
 
+GALLERY_PREFIX = "Gallery_"   # TestLevel에 저장해 두는 전시(장비와 같은 접두)
+GALLERY_CAST = GALLERY_PREFIX + "Cast_"
+# 외형 열이 빈 몬스터(Rampage 계열)가 쓰는 ABP_Rampage의 이동 블렌드스페이스
+RAMPAGE_LOCOMOTION = "/Game/ParagonRampage/Characters/Heroes/Rampage/Animations/Blendspaces/Locomotion_Quad"
+
+
 def show_side_by_side(names, seq="Idle", origin=(0.0, 3000.0, 0.0), spacing=170.0, yaw=-90.0, lods=None, labels=None):
     """TestLevel에 여러 캐릭터를 옆으로 나란히(+Y 방향) 세워 같은 동작을 반복 재생하고, 에디터 뷰포트를 +X 정면에서 비춘다.
     사용자가 에디터에서 바로 보게 하려고 뷰포트 실시간을 켠다(꺼져 있으면 T자세로 멈춰 보임). yaw -90 = 카메라(+X)를 봄.
@@ -1299,7 +1401,11 @@ def foot_speed(name, seq, samples=60, stance_cm=3.0, bones=None):
         c = a.skeletal_mesh_component
         c.set_skeletal_mesh_asset(mesh)
         c.set_update_animation_in_editor(True)
-        bones = bones or [str(b) for b in c.get_all_socket_names() if any(k in str(b).lower() for k in ("foot", "ankle"))]
+        names = [str(b) for b in c.get_all_socket_names()]
+        # 네발짐승은 네 발끝으로 잰다. 뒷발목만 재면 앞발을 놓치고 발목이 덜 움직여 실제보다 느리게 나온다(2026-12-24 늑대 구보 283 → 529)
+        paws = [b for b in names if b.lower().startswith(("f_toe", "toe_"))]
+        bones = bones or (paws if any(b.lower().startswith("f_toe") for b in paws)
+                          else [b for b in names if any(k in b.lower() for k in ("foot", "ankle"))])
         base = a.get_actor_location()
         track = {b: [] for b in bones}
         for i in range(samples + 1):
@@ -1427,13 +1533,49 @@ def fit_locomotion(name, dry_run=True, add=None, remove=None):
     out = {"path": path, "samples": [[a.get_name(), x] for x, a in placed], "axis_max": top, "saved": False}
     if dry_run:
         return out
-    params = list(bs.get_editor_property("blend_parameters"))
-    params[0].set_editor_property("max", float(top))
-    params[0].set_editor_property("min", 0.0)
-    bs.set_editor_property("blend_parameters", params)
-    bs.set_editor_property("sample_data", new)
-    out["saved"] = bool(EAL.save_loaded_asset(bs, False))
+    # 파이썬으로 샘플만 바꾸면 엔진이 실행용 구간(BlendSpaceData)을 다시 계산하지 않아, 샘플이 줄었을 때 몬스터가 움직이는 순간
+    # 배열 밖을 읽고 꺼진다(2026-12-24 늑대). 다시 계산까지 하는 만들기 도구로 같은 자리에 새로 만든다(표는 이름으로만 가리킨다).
+    axis = bs.get_editor_property("blend_parameters")[0].get_editor_property("display_name")
+    skeleton = unreal.load_asset(_mesh_path(name)).get_editor_property("skeleton").get_path_name()
+    paths = [a.get_path_name() for _x, a in placed]
+    if not EAL.delete_asset(path):
+        raise RuntimeError(f"블렌드스페이스를 지우지 못함: {path}")
+    made = unreal.AnimAssetBuilder.create_blend_space1d(path, skeleton, axis, 0.0, float(top), paths, [float(x) for x, _a in placed], [])
+    if made.startswith("ERROR"):
+        raise RuntimeError(made)
+    out["saved"] = True
+    out["segments"] = blendspace_segments(path)
     return out
+
+
+def blendspace_segments(path):
+    """블렌드스페이스의 실행용 구간을 읽어 샘플과 맞는지 본다. ok가 False면 mn_fit_locomotion으로 다시 만든다."""
+    import os
+    import re
+    bs = unreal.load_asset(path)
+    task = unreal.AssetExportTask()
+    task.set_editor_property("object", bs)
+    task.set_editor_property("filename", os.path.join(unreal.Paths.project_saved_dir(), "bs_export.t3d"))
+    task.set_editor_property("exporter", unreal.ObjectExporterT3D())
+    task.set_editor_property("automated", True)
+    task.set_editor_property("prompt", False)
+    task.set_editor_property("replace_identical", True)
+    unreal.Exporter.run_asset_export_task(task)
+    with open(task.get_editor_property("filename"), "rb") as f:
+        raw = f.read()
+    text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace")
+    line = next((x for x in text.splitlines() if x.strip().startswith("BlendSpaceData")), "")
+    samples = [s.get_editor_property("sample_value").x for s in bs.get_editor_property("sample_data")]
+    top = bs.get_editor_property("blend_parameters")[0].get_editor_property("max")
+    # 구간 하나 = (앞 샘플, 뒤 샘플, 앞 위치, 뒤 위치). 위치는 0~1이고 0이면 글자로 나오지 않는다
+    segments = []
+    for block in re.findall(r"\((SampleIndices.*?)\)", line):
+        v = dict(re.findall(r"(\w+\[\d\])=([-\d.]+)", block))
+        segments.append([int(v.get("SampleIndices[0]", 0)), int(v.get("SampleIndices[1]", 0)),
+                         float(v.get("Vertices[0]", 0.0)), float(v.get("Vertices[1]", 0.0))])
+    ok = len(segments) == len(samples) - 1 and all(
+        n < len(samples) and abs(samples[n] / top - at) < 0.01 for a, b, x, y in segments for n, at in ((a, x), (b, y)))
+    return {"ok": ok, "samples": [round(x, 1) for x in samples], "segments": segments}
 
 
 def EAS():
@@ -1455,6 +1597,16 @@ def run(step, args):
         return retarget_anims(args["name"], args["seqs"])
     if step == "mn_fix_scale":
         return [fix_child_translations(args["name"], s) for s in args["seqs"]]
+    if step in ("mn_floor", "mn_limb_fix"):
+        import importlib
+        from jm_kit import limb_fix
+        return importlib.reload(limb_fix).run(step, args)
+    if step == "mn_bs_check":
+        # 블렌드스페이스의 실행용 구간이 샘플과 맞는지: args.paths
+        return {p.rsplit("/", 1)[1]: blendspace_segments(p) for p in args["paths"]}
+    if step == "mn_axis_fix":
+        # args: name, seqs, yaw — 다리를 옆으로 젓는 VARCO 네발짐승 동작의 회전축 바로잡기(axis_fix 참고)
+        return [axis_fix(args["name"], x, float(args["yaw"])) for x in args["seqs"]]
     if step == "mn_root_fix":
         return root_fix(args["name"], args["seq"], args["bone"], args["delta_file"])
     if step == "mn_bones_at":
@@ -1696,18 +1848,18 @@ def run(step, args):
         preview.clear(SHOW_PREFIX)
         return "ok"
     if step == "mn_delete":
-        # 시험용 시퀀스 지우기: args.seqs = ["AxisTest", ...] (이 몬스터의 Anims 폴더 안만)
+        # 시험용 시퀀스 지우기: args.seqs = ["AxisTest", ...] (이 몬스터의 Anims 폴더 안만). 몽타주는 이름 전체("AM_Wolf_Attack")로 준다
         out = {}
         for q in args["seqs"]:
-            p = f"{_dir(args['name'])}/Anims/AS_{args['name']}_{q}"
+            p = f"{_dir(args['name'])}/Anims/" + (q if q.startswith("AM_") else f"AS_{args['name']}_{q}")
             out[q] = EAL.delete_asset(p) if EAL.does_asset_exist(p) else "없음"
         return out
     if step == "mn_crop":
         # args: name, items = [{"src": "XBIdle", "out": "CBIdle", "segments": [[3.23, 4.77, 1.54]], "hold": 0}, ...]
-        # 선택: "yaw": 도 또는 [[결과초, 도], ...], "floor_z": cm, "drop_root_xy": Root 이동 JSON 경로, "loop_blend": 초
-        return [crop(args["name"], it["src"], it["out"], it["segments"], it.get("hold", 0.0),
+        # 선택: "yaw": 도 또는 [[결과초, 도], ...], "floor_z": cm, "drop_root_xy": Root 이동 JSON 경로, "loop_blend": 초, "center": [x, y], "fps": 30
+        return [crop(args["name"], it["src"], it["out"], it["segments"], it.get("hold", 0.0), int(it.get("fps", 30)),
                      yaw=it.get("yaw", 0.0), floor_z=it.get("floor_z"), drop_root_xy=it.get("drop_root_xy"),
-                     loop_xy=it.get("loop_xy", False), loop_blend=float(it.get("loop_blend", 0.0)))
+                     loop_xy=it.get("loop_xy", False), loop_blend=float(it.get("loop_blend", 0.0)), center=it.get("center"))
                 for it in args["items"]]
     if step == "mn_anim_cleanup":
         # args: name, delete = ["X*", "Idle", ...], renames = {"NIdle": "Idle", ...}, dry_run(기본 true)
