@@ -9,6 +9,8 @@ si_material : 바닥 범위 표시 데칼 머티리얼 /Game/FX/Indicator/M_Skil
 """
 import unreal
 
+from . import material_graph
+
 INDICATOR_DIR = "/Game/FX/Indicator"
 INDICATOR_NAME = "M_SkillIndicator"
 
@@ -60,7 +62,7 @@ def build_indicator_material():
     path = f"{INDICATOR_DIR}/{INDICATOR_NAME}"
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         mat = unreal.load_asset(path)
-        mel.delete_all_material_expressions(mat)
+        material_graph.clear(mat)
     else:
         if not unreal.EditorAssetLibrary.does_directory_exist(INDICATOR_DIR):
             unreal.EditorAssetLibrary.make_directory(INDICATOR_DIR)

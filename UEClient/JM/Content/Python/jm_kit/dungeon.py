@@ -10,6 +10,8 @@ import random
 
 import unreal
 
+from . import material_graph
+
 EAL = unreal.EditorAssetLibrary
 MEL = unreal.MaterialEditingLibrary
 DG_DIR = "/Game/Environment/Dungeon"   # D-245(옛 World/Dungeon)
@@ -67,10 +69,7 @@ def ensure_master(rebuild=False):
     if mat is None:
         mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_Dungeon_Surface", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     else:
-        for _ in range(16):   # 한 번에 일부만 지워진다(world.build_ground_material과 같은 함정)
-            if MEL.get_num_material_expressions(mat) == 0:
-                break
-            MEL.delete_all_material_expressions(mat)
+        material_graph.clear(mat)
     mat.set_editor_property("tangent_space_normal", False)
 
     def node(cls, x, y, **props):

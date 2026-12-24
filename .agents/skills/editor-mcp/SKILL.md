@@ -117,7 +117,7 @@ Mixamo 동작은 에디터를 켜고 PIE·Simulate를 끈 채 아래 순서로 �
 ### 메시·머티리얼
 
 - 보이는 메시의 충돌은 프로필을 `NoCollision`으로 바꿔서 끕니다. `set_collision_enabled`만 쓰면 PIE·맵 로드 때 다시 켜집니다.
-- `MaterialEditingLibrary.delete_all_material_expressions`는 한 번에 일부만 지우므로 `get_num_material_expressions`가 0이 될 때까지 반복합니다.
+- `MaterialEditingLibrary.delete_all_material_expressions`는 한 번에 일부만 지우므로 직접 부르지 않고 0이 될 때까지 반복하는 `jm_kit.material_graph.clear`를 씁니다. 남은 노드가 새 그래프와 섞입니다.
 
 ### UE Python
 

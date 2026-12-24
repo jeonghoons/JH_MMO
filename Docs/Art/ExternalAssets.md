@@ -56,6 +56,7 @@
   - 컨셉·멀티뷰는 마을 소품이 `SourceArt/Concept/`(git 포함), 던전 소품이 `UEClient/JM/SourceArt/Concept/`(git 제외)에 있습니다.
 - `Content/Character/Npc/{GeneralMerchant,AuctionClerk,WatchCaptain,Blacksmith,Innkeeper,Storekeeper,GateGuard,Ferryman}/`은 VARCO 3D로 만든 마을 NPC의 몸·부착물·동작입니다. 원화는 `SourceArt/Concept/NpcMap/`에 있습니다.
 - `Content/Character/Monster/{Goblin,Priest}/`는 VARCO 3D로 만든 고블린과 사제의 몸·부착물·동작입니다. 원화는 `SourceArt/Concept/NpcMap/`에 있습니다.
+- `Content/Character/Monster/{Wolf,HornBeast,Guardian}/`은 VARCO 3D로 만든 늑대·짐승인·수호자의 몸입니다. 늑대·짐승인 동작은 VARCO 동작과 직접 만든 키이고, 수호자 동작은 매니퀸용 동작을 `RTG_Mannequin_Guardian`으로 리타깃한 것입니다.
 - `Content/FX/Proj/LightArrow/SM_Proj_LightArrow`는 VARCO 3D로 만든 빛의 화살 메시입니다. 원본 FBX는 `UEClient/JM/SourceArt/SK2/LightArrow.fbx`(git 제외)입니다.
 - 스킬 아이콘 `Content/UI/Icons/Skill/T_Icon_Skill_{2002,2003,3002,3003,4002,4003}`과 아이템 아이콘 `Content/UI/Icons/Item/T_Icon_Item_{8001~8004,8051~8055}`는 VARCO GenerateImage로 자체 디자인한 그림이고, 원본은 `SourceArt/UI/Icons/{Skill,Item}/*.png`입니다.
 - 로그인 배경 `Content/UI/Login/T_LoginBackground`는 VARCO GenerateImage로 만든 그림입니다.

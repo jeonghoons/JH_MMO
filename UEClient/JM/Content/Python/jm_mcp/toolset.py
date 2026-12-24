@@ -115,18 +115,18 @@ class KitTools(unreal.ToolsetDefinition):
     @toolset_registry.tool_call
     @staticmethod
     def preview_spawn(prefix: str, body: str, location: list[float], outfit_mode: str,
-                      outfit: dict[str, str] | None = None, anim: str | None = None,
-                      extra_hidden: list[str] | None = None) -> str:
+                      outfit_json: str | None = None, anim: str | None = None,
+                      extra_hidden: str | None = None) -> str:
         """키트 캐릭터를 조립해 테스트 레벨에 놓는다(몸 마스크 자동 적용).
 
         Args:
             prefix: 액터 라벨 접두사(예 "KM").
             body: 체형 "M" 또는 "F".
             location: [x, y, z] cm.
-            outfit_mode: "kit"(키트 기본 의상), "none"(맨몸), "custom"(outfit 사용).
-            outfit: custom일 때 {슬롯: items.json 키 또는 /Game 메시 경로}.
+            outfit_mode: "kit"(키트 기본 의상), "none"(맨몸), "custom"(outfit_json 사용).
+            outfit_json: custom일 때 {슬롯: items.json 키 또는 /Game 메시 경로} JSON.
             anim: 반복 재생 애니메이션 — ANIM 키(idle/jog/walk/attack1~3) 또는 경로.
-            extra_hidden: 통째로 숨길 부위 키(예 ["hair"]).
+            extra_hidden: 통째로 숨길 부위 키를 쉼표로 구분(예 "hair").
 
         Returns:
             리더 액터 라벨.
@@ -137,12 +137,12 @@ class KitTools(unreal.ToolsetDefinition):
         elif mode == "none":
             o = None
         elif mode == "custom":
-            o = dict(outfit or {})
+            o = json.loads(outfit_json) if outfit_json else {}
         else:
             raise ValueError(f"outfit_mode는 kit/none/custom: {outfit_mode}")
         a = preview.ANIM.get(anim, anim) if anim else None
         actor = preview.spawn(prefix, body, _vec(location), outfit=o,
-                              extra_hidden=tuple(extra_hidden or ()), anim=a)
+                              extra_hidden=tuple(_csv_list(extra_hidden or "")), anim=a)
         return actor.get_actor_label() if actor else "(액터 없음)"
 
     @toolset_registry.tool_call
@@ -371,17 +371,17 @@ class KitTools(unreal.ToolsetDefinition):
 
     @toolset_registry.tool_call
     @staticmethod
-    def garment_build_item(item_key: str, bodies: list[str] | None = None) -> str:
+    def garment_build_item(item_key: str, bodies: str | None = None) -> str:
         """items.json 아이템을 체형별로 만든다(키트 의상 복제 후 형상·가중치 교체, 정적 아이템은 부착값).
 
         Args:
             item_key: items.json 키.
-            bodies: 체형 목록(기본 ["M", "F"]).
+            bodies: 체형을 쉼표로 구분(기본 "M,F").
 
         Returns:
             JSON {체형: 보고서(skeleton_ok, limbs_ok 등)}.
         """
-        return _dump(garment.build_item(item_key, bodies=tuple(bodies or ("M", "F"))))
+        return _dump(garment.build_item(item_key, bodies=tuple(_csv_list(bodies or "M,F"))))
 
     @toolset_registry.tool_call
     @staticmethod

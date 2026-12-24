@@ -13,6 +13,8 @@ import random
 
 import unreal
 
+from . import material_graph
+
 _DIR = os.path.dirname(__file__)
 EAS = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 LES = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -969,12 +971,7 @@ def build_ground_material(name):
     EAL.make_directory(adir)
     mat = unreal.load_asset(path) if EAL.does_asset_exist(path) else None
     if mat is not None:
-        # delete_all_material_expressions는 한 번에 일부만 지운다(5.8에서 86 → 43개 남음 확인) → 0이 될 때까지 반복
-        for _ in range(16):
-            if MEL.get_num_material_expressions(mat) == 0:
-                break
-            MEL.delete_all_material_expressions(mat)
-        left = MEL.get_num_material_expressions(mat)
+        left = material_graph.clear(mat)
         if left:
             notes.append(f"옛 노드 {left}개가 지워지지 않음")
     else:

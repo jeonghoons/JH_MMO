@@ -21,7 +21,7 @@ import math
 
 import unreal
 
-from . import profiles, skeleton_check
+from . import material_graph, profiles, skeleton_check
 
 A = unreal.GeometryScript_AssetUtils
 BW = unreal.GeometryScript_BoneWeights
@@ -1524,7 +1524,7 @@ def ensure_glow_master(rebuild=False):
     folder, name = GLOW_MASTER.rsplit("/", 1)
     if EAL.does_asset_exist(GLOW_MASTER):
         mat = unreal.load_asset(GLOW_MASTER)
-        MEL.delete_all_material_expressions(mat)
+        material_graph.clear(mat)
     else:
         mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
     MP = unreal.MaterialProperty

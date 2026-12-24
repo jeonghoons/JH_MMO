@@ -78,7 +78,7 @@ def font_values(args):
 
 FRAME_DIR = "/Game/UI/Frame"
 FRAME_SRC = os.path.normpath(os.path.join(SRC, "..", "UI", "out"))   # SourceArt/UI/draw_ui_frame.py 결과
-FRAMES = ("T_UI_Window", "T_UI_TitleBar", "T_UI_Button", "T_UI_Button_Hover", "T_UI_Slot")
+FRAMES = ("T_UI_Window", "T_UI_Button", "T_UI_Button_Hover", "T_UI_Slot")
 
 
 def import_frame(args):
