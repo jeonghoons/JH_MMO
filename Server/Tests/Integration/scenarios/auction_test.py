@@ -24,6 +24,8 @@
 #   limits    (AuctionMaxListings 2·GoldMax 3000·AuctionMaxPrice 2500) 등록 수 초과 LISTING_LIMIT, 수령 시 골드 상한 GOLD_FULL,
 #             인벤토리가 가득 차면 아이템 우편은 INVENTORY_FULL·골드 우편은 받아짐
 #   fail      (DbItemFailEvery 2) 롤백된 등록·구매·수령은 DB_ERROR이고 바뀐 것이 없음, 다시 요청하면 성공(DB 상태를 다시 읽는 동안은 LISTING_BUSY)
+#   readfail  (DbReadFail — 읽기마다 한 번 도중에 오류) 로그인은 거부되고 다시 하면 아이템이 모두 있음, 구매·등록은 결과 불명으로 접속이 끊기고
+#             다시 읽은 목록·골드가 DB와 같음, 수령함은 DB_ERROR 뒤 다시 읽힘
 #   busy      (AuctionDbMaxInFlight 1·DbSaveDelayMs 1500) 경매 DB 작업이 진행 중이면 다른 사람의 요청은 TRY_LATER, 끝나면 받아짐
 #   cut       (DbSaveDelayMs 1500) 등록·구매 요청 직후 접속 해제 → 곧 다시 로그인되고 DB 값과 같음(등록은 목록에 있음, 구매는 골드가 줄어 있음)
 #   movewait  (DbSaveDelayMs 1500) 구매 요청 직후 문 포털 → 구매 결과가 먼저 오고 그다음 Room 이동(이동이 결과를 기다림)
@@ -1054,6 +1056,70 @@ def t_fail():
     close_all(cs)
 
 
+LOGIN_SERVER_ERROR, SC_MAIL_NOTICE = 5, 2045
+
+
+def t_readfail():
+    # DbReadFail=Player:5,PlayerQuests:1,AuctionBuy:2,ListingState:1,AuctionRegister:2,SellerListings:1,Mail:1
+    rows = int(mk.db_scalar("SELECT COUNT(*) FROM Player_Item I JOIN Player_Info P ON P.PlayerId = I.OwnerId JOIN User_Account A ON A.AccountId = P.AccountId "
+                            "WHERE A.LoginId = N'Test1' AND I.Location IN (1, 2)"))
+    for what in ("아이템", "퀘스트"):
+        sock = rs.connect()
+        sock.sendall(rs.login("Test1", "1234", dummy=False))
+        body = rs.Reader(sock).wait_for(rs.SC_LOGIN, 10.0)
+        sock.close()
+        got = None if body is None else mk.first(mk.decode(body), 2, 0)
+        check("login-refused", got == LOGIN_SERVER_ERROR, f"{what}을 끝까지 읽지 못한 로그인의 응답 {got} (기대 {LOGIN_SERVER_ERROR} SERVER_ERROR)")
+    a, _ = relogin("Test1")
+    check("items", len(a.items) == rows, f"다시 로그인한 아이템 {len(a.items)}행, DB {rows}행")
+
+    b = Client("Test2").enter()
+    cs = [a, b]
+    potion = stack_row(a, ITEM_POTION, 10, cs)
+    need_gold(b, 500, cs)
+    to_npc(a, b)
+
+    # 등록: 커밋됐지만 새 ListingId를 읽지 못함 → 판매자의 접속을 끊고, 판매자의 등록을 다시 읽어(첫 번째는 실패, 5초 뒤 다시) 목록에 넣는다
+    pump_all(cs, 1.1)
+    a.send_register(potion, 10, 10)
+    wait_all(cs, lambda: a.closed, 8.0, "결과를 알 수 없는 등록 뒤 접속 종료")
+    pump_all([b], 6.5)
+    a, _ = relogin("Test1")
+    cs = [a, b]
+    to_npc(a, others=[b])
+    listing = int(mk.db_scalar("SELECT ISNULL(MAX(ListingId), 0) FROM Auction_Listing WHERE State = 1"))
+    seen = [l for l in search_all(b, "", cs)[0] if l["id"] == listing]
+    check("register-listed", seen and seen[0]["count"] == 10, f"DB에 있는 등록 {listing}이 목록에 없음")
+
+    # 구매: 커밋됐지만 잔액·남은 수량을 읽지 못함 → 구매자의 접속을 끊고, 등록의 DB 상태를 다시 읽어(첫 번째는 실패, 5초 뒤 다시) 남은 수량을 맞춘다
+    gold_b = b.gold
+    pump_all(cs, 1.1)
+    n = len(a.order)
+    b.send_buy(listing, 4)
+    wait_all(cs, lambda: b.closed, 8.0, "결과를 알 수 없는 구매 뒤 접속 종료")
+    pump_all([a], 6.5)
+    check("seller-notice", SC_MAIL_NOTICE in a.order[n:], "대금은 우편으로 갔는데 판매자에게 알림이 가지 않음")
+    b, _ = relogin("Test2")
+    cs = [a, b]
+    check("paid", b.gold == gold_b - 40, f"구매자 골드 {gold_b} -> {b.gold}")
+    seen = [l for l in search_all(b, "", cs)[0] if l["id"] == listing]
+    check("buy-remain", seen and seen[0]["count"] == 6, f"남은 6개가 목록에 {seen[0]['count'] if seen else '없음'}")
+    check("buy-again", buy(b, listing, cs, 1) == A_SUCCESS, "다시 읽은 뒤에도 살 수 없음")
+
+    # 수령함: 읽기 오류는 DB_ERROR, 다시 열면 모두 보인다
+    to_npc(b, others=[a])
+    pump_all(cs, 1.1)
+    n = len(b.aresults)
+    b.send_my()
+    wait_all(cs, lambda: len(b.aresults) > n, 8.0, "수령함 읽기 오류의 응답")
+    check("mail-error", b.aresults[-1][1] == A_DB_ERROR, f"수령함 읽기 오류의 응답 {b.aresults[-1]}")
+    mails = find_mails(my(b, cs), listing, MAIL_BOUGHT)
+    check("mails", sorted(m["count"] for m in mails) == [1, 4], f"구매품 우편 {mails}")
+    check("db", db_broken() == 0, f"경매 데이터가 어긋남: {db_broken()}행")
+    list_matches_db(a, cs)
+    close_all(cs)
+
+
 def t_busy():
     # AuctionDbMaxInFlight 1, DbSaveDelayMs 1500: a의 등록이 DB에 가 있는 동안 b의 요청은 TRY_LATER
     a, b = cs = login("Test1", "Test2")
@@ -1201,7 +1267,7 @@ def t_restart2():
 
 
 CASES = {"basic": t_basic, "partial": t_partial, "partbuy": t_partbuy, "race": t_race, "cancelrace": t_cancelrace, "rejects": t_rejects,
-         "dungeon": t_dungeon, "search": t_search, "interval": t_interval, "expire": t_expire, "limits": t_limits, "fail": t_fail,
+         "dungeon": t_dungeon, "search": t_search, "interval": t_interval, "expire": t_expire, "limits": t_limits, "fail": t_fail, "readfail": t_readfail,
          "busy": t_busy, "cut": t_cut, "movewait": t_movewait, "restart1": t_restart1, "restart2": t_restart2}
 
 if __name__ == "__main__":

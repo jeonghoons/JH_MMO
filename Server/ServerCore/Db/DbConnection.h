@@ -1,6 +1,9 @@
 #pragma once
 
 
+// 한 행 읽기의 결과. 끝(End)과 읽기 오류(Error)를 나누지 않으면 일부만 읽은 결과를 전부 읽은 것으로 쓰게 된다.
+enum class FetchResult { Row, End, Error };
+
 class DbConnection
 {
 public:
@@ -14,7 +17,7 @@ public:
 	void			Close();
 
 	bool			Execute(const WCHAR* query);
-	bool			Fetch();
+	FetchResult		Fetch();
 	void			Unbind();
 
 

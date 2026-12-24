@@ -69,11 +69,20 @@ public:
 	static bool TryBeginDbWork();
 	static void EndDbWork();
 
-	// 구매 성공 결과를 받은 뒤의 남은 수량(SV9): 메모리 값과 DB가 알려 준 커밋 뒤 남은 수량 중 작은 것.
-	// 남은 수량은 줄어들기만 하므로 받은 DB 값 중 가장 작은 것이 가장 최근 값이다 — 같은 등록의 결과가 커밋 순서와 거꾸로 와도 DB와 같아진다.
-	// (DB 값에는 다른 구매도 이미 빠져 있으므로 메모리 값에서 이 구매 수량을 다시 빼면 안 된다.) 거꾸로 온 사이에는
-	// 먼저 커밋된 구매의 예약이 아직 남아 살 수 있는 수량이 잠깐 적게 보인다 — 초과 판매 쪽이 아니다.
-	static int32_t NextCountAfterBuy(int32_t memoryCount, int64_t dbRemain);
+	// 등록 하나의 수량. 구매가 실패하면 서비스가 DB를 다시 읽어 Stock을 새로 만든다.
+	struct Stock
+	{
+		int32_t count = 0;       // 남은 수량(DB에 확정된 것 — 목록에 보인다)
+		int32_t available = 0;   // 살 수 있는 수량(count에서 DB에 가 있는 구매를 뺀 것)
+
+		Stock() = default;
+		explicit Stock(int32_t dbCount) : count(dbCount), available(dbCount) {}
+		// 구매를 DB로 보낼 때 그 수량을 잡아 둔다. 성공하면 이미 빠진 것이라 되돌리지 않는다.
+		void Reserve(int32_t buyCount) { available -= buyCount; }
+		// 구매 성공: 메모리 값과 DB가 알려 준 커밋 뒤 남은 수량 중 작은 것을 쓴다. 남은 수량은 줄어들기만 하므로
+		// 같은 등록의 결과가 커밋 순서와 거꾸로 와도 DB와 같아진다. DB 값에는 다른 구매도 이미 빠져 있어 이 구매 수량을 또 빼지 않는다.
+		void ApplyBuy(int64_t dbRemain);
+	};
 
 	// ---- Room 잡이 넣는 요청 ----
 	// 검색(D-281): 정렬 색인에서 커서 다음부터 EconomyTable.AuctionFetchRows줄을 SC_AUCTION_LIST로 답한다.
@@ -103,10 +112,9 @@ private:
 		int64_t id = 0;
 		int64_t sellerUID = 0;
 		int32_t itemId = 0;
-		int32_t count = 0;          // 남은 수량(DB에 확정된 것)
+		Stock stock;                // 수량
 		int64_t unitPrice = 0;      // 1개당 가격
 		long long expireAtMs = 0;   // 만료 시각(서버의 steady 시계)
-		int32_t reserved = 0;       // 진행 중인 구매가 예약한 수량 합
 		int32_t inFlightBuys = 0;   // DB에 가 있는 구매 수
 		bool closing = false;       // 취소·만료가 DB에 가 있다
 		bool needVerify = false;    // 결과를 알 수 없는 실패가 있었다 — 진행 중인 구매가 끝나면 DB를 다시 읽는다
@@ -114,14 +122,15 @@ private:
 	};
 
 	Listing* Find(int64_t listingId);
-	void AddListing(const Listing& listing);
+	// 이미 있거나 최근에 끝난 등록이면 넣지 않고 false(늦게 온 결과나 옛 상태를 읽은 행이 끝난 등록을 되살리지 않게)
+	bool AddListing(const Listing& listing);
 	// 목록에서 뺀다. closedReason이 0이 아니면 "최근에 끝난 등록"으로 기억한다(구매 응답 문구 — SOLD·ALREADY_CLOSED)
 	void RemoveListing(int64_t listingId, Protocol::AuctionResult closedReason);
 	static int64_t SortValue(const Listing& listing, int sort);
 	void IndexInsert(const Listing& listing);
 	void IndexErase(const Listing& listing);
 	// 남은 수량을 바꾼다(총액 색인을 다시 넣는다). 0 이하면 목록에서 빼고 SOLD로 기억한다
-	void SetCount(Listing& listing, int32_t count);
+	void SetStock(Listing& listing, const Stock& stock);
 	// 없는 등록에 온 구매의 사유: 최근에 끝났으면 그 사유, 아니면 NO_LISTING
 	Protocol::AuctionResult ClosedReason(int64_t listingId);
 	void PruneClosed(long long nowMs);

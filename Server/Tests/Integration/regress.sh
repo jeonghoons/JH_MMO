@@ -1,10 +1,12 @@
 #!/bin/bash
 # 서버 공통 회귀(원시 소켓) + 정상 종료 shutdown(CC3). 묶음마다 기대하는 PASS 수는 아래 WANT에 있다.
 # 옛 실행기 두 개(PerfData 2026-11-22_Q1/run_regress.sh, 2026-11-21_A4.3/run_regress.sh raw)를 하나로 옮긴 것(CC4-0, D-319·D-323). 판정은 그대로.
-# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [raw] [cut] [net] [login] [shutdown]   (생략하면 전부)
+# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [read_err] [raw] [cut] [net] [login] [shutdown]   (생략하면 전부)
 #   결과: Server/PerfResults/<날짜_시각>_regress/<이름>/  (OUT=<폴더>로 바꿀 수 있음)
 #   growth_* : 포트 8897. 시험 전에 계정을 되돌린 뒤 sql/growth_pre.sql로 전제(Test1~4 = 1레벨, Test1 HP 300)를 맞춘다.
 #   auction_*: 포트 8888(auction_test.py는 기본 포트로 붙는다 — 주 줄 서버가 꺼져 있어야 한다). 시험 전에 계정을 되돌리고 sql/reset_db.sql.
+#   read_err : 포트 8888, DbReadFail. DB 읽기가 도중에 끊긴 로그인·경매·수령함(auction_test.py readfail), 커밋된 물약·버리기·퀘스트 완료의 결과(quest_test.py readfail).
+#              일부러 낸 오류의 ERROR 로그만 허용하고(ERR_OK), 적은 오류가 모두 났는지 본다.
 #   raw      : 포트 8888. DG3b 이동(starts trade) + DG4 던전(solo isolate cut_load dup_load party revive leave_load party4 dead_follow).
 #   cut      : 포트 8888, MoveHandoffDelayMs 800. Room 이동의 잡 사이에 끊기거나 요청함 — 이동(cut_a cut_b use) + 던전(cut_b party_cut).
 #   net      : 포트 8888. SV10 조각 수신(byte_login header_first one_and_half split_header burst) — 더미 로그인만 쓴다. 판정은 raw와 같고 acceptFails=0을 더 본다.
@@ -21,7 +23,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"
 acquire_lock test-accounts "regress.sh ${*:-전체}" || exit 1
 acquire_lock runner-ports "regress.sh ${*:-전체}" || exit 1
-WHAT="${*:-growth_main growth_err auction_plain auction_race raw cut net login shutdown}"
+WHAT="${*:-growth_main growth_err auction_plain auction_race read_err raw cut net login shutdown}"
 OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_regress}"
 mkdir -p "$OUT"
 SC="$HERE/scenarios"
@@ -31,12 +33,15 @@ RAN=0   # 계정을 실제로 되돌린 묶음이 있으면 1 — 그때만 끝�
 for W in $WHAT; do
   RUN="$OUT/$W"
   rm -rf "$RUN"; mkdir -p "$RUN"
-  PORT=8897; DEV=true; NORANGE=false; HANDOFF=0; WANT=0
+  PORT=8897; DEV=true; NORANGE=false; HANDOFF=0; READFAIL=""; WANT=0; ERR_OK='^$'
   case "$W" in
     growth_main)   WANT=39 ;;
     growth_err)    DEV=false; WANT=9 ;;
     auction_plain) PORT=8888; NORANGE=true; WANT=4 ;;
     auction_race)  PORT=8888; NORANGE=true; WANT=2 ;;
+    read_err)      PORT=8888; NORANGE=true; WANT=8
+                   READFAIL="Player:5,PlayerQuests:1,AuctionBuy:2,ListingState:1,AuctionRegister:2,SellerListings:1,Mail:1,Use:2,Discard:2,QuestComplete:2"
+                   ERR_OK="읽지 못해 로그인을 거부합니다|아이템 작업 실패 .*결과 불명 true|아이템 작업 결과를 알 수 없어 접속을 끊습니다" ;;
     raw)           PORT=8888; NORANGE=true; WANT=12 ;;   # move_test 3(SV8 height 포함) + dg4 9
     cut)           PORT=8888; NORANGE=true; HANDOFF=800; WANT=5 ;;   # move_test 3 + dg4 2
     net)           PORT=8888; NORANGE=true; WANT=5 ;;
@@ -60,7 +65,7 @@ for W in $WHAT; do
       continue ;;
     *) echo "모르는 이름: $W"; TOTAL_FAIL=1; continue ;;
   esac
-  sed -e "s/^Port=.*/Port=$PORT/" -e "s/^DevCommands=.*/DevCommands=$DEV/" -e "s/^PortalNoRange=.*/PortalNoRange=$NORANGE/" -e "s/^MoveHandoffDelayMs=.*/MoveHandoffDelayMs=$HANDOFF/" -e "s/^Level=.*/Level=Debug/" \
+  sed -e "s/^Port=.*/Port=$PORT/" -e "s/^DevCommands=.*/DevCommands=$DEV/" -e "s/^PortalNoRange=.*/PortalNoRange=$NORANGE/" -e "s/^MoveHandoffDelayMs=.*/MoveHandoffDelayMs=$HANDOFF/" -e "s/^DbReadFail=.*/DbReadFail=$READFAIL/" -e "s/^Level=.*/Level=Debug/" \
       -e "s#^Dir=.*#Dir=$(winpath "$RUN/logs")#" -e "s/^AllowDummyLogin=.*/AllowDummyLogin=true/" "$CONFIG_SRC" > "$RUN/ServerConfig.ini"
   unset JH_DATA_DIR
   port_free $PORT || { echo "REGRESS FAIL $W (포트 $PORT 사용 중)"; TOTAL_FAIL=1; continue; }
@@ -68,7 +73,7 @@ for W in $WHAT; do
   RAN=1; sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
   case "$W" in
     growth_*)  sql_file "$HERE/sql/growth_pre.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (전제 맞추기 실패)"; TOTAL_FAIL=1; continue; } ;;
-    auction_*) sql_file "$HERE/sql/reset_db.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (경매 정리 실패)"; TOTAL_FAIL=1; continue; } ;;
+    auction_*|read_err) sql_file "$HERE/sql/reset_db.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (경매 정리 실패)"; TOTAL_FAIL=1; continue; } ;;
   esac
   case "$W" in
   growth_*)
@@ -121,6 +126,7 @@ EOF
     growth_err)    (cd "$SC" && python -I -X utf8 growth_test.py $PORT err) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     auction_plain) (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py basic partial rejects dungeon) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     auction_race)  (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py race cancelrace) 2>&1 | tee -a "$RUN/test_out.txt" ;;
+    read_err)      (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py readfail; python -I -X utf8 quest_test.py $PORT readfail) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     raw)
       # DG3b: 시작 지점·거래 중 이동(PortalNoRange를 켜면 거리 거부를 보는 basic의 일부가 달라지므로 거리와 무관한 것만), SV8: 어긋난 z 바로잡기
       (cd "$SC" && python -I -X utf8 move_test.py starts trade height) 2>&1 | tee -a "$RUN/test_out.txt"
@@ -167,6 +173,11 @@ EOF
     echo "$last" | grep -qE "auction\([^)]*\)=[0-9]+/0 " || { bad=1; why="$why auctionDbInFlight"; }
     echo "$last" | grep -qE "quest\([^)]*\)=\S+ [0-9]+/0 0 " || { bad=1; why="$why questSave"; }
   fi
+  if [ "$W" = "read_err" ]; then
+    # 적은 읽기 오류가 하나도 빠지지 않고 나야 한다 — 빠지면 그 경로를 시험하지 못한 것이다
+    injected="$(cat "$RUN"/logs/*.log | grep -c "시험용 읽기 오류를 냅니다")"
+    [ "$injected" = "$(echo "$READFAIL" | tr ',' '\n' | grep -c :)" ] || { bad=1; why="$why readFail($injected)"; }
+  fi
   if [ "$W" = "cut" ]; then
     # 들어오기 잡보다 퇴장 잡이 먼저 온 경우를 실제로 거쳤는지 — 없으면 출발 전에 끊긴 것이라 시험이 되지 않는다
     grep -qh "들어오기 전에 끊김" "$RUN"/logs/*.log || { bad=1; why="$why cutBeforeArrive"; }
@@ -176,8 +187,8 @@ EOF
     echo "$last" | grep -q "acceptFails=0 " || { bad=1; why="$why acceptFails"; }
   fi
   [ "$quit_ok" = "1" ] && grep -qh "종료 완료" "$RUN"/logs/*.log || { bad=1; why="$why shutdown"; }
-  errs="$(cat "$RUN"/logs/*.log | grep -cE " ERROR ")"
-  [ "$errs" = "0" ] || { bad=1; why="$why ERROR"; grep -hE " ERROR " "$RUN"/logs/*.log | cut -c1-240 | head -5; }
+  errs="$(cat "$RUN"/logs/*.log | grep -E " ERROR " | grep -cvE "$ERR_OK")"
+  [ "$errs" = "0" ] || { bad=1; why="$why ERROR"; grep -hE " ERROR " "$RUN"/logs/*.log | grep -vE "$ERR_OK" | cut -c1-240 | head -5; }
   fails="$(grep -c "^FAIL" "$RUN/test_out.txt")"
   passes="$(grep -c "^PASS" "$RUN/test_out.txt")"
   echo "ERROR 줄 수: $errs" | tee -a "$RUN/test_out.txt"

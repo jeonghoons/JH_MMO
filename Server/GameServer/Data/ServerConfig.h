@@ -74,6 +74,9 @@ struct ServerConfig
 	// 포털 사용 요청의 거리 검사를 건너뛴다(DG3c 시험 — 원시 소켓 클라이언트가 사냥터 끝의 던전 입구까지 걷지 않고 요청). 그 밖의 검사는 그대로
 	bool portalNoRange = false;
 	bool devCommands = false;       // 개발용 패킷(CS_DEV_GIVE·CS_DEV_MONSTER)을 받는다(A3.3, D-152). 꺼져 있으면 NOT_ALLOWED
+	// DB 읽기를 도중에 한 번씩 실패시킨다: "이름:행,이름:행"(행은 1부터). 이름은 DatabaseWorker의 RowReader에 넘긴 이름(Player·AuctionBuy 등)
+	struct DbReadFail { std::string name; int row = 0; };
+	std::vector<DbReadFail> dbReadFails;
 	int dbItemFailEvery = 0;        // 0보다 크면 아이템 트랜잭션을 이 횟수마다 한 번 일부러 롤백한다(DB 실패 시험, D-162)
 	// 더미 봇이 처음 들어가는 Room(DG3b): town(기본 — 실제 규칙) / field(사냥터 Room에 바로) / split(들어오는 순서대로 번갈아). 구역으로 나뉜 레벨에서만 뜻이 있다
 	std::string dummyRoom = "town";
@@ -96,7 +99,7 @@ struct ServerConfig
 	std::string dummySpawnZoneFrom = "default", viewAuditFrom = "default", dbSaveDelayMsFrom = "default";
 	std::string loginWaitTimeoutSecFrom = "default", loginCloseForceSecFrom = "default", shutdownWaitSecFrom = "default";
 	std::string portalNoRangeFrom = "default";
-	std::string devCommandsFrom = "default", dbItemFailEveryFrom = "default";
+	std::string devCommandsFrom = "default", dbItemFailEveryFrom = "default", dbReadFailFrom = "default";
 	std::string mapNameFrom = "default";
 	std::string dataRootFrom = "default", dataTableFrom = "default", savedDirFrom = "default";
 	std::string maxDungeonInstancesFrom = "default", loadTimeoutSecFrom = "default";

@@ -245,6 +245,29 @@ namespace
 				if (!ParseInt(e.value, 0, 1000000, cfg.dbItemFailEvery)) { err = where + "DbItemFailEvery must be 0~1000000: '" + e.value + "'"; return false; }
 				cfg.dbItemFailEveryFrom = from;
 			}
+			else if (name == "Debug.DbReadFail")
+			{
+				cfg.dbReadFails.clear();
+				size_t begin = 0;
+				while (begin < e.value.size())
+				{
+					size_t end = e.value.find(',', begin);
+					if (end == std::string::npos) end = e.value.size();
+					const std::string item = e.value.substr(begin, end - begin);
+					begin = end + 1;
+
+					ServerConfig::DbReadFail fail;
+					const size_t colon = item.find(':');
+					if (colon == 0 || colon == std::string::npos || !ParseInt(item.substr(colon + 1), 1, 1000000, fail.row))
+					{
+						err = where + "DbReadFail must be empty or name:row,... (row >= 1): '" + item + "'";
+						return false;
+					}
+					fail.name = item.substr(0, colon);
+					cfg.dbReadFails.push_back(fail);
+				}
+				cfg.dbReadFailFrom = from;
+			}
 			else if (name == "World.MoveWaitTimeoutMs")
 			{
 				if (!ParseInt(e.value, 100, 600000, cfg.moveWaitTimeoutMs)) { err = where + "MoveWaitTimeoutMs must be 100~600000: '" + e.value + "'"; return false; }
@@ -431,4 +454,8 @@ void ServerConfig::Print() const
 	LOG_INFO("Config", "Debug.DevCommands         = {}  ({})", devCommands, devCommandsFrom);
 	LOG_INFO("Config", "Debug.PortalNoRange       = {}  ({})", portalNoRange, portalNoRangeFrom);
 	LOG_INFO("Config", "Debug.DbItemFailEvery     = {}  ({})", dbItemFailEvery, dbItemFailEveryFrom);
+	if (dbReadFails.empty())
+		LOG_INFO("Config", "Debug.DbReadFail          = (끔)  ({})", dbReadFailFrom);
+	for (const DbReadFail& f : dbReadFails)
+		LOG_INFO("Config", "Debug.DbReadFail          = {} {}번째 행  ({})", f.name, f.row, dbReadFailFrom);
 }

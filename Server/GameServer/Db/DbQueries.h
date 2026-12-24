@@ -19,7 +19,7 @@ namespace DbQueries
 
 	// 로그인 1단계 — 인증(SV1, D-372). 파라미터: 1 LoginId
 	// 결과: 계정이 있든 없든 상태 행 1개 — Found(1 = 있음), AccountId, PasswordSalt(16진 32자), PasswordHash(16진 64자), PasswordIter.
-	//   행을 못 읽으면 조회 오류(SERVER_ERROR), Found 0이면 없는 ID(NO_ACCOUNT)로 구분한다(DbConnection::Fetch가 끝·오류를 구분하지 못해서).
+	//   행을 못 읽으면 조회 오류(SERVER_ERROR), Found 0이면 없는 ID(NO_ACCOUNT)로 구분한다.
 	inline const wchar_t* const SelectAuth = L" \
         SELECT CASE WHEN A.AccountId IS NULL THEN 0 ELSE 1 END, ISNULL(A.AccountId, 0), \
                ISNULL(A.PasswordSalt, ''), ISNULL(A.PasswordHash, ''), ISNULL(A.PasswordIter, 0) \
@@ -115,7 +115,7 @@ namespace DbQueries
 	//   - 모든 UPDATE는 기대 상태(OwnerId·Location·EquipSlot·Count)를 WHERE에 적는다.
 	//   - 골드 UPDATE는 UpdatedAt을 건드리지 않는다(UpdatedAt NULL = 진행 상황을 저장한 적 없음, 로그인 HP 판단에 쓴다).
 	//   - @Fail = 1이면 끝에서 일부러 롤백한다(시험용 [Debug] DbItemFailEvery).
-	//   - 잠금 대기는 ITEM_LOCK_TIMEOUT_MS까지만 한다(넘으면 오류 1222 → CATCH에서 롤백). 누가 행을 잡고 있어도
+	//   - 잠금 대기는 아래 LOCK_TIMEOUT 5000(5초)까지만 한다(넘으면 오류 1222 → CATCH에서 롤백). 누가 행을 잡고 있어도
 	//     DB 작업 스레드와 그 플레이어의 itemOp가 끝없이 묶이지 않게 한다. 연결에 남는 설정이라 같은 연결의 다른 쿼리에도 적용된다.
 	inline const wchar_t* const ItemOpHead =
 		L"SET LOCK_TIMEOUT 5000; DECLARE @n INT = 0; DECLARE @R TABLE (Seq INT IDENTITY(1,1), Kind INT, V BIGINT); "

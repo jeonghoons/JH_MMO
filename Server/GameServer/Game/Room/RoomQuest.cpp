@@ -324,7 +324,7 @@ void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 	const bool inRoom = ctx.inRoom;
 	const shared_ptr<GameSession>& session = ctx.session;
 	vector<ItemInstance>& changed = ctx.changed;
-	if (!result.success)
+	if (!result.committed)
 	{
 		if (session) session->Send(PacketSerializer::MAKE_SC_QUEST_RESULT(Protocol::CS_QUEST_REQUEST, op.questId, Protocol::QUEST_RESULT_DB_ERROR));
 		return;
@@ -334,9 +334,9 @@ void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 	const int rewardExp = quest != nullptr ? quest->rewardExp : 0;
 	LOG_DEBUG("Quest", "완료 player={} uid={} quest={} 회수 {}행 보상 item={} gold=+{} 잔액={} exp=+{}", player->GetId(), op.playerUID, op.questId,
 		op.questTakes.size(), op.itemId, op.goldDelta, result.gold, rewardExp);
-	if (!inRoom)
+	if (!inRoom || !result.success)
 	{
-		// 결과를 기다리는 동안 접속이 끊겨 방을 나갔다: 아이템·골드·퀘스트 상태는 DB에 들어갔고 다음 로그인 때 읽는다.
+		// 결과를 기다리는 동안 접속이 끊겨 방을 나갔거나, 완료는 커밋됐는데 새 행 번호·잔액을 다 읽지 못해 접속을 끊었다: 아이템·골드·퀘스트 상태는 DB에 들어갔고 다음 로그인 때 읽는다.
 		// 보상 경험치만은 이 트랜잭션에 없다(레벨·경험치는 진행 상황 저장이 통째로 쓴다) — 완료 행은 이미 남았으므로 여기서 더해
 		// 마지막 진행 상황 저장에 실리게 한다(패킷·명부 통지 없음). 다른 Room으로 옮긴 플레이어의 필드는 만지지 않는다(CheckDbResultOwner가 끊었다).
 		const shared_ptr<Room> owner = player->GetCurrentRoom();

@@ -77,9 +77,9 @@ private:
 	// 아이템 트랜잭션 틀(DbQueries::ItemOpHead/ItemOpTail)의 쿼리를 실행하고 결과 행(Ok, Kind, V)을 읽는다.
 	// 파라미터는 부르는 쪽이 미리 바인딩한다. 연결은 돌려놓지 않는다(부르는 쪽이 Push).
 	DB_ItemOpResult RunItemQuery(DbConnection* dbConn, const wchar_t* query, const char* kindName, int64_t playerUID, bool forceFail);
-	// 로그인의 두 번째 조회(Q1): 그 캐릭터의 Player_Quest 행을 읽는다. 실행에 실패하면 false(로그인을 거부한다).
+	// 로그인의 두 번째 조회(Q1): 그 캐릭터의 Player_Quest 행을 읽는다. 끝까지 읽지 못하면 false(로그인을 거부한다).
 	bool ReadPlayerQuests(DbConnection* dbConn, int64_t playerUID, vector<DB_QuestRow>& out);
-	// 판매 중인 등록을 읽는다. sellerUID가 0이면 전부, 아니면 그 판매자 것만.
+	// 판매 중인 등록을 읽는다. sellerUID가 0이면 전부, 아니면 그 판매자 것만. 끝까지 읽지 못하면 false.
 	bool ReadListings(DbConnection* dbConn, int64_t sellerUID, vector<DB_AuctionListing>& out);
 
 private:

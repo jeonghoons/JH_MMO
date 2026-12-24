@@ -73,7 +73,7 @@ bool DbConnection::Execute(const WCHAR* query)
 	return false;
 }
 
-bool DbConnection::Fetch()
+FetchResult DbConnection::Fetch()
 {
 	SQLRETURN ret = ::SQLFetch(_statement);
 
@@ -81,15 +81,15 @@ bool DbConnection::Fetch()
 	{
 	case SQL_SUCCESS:
 	case SQL_SUCCESS_WITH_INFO:
-		return true;
+		return FetchResult::Row;
 
 	case SQL_NO_DATA:
-		return false;
+		return FetchResult::End;
 
 	case SQL_ERROR:
 	default:
 		HandleError(ret);
-		return false;
+		return FetchResult::Error;
 	}
 }
 

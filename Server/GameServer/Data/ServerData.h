@@ -166,7 +166,8 @@ struct DB_ItemOp {
 
 struct DB_ItemOpResult {
 	bool success = false;
-	bool unknown = false;            // 실패인데 롤백됐는지 알 수 없다(실행 오류·결과 행 없음). DB에 반영됐을 수도 있다
+	bool unknown = false;            // 실패인데 롤백이 확인되지 않았다(실행 오류·읽기 오류·결과 행 없음). DB에 반영됐을 수도 있다
+	bool committed = false;          // 성공 상태 행을 읽어 커밋을 확인했다. unknown과 함께 참이면 커밋됐지만 나머지 결과(새 행 번호·잔액)를 다 읽지 못한 것이다
 	std::vector<int64_t> newDbIds;   // Give: newCounts 순서대로 발급된 ItemDbId
 	int64_t gold = -1;               // 골드를 바꿨으면 바뀐 뒤 잔액, 아니면 -1
 	int64_t gold2 = -1;              // Trade: 상대(B)의 바뀐 뒤 잔액, 골드가 오가지 않았으면 -1

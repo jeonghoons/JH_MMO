@@ -14,8 +14,8 @@
 ### 통합 시험
 
 - `Server/Tests/Integration/`은 서버를 띄워 Python 원시 소켓으로 붙는 각본 시나리오입니다(Test1~4 계정, 검사마다 PASS/FAIL, DB 값 대조).
-- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`raw`·`cut`·`net`·`login`과 정상 종료 `shutdown`입니다. 앞 여덟 묶음의 기대 PASS 수는 `regress.sh`의 `WANT`가 정하고, `shutdown`은 네 묶음이 모두 통과했는지로 봅니다.
-- 회귀의 `auction_*`·`raw`·`cut`·`net`·`login` 묶음은 개발 서버 기본 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고 차 있으면 그 묶음을 실패로 세며, 남의 서버는 끄지 않습니다.
+- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`read_err`·`raw`·`cut`·`net`·`login`과 정상 종료 `shutdown`입니다. 앞 아홉 묶음의 기대 PASS 수는 `regress.sh`의 `WANT`가 정하고, `shutdown`은 네 묶음이 모두 통과했는지로 봅니다.
+- 회귀의 `auction_*`·`read_err`·`raw`·`cut`·`net`·`login` 묶음은 개발 서버 기본 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고 차 있으면 그 묶음을 실패로 세며, 남의 서버는 끄지 않습니다.
 - `monster_ai.sh`는 몬스터 AI 시험입니다. Test 계정을 사냥터 지정 위치에 바로 넣고, 숲에는 1006만 두고 숲 우두머리 자리에 사제(1008)를 세운 데이터 사본을 씁니다.
 - `boss.sh`는 보스 전투 시험입니다. `DevCommands=true`와 숲 일반 몬스터를 뺀 데이터 사본으로, 숲 보스 자리를 1003과 1005로 바꿔 두 번 돌립니다.
 - 시험 클라이언트는 직선으로만 걷습니다. 마을 소품이나 스폰 구역을 옮기면 `NavGenerator --query`의 `move`로 `scenarios/`의 고정 경로(`move_test.py`의 `ROUTE_101`, `quest_test.py`의 `route_to_quest_npc`, `auction_test.py`의 `route_to_npc`, 던전 길은 `dg4_test.py`의 `ROUTE`)와 사냥 자리(`party_test.py`의 `HUNT`)를 확인합니다. 시작 자리는 시작 지점에서 반경 3m(걷는 자리로 보정되면 최대 4m)로 흩어지므로 흩어진 자리에서도 질의합니다. 시험이 받아들이는 상한은 4.5m입니다. 빠지면 "포털까지 걷지 못함"으로 가끔씩만 실패합니다.

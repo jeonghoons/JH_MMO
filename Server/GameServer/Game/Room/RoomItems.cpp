@@ -625,9 +625,9 @@ void RoomItems::ApplyDiscardResult(ItemOpContext& ctx)
 	const DB_ItemOpResult& result = ctx.result;
 	const bool inRoom = ctx.inRoom;
 	const shared_ptr<GameSession>& session = ctx.session;
-	if (!result.success)
+	if (!result.committed)
 	{
-		// 결과를 알 수 없을 때도 드랍을 만들지 않는다(DB에 행이 남아 있을 수 있어, 만들면 복제가 된다).
+		// 커밋을 확인하지 못했으면 드랍을 만들지 않는다(DB에 행이 남아 있을 수 있어, 만들면 복제가 된다).
 		if (session) session->Send(PacketSerializer::MAKE_SC_ITEM_RESULT(Protocol::CS_DROP_ITEM, Protocol::ITEM_RESULT_DB_ERROR));
 		return;
 	}
@@ -707,7 +707,7 @@ void RoomItems::ApplyUseResult(ItemOpContext& ctx)
 	const bool inRoom = ctx.inRoom;
 	const shared_ptr<GameSession>& session = ctx.session;
 	vector<ItemInstance>& changed = ctx.changed;
-	if (!result.success)
+	if (!result.committed)
 	{
 		if (session) session->Send(PacketSerializer::MAKE_SC_ITEM_RESULT(Protocol::CS_USE_ITEM, Protocol::ITEM_RESULT_DB_ERROR));
 		return;

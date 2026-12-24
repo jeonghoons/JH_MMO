@@ -14,6 +14,8 @@
 #   err     (DevCommands=false, DbSaveDelayMs=400) TOO_FAR · 없는 NPC·상점 NPC·없는 퀘스트 id NO_QUEST
 #           · 요청 연타(한 번만 수락, 나머지 TOO_FREQUENT/BUSY/NOT_FINISHED) · 1:1 거래 중 IN_TRADE · 더미 봇 NOT_ALLOWED · 사망 DEAD · 깨진 패킷 뒤에도 서버 정상
 #   fail    (DbItemFailEvery=2) 롤백된 수락·완료는 DB_ERROR이고 DB·메모리가 그대로, 다시 요청하면 성공
+#   readfail (DbReadFail=Use:2,Discard:2,QuestComplete:2, DevCommands=true) 커밋을 확인한 뒤 나머지 결과를 읽다 오류 → 접속은 끊기지만
+#           다시 로그인해도 되살릴 수 없는 효과(물약 효과, 버린 아이템의 드랍, 보상 경험치)는 남는다
 #   ladder  (DevCommands=true, 원본 테이블 — 사냥터 세 갈래 길 GP4) 표 8행·새 의뢰 4~8 수락 → 4번 가죽 9개 NOT_ENOUGH_ITEM · 10개 회수 + 보상·경험치
 # 판정 줄은 "PASS <이름>" / "FAIL <이름>: 이유". 묶음 끝에서 DB 합계(아이템 수량 합, 보유 골드 + 수령함 골드)가 "개발 지급 + 퀘스트 보상 − 회수(·버린 것)"만큼만 변했는지 본다.
 # 공용 코드: DG3b movekit·DG2 party_test·DG3c dungeon_test·DG4 dg4_test(던전 길 따라 걷기)·A4.3 auction_test(아이템·경매 요청)·B2 growth_test(경험치·처치).
@@ -28,7 +30,7 @@ mk, pt, dt, rs = gt.mk, gt.pt, at.dt, at.rs
 CS_QUEST_REQUEST = 1038   # 요청 하나(D-264) — 서버가 상태로 수락·완료를 정한다
 CS_QUEST_ACCEPT = CS_QUEST_COMPLETE = CS_QUEST_REQUEST   # 시험 안의 이름(의도)만 남김 — 보내는 패킷은 같다
 SC_QUEST_LIST, SC_QUEST_UPDATE, SC_QUEST_RESULT, SC_MAIL_NOTICE = 2042, 2043, 2044, 2045
-CS_DROP_ITEM, CS_TRADE_CANCEL = 1014, 1023
+CS_DROP_ITEM, CS_USE_ITEM, CS_TRADE_CANCEL = 1014, 1015, 1023
 Q_NONE, Q_ACTIVE, Q_DONE = 0, 1, 2
 (R_SUCCESS, R_NOT_IN_ROOM, R_DEAD, R_BUSY, R_TOO_FREQUENT, R_NOT_ALLOWED, R_NO_QUEST, R_TOO_FAR, R_IN_TRADE, R_ALREADY_ACTIVE, R_ALREADY_DONE,
  R_NOT_ACTIVE, R_NOT_FINISHED, R_NOT_ENOUGH_ITEM, R_INVENTORY_FULL, R_GOLD_FULL, R_DB_ERROR) = range(1, 18)
@@ -40,6 +42,7 @@ QUEST_NPC_TEMPLATE = 1003
 QUEST_NPC_GUESS = 900000002         # 마을 Room의 세 번째 NPC 마커(NPC_ID_BEGIN + 2) — NPC가 시야에 없을 때(사냥터·죽은 뒤) 쓰는 id
 SHOP_RANGE = 400.0
 ITEM_HORN, ITEM_JUNK, ITEM_HEAD, ITEM_POTION = 8052, 1101, 1101, 8001
+POTION_HEAL = int(gt.ITEMS[ITEM_POTION]["UseValue"])
 GAP = at.GAP
 
 check, log, pump_all, wait_all = gt.check, gt.log, pt.pump_all, pt.wait_all
@@ -882,7 +885,51 @@ def t_ladder():
     expect_totals("ladder-db-totals", start)
 
 
-CASES = {"main": t_main, "cut": t_cut, "dungeon": t_dungeon, "mail": t_mail, "err": t_err, "fail": t_fail, "ladder": t_ladder}
+def t_readfail():
+    start = begin()
+    c = Q("Test4").enter()
+    potion = next(iter(c.bag(ITEM_POTION)))
+
+    # ---- 물약(Test4, HP 650/1000): 회복한 HP가 마지막 저장에 실린다(자연 회복은 접속 5초 뒤부터라 로그인하자마자 쓴다) ----
+    hp0 = c.stat["hp"]
+    c.send(CS_USE_ITEM, rs.f_int(1, potion))
+    wait_all([c], lambda: c.closed, 8.0, "나머지 결과를 읽지 못한 사용 뒤 접속 종료")
+    EXPECT["items"] -= 1
+    c, _ = at_relogin("Test4")
+    check("readfail-use", c.stat["hp"] == hp0 + POTION_HEAL, f"DB에서는 썼는데 HP {hp0} → {c.stat['hp']} (기대 {hp0 + POTION_HEAL})")
+
+    # ---- 버리기(Test4): 가방에서 사라진 스택이 바닥에 있다 ----
+    w = Q("Test3").enter()
+    cs = [c, w]
+    to_quest_npc(c, w)   # 로그인마다 시작 지점이 달라 서로 시야 밖일 수 있다
+    have = c.bag(ITEM_POTION)[potion][1]
+    drops = lambda: {i for i, o in w.objects.items() if o[0] == mk.TYPE_ITEM}
+    before = drops()
+    c.pump(GAP)
+    c.send(CS_DROP_ITEM, rs.f_int(1, potion))
+    wait_all(cs, lambda: c.closed, 8.0, "나머지 결과를 읽지 못한 버리기 뒤 접속 종료")
+    pump_all([w], 0.5)
+    EXPECT["items"] -= have
+    check("readfail-discard", len(drops() - before) == 1 and db_item_sum("Test4", ITEM_POTION) == 0, f"바닥에 새로 생긴 드랍 {len(drops() - before)}개, DB에 남은 물약 {db_item_sum('Test4', ITEM_POTION)}")
+
+    # ---- 퀘스트 완료(Test3): 보상 경험치까지 남는다 ----
+    check("readfail-accept", accept(w, 4) == ("ok", Q_ACTIVE, 0), "수락")
+    exp_r, gold_r, item_r, cnt_r = reward_of(4)
+    need = int(QUEST[4]["Count"])
+    at.give(w, int(QUEST[4]["TargetId"]), need, [w])
+    want, gold0 = after_exp(w.level, w.exp, exp_r), w.gold
+    w.pump(GAP)
+    w.send_quest(CS_QUEST_COMPLETE, 4)
+    wait_all([w], lambda: w.closed, 8.0, "나머지 결과를 읽지 못한 완료 뒤 접속 종료")
+    EXPECT["items"] += cnt_r - need; EXPECT["gold"] += gold_r
+    w, _ = at_relogin("Test3")
+    check("readfail-quest", w.quests.get(4) == (Q_DONE, 0) and w.gold == gold0 + gold_r, f"퀘스트 {w.quests} 골드 {gold0} → {w.gold}")
+    check("readfail-exp", (w.level, w.exp) == want and db_player("Test3")[:2] == want, f"레벨·경험치 {(w.level, w.exp)} DB {db_player('Test3')} 기대 {want}")
+    close_all([w])
+    expect_totals("readfail-db-totals", start)
+
+
+CASES = {"main": t_main, "cut": t_cut, "dungeon": t_dungeon, "mail": t_mail, "err": t_err, "fail": t_fail, "readfail": t_readfail, "ladder": t_ladder}
 if __name__ == "__main__":
     for name in sys.argv[2:]:
         try:

@@ -51,7 +51,7 @@ void AuctionService::Init(vector<DB_AuctionListing> rows)
 		listing.id = row.listingId;
 		listing.sellerUID = row.sellerUID;
 		listing.itemId = row.itemId;
-		listing.count = row.count;
+		listing.stock = Stock(row.count);
 		listing.unitPrice = row.unitPrice;
 		listing.expireAtMs = nowMs + static_cast<long long>(row.remainSec) * 1000;
 		if (row.remainSec <= 0) ++overdue;
@@ -91,7 +91,7 @@ int64_t AuctionService::SortValue(const Listing& listing, int sort)
 {
 	switch (sort)
 	{
-	case Protocol::AUCTION_SORT_TOTAL_PRICE: return listing.unitPrice * static_cast<int64_t>(listing.count);
+	case Protocol::AUCTION_SORT_TOTAL_PRICE: return listing.unitPrice * static_cast<int64_t>(listing.stock.count);
 	case Protocol::AUCTION_SORT_REMAIN: return listing.expireAtMs;
 	default: return listing.unitPrice;
 	}
@@ -120,12 +120,11 @@ void AuctionService::IndexErase(const Listing& listing)
 	if (item != _byItem.end() && item->second[0].empty()) _byItem.erase(item);
 }
 
-void AuctionService::AddListing(const Listing& source)
+bool AuctionService::AddListing(const Listing& source)
 {
-	if (_listings.count(source.id) > 0) return;
+	if (_listings.count(source.id) > 0 || _closed.count(source.id) > 0) return false;
 
 	Listing listing = source;
-	listing.reserved = 0;
 	listing.inFlightBuys = 0;
 	listing.closing = false;
 	listing.needVerify = false;
@@ -134,6 +133,7 @@ void AuctionService::AddListing(const Listing& source)
 	_bySeller[listing.sellerUID].push_back(listing.id);
 	IndexInsert(listing);
 	Metrics::AuctionListings.store(static_cast<int>(_listings.size()));
+	return true;
 }
 
 void AuctionService::RemoveListing(int64_t listingId, Protocol::AuctionResult closedReason)
@@ -165,23 +165,27 @@ void AuctionService::RemoveListing(int64_t listingId, Protocol::AuctionResult cl
 	}
 }
 
-int32_t AuctionService::NextCountAfterBuy(int32_t memoryCount, int64_t dbRemain)
+void AuctionService::Stock::ApplyBuy(int64_t dbRemain)
 {
 	// DB 값은 0 이상, 메모리 값 이하로 자른다(int32 범위 — 수량은 MaxStack 이하).
-	return static_cast<int32_t>(max<int64_t>(0, min<int64_t>(memoryCount, dbRemain)));
+	count = static_cast<int32_t>(max<int64_t>(0, min<int64_t>(count, dbRemain)));
 }
 
-void AuctionService::SetCount(Listing& listing, int32_t count)
+void AuctionService::SetStock(Listing& listing, const Stock& stock)
 {
-	if (count <= 0)
+	if (stock.count <= 0)
 	{
 		RemoveListing(listing.id, Protocol::AUCTION_RESULT_SOLD);
 		return;
 	}
-	if (count == listing.count) return;
+	if (stock.count == listing.stock.count)
+	{
+		listing.stock = stock;
+		return;
+	}
 	// 총액 색인의 값이 바뀌므로 빼고 다시 넣는다(빼는 것은 바꾸기 전 값으로).
 	IndexErase(listing);
-	listing.count = count;
+	listing.stock = stock;
 	IndexInsert(listing);
 }
 
@@ -205,7 +209,7 @@ void AuctionService::FillInfo(Protocol::AuctionListingInfo* out, const Listing& 
 {
 	out->set_listing_id(listing.id);
 	out->set_item_id(listing.itemId);
-	out->set_count(listing.count);
+	out->set_count(listing.stock.count);
 	out->set_unit_price(listing.unitPrice);
 	out->set_remain_sec(static_cast<int32_t>(max<long long>(0, (listing.expireAtMs - nowMs) / 1000)));
 	out->set_mine(listing.sellerUID == viewerUID);
@@ -367,13 +371,13 @@ void AuctionService::BeginOp(shared_ptr<Room> room, shared_ptr<Player> player, D
 		if (listing->closing || nowMs >= listing->expireAtMs) { reject(Protocol::AUCTION_RESULT_ALREADY_CLOSED); return; }
 		// 결과를 알 수 없는 실패 뒤 DB 상태를 다시 읽는 중이다 — 메모리 수량을 믿을 수 없다.
 		if (listing->needVerify) { reject(Protocol::AUCTION_RESULT_LISTING_BUSY); return; }
-		const int32_t available = listing->count - listing->reserved;
+		const int32_t available = listing->stock.available;
 		if (available <= 0) { reject(Protocol::AUCTION_RESULT_SOLD); return; }
 		if (op.auctionBuyCount > available) { reject(Protocol::AUCTION_RESULT_NOT_ENOUGH_COUNT, available); return; }
 		// 수량 ≤ 남은 수량(≤ MaxStack)이고 단가 ≤ 20억이라 곱은 int64 안이다.
 		const int64_t cost = listing->unitPrice * static_cast<int64_t>(op.auctionBuyCount);
 		if (op.auctionGold < cost) { reject(Protocol::AUCTION_RESULT_NOT_ENOUGH_GOLD); return; }
-		listing->reserved += op.auctionBuyCount;
+		listing->stock.Reserve(op.auctionBuyCount);
 		listing->inFlightBuys += 1;
 		op.auctionUnitPrice = listing->unitPrice;
 		op.auctionSellerUID = listing->sellerUID;
@@ -410,12 +414,12 @@ void AuctionService::OnOpDone(shared_ptr<Room> room, shared_ptr<Player> player, 
 			listing.id = result.listingId;
 			listing.sellerUID = op.playerUID;
 			listing.itemId = op.itemId;
-			listing.count = op.auctionCount;
+			listing.stock = Stock(op.auctionCount);
 			listing.unitPrice = op.auctionUnitPrice;
 			listing.expireAtMs = NowMs() + static_cast<long long>(op.auctionDurationSec) * 1000;
 			AddListing(listing);
 			Metrics::AuctionRegistered.fetch_add(1);
-			LOG_DEBUG("Auction", "등록 listing={} seller={} item={} count={} unit={}", listing.id, listing.sellerUID, listing.itemId, listing.count, listing.unitPrice);
+			LOG_DEBUG("Auction", "등록 listing={} seller={} item={} count={} unit={}", listing.id, listing.sellerUID, listing.itemId, listing.stock.count, listing.unitPrice);
 		}
 		else if (result.unknown)
 		{
@@ -425,30 +429,29 @@ void AuctionService::OnOpDone(shared_ptr<Room> room, shared_ptr<Player> player, 
 		break;
 	case ItemOpKind::AuctionBuy:
 	{
-		// 예약을 돌려준다(성공이면 아래에서 남은 수량을 줄인다).
 		Listing* listing = Find(op.listingId);
 		if (listing != nullptr)
-		{
-			listing->reserved = max(0, listing->reserved - op.auctionBuyCount);
 			listing->inFlightBuys = max(0, listing->inFlightBuys - 1);
-		}
 
-		if (result.success)
+		if (result.committed)
 		{
-			// 판매가 성사된 지점이다: 판매자가 접속 중이면 수령함 알림(팔린 수량·대금)을 보낸다(D-262). 명부는 WorldService의 것이라 그 잡으로 넘긴다.
+			// 판매가 성사된 지점이다(나머지 결과를 읽지 못했어도 대금은 우편으로 갔다): 판매자가 접속 중이면 수령함 알림(팔린 수량·대금)을 보낸다(D-262). 명부는 WorldService의 것이라 그 잡으로 넘긴다.
 			const int64_t gold = op.auctionUnitPrice * static_cast<int64_t>(op.auctionBuyCount);
 			GWorld->PushJob(&WorldService::NotifySeller, op.auctionSellerUID,
 				PacketSerializer::MAKE_SC_MAIL_NOTICE(Protocol::MAIL_KIND_SALE_GOLD, op.auctionItemId, op.auctionBuyCount, gold, op.listingId));
 			Metrics::AuctionBought.fetch_add(1);
+		}
+		if (result.success)
+		{
 			if (result.auctionRemain > 0) Metrics::AuctionPartialBuys.fetch_add(1);
 			LOG_DEBUG("Auction", "구매 listing={} player={} count={} unit={} remain={}", op.listingId, op.playerUID, op.auctionBuyCount, op.auctionUnitPrice, result.auctionRemain);
 
 			if (listing != nullptr)
 			{
-				// 결과가 커밋 순서와 다르게 도착해도 맞도록 메모리 값과 DB가 알려 준 값 중 작은 것을 쓴다(NextCountAfterBuy).
-				const int32_t next = NextCountAfterBuy(listing->count, result.auctionRemain);
+				Stock next = listing->stock;
+				next.ApplyBuy(result.auctionRemain);
 				const bool verifyAfter = listing->needVerify && listing->inFlightBuys == 0;
-				SetCount(*listing, next);   // 0이면 목록에서 빠진다(listing이 무효가 됨)
+				SetStock(*listing, next);   // 0이면 목록에서 빠진다(listing이 무효가 됨)
 				if (verifyAfter) VerifyListing(op.listingId);
 			}
 		}
@@ -508,7 +511,7 @@ void AuctionService::OnListingVerified(int64_t listingId, int state, int count)
 		// 아직 판매 중이다(트랜잭션이 롤백됐거나 일부만 반영됨) — DB의 남은 수량으로 맞추고 표시를 푼다.
 		listing->needVerify = false;
 		listing->closing = false;
-		SetCount(*listing, count);
+		SetStock(*listing, Stock(count));
 		return;
 	}
 	LOG_INFO("Auction", "등록 {} 은 DB에서 판매 중이 아닙니다(State {}) — 목록에서 뺍니다", listingId, state);
@@ -531,20 +534,19 @@ void AuctionService::OnSellerRead(int64_t sellerUID, vector<DB_AuctionListing> r
 		return;
 	}
 
-	// 목록에 없는 것만 넣는다. 그 사이 팔려서 뺀 등록이 다시 들어가는 드문 경우는, 다음 구매가 롤백된 뒤 VerifyListing이 걸러 낸다.
+	// 목록에 없는 것만 넣는다. 읽는 사이에 팔리거나 끝나 뺀 등록은 읽은 행이 옛 상태이므로 넣지 않는다.
 	const long long nowMs = NowMs();
 	for (const DB_AuctionListing& row : rows)
 	{
-		if (_listings.count(row.listingId) > 0) continue;
 		Listing listing;
 		listing.id = row.listingId;
 		listing.sellerUID = row.sellerUID;
 		listing.itemId = row.itemId;
-		listing.count = row.count;
+		listing.stock = Stock(row.count);
 		listing.unitPrice = row.unitPrice;
 		listing.expireAtMs = nowMs + static_cast<long long>(row.remainSec) * 1000;
-		AddListing(listing);
-		LOG_INFO("Auction", "판매자 {} 의 등록 {} 을 DB에서 읽어 목록에 넣었습니다", sellerUID, row.listingId);
+		if (AddListing(listing))
+			LOG_INFO("Auction", "판매자 {} 의 등록 {} 을 DB에서 읽어 목록에 넣었습니다", sellerUID, row.listingId);
 	}
 }
 
@@ -620,7 +622,7 @@ void AuctionService::OnExpireDone(vector<int64_t> requested, DB_ItemOpResult res
 		if (const Listing* listing = Find(id))
 		{
 			GWorld->PushJob(&WorldService::NotifySeller, listing->sellerUID,
-				PacketSerializer::MAKE_SC_MAIL_NOTICE(Protocol::MAIL_KIND_EXPIRED, listing->itemId, listing->count, 0, id));
+				PacketSerializer::MAKE_SC_MAIL_NOTICE(Protocol::MAIL_KIND_EXPIRED, listing->itemId, listing->stock.count, 0, id));
 		}
 		RemoveListing(id, Protocol::AUCTION_RESULT_ALREADY_CLOSED);
 	}

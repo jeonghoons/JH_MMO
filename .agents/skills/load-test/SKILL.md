@@ -83,7 +83,7 @@ Server/Binaries/<구성>/GameServer.exe --roll-drops <횟수>
 - `BotAccountPrefix=bot_`는 계정 봇(`bot_0`~`bot_4999`)용이고, 계정은 `Server/Tests/Load/make_bot_accounts.py`로 만듭니다.
 - `DummyRoom=town|field|split|spread`와 `DummySpawnZone=x,y,r[,n];...`는 봇 첫 배치를 정합니다.
 - `ViewAudit=true`는 시야 목록을 전수 검사하므로 부하 측정 때는 끕니다.
-- `DbSaveDelayMs`, `DbItemFailEvery`, `MoveHandoffDelayMs`는 DB 지연·실패·Room 이동 지연 시험에 씁니다.
+- `DbSaveDelayMs`, `DbItemFailEvery`, `DbReadFail`, `MoveHandoffDelayMs`는 DB 지연·쓰기 실패·읽기 실패·Room 이동 지연 시험에 씁니다.
 - `PortalNoRange=true`, `DevCommands=true`
 
 ## 봇 인자(DummyClient)

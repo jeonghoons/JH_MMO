@@ -9,6 +9,44 @@
 #include "Game/Room/RoomItems.h"
 #include "Game/Room/RoomQuest.h"
 
+namespace
+{
+	// 시험용([Debug] DbReadFail): name 읽기의 row번째 행(1부터)에서 오류를 낼 차례인가. 적힌 항목마다 한 번만 낸다.
+	bool TakeReadFail(const char* name, int row)
+	{
+		static mutex lock;
+		static vector<ServerConfig::DbReadFail> left = GServerConfig.dbReadFails;
+		if (GServerConfig.dbReadFails.empty()) return false;
+
+		lock_guard guard(lock);
+		const auto it = find_if(left.begin(), left.end(), [&](const ServerConfig::DbReadFail& f) { return f.name == name && f.row == row; });
+		if (it == left.end()) return false;
+		left.erase(it);
+		LOG_WARN("DB", "시험용 읽기 오류를 냅니다 ({} {}번째 행)", name, row);
+		return true;
+	}
+
+	// 실행한 쿼리의 행을 끝까지 읽는다. Next가 false로 끝난 뒤 Failed면 오류로 멈춘 것이라 읽은 행이 일부일 수 있다.
+	class RowReader
+	{
+	public:
+		RowReader(DbConnection& dbConn, const char* name) : _dbConn(dbConn), _name(name) {}
+		bool Next()
+		{
+			const FetchResult fetched = TakeReadFail(_name, ++_row) ? FetchResult::Error : _dbConn.Fetch();
+			_failed = fetched == FetchResult::Error;
+			return fetched == FetchResult::Row;
+		}
+		bool Failed() const { return _failed; }
+
+	private:
+		DbConnection& _dbConn;
+		const char* _name;      // [Debug] DbReadFail에 적는 이름
+		int _row = 0;
+		bool _failed = false;
+	};
+}
+
 // 연결 문자열은 ServerConfig([Database] ConnectionString 또는 환경변수 JH_DB_CONNECTION)에서 받는다.
 DatabaseWorker::DatabaseWorker(HANDLE iocpHandle, int num_connections, const wstring& connectionString) : _iocpHandle(iocpHandle)
 {
@@ -67,7 +105,7 @@ bool DatabaseWorker::CheckSchemaVersion()
 	int32_t dbVersion = -1;
 	SQLLEN versionLen = 0;
 	dbConn->BindCol(1, &dbVersion, &versionLen);
-	const bool read = dbConn->Execute(DbQueries::SelectSchemaVersion) && dbConn->Fetch();
+	const bool read = dbConn->Execute(DbQueries::SelectSchemaVersion) && dbConn->Fetch() == FetchResult::Row;
 	dbConn->Unbind();
 	_dbConnectionPool->Push(dbConn);
 
@@ -150,7 +188,7 @@ void DatabaseWorker::TryLogin(shared_ptr<GameSession> session, string recvId, st
 			dbConn->BindCol(4, hashHex, sizeof(hashHex), &len[3]) &&
 			dbConn->BindCol(5, &iterations, &len[4]);
 
-		fetched = bound && dbConn->Execute(DbQueries::SelectAuth) && dbConn->Fetch();
+		fetched = bound && dbConn->Execute(DbQueries::SelectAuth) && dbConn->Fetch() == FetchResult::Row;
 		dbConn->Unbind();
 		_dbConnectionPool->Push(dbConn);
 	}
@@ -264,7 +302,8 @@ void DatabaseWorker::LoadPlayer(shared_ptr<GameSession> session, int64_t account
 	if (dbConn->Execute(DbQueries::SelectPlayer))
 	{
 		bool hasRow = false;
-		while (dbConn->Fetch())
+		RowReader rows(*dbConn, "Player");
+		while (rows.Next())
 		{
 			hasRow = true;
 			// 아이템이 없는 캐릭터는 LEFT JOIN의 빈 행(ItemDbId 0) 하나가 온다.
@@ -273,7 +312,13 @@ void DatabaseWorker::LoadPlayer(shared_ptr<GameSession> session, int64_t account
 		}
 		outPlayerData.playerUID = outPlayerInfo.playerUID;
 
-		if (false == hasRow)
+		if (rows.Failed())
+		{
+			// 일부만 읽은 아이템으로 들이면 로그인 보정이 그 상태를 DB에 저장한다
+			LOG_ERROR("DB", "캐릭터·아이템을 끝까지 읽지 못해 로그인을 거부합니다 (AccountId {})", accountUID);
+			GLobby->PushJob(&AuthLobby::OnLoadFailed, session, accountUID, loadId, readStartUs);
+		}
+		else if (false == hasRow)
 		{
 			// 계정은 있는데 캐릭터가 없다(가입은 한 트랜잭션이라 정상이면 생기지 않음)
 			LOG_ERROR("DB", "AccountId {} 의 캐릭터(Player_Info)가 없어 로그인을 거부합니다", accountUID);
@@ -313,14 +358,16 @@ bool DatabaseWorker::ReadPlayerQuests(DbConnection* dbConn, int64_t playerUID, v
 	dbConn->BindCol(2, &row.state, &colLen[1]);
 	dbConn->BindCol(3, &row.progress, &colLen[2]);
 
-	const bool executed = dbConn->Execute(DbQueries::SelectPlayerQuests);
-	if (executed)
+	bool read = dbConn->Execute(DbQueries::SelectPlayerQuests);
+	if (read)
 	{
-		while (dbConn->Fetch())
+		RowReader rows(*dbConn, "PlayerQuests");
+		while (rows.Next())
 			out.push_back(row);
+		read = !rows.Failed();
 	}
 	dbConn->Unbind();
-	return executed;
+	return read;
 }
 
 void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, string recvPw, int playerType)
@@ -378,7 +425,7 @@ void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, s
 		starterItems.emplace_back(static_cast<int>(item->slot), item->itemId);
 	const wstring query = DbQueries::BuildSignUp(starterItems);
 
-	const bool success = dbConn->Execute(query.c_str()) && dbConn->Fetch() && ok == 1;
+	const bool success = dbConn->Execute(query.c_str()) && dbConn->Fetch() == FetchResult::Row && ok == 1;
 	if (success)
 	{
 		LOG_DEBUG("DB", "회원가입 및 캐릭터 자동생성 성공 - ID : {}", recvId);
@@ -557,15 +604,13 @@ DB_ItemOpResult DatabaseWorker::RunItemOp(DB_ItemOp& op)
 
 DB_ItemOpResult DatabaseWorker::RunItemQuery(DbConnection* dbConn, const wchar_t* query, const char* kindName, int64_t playerUID, bool forceFail)
 {
-
 	// 결과 행: Ok, Kind(0 상태 · 1 새 ItemDbId · 2·3 골드 잔액 · 4~9 경매), V  (DbQueries.h "아이템 트랜잭션")
 	int32_t outOk = 0;
 	int32_t outKind = 0;
 	int64_t outValue = 0;
 	SQLLEN colLen[3] = { 0 };
-	dbConn->BindCol(1, &outOk, &colLen[0]);
-	dbConn->BindCol(2, &outKind, &colLen[1]);
-	dbConn->BindCol(3, &outValue, &colLen[2]);
+	// 묶지 못한 채 실행하면 커밋됐어도 Ok가 0으로 남아 롤백으로 잘못 본다
+	const bool bound = dbConn->BindCol(1, &outOk, &colLen[0]) && dbConn->BindCol(2, &outKind, &colLen[1]) && dbConn->BindCol(3, &outValue, &colLen[2]);
 
 	// 시험용: 실행을 일부러 늦춘다([Debug] DbSaveDelayMs — 결과 도착 전 접속 해제·빠른 재접속 시험)
 	if (GServerConfig.dbSaveDelayMs > 0) ::Sleep(GServerConfig.dbSaveDelayMs);
@@ -576,11 +621,13 @@ DB_ItemOpResult DatabaseWorker::RunItemQuery(DbConnection* dbConn, const wchar_t
 	int64_t errorCode = 0;
 
 	const long long startUs = Metrics::NowUs();
-	const bool executed = query != nullptr && dbConn->Execute(query);
+	const bool executed = bound && query != nullptr && dbConn->Execute(query);
+	bool readAll = false;   // 결과 행을 오류 없이 끝까지 읽었다
 	if (executed)
 	{
 		// 끝까지 읽는다(중간에 멈추면 배치의 나머지 결과가 연결에 남는다).
-		while (dbConn->Fetch())
+		RowReader rows(*dbConn, kindName);
+		while (rows.Next())
 		{
 			if (outOk != 1)
 			{
@@ -601,12 +648,15 @@ DB_ItemOpResult DatabaseWorker::RunItemQuery(DbConnection* dbConn, const wchar_t
 			else if (outKind == 8) result.expiredIds.push_back(outValue);
 			else if (outKind == 10) result.auctionRemain = outValue;
 		}
+		readAll = !rows.Failed();
 	}
+	dbConn->Unbind();   // 오류로 멈췄으면 읽지 않은 결과가 남아 있고, 묶은 변수는 이 함수와 함께 사라진다
 	const long long endUs = Metrics::NowUs();
 
-	// 성공 행을 읽었을 때만 성공이다. 실행 실패·행 없음·실패 행은 모두 "바뀐 것 없음"(롤백)으로 본다.
-	result.success = executed && sawStatus && !sawFail;
-	// 실패 행(Ok 0)을 읽었으면 롤백이 확인된 실패다. 실행 오류이거나 행을 하나도 못 읽었으면 COMMIT 여부를 알 수 없다.
+	// 성공 상태 행을 읽고 나머지 행도 끝까지 읽었을 때만 성공이다. 중간에 끊기면 새 행 번호·잔액·남은 수량이 빠진다.
+	result.committed = sawStatus && !sawFail;
+	result.success = result.committed && readAll;
+	// 실패 행(Ok 0)을 읽었으면 롤백이 확인된 실패다. 실행 오류·읽기 오류이거나 상태 행이 없으면 COMMIT 여부나 바뀐 값을 알 수 없다.
 	result.unknown = !result.success && !sawFail;
 	if (!result.success)
 	{
@@ -624,7 +674,7 @@ DB_ItemOpResult DatabaseWorker::RunItemQuery(DbConnection* dbConn, const wchar_t
 		else if (result.auctionResult != 0)
 			LOG_DEBUG("DB", "아이템 작업 거부 (PlayerId {}, {}, 사유 {})", playerUID, kindName, result.auctionResult);
 		else
-			LOG_ERROR("DB", "아이템 작업 실패 (PlayerId {}, {}, executed {}, 오류 번호 {} — 0이면 조건 불일치로 롤백)", playerUID, kindName, executed, errorCode);
+			LOG_ERROR("DB", "아이템 작업 실패 (PlayerId {}, {}, 결과 불명 {}, 오류 번호 {} — 결과 불명이 아니고 0이면 조건 불일치로 롤백)", playerUID, kindName, result.unknown, errorCode);
 	}
 	else
 	{
@@ -671,14 +721,16 @@ bool DatabaseWorker::ReadListings(DbConnection* dbConn, int64_t sellerUID, vecto
 	dbConn->BindCol(5, &row.unitPrice, &colLen[4]);
 	dbConn->BindCol(6, &row.remainSec, &colLen[5]);
 
-	const bool executed = dbConn->Execute(sellerUID != 0 ? DbQueries::SelectSellerListings : DbQueries::SelectActiveListings);
-	if (executed)
+	bool read = dbConn->Execute(sellerUID != 0 ? DbQueries::SelectSellerListings : DbQueries::SelectActiveListings);
+	if (read)
 	{
-		while (dbConn->Fetch())
+		RowReader rows(*dbConn, sellerUID != 0 ? "SellerListings" : "ActiveListings");
+		while (rows.Next())
 			out.push_back(row);
+		read = !rows.Failed();
 	}
 	dbConn->Unbind();
-	return executed;
+	return read;
 }
 
 void DatabaseWorker::ReadSellerListings(int64_t sellerUID)
@@ -709,8 +761,9 @@ void DatabaseWorker::ReadListingState(int64_t listingId)
 	int count = 0;
 	if (dbConn->Execute(DbQueries::SelectListingState))
 	{
-		if (dbConn->Fetch()) { state = outState; count = outCount; }
-		else state = 0;
+		RowReader rows(*dbConn, "ListingState");
+		if (rows.Next()) { state = outState; count = outCount; }
+		else if (!rows.Failed()) state = 0;
 	}
 	dbConn->Unbind();
 	_dbConnectionPool->Push(dbConn);
@@ -741,11 +794,13 @@ void DatabaseWorker::ReadMail(shared_ptr<GameSession> session, int64_t playerUID
 	// 보여 줄 수보다 한 건 더 읽어 "더 있음"을 안다.
 	vector<DB_MailRow> rows;
 	const wstring query = DbQueries::BuildSelectMail(limit + 1);
-	const bool executed = dbConn->Execute(query.c_str());
-	if (executed)
+	bool read = dbConn->Execute(query.c_str());
+	if (read)
 	{
-		while (dbConn->Fetch())
+		RowReader reader(*dbConn, "Mail");
+		while (reader.Next())
 			rows.push_back(row);
+		read = !reader.Failed();
 	}
 	dbConn->Unbind();
 	_dbConnectionPool->Push(dbConn);
@@ -756,7 +811,7 @@ void DatabaseWorker::ReadMail(shared_ptr<GameSession> session, int64_t playerUID
 		more = true;
 		rows.resize(limit);
 	}
-	GAuction->PushJob(&AuctionService::OnMailRead, session, playerUID, rows, more, executed);
+	GAuction->PushJob(&AuctionService::OnMailRead, session, playerUID, rows, more, read);
 }
 
 void DatabaseWorker::SaveQuickSlots(shared_ptr<Room> room, shared_ptr<Player> player, int64_t playerUID, QuickSlotArray slots)
@@ -809,7 +864,7 @@ void DatabaseWorker::SaveQuestProgress(shared_ptr<Room> room, shared_ptr<Player>
 		if (dbConn->Execute(DbQueries::UpdateQuestProgress))
 		{
 			// 끝까지 읽는다(결과가 연결에 남지 않게).
-			while (dbConn->Fetch())
+			while (dbConn->Fetch() == FetchResult::Row)
 				saved = true;
 		}
 		if (!saved)
