@@ -1,5 +1,6 @@
 ﻿#include "Character/NpcCharacter.h"
 #include "JMLog.h"
+#include "Game/GroundTrace.h"
 #include "Components/WidgetComponent.h"
 #include "UI/HpBarWidget.h"
 #include "UI/NameplateComponent.h"
@@ -14,6 +15,15 @@
 #include "Animation/BlendSpace.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/HitResult.h"
+#include "Engine/World.h"
+
+namespace
+{
+	// 지면을 다시 찾는 조건: 이만큼 움직였거나, 못 찾은 채 이 시간이 지났을 때(레벨 스트리밍이 늦을 수 있음)
+	constexpr float GroundRetraceDistCm = 10.f;
+	constexpr double GroundRetrySec = 0.1;
+}
 
 ANpcCharacter::ANpcCharacter()
 {
@@ -111,8 +121,8 @@ void ANpcCharacter::SetPlayerData(const Protocol::ObjectInfo& ObjInfo)
 		bAppearanceApplied = true;
 		ApplyMonsterAppearance(ObjInfo.template_id());
 		FirstSeenLocation = FVector(ObjInfo.position().x(), ObjInfo.position().y(), ObjInfo.position().z());
-		// 스폰 위치는 서버 z(지면)라 크기를 입힌 뒤 캡슐 중심 높이로 올린다
-		SetActorLocation(FVector(ObjInfo.position().x(), ObjInfo.position().y(), ObjInfo.position().z() + GetServerZOffset()));
+		// 스폰 위치는 서버 z(지면)라 크기를 입힌 뒤 화면 지면에 맞춰 캡슐 중심 높이로 올린다
+		SetActorLocation(FVector(FirstSeenLocation.X, FirstSeenLocation.Y, FindDisplayFeetZ(FirstSeenLocation) + GetServerZOffset()));
 	}
 
     if (UHpBarWidget* HpWidget = Cast<UHpBarWidget>(HpBarComponent->GetUserWidgetObject()))
@@ -215,6 +225,34 @@ float ANpcCharacter::GetServerZOffset() const
 {
 	const UCapsuleComponent* Capsule = GetCapsuleComponent();
 	return Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 0.f;
+}
+
+float ANpcCharacter::FindDisplayFeetZ(const FVector& At)
+{
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const bool bMoved = FVector::DistSquared2D(At, GroundTraceAt) > FMath::Square(GroundRetraceDistCm);
+	if (bMoved || (!bGroundFound && Now - GroundTraceTime >= GroundRetrySec))
+	{
+		GroundTraceAt = At;
+		GroundTraceTime = Now;
+		const UCharacterMovementComponent* Move = GetCharacterMovement();
+		FHitResult Hit;
+		// 걸을 수 없는 면(바위 옆면 등)과 벽 속에서 시작한 결과는 쓰지 않는다
+		bGroundFound = JMGround::Trace(this, At, Hit) && !Hit.bStartPenetrating && Hit.ImpactNormal.Z >= (Move ? Move->GetWalkableFloorZ() : 0.7f);
+		if (bGroundFound)
+		{
+			GroundPoint = Hit.ImpactPoint;
+			GroundNormal = Hit.ImpactNormal;
+		}
+	}
+	if (!bGroundFound) return At.Z;
+
+	// 이동 컴포넌트가 캡슐을 세우는 높이와 같아야 서로 당겨 떨지 않는다: 바닥에서 MIN·MAX_FLOOR_DIST의 가운데만큼 띄우고,
+	// 비탈에서는 둥근 캡슐 바닥이 먼저 닿는 만큼(반경 × (1/cos − 1)) 더 올린다.
+	const float FloorGap = (UCharacterMovementComponent::MIN_FLOOR_DIST + UCharacterMovementComponent::MAX_FLOOR_DIST) * 0.5f;
+	const float SlopeLift = GetCapsuleComponent()->GetScaledCapsuleRadius() * (1.f / GroundNormal.Z - 1.f);
+	const float PlaneZ = GroundPoint.Z - (GroundNormal.X * (At.X - GroundPoint.X) + GroundNormal.Y * (At.Y - GroundPoint.Y)) / GroundNormal.Z;
+	return PlaneZ + FloorGap + SlopeLift;
 }
 
 void ANpcCharacter::OnDamaged(int damage, int remainHp)

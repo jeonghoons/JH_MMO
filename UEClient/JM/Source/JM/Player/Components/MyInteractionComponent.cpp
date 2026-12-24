@@ -237,26 +237,40 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 	// 허용 화면 거리는 세로 1080 기준 값을 지금 뷰포트 높이에 비례시킨다.
 	int32 ViewX = 0, ViewY = 0;
 	PC->GetViewportSize(ViewX, ViewY);
-	float BestDist = PickScreenRadiusPx * (ViewY > 0 ? ViewY / 1080.f : 1.f);
+	const float AllowPx = PickScreenRadiusPx * (ViewY > 0 ? ViewY / 1080.f : 1.f);
+	float BestDist = TNumericLimits<float>::Max();
 	const FVector MyLocation = Me->GetActorLocation();
 	const float MaxDistSq = FMath::Square(PickMaxDistCm);
 	const FVector Cursor(ScreenPos.X, ScreenPos.Y, 0.f);
 
 	// 몸(발~머리)을 화면에 투영한 선분과 커서의 거리. 키가 큰 대상도 몸 어디를 눌러도 잡힌다(충돌 설정에 기대지 않음).
-	auto Consider = [&](EPickKind Kind, int32 Id, const FVector& Bottom, const FVector& Top)
+	// 가까운 대상은 몸 폭이 허용 거리보다 넓어 어깨 끝이 빠지므로, 몸 반경(BodyRadiusCm)이 화면에서 차지하는 만큼 허용 거리를 넓힌다.
+	auto Consider = [&](EPickKind Kind, int32 Id, const FVector& Bottom, const FVector& Top, float BodyRadiusCm)
 	{
 		if (FVector::DistSquared(MyLocation, Bottom) > MaxDistSq) return;
 		FVector2D A, B;
+	FVector CamLoc;
+	FRotator CamRot;
+	PC->GetPlayerViewPoint(CamLoc, CamRot);
+	const FVector CamRight = FRotationMatrix(CamRot).GetUnitAxis(EAxis::Y);
 		if (!PC->ProjectWorldLocationToScreen(Bottom, A, true) || !PC->ProjectWorldLocationToScreen(Top, B, true)) return;
 		const float Dist = FMath::PointDistToSegment(Cursor, FVector(A.X, A.Y, 0.f), FVector(B.X, B.Y, 0.f));
-		if (Dist < BestDist)
+		float BodyPx = 0.f;
+		if (BodyRadiusCm > 0.f)
+		{
+			const FVector Middle = (Bottom + Top) * 0.5f;
+			FVector2D M, Side;
+			if (PC->ProjectWorldLocationToScreen(Middle, M, true) && PC->ProjectWorldLocationToScreen(Middle + CamRight * BodyRadiusCm, Side, true))
+				BodyPx = FVector2D::Distance(M, Side);
+		}
+		if (Dist <= AllowPx + BodyPx && Dist < BestDist)
 		{
 			BestDist = Dist;
 			Best.Kind = Kind;
 			Best.Id = Id;
 		}
 	};
-	auto Body = [](const AJMCharacterBase* Character, FVector& OutBottom, FVector& OutTop)
+	auto Body = [](const AJMCharacterBase* Character, FVector& OutBottom, FVector& OutTop, float& OutRadiusCm)
 	{
 		const UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
 		const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 90.f;
@@ -268,9 +282,11 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->GetNpcs())
 	{
 		if (Pair.Value == nullptr || ObjectManager->GetNpcKind(Pair.Key) == static_cast<int32>(Protocol::NPC_KIND_NONE)) continue;
+		OutRadiusCm = Capsule ? Capsule->GetScaledCapsuleRadius() : 0.f;
 		FVector Bottom, Top;
-		Body(Pair.Value.Get(), Bottom, Top);
-		Consider(EPickKind::Npc, Pair.Key, Bottom, Top);
+		float RadiusCm = 0.f;
+		Body(Pair.Value.Get(), Bottom, Top, RadiusCm);
+		Consider(EPickKind::Npc, Pair.Key, Bottom, Top, RadiusCm);
 	}
 	// 다른 플레이어(살아 있는). 몬스터는 고르지 않는다(D-274)
 	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->GetObjects())
@@ -278,13 +294,14 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 		const AJMPlayer* Other = Cast<AJMPlayer>(Pair.Value.Get());
 		if (Other == nullptr || Other == Me || Other->IsDeadActor()) continue;
 		FVector Bottom, Top;
-		Body(Other, Bottom, Top);
-		Consider(EPickKind::Player, Pair.Key, Bottom, Top);
+		float RadiusCm = 0.f;
+		Body(Other, Bottom, Top, RadiusCm);
+		Consider(EPickKind::Player, Pair.Key, Bottom, Top, RadiusCm);
 	}
 	// 포털: 서버가 준 위치(지면)에서 2m 위까지
 	for (const UJMObjectManager::FPortalEntry& Portal : ObjectManager->GetPortals())
 	{
-		Consider(EPickKind::Portal, Portal.Id, Portal.Location, Portal.Location + FVector(0.f, 0.f, 200.f));
+		Consider(EPickKind::Portal, Portal.Id, Portal.Location, Portal.Location + FVector(0.f, 0.f, 200.f), 0.f);
 	}
 	return Best;
 }

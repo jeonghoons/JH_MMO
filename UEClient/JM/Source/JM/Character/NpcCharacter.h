@@ -17,6 +17,8 @@ public:
 	virtual void OnDead() override;
 	// 서버가 주는 몬스터 z는 지면(내비메시) — 캡슐 중심까지 올린다(크기 배율 반영)
 	virtual float GetServerZOffset() const override;
+	// 서버 z(내비메시)는 비탈에서 화면 지면보다 10~20cm 높아 그대로 세우면 떠 보인다 — 이동 컴포넌트가 세우는 높이와 같게 지면 위에 둔다
+	virtual float FindDisplayFeetZ(const FVector& At) override;
 	virtual void SetServerHp(int32 Hp) override;
 	virtual void Tick(float DeltaTime) override;
 
@@ -56,6 +58,13 @@ private:
 	bool bAppearanceApplied = false;
 	float BodyRadiusCm = 0.f;
 	FVector FirstSeenLocation = FVector::ZeroVector;
+
+	// 마지막으로 찾은 지면(FindDisplayFeetZ). 조금 움직이는 동안은 이 면을 이어 쓴다
+	bool bGroundFound = false;
+	double GroundTraceTime = -1000.0;
+	FVector GroundTraceAt = FVector::ZeroVector;
+	FVector GroundPoint = FVector::ZeroVector;
+	FVector GroundNormal = FVector::UpVector;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UBlendSpace> LocomotionBlendSpace;

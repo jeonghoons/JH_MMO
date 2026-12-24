@@ -26,6 +26,8 @@ namespace
 {
 	// 응답(SC_PLAYER_ATTACK·SC_ATTACK_RESULT)이 이 시간 안에 오지 않으면 대기를 풀어 다음 시전을 보낼 수 있게 한다(되돌리지는 않음).
 	constexpr double PendingCastTimeoutSec = 2.0;
+	// 조준 중 범위 표시는 매 프레임 놓으므로, 새로 들어온 캐릭터의 데칼 받기는 이 간격으로만 끈다
+	constexpr double DecalSweepIntervalSec = 0.2;
 }
 
 UMyCastComponent::UMyCastComponent()
@@ -234,10 +236,13 @@ void UMyCastComponent::ShowSkillIndicator(const FSkillTableRow& Skill, const FAi
 	const float Depth = (Skill.HitShape == ESkillHitShape::Sector) ? 120.f
 		: (Skill.HitShape == ESkillHitShape::Zone) ? 400.f : FMath::Max(120.f, Extent * 0.25f);
 	SkillIndicator->DecalSize = FVector(Depth, Extent, Extent);
-	// 깊어진 투영이 내 몸·장비에 칠해지지 않게 한다(장비 메시는 장착 때 새로 붙으므로 표시할 때마다 끈다)
-	TInlineComponentArray<UPrimitiveComponent*> MyPrims(Me);
-	for (UPrimitiveComponent* Prim : MyPrims)
-		if (Prim && Prim->bReceivesDecals) Prim->SetReceivesDecals(false);
+	// 깊어진 투영이 나와 범위 안 다른 캐릭터의 몸·장비에 칠해지지 않게 한다. 시전 표시는 한 번만 놓으므로 늘, 조준 중에는 간격을 두고 끈다
+	const double DecalNow = GetWorld()->GetTimeSeconds();
+	if (FillSec >= 0.f || DecalNow >= NextDecalSweepTime)
+	{
+		UJMFxManager::StopCharactersReceivingDecals(GetWorld());
+		NextDecalSweepTime = DecalNow + DecalSweepIntervalSec;
+	}
 	SkillIndicator->SetWorldLocation(FVector(Center.X, Center.Y, FeetZ));
 	SkillIndicator->SetWorldRotation(FRotator(-90.f, 0.f, 0.f));
 	SkillIndicatorMID->SetScalarParameterValue(TEXT("CenterX"), Center.X);
@@ -606,6 +611,7 @@ void UMyCastComponent::BeginLocalAim(int32 Slot)
 	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me))
 		NetManager->SendSkillAim(Slot, true, ++AimSeq);
 	Me->SetSkillAiming(SkillId);   // 이동 속도 배율을 바로 적용(서버 예산과 같은 배율)
+	NextDecalSweepTime = 0.0;   // 조준을 시작한 첫 프레임에 바로 끈다
 }
 
 void UMyCastComponent::EndLocalAim(bool bSendOff)

@@ -14,7 +14,7 @@
 ## 원격 캐릭터
 
 - 원격 캐릭터는 서버 위치로 `RemoteInterpSpeed` 보간하고 `RemoteSnapDistCm`보다 멀면 순간이동합니다. 따라잡는 속도는 이동 스탯 × `RemoteCatchUpSpeedMul`로 자릅니다.
-  - 보스 돌진 동안의 예외는 [Combat.md](Combat.md#몬스터-표시)에 있습니다.
+  - 보스 돌진 동안의 예외와 몬스터의 높이는 [Combat.md](Combat.md#몬스터-표시)에 있습니다.
 - 원격 플레이어는 마지막 패킷 이후 `RemoteExtrapolateMaxMs`까지만 속도로 외삽하고 멈춥니다. 멈춤 패킷이 빠져도 미끄러지지 않게 하려는 것입니다. 몬스터는 서버가 방향이 바뀔 때·멈출 때만 보내므로 상한을 두지 않습니다.
 - 원격 캐릭터의 `ObjectInfo.position`은 서버 값을 그대로 둡니다. 화면 트랜스폼을 `ObjectInfo`에 되쓰는 것은 내 캐릭터뿐입니다.
 - 원격 캐릭터의 블렌드 입력(`GroundSpeed`·`Direction`)은 이동 컴포넌트 속도가 아니라 서버가 내려준 속도로 계산합니다. 원격은 가속도가 0이라 이동 컴포넌트 값으로는 다리가 움직이지 않습니다.

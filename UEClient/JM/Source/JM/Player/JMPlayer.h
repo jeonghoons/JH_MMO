@@ -47,6 +47,8 @@ public:
 	// 이후 서버의 체형·장착 외형(SetPlayerData·ApplyEquipChange)은 외형에 반영하지 않는다. SetPlayerData보다 먼저 부른다.
 	// 메시·동작 중 하나라도 null이면 아무것도 바꾸지 않는다(모듈 외형 그대로).
 	void SetFixedLook(class USkeletalMesh* LookMesh, class UAnimSequence* IdleAnim);
+	// 액터 원점(캡슐 중심)에서 머리 꼭대기까지. 통짜 외형은 키가 저마다 달라 메시 바운드로, 아니면 캡슐 반높이로 잰다
+	float GetHeadTopOffset() const;
 
 protected:
 	void DrawWeapon();

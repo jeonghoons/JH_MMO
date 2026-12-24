@@ -3,6 +3,8 @@
 #include "Character/EquipmentComponent.h"
 #include "Character/EquipmentAppearance.h"
 #include "Managers/JMDataManager.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
@@ -38,10 +40,12 @@ void AJMPlayer::ApplyEquipChange(Protocol::EquipPart Part, int32 ItemId, const P
 	const int32 Index = static_cast<int32>(Part) - 1;
 	if (Index < 0 || Index >= EQUIP_SLOT_COUNT) return;
 	while (ObjectInfo.equip_items_size() < EQUIP_SLOT_COUNT) ObjectInfo.add_equip_items(0);
+	const int32 OldItemId = ObjectInfo.equip_items(Index);
 	ObjectInfo.set_equip_items(Index, ItemId);
 
-	// 무기가 바뀌면 새 무기는 등에 멘 상태로 시작한다(넣기 값은 외형 로드 뒤 SetSheatheData로 온다)
-	if (Part == Protocol::EQUIP_PART_WEAPON) ResetWeaponToBack();
+	// 무기가 바뀌면 새 무기는 등에 멘 상태로 시작한다(넣기 값은 외형 로드 뒤 SetSheatheData로 온다).
+	// 같은 번호의 무기로 바꾸면 외형을 다시 로드하지 않아 SetSheatheData도 오지 않으므로 지금 자세를 그대로 둔다(등에 넣지 않는 무기가 등에 남는다).
+	if (Part == Protocol::EQUIP_PART_WEAPON && OldItemId != ItemId) ResetWeaponToBack();
 
 	ObjectInfo.mutable_stat()->CopyFrom(Stat);
 	RefreshMoveSpeed();   // 스탯 × 조준 배율 (방어구 교체는 조준을 풀지 않는다)
@@ -57,6 +61,15 @@ void AJMPlayer::SetFixedLook(USkeletalMesh* LookMesh, UAnimSequence* IdleAnim)
 	MeshComp->SetSkeletalMesh(LookMesh);
 	MeshComp->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	MeshComp->PlayAnimation(IdleAnim, true);
+}
+
+float AJMPlayer::GetHeadTopOffset() const
+{
+	const USkeletalMeshComponent* MeshComp = GetMesh();
+	const USkeletalMesh* LookMesh = (bFixedLook && MeshComp) ? MeshComp->GetSkeletalMeshAsset() : nullptr;
+	if (LookMesh == nullptr) return GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FBoxSphereBounds Bounds = LookMesh->GetBounds();
+	return MeshComp->GetRelativeLocation().Z + (Bounds.Origin.Z + Bounds.BoxExtent.Z) * MeshComp->GetRelativeScale3D().Z;
 }
 
 int32 AJMPlayer::GetWeaponStance() const

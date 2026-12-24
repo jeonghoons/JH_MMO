@@ -84,7 +84,9 @@ void AJMCharacterBase::ApplyNetworkMovement(float DeltaTime)
 		}
 		const float Alpha = static_cast<float>(FMath::Clamp((Now - DashStartTime) / FMath::Max(DashEndTime - DashStartTime, 0.01), 0.0, 1.0));
 		const FVector2D P = FMath::Lerp(FVector2D(DashFrom.X, DashFrom.Y), DashTo, Alpha);
-		SetActorLocation(FVector(P.X, P.Y, DashFrom.Z), false);
+		// 높이는 지나는 자리의 지면을 따라간다(비탈에서 묻히거나 뜨지 않게). 지면을 못 찾으면 지금 높이 그대로
+		const float DashZOffset = GetServerZOffset();
+		SetActorLocation(FVector(P.X, P.Y, FindDisplayFeetZ(FVector(P.X, P.Y, CurrentLoc.Z - DashZOffset)) + DashZOffset), false);
 		if (Alpha >= 1.f) bDashPending = false;
 		return;
 	}
@@ -105,10 +107,15 @@ void AJMCharacterBase::ApplyNetworkMovement(float DeltaTime)
 	const bool bRemotePlayer = ObjectInfo.object_type() == Protocol::OBJECT_TYPE_PLAYER;
 	// 서버 z가 지면인 몬스터는 캡슐 중심 높이로 올려 따라간다. 지면을 따라가면 매 프레임 땅속으로 끌려 내려갔다가
 	// 이동 컴포넌트가 다시 밀어 올려, 서 있는 몬스터가 위아래로 떨었다(FP1 측정: 프레임마다 10~20cm 당김, 3~4cm 진동).
-	const FVector ZOffset(0.f, 0.f, GetServerZOffset());
-	if (FVector::Dist(CurrentLoc, DestPos + ZOffset) > RemoteSnapDistCm)
+	// 발 높이는 서버 z 대신 FindDisplayFeetZ(몬스터는 화면 지면)로 잡고, DestPosition에는 서버 값을 그대로 둔다.
+	auto ToDisplay = [this](const FVector& ServerPos)
 	{
-		SetActorLocation(DestPos + ZOffset);
+		return FVector(ServerPos.X, ServerPos.Y, FindDisplayFeetZ(ServerPos) + GetServerZOffset());
+	};
+	const FVector DisplayPos = ToDisplay(DestPos);
+	if (FVector::Dist(CurrentLoc, DisplayPos) > RemoteSnapDistCm)
+	{
+		SetActorLocation(DisplayPos);
 		if (bRemotePlayer) FNetMoveStats::Get().AddSnap();
 	}
 	else
@@ -117,7 +124,7 @@ void AJMCharacterBase::ApplyNetworkMovement(float DeltaTime)
 		DestPosition.set_x(DestPos.X);
 		DestPosition.set_y(DestPos.Y);
 		DestPosition.set_z(DestPos.Z);
-		FVector NewLoc = FMath::VInterpTo(CurrentLoc, DestPos + ZOffset, DeltaTime, RemoteInterpSpeed);
+		FVector NewLoc = FMath::VInterpTo(CurrentLoc, ToDisplay(DestPos), DeltaTime, RemoteInterpSpeed);
 		// 따라잡기 속도 상한(MC4.1b): 비례 추적은 차이가 크면(급회전 직후) 순간 속도가 이동 스탯의 몇 배가 된다.
 		// 한 프레임 이동량을 이동 스탯 × 배율로 자른다. 차이가 RemoteSnapDistCm를 넘으면 위에서 순간이동한다.
 		const float MaxSpeed = GetCharacterMovement() ? GetCharacterMovement()->MaxWalkSpeed : 0.f;

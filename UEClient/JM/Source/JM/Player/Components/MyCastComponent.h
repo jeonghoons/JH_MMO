@@ -91,6 +91,7 @@ private:
 	bool bIndicatorFilling = false;
 
 	bool bAiming = false;
+	double NextDecalSweepTime = 0.0;   // 조준 중 캐릭터의 데칼 받기를 다시 끌 시각(월드 초)
 	int32 AimingSlot = 0;
 	uint32 AimSeq = 0;                 // CS_SKILL_AIM을 보낼 때마다 +1
 	double AimStartTime = 0.0;         // FPlatformTime::Seconds

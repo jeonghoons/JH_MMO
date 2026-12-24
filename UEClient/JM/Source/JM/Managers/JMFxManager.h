@@ -8,6 +8,7 @@ class AJMCharacterBase;
 class AActor;
 class UParticleSystemComponent;
 class UJMObjectManager;
+class UWorld;
 struct FSkillTableRow;
 struct FMonsterTelegraphInfo;
 class ATelegraphDecal;
@@ -36,10 +37,12 @@ public:
 	void OnHit(int32 AttackerId, int32 SkillId, AJMCharacterBase* Target);
 	// Room이 바뀌거나 오브젝트를 모두 비울 때 옛 공격자의 기록과 경고 표시를 버린다(UJMObjectManager::ClearObjects·HandleRoomChange가 부른다).
 	void Clear();
-	// 몬스터 경고 패턴(보스 전투, D-338): 경고 칸을 바닥에 그린다. 원은 지점마다, 돌진은 시전자 자리에서 끝점까지. 바닥 높이는 지점마다 아래로 찾는다
+	// 몬스터 경고 패턴(보스 전투, D-338): 경고 칸을 바닥에 그린다. 원은 지점마다, 돌진은 서버가 마지막으로 보낸 시전자 위치에서 끝점까지. 바닥 높이는 지점마다 아래로 찾는다
 	void ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attacker, const FMonsterTelegraphInfo& Telegraph);
 	// 시전자가 죽거나 시야에서 사라지면 그 경고를 지운다(서버도 판정하지 않음)
 	void CancelTelegraphs(int32 AttackerId);
+	// 바닥 표시 데칼(몬스터 경고·내 범위 표시)이 캐릭터 몸에 칠해지지 않게 한다. 장비 메시는 장착 때, 새 캐릭터는 스폰 때 생기므로 표시할 때마다 부른다
+	static void StopCharactersReceivingDecals(UWorld* World);
 
 	// SkillTable의 Fx를 HitShape에 맞춰 재생한다. 장판은 조준 지점에 DurationMs 동안, 부채꼴·직선은 타격 시점에 시전자 발밑에서 1회,
 	// 투사체는 타격 시점(HitDelayMs = 시위를 놓는 순간)에 화살 연출(AProjectileFx)을 TargetId 쪽으로 ProjSpeed로 날린다(D-254 — 판정은 서버).

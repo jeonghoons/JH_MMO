@@ -85,6 +85,8 @@ public:
 	virtual bool HasOffhandItem() const { return false; }
 	// 서버 위치 z에 더할 높이. 플레이어는 캡슐 중심을 주고받아 0, 서버가 지면 높이를 주는 몬스터는 캡슐 반높이(FP1)
 	virtual float GetServerZOffset() const { return 0.f; }
+	// 서버 위치 At의 x·y에서 화면에 세울 발 높이. 기본은 서버 z 그대로, 몬스터는 클라이언트 지면에 맞춘다
+	virtual float FindDisplayFeetZ(const FVector& At) { return At.Z; }
 
 	// 관통 투사체 끝점(FP1): SC_PLAYER_ATTACK·SC_MONSTER_ATTACK의 aim 지점. 투사체 연출이 나갈 때 꺼내 쓴다(오래된 값은 버림)
 	void SetPierceEnd(const FVector2D& End);

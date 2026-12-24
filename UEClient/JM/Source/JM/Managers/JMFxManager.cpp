@@ -66,7 +66,9 @@ void UJMFxManager::ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attac
 	if (Telegraph.bRect)
 	{
 		if (Attacker == nullptr) return;
-		const FVector2D From(Attacker->GetActorLocation().X, Attacker->GetActorLocation().Y);
+		// 서버는 자기가 아는 시전자 위치에서 돌진을 판정한다. 화면의 몸은 보간 때문에 그보다 뒤처져 있으므로 마지막으로 받은 위치를 쓴다
+		const Protocol::PositionInfo& ServerPos = Attacker->GetObjectInfo().position();
+		const FVector2D From(ServerPos.x(), ServerPos.y());
 		const FVector2D Delta = Telegraph.DashEnd - From;
 		const float Len = Delta.Size();
 		const float Yaw = Len > 1.f ? FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X)) : Attacker->GetActorRotation().Yaw;
@@ -88,14 +90,8 @@ void UJMFxManager::ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attac
 	}
 	if (Shapes.Num() == 0) return;
 
-	// 경고 데칼은 비탈 때문에 위아래로 깊게 투영하므로 안에 선 캐릭터 몸까지 빨갛게 칠한다 — 캐릭터(플레이어·몬스터)는 데칼을 받지 않게 한다
-	// (내 범위 표시 UMyCastComponent::ShowSkillIndicator와 같은 방식. 장비 메시는 장착 때 새로 붙으므로 경고마다 다시 끈다)
-	for (TActorIterator<AJMCharacterBase> It(World); It; ++It)
-	{
-		TInlineComponentArray<UPrimitiveComponent*> Prims(*It);
-		for (UPrimitiveComponent* Prim : Prims)
-			if (Prim && Prim->bReceivesDecals) Prim->SetReceivesDecals(false);
-	}
+	// 경고 데칼은 비탈 때문에 위아래로 깊게 투영하므로 안에 선 캐릭터 몸까지 빨갛게 칠한다
+	StopCharactersReceivingDecals(World);
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -105,6 +101,17 @@ void UJMFxManager::ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attac
 	TArray<TWeakObjectPtr<ATelegraphDecal>>& List = Telegraphs.FindOrAdd(AttackerId);
 	List.RemoveAll([](const TWeakObjectPtr<ATelegraphDecal>& D) { return !D.IsValid(); });
 	List.Add(Decal);
+}
+
+void UJMFxManager::StopCharactersReceivingDecals(UWorld* World)
+{
+	if (World == nullptr) return;
+	for (TActorIterator<AJMCharacterBase> It(World); It; ++It)
+	{
+		TInlineComponentArray<UPrimitiveComponent*> Prims(*It);
+		for (UPrimitiveComponent* Prim : Prims)
+			if (Prim && Prim->bReceivesDecals) Prim->SetReceivesDecals(false);
+	}
 }
 
 void UJMFxManager::CancelTelegraphs(int32 AttackerId)

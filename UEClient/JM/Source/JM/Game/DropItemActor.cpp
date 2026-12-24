@@ -1,4 +1,5 @@
 ﻿#include "Game/DropItemActor.h"
+#include "Game/GroundTrace.h"
 #include "UI/UIStyle.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -16,9 +17,6 @@
 
 namespace
 {
-	// 바닥 찾기: 서버 위치(내비메시 — 지면보다 평균 15cm 높음) 위아래로 이만큼
-	constexpr float GroundTraceUpCm = 150.f;
-	constexpr float GroundTraceDownCm = 300.f;
 	// 등급 원판 두께 배율(원기둥 100cm 기준)과 바닥에서 띄우는 높이(지면과 겹쳐 깜박이지 않게)
 	constexpr float RingThicknessScale = 0.01f;
 	constexpr float RingLiftCm = 0.6f;
@@ -58,17 +56,8 @@ ADropItemActor::ADropItemActor()
 
 float ADropItemActor::TraceGroundZ(const FVector& At) const
 {
-	UWorld* World = GetWorld();
-	if (World == nullptr) return At.Z;
 	FHitResult Hit;
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(DropItemGround), false, this);
-	// 오브젝트 종류로 고정 지형만 본다 — 채널(ECC_WorldStatic) 트레이스는 이 채널을 막는 캐릭터 캡슐(죽은 몬스터 포함)에도 맞아 공중에 떴다(FP1)
-	if (World->LineTraceSingleByObjectType(Hit, At + FVector(0.f, 0.f, GroundTraceUpCm), At - FVector(0.f, 0.f, GroundTraceDownCm),
-		FCollisionObjectQueryParams(ECC_WorldStatic), Params))
-	{
-		return Hit.ImpactPoint.Z;
-	}
-	return At.Z;
+	return JMGround::Trace(this, At, Hit) ? Hit.ImpactPoint.Z : At.Z;
 }
 
 void ADropItemActor::InitDrop(int32 InObjectId, int32 InItemId, int64 InCount)

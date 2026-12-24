@@ -150,8 +150,8 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 			Npcs.Add(ObjectId, Npc);
 
 			// 머리 위 이름표 + 퀘스트 표식(Q1, D-265). 플레이어 액터 클래스를 같이 쓰므로 BP_Player에 넣지 않고 NPC로 만들 때만 붙인다.
-			// 캡슐 중심에서 머리 위까지(반높이 + 여유). 벽 뒤면 숨는다(D-380)
-			if (UNameplateComponent* Nameplate = AttachNameplate(Npc, HalfHeight + 30.f))
+			// 머리 꼭대기 + 여유. 벽 뒤면 숨는다(D-380)
+			if (UNameplateComponent* Nameplate = AttachNameplate(Npc, Npc->GetHeadTopOffset() + 30.f))
 			{
 				if (UNameplateWidget* Plate = Nameplate->GetPlate())
 					Plate->Setup(FString(UTF8_TO_TCHAR(ObjInfo.name().c_str())), ObjInfo.template_id());

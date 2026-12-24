@@ -78,7 +78,7 @@ protected:
 	float FallGravity = 980.f;
 
 private:
-	// 바닥 높이(고정 지형·충돌 도형만 — 시체·플레이어 캡슐은 보지 않는다). 못 찾으면 서버 z
+	// 바닥 높이(JMGround::Trace). 못 찾으면 서버 z
 	float TraceGroundZ(const FVector& At) const;
 	// 메시를 바닥 기준으로 놓는다: 바운드 바닥이 땅에 닿고 가운데가 서버 위치에 오게
 	void PlaceMeshOnGround();
