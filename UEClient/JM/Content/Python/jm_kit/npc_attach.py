@@ -6,7 +6,8 @@ world_step(name="", step="at_*", args) 으로 부른다(에디터 재시작 불�
   at_shot {"mesh", "seq", "t", "yaw", "look": [x, y, z], "dist", "label", "items": [...]} → 그 자세로 찍은 PNG. items를 주면 합치기 전 자리를 미리 본다
   at_place {"rows": [{"mesh", "seq", "t", "at": [x, y, z], "yaw", "scale"}]} → 지금 연 레벨에 세워 둔다(실제 조명 확인용, 빈 목록이면 치움)
   at_bones {"mesh", "bones": [이름], "seq", "t"} → 그 자세에서 뼈의 몸 좌표(cm). 쥐는 물건의 자리를 정할 때 쓴다
-  at_merge {"body": 몸 메시, "out": 합친 메시, "material": 부착물 머티리얼, "items": [{"mesh", "bone", "grip", "cell"}], "render_lod": 0}
+  at_merge {"body": 몸 메시, "out": 합친 메시, "material": 부착물 머티리얼, "items": [{"mesh", "bone", "grip", "cell"}], "render_lod": 0, "cut_below": cm}
+    cut_below를 주면 몸에서 그 높이보다 낮은 삼각형을 지운다(떠 있는 캐릭터의 옷단 아래로 나온 신발)
   at_import {"fbx", "name", "length_cm"} → 부착물 원본 정적 메시를 /Game/Character/Npc/_Attach/<name>에 가져온다(합친 뒤에는 필요 없음).
     length_cm을 주면 긴 축 +Z·얇은 축 +X로 세우고 실제 길이로 맞춘다(VARCO의 막대 모양은 비스듬히 누워 나온다).
     slim = [배율, z 시작, z 끝]을 주면 세운 뒤 그 구간의 자루만 가늘게 한다(손이 감싸지 못할 만큼 굵게 나온 자루)
@@ -118,7 +119,18 @@ def _check_rigid(dm, vertex_ids, bone_index):
     return bad
 
 
-def merge(body, out, items, material, render_lod=None):
+def _cut_below(dm, z):
+    """기준 자세에서 세 꼭짓점이 모두 높이 z(cm)보다 낮은 몸 삼각형을 지운다. 반환: 지운 수."""
+    low = []
+    for t in _triangle_ids(dm):
+        corners = [v for v in Q.get_triangle_positions(dm, t) if isinstance(v, unreal.Vector)]
+        if all(v.z < z for v in corners):
+            low.append(t)
+    ED.delete_triangles_from_mesh(dm, L.convert_array_to_index_list(low, unreal.GeometryScriptIndexType.TRIANGLE))
+    return len(low)
+
+
+def merge(body, out, items, material, render_lod=None, cut_below=None):
     """body에 items를 합쳐 out(없으면 body를 복제해 만듦)에 쓴다. body는 바꾸지 않아 자리를 고쳐 다시 합칠 수 있다."""
     from jm_kit import garment
     garment._not_playing()
@@ -129,9 +141,10 @@ def merge(body, out, items, material, render_lod=None):
         raise RuntimeError(f"몸 재질은 1개여야 함: {len(mats)}개")
     items = _with_grips(body, items)
     dm = _read_body(body, render_lod)
+    cut = _cut_below(dm, float(cut_below)) if cut_below else 0
     bone_index = {str(i.name): i.index for i in BW.get_all_bones_info(dm)[1]}
     refs = _bones(body, {i["bone"] for i in items})
-    report = {"body_tris": len(_triangle_ids(dm)), "items": []}
+    report = {"body_tris": len(_triangle_ids(dm)), "cut_tris": cut, "items": []}
     for item in items:
         before_v, before_t = _vertex_ids(dm), len(_triangle_ids(dm))
         part = _load_item(item)
@@ -324,7 +337,7 @@ def run(step, args):
     if step == "at_shot":
         return shot(**args)
     if step == "at_merge":
-        return merge(args["body"], args["out"], args["items"], args.get("material"), args.get("render_lod"))
+        return merge(args["body"], args["out"], args["items"], args.get("material"), args.get("render_lod"), args.get("cut_below"))
     if step == "at_import":
         return import_item(args["fbx"], args["name"], args.get("length_cm"), args.get("slim"))
     if step == "at_atlas":

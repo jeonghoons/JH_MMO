@@ -50,8 +50,10 @@
 ## VARCO로 만든 에셋
 
 - `Content/Environment/{Village,Dungeon}/Props/<이름>/`은 VARCO 3D로 만든 소품입니다. 마을 6종(Banner, Cart, InnTent, LeatherCrate, MarketStall, TradeAwning)과 던전 6종(WallTorch, Brazier, Sarcophagus, BonePile, WeaponRack, GuardianStatue)입니다.
+  - 마을·사냥터·던전 꾸미기로 더한 것은 건물 4종(`Village/Architecture/{Smithy,Inn,Storehouse,RuinedTower}`), 마을·사냥터 소품 11종(`Village/Props/{Well,NoticeBoard,LampPost,TrainingDummy,Fence,FlowerBed,Anvil,BeastHut,BeastTotem,WreckedWagon,Rowboat}`), 던전 제단(`Dungeon/Props/RuinedAltar`)입니다. 원화는 `SourceArt/Concept/NpcMap/`에 있습니다.
   - 컨셉·멀티뷰는 마을 소품이 `SourceArt/Concept/`(git 포함), 던전 소품이 `UEClient/JM/SourceArt/Concept/`(git 제외)에 있습니다.
 - `Content/Character/Npc/{GeneralMerchant,AuctionClerk,WatchCaptain,Blacksmith,Innkeeper,Storekeeper,GateGuard,Ferryman}/`은 VARCO 3D로 만든 마을 NPC의 몸·부착물·동작입니다. 원화는 `SourceArt/Concept/NpcMap/`에 있습니다.
+- `Content/Character/Monster/{Goblin,Priest}/`는 VARCO 3D로 만든 고블린과 사제의 몸·부착물·동작입니다. 원화는 `SourceArt/Concept/NpcMap/`에 있습니다.
 - `Content/FX/Proj/LightArrow/SM_Proj_LightArrow`는 VARCO 3D로 만든 빛의 화살 메시입니다. 원본 FBX는 `UEClient/JM/SourceArt/SK2/LightArrow.fbx`(git 제외)입니다.
 - 스킬 아이콘 `Content/UI/Icons/Skill/T_Icon_Skill_{2002,2003,3002,3003,4002,4003}`과 아이템 아이콘 `Content/UI/Icons/Item/T_Icon_Item_{8001~8004,8051~8055}`는 VARCO GenerateImage로 자체 디자인한 그림이고, 원본은 `SourceArt/UI/Icons/{Skill,Item}/*.png`입니다.
 - 아이템 아이콘 그림은 흰 배경을 투명 처리(테두리에서 채우기 + 1px 줄임·흐림)하고 여백 8%로 가운데 맞춥니다. 가져오기는 `world_step` `ui_import_texture`(`compress` `ui`)입니다.

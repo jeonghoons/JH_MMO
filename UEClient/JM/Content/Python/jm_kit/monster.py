@@ -7,6 +7,7 @@ world_step(name="", step="mn_*", args) 으로 부른다(에디터 재시작 불�
   mn_info {"name": "Wolf"} → 뼈 목록(부모 포함)·경계 상자·머티리얼 섹션 수·동작 길이
 VARCO FBX는 경로가 짧은 곳(C:/Temp/...)에 둔다(경로가 길면 가져오기가 조용히 실패함, retarget.py와 같음).
 """
+import math
 import os
 import struct
 
@@ -379,6 +380,7 @@ def crop(name, src, out, segments, hold=0.0, fps=30, yaw=0.0, floor_z=None, drop
         want = keys[bones[0]][0][fr]
         if abs(got.x - want.x) + abs(got.y - want.y) + abs(got.z - want.z) > 0.05:
             raise RuntimeError(f"자르기 쓰기 실패: {bones[0]} 키 {fr}")
+    EAL.remove_metadata_tag(seq, "JMFloat")   # 키를 원본에서 다시 썼으므로 띄운 것도 처음으로 돌아간다
     EAL.set_metadata_tag(seq, "JMCrop", f"{src_path.rsplit('/', 1)[-1]} {segments} hold {hold} yaw {yaw} floor {floor_z} "
                                         f"drop_xy {bool(drop_root_xy)} loop_xy {loop_xy}")
     if not EAL.save_loaded_asset(seq, False):
@@ -749,6 +751,131 @@ def rot_fix(name, seq, bone, axis, deg):
     ctrl.close_bracket(True)
     EAL.save_loaded_asset(a, False)
     return {"seq": a.get_path_name(), "bone": bone, "deg": deg, "frames": n + 1}
+
+
+def float_pose(name, seq, lift, still=1.0, bob_cm=0.0, tilt_deg=0.0):
+    """걷는 다리를 멈추고 골반을 올려 떠 있는 동작으로 바꾼다(긴 로브를 입은 사람형). 시퀀스마다 한 번만.
+    lift = 올릴 높이(cm), still = 다리를 기준 자세(곧게 늘어뜨림)로 바꾸는 정도(0~1). 둘 다 [[초, 값], ...]로 시각별로 줄 수 있다
+      — 사망은 높이와 정도를 0으로 줄여 바닥에 떨어지게 한다.
+    bob_cm = 한 번 재생하는 동안 한 번 오르내리는 폭의 절반, tilt_deg = 앞(+Y)으로 기울이는 각도(이동)."""
+    from jm_kit import anim_keys
+    path = seq if seq.startswith("/") else f"{_dir(name)}/Anims/AS_{name}_{seq}"
+    a = unreal.load_asset(path)
+    if a is None:
+        raise RuntimeError(f"동작 없음: {path}")
+    if EAL.get_metadata_tag(a, "JMFloat"):
+        raise RuntimeError(f"이미 띄운 동작: {path} — 다시 하려면 mn_crop부터")
+    lib = unreal.AnimationLibrary
+    tracks = {str(b).lower() for b in lib.get_animation_track_names(a)}   # FName은 처음 만들어진 표기로 나온다(소문자일 수 있음)
+    parents = {f"{side}{b}": f"{side}{p}" if p != "Hips" else p for side in ("Left", "Right")
+               for b, p in (("UpLeg", "Hips"), ("Leg", "UpLeg"), ("Foot", "Leg"), ("ToeBase", "Foot"))}
+    missing = {b for b in [*parents, "Hips"] if b.lower() not in tracks}
+    if missing:
+        raise RuntimeError(f"다리 뼈 트랙 없음: {sorted(missing)}")
+    actor, c = anim_keys._posed_component(name, {})
+    try:
+        cs = {b: c.get_socket_transform(b, unreal.RelativeTransformSpace.RTS_COMPONENT).rotation for b in set(parents) | {"Hips"}}
+    finally:
+        EAS().destroy_actor(actor)
+    hang = {b: cs[p].inversed() * cs[b] for b, p in parents.items()}
+    n, length = lib.get_num_frames(a), a.get_play_length()
+
+    def value(v, t):
+        return _interp_keys(v, t) if isinstance(v, list) else float(v)
+    keys = {}
+    for b in list(parents) + ["Hips"]:
+        poses = [lib.get_bone_pose_for_frame(a, b, f, False) for f in range(n + 1)]
+        pos, rot, scl = [x.translation for x in poses], [x.rotation for x in poses], [x.scale3d for x in poses]
+        for f in range(n + 1):
+            t = length * f / n
+            if b == "Hips":
+                # 뿌리 뼈라 지역 좌표 = 컴포넌트 좌표
+                up = value(lift, t) + bob_cm * math.sin(2 * math.pi * f / n)
+                pos[f] = unreal.Vector(pos[f].x, pos[f].y, pos[f].z + up)
+                rot[f] = anim_keys._axis_quat((1, 0, 0), -tilt_deg) * rot[f]
+            else:
+                rot[f] = unreal.MathLibrary.quat_slerp(rot[f], hang[b], value(still, t))
+        keys[b] = (pos, rot, scl)
+    ctrl = a.get_editor_property("controller")
+    ctrl.open_bracket(unreal.Text("JM float"), True)
+    for b, k in keys.items():
+        ctrl.set_bone_track_keys(b, *k, True)
+    ctrl.close_bracket(True)
+    EAL.set_metadata_tag(a, "JMFloat", f"lift {lift} still {still} bob {bob_cm} tilt {tilt_deg}")
+    if not EAL.save_loaded_asset(a, False):
+        raise RuntimeError(f"저장 실패: {path}")
+    z = [p.z for p in keys["Hips"][0]]
+    return {"seq": path, "frames": n + 1, "hips_z": [round(min(z), 1), round(max(z), 1)]}
+
+
+def turn(name, seq, base, turns):
+    """동작의 몇몇 뼈를 시각에 따라 돌린다. base = 고치기 전 동작의 사본(처음 부를 때 만든다) — 늘 사본에서 다시 만들므로 값을 바꿔 여러 번 불러도 쌓이지 않는다.
+    turns는 순서대로 적용하고 앞에서 돌린 결과 위에 뒤가 쌓인다. 축과 방향은 모두 몸 좌표(+Y 앞, +Z 위)다.
+      {"bone", "axis": [x, y, z], "deg": 값 또는 [[초, 도], ...]}
+      {"bone", "aim": [x, y, z], "held": {"seq", "t", "dir"}, "weight": 값 또는 [[초, 0~1], ...]}
+        — 손에 쥔 물건의 방향을 aim으로 향하게 한다. held는 그 물건의 방향(dir)을 아는 자세다
+      {"bone": 골반, "lift": 값 또는 [[초, cm], ...]} — 높이를 더한다"""
+    from jm_kit import anim_keys
+    path = seq if seq.startswith("/") else f"{_dir(name)}/Anims/AS_{name}_{seq}"
+    if not EAL.does_asset_exist(base) and EAL.duplicate_asset(path, base) is None:
+        raise RuntimeError(f"사본을 만들지 못함: {base}")
+    lib, src, dst = unreal.AnimationLibrary, unreal.load_asset(base), unreal.load_asset(path)
+    parents = hierarchy(_mesh_path(name))
+
+    def chain(bone):
+        out = []
+        while bone in parents:
+            out.insert(0, bone)
+            bone = parents[bone]
+        return out
+
+    def world(anim, bone, frame, local=None):
+        q = unreal.Quat(0, 0, 0, 1)
+        for b in chain(bone):
+            q = q * (local[b] if local and b in local else lib.get_bone_pose_for_frame(anim, b, frame, False).rotation)
+        return q
+
+    def value(v, t):
+        return _interp_keys(v, t) if isinstance(v, list) else float(v)
+    n, length = lib.get_num_frames(src), src.get_play_length()
+    for t in turns:
+        if t["bone"] not in parents:
+            raise RuntimeError(f"뼈 없음: {t['bone']}")
+        if "held" in t:
+            h = unreal.load_asset(t["held"]["seq"])
+            f = round(t["held"]["t"] / h.get_play_length() * lib.get_num_frames(h))
+            t["_dir"] = world(h, t["bone"], f).inversed().rotate_vector(unreal.Vector(*t["held"]["dir"]))
+    bones = list(dict.fromkeys(t["bone"] for t in turns))
+    keys = {b: ([], [], []) for b in bones}
+    for f in range(n + 1):
+        sec, poses = f / n * length, {b: lib.get_bone_pose_for_frame(src, b, f, False) for b in bones}
+        local, pos = {b: x.rotation for b, x in poses.items()}, {b: x.translation for b, x in poses.items()}
+        for t in turns:
+            b = t["bone"]
+            if "lift" in t:
+                pos[b] = pos[b] + unreal.Vector(0, 0, value(t["lift"], sec))
+                continue
+            q = world(src, b, f, local)
+            if "aim" in t:
+                cur, to = q.rotate_vector(t["_dir"]), unreal.Vector(*t["aim"]).normal()
+                axis = cur.cross(to)
+                deg = math.degrees(math.atan2(axis.length(), cur.dot(to))) * value(t.get("weight", 1.0), sec)
+                axis = (axis.x, axis.y, axis.z) if axis.length() > 1e-4 else (0, 0, 1)
+            else:
+                axis, deg = t["axis"], value(t["deg"], sec)
+            local[b] = local[b] * (q.inversed() * anim_keys._axis_quat(axis, deg) * q)
+        for b in bones:
+            keys[b][0].append(pos[b])
+            keys[b][1].append(local[b])
+            keys[b][2].append(poses[b].scale3d)
+    ctrl = dst.get_editor_property("controller")
+    ctrl.open_bracket(unreal.Text("JM turn"), True)
+    for b, k in keys.items():
+        ctrl.set_bone_track_keys(b, *k, True)
+    ctrl.close_bracket(True)
+    if not EAL.save_loaded_asset(dst, False):
+        raise RuntimeError(f"저장 실패: {path}")
+    return {"seq": path, "bones": bones, "frames": n + 1}
 
 
 def _pose_mesh(mesh_path, seq_path, t):
@@ -1207,6 +1334,55 @@ def foot_speed(name, seq, samples=60, stance_cm=3.0, bones=None):
     return out
 
 
+def find_loop(name, seq, sec_min, sec_max, swing_cm, top=8, fps=30):
+    """사람형 이동 동작에서 한 바퀴가 잘 이어지는 구간을 찾는다. VARCO 이동은 길게 돌아다니므로 mn_crop에 넣을 구간을 고를 때 쓴다.
+    몸 방향을 뺀 자세로 비교하고, 발이 앞뒤로 swing_cm보다 적게 움직이는 구간(서 있음)은 버린다.
+    반환: [시작초, 끝초, 자세 차이(cm, 작을수록 좋음), 골반 방향(도, +Y = 90), 방향 흔들림(도), 발 움직임(cm)]"""
+    seq = seq if seq.startswith("/") else f"{_dir(name)}/Anims/AS_{name}_{seq}"
+    actor = EAS().spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, -3000, 0))
+    names = ("LeftUpLeg", "RightUpLeg", "Hips", "Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot")
+    frames, yaws = [], []
+    try:
+        c = actor.skeletal_mesh_component
+        c.set_skeletal_mesh_asset(unreal.load_asset(_mesh_path(name)))
+        c.set_update_animation_in_editor(True)
+        count = int(unreal.load_asset(seq).get_play_length() * fps)
+        for f in range(count + 1):
+            unreal.AnimAssetBuilder.pose_component_at_time(c, seq, f / fps)
+            at = {b: c.get_socket_location(b) for b in names}
+            side = at["LeftUpLeg"] - at["RightUpLeg"]
+            yaw = math.atan2(side.y, side.x) + math.pi / 2   # 왼쪽이 +X일 때 앞은 +Y
+            co, si, o = math.cos(-yaw), math.sin(-yaw), at["Hips"]
+            frames.append([((at[b].x - o.x) * co - (at[b].y - o.y) * si, (at[b].x - o.x) * si + (at[b].y - o.y) * co, at[b].z)
+                           for b in names[3:]])
+            yaws.append(math.degrees(yaw))
+    finally:
+        EAS().destroy_actor(actor)
+    for i in range(1, len(yaws)):   # 360도 넘어가는 자리 잇기
+        yaws[i] += 360.0 * round((yaws[i - 1] - yaws[i]) / 360.0)
+
+    def gap(a, b):
+        return sum(math.dist(p, q) for p, q in zip(a, b)) / len(a)
+    found = []
+    for i in range(1, count):
+        for j in range(i + int(sec_min * fps), min(i + int(sec_max * fps), count - 1) + 1):
+            swing = min(max(f[k][0] for f in frames[i:j]) - min(f[k][0] for f in frames[i:j]) for k in (3, 4))
+            if swing < swing_cm:
+                continue
+            err = gap(frames[i], frames[j]) + 0.5 * abs(gap(frames[i - 1], frames[i + 1]) - gap(frames[j - 1], frames[j + 1]))
+            part = yaws[i:j + 1]
+            found.append([round(i / fps, 3), round(j / fps, 3), round(err, 1), round(sum(part) / len(part)) % 360,
+                          round(max(part) - min(part)), round(swing, 1)])
+    found.sort(key=lambda x: x[2] + 0.1 * x[4])
+    picked = []
+    for x in found:   # 거의 같은 구간은 하나만
+        if all(abs(x[0] - y[0]) > 0.2 for y in picked):
+            picked.append(x)
+        if len(picked) == top:
+            break
+    return picked
+
+
 def fit_locomotion(name, dry_run=True, add=None, remove=None):
     """이동 블렌드스페이스 BS_<name>_Locomotion의 샘플을 동작별 자연 속도(크기 1·재생 배율 1)에 다시 놓는다(GP1, D-346).
     재생 배율은 실행 중 UMonsterAnimInstance가 '실제 속도 ÷ 크기 ÷ 가장 빠른 샘플 속도'로 계산하므로 여기서는 모두 1로 둔다
@@ -1307,6 +1483,9 @@ def run(step, args):
     if step == "mn_fit_locomotion":
         # 이동 블렌드스페이스 샘플을 동작별 자연 속도에 다시 놓기(동작 파일을 바꾼 뒤 한 번) — fit_locomotion 참고. dry_run 기본 true
         return fit_locomotion(args["name"], bool(args.get("dry_run", True)), args.get("add"), args.get("remove"))
+    if step == "mn_find_loop":
+        # args: name, seq, min·max(한 바퀴 길이 초), swing(발이 앞뒤로 움직이는 최소 cm)
+        return find_loop(args["name"], args["seq"], float(args["min"]), float(args["max"]), float(args["swing"]))
     if step == "mn_facing":
         # 폴더 안 모든 시퀀스의 몸 방향(도, +Y = 90)을 step초마다: [시각, 골반→머리, 발→발끝, 골반 좌우 수직]
         # VARCO 동작은 돌며 움직여 동작마다 방향이 달랐음(2026-12-15 짐승인) — 채택 전 점검용
@@ -1410,6 +1589,13 @@ def run(step, args):
         sk = a.get_skeleton()
         out["skeleton"] = sk.get_path_name()
         return out
+    if step == "mn_float":
+        # args: name, items = [{"seq", "lift", "still", "bob_cm", "tilt_deg"}] — mn_crop으로 자른 동작에 한 번만
+        return [float_pose(args["name"], it["seq"], it["lift"], it.get("still", 1.0), float(it.get("bob_cm", 0)), float(it.get("tilt_deg", 0)))
+                for it in args["items"]]
+    if step == "mn_turn":
+        # args: name, items = [{"seq", "base"(사본 경로), "turns"}]
+        return [turn(args["name"], it["seq"], it["base"], it["turns"]) for it in args["items"]]
     if step == "mn_rot_fix":
         # args: name, seqs, bone, axis, deg — 시퀀스마다 한 번만
         return [rot_fix(args["name"], q, args["bone"], args["axis"], args["deg"]) for q in args["seqs"]]
