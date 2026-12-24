@@ -8,6 +8,9 @@ world_step(name="", step="at_*", args) 으로 부른다(에디터 재시작 불�
   at_bones {"mesh", "bones": [이름], "seq", "t"} → 그 자세에서 뼈의 몸 좌표(cm). 쥐는 물건의 자리를 정할 때 쓴다
   at_merge {"body": 몸 메시, "out": 합친 메시, "material": 부착물 머티리얼, "items": [{"mesh", "bone", "grip", "cell"}], "render_lod": 0, "cut_below": cm}
     cut_below를 주면 몸에서 그 높이보다 낮은 삼각형을 지운다(떠 있는 캐릭터의 옷단 아래로 나온 신발)
+  at_move {"mesh", "moves": [{"bone", "loc": [x, y, z], "rot": [pitch, yaw, roll], "pivot": [x, y, z]}]} → 합친 뒤에 그 뼈에 묶인 부착물만 옮긴다(파지 교정).
+    값은 모두 뼈 기준(cm·도)이고 pivot(쥐는 점)을 중심으로 돌린다. 처음 부른 때의 사본(_Attach/base/)에서 다시 계산하므로 여러 번 불러도 쌓이지 않고, 양손에 든 것은 한 번에 함께 준다.
+    moves가 비면 처음 상태로 되돌린다. 교정이 승인되면 사본을 지운다
   at_import {"fbx", "name", "length_cm"} → 부착물 원본 정적 메시를 /Game/Character/Npc/_Attach/<name>에 가져온다(합친 뒤에는 필요 없음).
     length_cm을 주면 긴 축 +Z·얇은 축 +X로 세우고 실제 길이로 맞춘다(VARCO의 막대 모양은 비스듬히 누워 나온다).
     slim = [배율, z 시작, z 끝]을 주면 세운 뒤 그 구간의 자루만 가늘게 한다(손이 감싸지 못할 만큼 굵게 나온 자루)
@@ -180,6 +183,78 @@ def _write(dm, body, out, mats, report):
     report["materials"] = [str(m.material_slot_name) for m in mesh.get_editor_property("materials")]
 
 
+def move(mesh, moves):
+    from jm_kit import garment
+    garment._not_playing()
+    base = f"/Game/Character/Npc/_Attach/base/{mesh.rsplit('/', 1)[1]}"
+    if not EAL.does_asset_exist(base) and EAL.duplicate_asset(mesh, base) is None:
+        raise RuntimeError(f"사본을 만들지 못함: {base}")
+    mats = [m.material_interface for m in unreal.load_asset(base).get_editor_property("materials")]
+    dm = _read_body(base, None)
+    before = len(_triangle_ids(dm))
+    index = {str(i.name): i.index for i in BW.get_all_bones_info(dm)[1]}
+    owned = {m["bone"]: _attached_tris(dm, index[m["bone"]]) for m in moves}
+    refs = _bones(base, set(owned)) if moves else {}
+    report = {"moved_tris": {b: len(t) for b, t in owned.items()}, "tris": before}
+    parts = []
+    for m in moves:
+        tris = owned[m["bone"]]
+        if not tris:
+            raise RuntimeError(f"{m['bone']}에 묶인 부착물이 없음")
+        # 같은 메시를 한 번 더 읽어(번호가 같다) 부착물만 남긴 것을 옮겨 붙인다
+        part = _read_body(base, None)
+        _delete(part, _triangle_ids(part) - tris)
+        if len(_triangle_ids(part)) != len(tris):
+            raise RuntimeError(f"부착물 복사 수가 다름: {len(_triangle_ids(part))} / {len(tris)}")
+        parts.append((m, part))
+    if moves:
+        _delete(dm, set().union(*owned.values()))
+    for m, part in parts:
+        kept = _vertex_ids(dm)
+        dm = ED.append_mesh(dm, part, _pivot_move(refs[m["bone"]], m))
+        added = _vertex_ids(dm) - kept
+        dm = _bind_rigid(dm, added, index[m["bone"]])
+        if _check_rigid(dm, added, index[m["bone"]]):
+            raise RuntimeError(f"옮긴 뒤 가중치가 100%가 아님: {m['bone']}")
+    if len(_triangle_ids(dm)) != before:
+        raise RuntimeError("옮긴 뒤 삼각형 수가 다름")
+    _write(dm, base, mesh, mats, report)
+    return report
+
+
+def _delete(dm, tris):
+    ED.delete_triangles_from_mesh(dm, L.convert_array_to_index_list(list(tris), unreal.GeometryScriptIndexType.TRIANGLE))
+
+
+def _attached_tris(dm, bone_index):
+    """부착물 재질(1번)이면서 세 꼭짓점이 모두 이 뼈에 100% 묶인 삼각형."""
+    owned = {}
+    for v in _vertex_ids(dm):
+        ws = [w for w in BW.get_vertex_bone_weights(dm, v)[1] if w.weight > 1e-4]
+        owned[v] = len(ws) == 1 and ws[0].bone_index == bone_index
+    out = set()
+    for t in _triangle_ids(dm):
+        mat = MAT.get_triangle_material_id(dm, t)
+        if (mat[0] if isinstance(mat, tuple) else mat) != 1:
+            continue
+        c = Q.get_triangle_indices(dm, t)
+        c = next(x for x in c if isinstance(x, unreal.IntVector)) if isinstance(c, tuple) else c
+        if owned[c.x] and owned[c.y] and owned[c.z]:
+            out.add(t)
+    return out
+
+
+def _pivot_move(ref, m):
+    """뼈 기준 변화(pivot 둘레 회전 + 이동)를 기준 자세의 컴포넌트 공간 변환으로 바꾼다."""
+    loc, rot = ref
+    pitch, yaw, roll = m.get("rot", (0.0, 0.0, 0.0))
+    dq = unreal.Rotator(pitch=pitch, yaw=yaw, roll=roll).quaternion()
+    p = unreal.Vector(*m.get("pivot", (0.0, 0.0, 0.0)))
+    q = rot * dq * rot.inversed()
+    shift = loc + rot.rotate_vector(p - dq.rotate_vector(p) + unreal.Vector(*m.get("loc", (0.0, 0.0, 0.0)))) - q.rotate_vector(loc)
+    return unreal.Transform(shift, q.rotator(), unreal.Vector(1.0, 1.0, 1.0))
+
+
 def _principal_axes(points):
     """점 무리의 (중심, 긴 축, 가장 얇은 축). 공분산 행렬의 고유벡터를 거듭제곱법으로 구한다."""
     n = float(len(points))
@@ -338,6 +413,8 @@ def run(step, args):
         return shot(**args)
     if step == "at_merge":
         return merge(args["body"], args["out"], args["items"], args.get("material"), args.get("render_lod"), args.get("cut_below"))
+    if step == "at_move":
+        return move(args["mesh"], args["moves"])
     if step == "at_import":
         return import_item(args["fbx"], args["name"], args.get("length_cm"), args.get("slim"))
     if step == "at_atlas":

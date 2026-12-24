@@ -11,6 +11,7 @@ world_step(name="", step="mn_keys", args={"spec": "<json 경로>"}) / step="mn_r
   "hit_time": 0.45,                        # 판정 시점(기록용, 몽타주 표식은 따로)
   "rot": {                                 # 뼈 회전: 컴포넌트 축(기준 자세에서의 방향) 기준 축-각
     "spine_005": {"axis": [1, 0, 0], "keys": [[0, 0], [0.3, -15], [0.45, 20], [1.0, 0]]}
+                                           # 한 뼈를 여러 축으로 돌리려면 [{"axis", "keys"}, ...] (앞의 것부터 적용)
   },
   "root": {"keys": [[0, [0, 0, 0]], [0.45, [0, 25, -5]], [1.0, [0, 0, 0]]]},   # 뿌리 뼈 이동(컴포넌트 축)
   "wave": [                                # 반복 흔들림(숨쉬기·꼬리): 축-각 사인
@@ -126,7 +127,7 @@ def build(spec):
     base_local = {b: (cs[b] if parent[b] in ("None", "") else unreal.MathLibrary.make_relative_transform(cs[b], cs[parent[b]]))
                   for b in bones}
 
-    rot = spec.get("rot", {})
+    rot = {b: (v if isinstance(v, list) else [v]) for b, v in spec.get("rot", {}).items()}
     waves = spec.get("wave", [])
     for b in list(rot) + [w["bone"] for w in waves]:
         if b not in base_local:
@@ -134,8 +135,10 @@ def build(spec):
 
     # 새 시퀀스: 기준 시퀀스를 복제해 길이와 트랙을 바꾼다(스켈레톤·압축 설정 유지)
     if EAL.does_asset_exist(out_path):
-        EAL.delete_asset(out_path)
-    if EAL.does_asset_exist(src):
+        # 지우고 새로 만들면 이 동작을 쓰는 몽타주·블렌드스페이스의 연결이 끊긴다 → 그 자리에서 키만 다시 쓴다
+        seq = unreal.load_asset(out_path)
+        EAL.remove_metadata_tag(seq, "JMLimbFix")   # 키를 다시 쓰므로 손발 맞춤(limb_fix)도 다시 해야 한다
+    elif EAL.does_asset_exist(src):
         seq = EAL.duplicate_asset(src, out_path)
     else:
         # 동작이 하나도 없는 새 뼈대(관절 가동 시험 등): 빈 시퀀스를 메시 스켈레톤으로 새로 만든다
@@ -162,8 +165,8 @@ def build(spec):
             t = length * f / n
             # 컴포넌트 축 회전 → 이 뼈의 지역 회전: q_local' = q_local * (inv(q_cs) * dq * q_cs)
             dq = unreal.Quat(0, 0, 0, 1)
-            if b in rot:
-                dq = _axis_quat(rot[b]["axis"], _smooth(rot[b]["keys"], t)) * dq
+            for k in rot.get(b, []):
+                dq = _axis_quat(k["axis"], _smooth(k["keys"], t)) * dq
             for w in waves:
                 if w["bone"] == b:
                     ang = w["amp"] * math.sin(2 * math.pi * (t / w["period"]) + math.radians(w.get("phase", 0)))

@@ -116,6 +116,7 @@
 - 루트 모션은 쓰지 않습니다(`ABP_PlayerBase`의 `RootMotionMode = IgnoreRootMotion`). 애니메이션이 캐릭터를 옮기면 서버가 정한 위치와 어긋납니다.
 - 뼈대가 다른 몬스터도 공용 `ABP_MonsterBase`와 `MonsterTable` 외형 열로만 붙이고 몬스터별 AnimBP를 만들지 않습니다. `AnimClass`를 비우면 `BP_Npc`와 같은 뼈대(Rampage 계열)로 보고 `BP_Npc`의 AnimBP를 씁니다.
 - 몬스터 이동 블렌드스페이스 샘플에는 손으로 배율을 넣지 않습니다. 동작 파일을 바꾸면 `jm_kit` `mn_fit_locomotion`(`dry_run` false)을 한 번 돌려 자연 속도에 다시 놓습니다. 재생 배율은 `UMonsterAnimInstance`가 계산합니다.
+  - 샘플을 더하거나 뺄 때도 이 도구를 씁니다(`add`·`remove`). Python으로 `sample_data`만 바꾸면 엔진이 실행용 구간을 다시 계산하지 않아, 몬스터가 움직이는 순간 클라이언트가 꺼질 수 있습니다. 맞는지는 `mn_bs_check`로 봅니다.
 - 몽타주의 노티파이(`Skill Hit`·`Swing End`, 클래스 `UAnimNotify_SkillHit`·`UAnimNotify_SwingEnd`)를 옮기거나 몽타주 길이를 고치면 에디터를 닫고 `Common/DataTable/ExportSkillTiming.bat`을 실행한 뒤 서버를 다시 시작합니다. 빠지면 서버의 판정·이동 잠금 시각이 화면과 어긋납니다.
   - 이 배치가 `SkillTable.csv`와 `DT_SkillTable`을 함께 갱신하므로 따로 reimport하지 않습니다.
 
