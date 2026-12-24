@@ -9,17 +9,21 @@ description: UE 클라이언트 C++를 고친 뒤 명령줄로 컴파일할 때 
 
 ## 순서
 
-1. `Get-Process UnrealEditor`로 에디터가 켜져 있는지 확인합니다. 없으면 묻지 않고 바로 4번(빌드)으로 갑니다.
+1. 에디터가 켜져 있는지, 어느 프로젝트를 열었는지 확인합니다. 켜진 에디터가 없으면 묻지 않고 바로 4번(빌드)으로 갑니다.
 
    ```powershell
-   Get-Process UnrealEditor -ErrorAction SilentlyContinue
+   Get-CimInstance Win32_Process -Filter "Name='UnrealEditor.exe'" | Select-Object ProcessId, CommandLine
    ```
 
-2. 에디터가 켜져 있으면 MCP `AssetTools.save_assets([])`로 저장되지 않은 에셋을 모두 저장하고, MCP가 안 되면 사용자에게 저장 여부를 확인합니다.
-3. 에디터는 `CloseMainWindow()`로 닫고 90초 안에 끝나지 않으면 `taskkill /PID <PID> /T /F`로 끕니다.
+   - 닫는 것은 빌드할 `JM.uproject`를 연 에디터 하나뿐입니다. 다른 작업 트리나 다른 프로젝트를 연 에디터, 어느 프로젝트인지 알 수 없는 에디터는 닫지 않고 사용자에게 알립니다.
+   - 닫기 전에 `ue-editor` 잠금을 잡고(내가 이미 잡았으면 그대로) 6번의 재연결까지 마친 뒤 풉니다. 다른 담당이 잡고 있으면 에디터를 저장하지도 닫지도 않고 사용자에게 알립니다. 잡는 법은 [AGENTS.md](../../../AGENTS.md#공유-실행-자원)에 있습니다.
+2. 저장합니다. 먼저 아래를 확인하고, 내가 시연·시험용으로 세운 배치를 `pie-check` 스킬대로 치운 뒤 MCP `AssetTools.save_assets([])`로 저장되지 않은 에셋을 모두 저장합니다.
+   - 내가 만들지 않은 저장 안 된 변경이 있으면 저장하지도 닫지도 않고 사용자에게 알립니다. MCP가 안 되면 사용자에게 저장 여부를 확인합니다.
+   - 저장 명령은 PID가 아니라 MCP가 연결된 에디터로 갑니다. 에디터가 둘 이상 켜져 있고 MCP가 1번의 에디터에 연결됐는지 알 수 없으면 저장하지도 닫지도 않고 사용자에게 알립니다.
+3. 1번에서 확인한 PID의 에디터를 `CloseMainWindow()`로 닫고 90초 안에 끝나지 않으면 `taskkill /PID <PID> /T /F`로 끕니다.
 
    ```powershell
-   $p = Get-Process UnrealEditor; $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(90000)) { taskkill /PID $p.Id /T /F }
+   $p = Get-Process -Id <PID>; $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(90000)) { taskkill /PID $p.Id /T /F }
    ```
 
 4. 빌드합니다. 새 모듈(UMG, AssetTools 등)이 필요하면 `UEClient/JM/Source/JM/JM.Build.cs`·`UEClient/JM/Source/JMEditorTools/JMEditorTools.Build.cs`를 먼저 고칩니다.
@@ -28,7 +32,7 @@ description: UE 클라이언트 C++를 고친 뒤 명령줄로 컴파일할 때 
    "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" JMEditor Win64 Development -Project="<저장소>\UEClient\JM\JM.uproject" -WaitMutex
    ```
 
-5. 에디터는 Bash `run_in_background`로 다시 띄웁니다. `Start-Process`나 `cmd /c start`로 분리하면 세션 종료 훅이 정리하지 못합니다.
+5. 에디터는 Bash `run_in_background`로 다시 띄웁니다. 떼어 내지 않는 규칙은 [AGENTS.md](../../../AGENTS.md#공유-실행-자원)에 있습니다.
 
    ```bash
    "/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor.exe" "<저장소>/UEClient/JM/JM.uproject"

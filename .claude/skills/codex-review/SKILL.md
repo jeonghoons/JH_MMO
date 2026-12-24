@@ -60,9 +60,9 @@ codex exec resume <세션 id> -m gpt-6.2-astra -c 'model_reasoning_effort="high"
 
 ## 에디터 MCP 작업 맡기기
 
-`Content/` 에셋 작업과 에디터 MCP 작업([CLAUDE.md](../../../CLAUDE.md)의 "에디터 작업")은 `-m gpt-6.3-astra -c 'model_reasoning_effort="high"'`에 맡깁니다.
+에디터 MCP로 하는 `Content/` 에셋 작업([CLAUDE.md](../../../CLAUDE.md)의 "에디터 작업")은 `-m gpt-6.3-astra -c 'model_reasoning_effort="high"'`에 맡깁니다. 완료를 판정하는 PIE 확인은 `pie-check` 스킬대로 Claude가 합니다.
 
-1. `ue-editor` 잠금·서버·`TestLogin.txt` 준비와 정리는 Claude가 합니다.
+1. `ue-editor` 잠금·서버·`TestLogin.txt` 준비와 정리는 Claude가 합니다. 요청문에는 대상 `JM.uproject`의 전체 경로와 고쳐도 되는 에셋을 적고, 열린 에디터가 그 프로젝트인지 먼저 확인하게 합니다. 다르면 아무것도 쓰지 않고 멈춥니다.
 2. 에디터 MCP 작업을 Codex에 맡길 때는 `codex exec`에 아래 옵션을 붙입니다. 승인 모드를 빼면 MCP 호출이 모두 막힙니다.
 
    ```bash

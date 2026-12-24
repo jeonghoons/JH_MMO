@@ -25,7 +25,7 @@ description: GameServer를 빌드·실행·종료할 때 사용(PIE 확인, 원�
 ## 실행
 
 1. 서버 실행에는 SQL Server Express가 필요합니다.
-2. 오래 도는 프로세스(서버·봇·에디터)는 Bash·PowerShell 도구의 `run_in_background`로 띄우고, `GameServer.exe`는 Bash로 띄웁니다. `Start-Process`나 `cmd /c start`로 분리하면 부모가 끊겨 세션 종료 훅이 정리하지 못합니다.
+2. 오래 도는 프로세스(서버·봇·에디터)는 Bash·PowerShell 도구의 `run_in_background`로 띄우고, `GameServer.exe`는 Bash로 띄웁니다. 떼어 내지 않는 규칙은 [AGENTS.md](../../../AGENTS.md#공유-실행-자원)에 있습니다.
    - 백그라운드로 띄울 때는 정상 종료할 수 있게 표준 입력을 제어 파일에 이어 둡니다.
 
    ```bash
@@ -39,7 +39,8 @@ description: GameServer를 빌드·실행·종료할 때 사용(PIE 확인, 원�
 
 서버는 저절로 꺼지지 않으므로 해당 ROADMAP 항목이 끝나면(커밋 직후) 직접 끕니다. 봇은 기본 모드에서 `--duration` 뒤 끝납니다.
 
-- 정상 종료는 표준 입력에 `quit` 한 줄(사람은 Ctrl+C)입니다. 백그라운드로 띄웠으면 제어 파일에 `quit`을 씁니다(시험 스크립트는 `Server/Tests/env.sh`의 `stop_server_quit`). 로그에 `[Shutdown] 종료 완료`가 남고 종료 코드 0입니다.
+- 정상 종료는 표준 입력에 `quit` 한 줄(사람은 Ctrl+C)입니다. 백그라운드로 띄웠으면 제어 파일에 `quit`을 씁니다(시험 스크립트는 `Server/Tests/env.sh`의 `stop_server_quit`). 프로세스가 끝나면 로그에 `[Shutdown] 종료 완료`가 남고 종료 코드 0입니다.
+  - 저장까지 끝났는지는 `전원 정리·저장 완료` 줄로 봅니다. 대기 시한(`ShutdownWaitSec`)을 넘겨도 `종료 완료`와 종료 코드 0은 같으므로, `안에 끝나지 않은 일이 남은 채 종료합니다`나 `퇴장 저장을 포기합니다` 오류가 없는지 함께 봅니다.
 
   ```bash
   echo quit >> Server/Saved/ctl.txt
@@ -47,7 +48,7 @@ description: GameServer를 빌드·실행·종료할 때 사용(PIE 확인, 원�
 
   서버가 끝난 뒤에도 `tail -f`는 다음 쓰기 전까지 남아 백그라운드 작업이 닫히지 않으므로, 종료 완료를 확인한 뒤 제어 파일에 빈 줄을 한 번 더 씁니다(`echo >> Server/Saved/ctl.txt`).
 
-- 저장이 필요 없거나 서버가 멈췄을 때는 내가 띄운 서버의 PID만 `taskkill /PID <PID> /T /F`로 끕니다(마지막 주기 저장 이후 진행은 사라짐). `/IM GameServer.exe`로 모두 끄지 않습니다.
+- 저장이 필요 없거나 서버가 멈췄을 때는 내가 띄운 서버의 PID만 `taskkill /PID <PID> /T /F`로 끕니다(아직 저장하지 못한 레벨·경험치·HP 같은 진행은 사라지고, DB에 확정된 아이템·골드는 남음). `/IM GameServer.exe`로 모두 끄지 않습니다.
 - PID는 `Get-CimInstance Win32_Process -Filter "Name='GameServer.exe'"`의 `CommandLine`으로 찾습니다.
 
   ```powershell
@@ -57,7 +58,7 @@ description: GameServer를 빌드·실행·종료할 때 사용(PIE 확인, 원�
 
 ## 시험 계정 잠금
 
-Test 계정으로 PIE를 하려고 서버를 띄우면 `bash Server/Tests/lock.sh hold test-accounts "<목적>"`으로 시험 계정 잠금을 잡고, 끝나면 출력된 토큰으로 풉니다.
+Test 계정으로 PIE를 하려고 서버를 띄우면 시험 계정 잠금(`test-accounts`)을 잡고 끝나면 풉니다. 잠금 규칙은 [AGENTS.md](../../../AGENTS.md#공유-실행-자원)에 있습니다.
 
 ```bash
 JH_LOCK_OWNER="<에이전트> <작업 이름>" bash Server/Tests/lock.sh hold test-accounts "<목적>"

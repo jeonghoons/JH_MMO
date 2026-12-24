@@ -39,12 +39,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File Server/Scripts/Setup/setup_d
 1. 새 패킷은 먼저 `Common/Protocol/Enum.proto`의 `PacketId`에 방향에 맞는 새 번호를 추가합니다.
 2. `Protocol.proto`에 새 `PacketId`와 짝이 되는 `CS_*_PACKET` 또는 `SC_*_PACKET` 메시지를 추가합니다.
 3. 위 "생성 절차"대로 생성하고 검사합니다.
-4. 생성 뒤에는 아래 순서로 고치고 서버와 UE를 모두 다시 빌드합니다(`run-server`·`ue-build` 스킬).
-   1. 서버 `Server/GameServer/Packet/PacketHandler.cpp`: `Handle_CS_*`를 만들어 `PacketHandler::Init()`에 등록하고, 송신은 `PacketSerializer`에 둡니다.
-   2. UE `FPacketHandler`·`UJMNetworkManager`
-   3. 봇이 받으면 `Server/Tools/DummyClient/Packet/BotPacketHandler.cpp`의 `HandlePacket`, 보내면 `Server/Tools/DummyClient/Bot/BotWorker.cpp`의 `WorkerMain`
+4. 생성 뒤에는 서버 → UE → 봇 → 시험 해석 순서로 고칩니다.
+   - 서버·봇·시험 해석(`movekit.py`)에서 고칠 곳과 개발용 패킷의 `DevCommands` 검사는 [Server/AGENTS.md](../../../Server/AGENTS.md#패킷-추가)의 "패킷 추가"를 따릅니다.
+   - UE는 `FPacketHandler`·`UJMNetworkManager`에 넣습니다.
+5. 서버와 UE를 모두 다시 빌드합니다(`run-server`·`ue-build` 스킬).
 
 ## 함정
 
-- 커밋 때 생성 파일 `git add`를 빠뜨리면 pre-commit 훅이 거부하고, 낡은 채로 응답을 끝내려 하면 Stop 훅이 막습니다.
-- `git status`에서 `.pb.*`가 `M`인데 `git diff`가 비어 있으면 줄바꿈(LF)만 바뀐 것이라 무시해도 됩니다.
+- 커밋 때 생성 파일 `git add`를 빠뜨리면 pre-commit 훅이 거부하고, 낡은 채로 응답을 끝내려 하면 Stop 훅이 막습니다. 두 검사가 도는 조건은 [Common/Protocol/AGENTS.md](../../../Common/Protocol/AGENTS.md#자동-검사)에 있습니다.
+- `git status`에서 `.pb.*`가 `M`인데 `git diff`와 `git diff --cached`가 모두 비어 있고 위 검사를 통과하면 줄바꿈(LF)만 바뀐 것이라 무시해도 됩니다.

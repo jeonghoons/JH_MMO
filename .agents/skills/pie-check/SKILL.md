@@ -26,7 +26,7 @@ WorldTools.world_step(name="continent01", step="pie_chars", args_json='{"world":
 
 ## 서버 없는 확인 (TestLevel)
 
-- 서버 없는 시험 명령은 TestLevel의 `ATestPlayer`에 있습니다: `TestEquip`, `TestFx`, `TestMonster <종류|0> <동작> [값]`, `TestDeath <attack 초|dead|revive>`.
+- 애니메이션·외형·이펙트는 서버 없이 `TestLevel` + `BP_TestPlayer`로 확인합니다. 서버 없는 시험 명령은 그 부모 `ATestPlayer`에 있습니다: `TestEquip`, `TestFx`, `TestMonster <종류|0> <동작> [값]`, `TestDeath <attack 초|dead|revive>`.
 - 몬스터 외형·동작은 서버 없이 TestLevel에서 `TestMonster`로 확인합니다. `TestMonster`는 가짜 `ObjectInfo`로 서버 스폰과 같은 외형 경로를 타므로 서버 없이 본 외형이 게임과 같습니다. 동작 이름은 `TestPlayer.cpp`를 봅니다.
 - `TestDeath`는 실제 `OnDead`·`OnRevive`를 불러 사망·부활 연출을 게임과 같은 경로로 봅니다.
 
@@ -42,8 +42,7 @@ WorldTools.world_step(name="continent01", step="pie_chars", args_json='{"world":
 ## 동작 시연 (에디터 뷰포트)
 
 - 애니메이션(후보 비교·시안 포함)을 사용자에게 보여 줄 때는 TestLevel에 세워 반복 재생으로 보여 줍니다. 프레임 시트만 보여 주지 않습니다.
-- 몸을 크게 쓰는 동작은 멈춘 프레임 시트만 보지 말고 TestLevel에 `mn_showcase`로 세운 반복 재생 전시로 확인합니다.
-- 몬스터 동작은 `world_step` `mn_showcase`(`jm_kit/monster.py` `showcase`, 원점 Y 3000, 반복 재생 + 이름표)로 세워 에디터 뷰포트에서 보게 하고, 끝나면 `mn_showcase_clear`로 치웁니다.
+- 몬스터 동작과 몸을 크게 쓰는 동작은 `world_step` `mn_showcase`(`jm_kit/monster.py` `showcase`, 원점 Y 3000, 반복 재생 + 이름표)로 세워 에디터 뷰포트에서 보게 하고, 끝나면 `mn_showcase_clear`로 치웁니다.
 - 프레임 시트(`mn_sheet`)는 Claude·외부 에이전트의 판정 자료로 쓰고 사용자에게는 보조로만 붙입니다.
 - 보여 줄 동작이 원본 그대로가 아니면(구간 자르기 시안 등) 임시 이름 에셋으로 만들어 TestLevel에 세우고, 끝나면 임시 에셋과 배치를 지웁니다.
 - 시연·시험용으로 TestLevel에 세운 것은 레벨에 저장하지 않습니다. TestLevel은 git으로 추적하는 공용 레벨입니다.
@@ -82,7 +81,7 @@ PIE 조작·조회는 마우스 대신 `WorldTools.world_step`의 `pie_*` 단계
 ### UI 조작
 
 - PIE 위젯 조작은 `world_step`의 `ui_pie`(`set`·`type`·`click`·`enter`·`read`)로 합니다.
-- `ui_frame`은 창 틀 옮기기·닫기 확인에 쓰고, 돌려주는 크기 값(`frame_size`·`area_size`)은 Python 바인딩에서 0으로 나오므로 쓰지 않고 위치 값(`translation`)만 믿습니다. 창 위치는 종류별로 기억되므로 옮겨 본 창은 끝나면 같은 거리만큼 되돌립니다.
+- `ui_frame`은 창 틀 옮기기·닫기 확인에 쓰고, 돌려주는 크기 값(`frame_size`·`area_size`)은 Python 바인딩에서 0으로 나오므로 쓰지 않고 위치 값(`translation`)만 믿습니다. 창 위치는 종류별로 기억되므로 옮기기 전 위치를 적어 두고, 끝나면 지금 위치와의 차이만큼 옮겨 되돌립니다. 화면 끝에서는 덜 움직이므로 옮긴 거리만큼 되돌리면 어긋납니다.
 - UI 확인은 개발 명령 `UIToggle <창 이름>`으로 창을 열고, PIE를 1920×992 별도 창으로 띄워 `Shot showui`로 UI까지 찍습니다.
 
 ```text
@@ -120,8 +119,8 @@ python UEClient/JM/Saved/World/perf.py <라벨> <x_m> <y_m> <z_m> <pitch> <yaw> 
 ### 개발 명령
 
 - `Give`는 서버 `ServerConfig.ini`의 `[Debug] DevCommands=true`가 필요합니다. 꺼진 채 보내면 거부돼 시험이 막힙니다.
-- `Portal`은 서버가 거리를 검사하므로 포털 반경 안에서 씁니다.
-- 아이템 요청은 서버 최소 간격(`EconomyTable.ItemMinIntervalMs`) 때문에 같은 프레임에 둘을 보내면 뒤의 것이 거부되므로 나눠 보냅니다.
+- `Portal`은 서버가 거리를 검사하므로 포털 반경 안에서 씁니다.- 아이템 요청은 서버 최소 간격(`EconomyTable.ItemMinIntervalMs`)보다 띄워 보냅니다. 앞 요청이 끝나야 하는 요청은 응답까지 기다립니다. 이르면 `TOO_FREQUENT`, 앞 작업이 진행 중이면 `BUSY`로 거부됩니다.
+  - 장착은 따로 `MovementTable.ServerEquipMinIntervalMs`를 봅니다.
 - `ApproachMonster`는 높낮이를 바꾸지 않으므로 먼 활 시험은 카메라 높이를 따로 맞춥니다.
 - `ApproachMonster` 뒤에 조준 결과가 `target=0`이면 `pp_aim`으로 시점을 대상에 맞춘 뒤 다시 봅니다.
 - 같은 던전에 다시 들어간 뒤에는 `pp_rec_start`로 녹화를 새로 시작해야 내 HP 글자가 기록됩니다.

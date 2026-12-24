@@ -12,22 +12,41 @@ description: 회귀·단위·DummyClient 봇 부하·원시 소켓·드랍 롤 �
 - 시험용 설정은 커밋하지 않는 `Server/Data/Config/ServerConfig.local.ini`나 `--config <경로>`로 줍니다.
 - 시험 경로는 `Server/Tests/env.sh` 한 곳에서 정하고, 결과는 git 밖 `Server/PerfResults/`에 쌓입니다.
 
-## 회귀
+## 통합 시험
 
-1. 실행기는 끝나면 Test1~4를 고정 상태로 되돌리므로, 돌리기 전에 `Server/Tests/Integration/sql/restore_accounts.sql`이 덮는 표를 모두 조회해 둡니다.
+실행기는 모두 `Server/Tests/Integration/`에 있습니다. 시험마다의 조건과 데이터 사본은 [Docs/QA/Testing.md](../../../Docs/QA/Testing.md#통합-시험)에 있습니다.
+
+| 실행기 | 하는 일 | 인자(빼면) |
+|---|---|---|
+| `regress.sh` | 서버 공통 회귀 | 묶음 이름들(전부) |
+| `monster_ai.sh` | 몬스터 AI | 없음 |
+| `boss.sh` | 보스 전투 | 없음 |
+| `quest.sh` | 퀘스트 | 묶음 `main`·`cut`·`err`·`fail`·`ladder`(`main ladder`) |
+| `pack_size.sh` | 사냥터 무리 합류 측정 | 바퀴 수(3) |
+
+1. 실행기 다섯은 모두 시작 전과 끝난 뒤 Test1~4를 `Server/Tests/Integration/sql/restore_accounts.sql`의 고정 상태로 되돌립니다. 그래서 돌리기 전에 이 스크립트가 덮는 표를 모두 조회해 둡니다. 빠지면 PIE용으로 쌓아 둔 장비·레벨·퀘스트가 사라집니다.
    - `Player_Info`(Level·Exp·Hp·Gold)
-   - `Player_Item`(ItemId·Count·Location·EquipSlot·BagSlot)
+   - `Player_Item`(ItemDbId·OwnerId·ItemId·Count·Location·EquipSlot·BagSlot): Test1~4가 가진 행과, 스크립트 목록에 있는 `ItemDbId`의 행을 모두 봅니다. 목록의 행은 거래로 다른 계정에 넘어가 있어도 시험 계정으로 되돌아옵니다.
    - `Player_Quest`, `Player_QuickSlot`, `Player_Mail`
    - 판매 중 `Auction_Listing`
-2. 회귀를 돌립니다.
+2. 실행기를 돌립니다.
 
    ```bash
    bash Server/Tests/Integration/regress.sh [묶음...]
    ```
 
+3. 출력에 `계정 복원 실패`가 없는지 확인합니다. `regress.sh`는 복원에 실패하면 실패로 끝나지만, 나머지 넷은 끝난 뒤의 복원에 실패해도 이 문구만 찍고 종료값에는 넣지 않습니다.
+4. 조회해 둔 계정 상태를 되살릴지 사용자에게 묻습니다.
+
 ## 단위
 
-- 단위 시험은 `Server/Binaries/<구성>/ServerUnitTests.exe`를 실행합니다.
+1. 실행할 구성으로 단위 시험을 먼저 빌드합니다. `GameServer.vcxproj`는 단위 시험을 함께 빌드하지 않으므로, 빠지면 옛 exe가 통과합니다. `$MSB`를 찾는 법은 `run-server` 스킬의 "빌드"에 있습니다.
+
+   ```bash
+   "$MSB" Server/Tests/Unit/ServerUnitTests.vcxproj -p:Configuration=<구성> -p:Platform=x64 -m -v:m
+   ```
+
+2. `Server/Binaries/<구성>/ServerUnitTests.exe`를 실행합니다.
 
 ## 봇 부하
 
@@ -42,7 +61,8 @@ description: 회귀·단위·DummyClient 봇 부하·원시 소켓·드랍 롤 �
 
 - 봇도 채널 자동 배정(`WorldTable.ChannelCapacity` 500)을 따르므로, 한 채널에 몰아넣는 부하 시험은 정원을 올린 표 사본을 `JH_DATA_DIR`로 지정해서 합니다.
   - `load.sh`로 돌릴 때는 `DATA=<사본 폴더>`로 줍니다. `load.sh`는 이 값만 `JH_DATA_DIR`에 넣고, 없으면 `JH_DATA_DIR`을 지웁니다.
-- 다른 PC 봇은 `Tools/BotPack/make_botpack.ps1`로 만든 zip을 사용자가 옮깁니다.
+  - 사본 경로를 주는 법과 확인하는 법은 [Server/AGENTS.md](../../../Server/AGENTS.md#설정데이터-테이블)에 있습니다.
+- 다른 PC 봇은 `Tools/BotPack/make_botpack.ps1`로 만든 zip을 사용자가 옮깁니다. 지금은 스크립트가 없는 파일을 복사하려다 멈추므로 먼저 고쳐야 합니다.
 
 ## 원시 소켓
 
@@ -74,7 +94,7 @@ Server/Binaries/<구성>/GameServer.exe --roll-drops <횟수>
 
 ## 측정 환경
 
-- 성능 수치는 전원 계획 '고성능'에서 재고 끝나면 '균형 조정'으로 되돌립니다. 측정 실행기에는 `Server/Tests/Load/login.sh`처럼 `trap`으로 되돌림을 겁니다.
+- 성능 수치는 전원 계획 '고성능'에서 재고('균형 조정'은 틱 지연을 부풀림) 끝나면 '균형 조정'으로 되돌립니다. 측정 실행기에는 `Server/Tests/Load/login.sh`처럼 `trap`으로 되돌림을 겁니다.
 
   ```bash
   powercfg //setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c   # 고성능
@@ -83,7 +103,7 @@ Server/Binaries/<구성>/GameServer.exe --roll-drops <횟수>
 
 ## 지표 읽는 법
 
-- 접속이 모두 끝난 뒤 로그의 `[metrics]` 줄에서 정리 지표를 봅니다. 0이어야 할 값이 남거나 같아야 할 값이 다르면 정리 경로가 빠진 것이고, 지표별 기준은 [Server/AGENTS.md](../../../Server/AGENTS.md#정리-지표)와 [Docs/QA/Testing.md](../../../Docs/QA/Testing.md#정리-지표)에 있습니다.
+- 접속이 모두 끝난 뒤 로그의 `[metrics]` 줄에서 정리 지표를 봅니다. 보는 시점과 지표별 기준은 [Docs/QA/Testing.md](../../../Docs/QA/Testing.md#정리-지표)에 있습니다.
 - 사냥 봇의 공격 거부가 많은 것과 이동 보정 `move(speed)` 증가는 정상입니다.
 
 ## 함정

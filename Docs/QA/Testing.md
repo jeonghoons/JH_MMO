@@ -2,14 +2,14 @@
 
 서버·클라이언트 시험의 종류, 완료 기준과 성능 합격선, 시험 계정, PIE 확인 기준을 다룹니다.
 
-실행 절차는 스킬에 있습니다. 회귀·단위·부하 시험은 `load-test`, 서버 빌드·실행·종료는 `run-server`, PIE 확인은 `pie-check` 스킬을 따릅니다. 시험 계정 잠금 같은 공유 자원 규칙은 [AGENTS.md](../../AGENTS.md#공유-실행-자원), 서버 정리 경로와 지표의 규칙은 [Server/AGENTS.md](../../Server/AGENTS.md#정리-지표)에 있습니다.
+실행 절차는 스킬에 있습니다. 회귀·단위·부하 시험은 `load-test`, 서버 빌드·실행·종료는 `run-server`, PIE 확인은 `pie-check` 스킬을 따릅니다. 시험 계정 잠금 같은 공유 자원 규칙은 [AGENTS.md](../../AGENTS.md#공유-실행-자원)에 있습니다.
 
 ## 시험 종류
 
 - `Server/Tests`는 서버가 맞게 동작하는지(통합·단위 시험)와 많이 몰려도 버티는지(부하 시험)를 확인하는 곳입니다.
 - `Server/Tests/env.sh`에 서버·봇 exe, 실행 폴더, 설정 원본, `metrics.csv`, DataTable, 결과 폴더 경로가 있습니다. 저장소 구조가 바뀌면 이 파일만 고칩니다.
 - 시험 결과는 git 제외 폴더 `Server/PerfResults/<날짜_시각>_<실행기 이름>/`(`_regress`·`_load` 등)에 쌓이고, 다른 곳에 두려면 `OUT=<폴더>`를 줍니다.
-- 시험 실행기는 서버를 강제 종료하지 않고 표준 입력 `quit`으로 끕니다(`Server/Tests/env.sh`의 `stop_own_server`). 그래야 정상 종료 경로도 매번 시험됩니다.
+- 시험 실행기는 서버를 먼저 표준 입력 `quit`으로 끕니다(`Server/Tests/env.sh`의 `stop_own_server`). 그래야 정상 종료 경로도 매번 시험됩니다. 기한(40초) 안에 끝나지 않으면 자기가 띄운 서버만 강제로 끄고 그 시험을 실패로 셉니다. 회귀의 `shutdown` 묶음은 시나리오가 직접 `quit`을 보내고 자기 시한으로 판정합니다.
 
 ### 통합 시험
 
@@ -18,13 +18,12 @@
 - 회귀의 `auction_*`·`raw`·`net`·`login` 묶음은 개발 서버 기본 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고 차 있으면 그 묶음을 실패로 세며, 남의 서버는 끄지 않습니다.
 - `monster_ai.sh`는 몬스터 AI 시험입니다. Test 계정을 사냥터 지정 위치에 바로 넣고, 숲에는 1006만 두고 숲 우두머리 자리에 사제(1008)를 세운 데이터 사본을 씁니다.
 - `boss.sh`는 보스 전투 시험입니다. `DevCommands=true`와 숲 일반 몬스터를 뺀 데이터 사본으로, 숲 보스 자리를 1003과 1005로 바꿔 두 번 돌립니다.
-- 시험 클라이언트는 직선으로만 걷습니다. 마을 소품이나 스폰 구역을 옮기면 `NavGenerator --query`의 `move`로 `scenarios/`의 고정 경로(`move_test.py`의 `ROUTE_101`, `quest_test.py`의 `route_to_quest_npc`)와 사냥 자리(`party_test.py`의 `HUNT`)를 확인합니다. 시작 자리가 최대 4.5m 흩어지므로 흩어진 자리에서도 질의합니다. 빠지면 "포털까지 걷지 못함"으로 가끔씩만 실패합니다.
-- 동시 요청·끊김·DB 실패 시나리오는 시험 전후 DB의 골드·아이템 합계를 대조해 복사·소실이 없는지 자동으로 판정합니다.
+- 시험 클라이언트는 직선으로만 걷습니다. 마을 소품이나 스폰 구역을 옮기면 `NavGenerator --query`의 `move`로 `scenarios/`의 고정 경로(`move_test.py`의 `ROUTE_101`, `quest_test.py`의 `route_to_quest_npc`, `auction_test.py`의 `route_to_npc`, 던전 길은 `dg4_test.py`의 `ROUTE`)와 사냥 자리(`party_test.py`의 `HUNT`)를 확인합니다. 시작 자리는 시작 지점에서 반경 3m(걷는 자리로 보정되면 최대 4m)로 흩어지므로 흩어진 자리에서도 질의합니다. 시험이 받아들이는 상한은 4.5m입니다. 빠지면 "포털까지 걷지 못함"으로 가끔씩만 실패합니다.
+- Room 이동·던전·경매·퀘스트 시나리오는 시험 전후 DB의 골드·아이템 합계를 대조해 복사·소실이 없는지 자동으로 판정합니다. 로그인·정상 종료 시험은 합계를 보지 않고 연결·응답 패킷·저장된 값을 확인합니다.
 
 ### 단위 시험과 CI
 
-- DB·`DataManager`가 필요한 코드는 단위 시험 대상이 아니고 회귀(`Server/Tests/Integration`)가 맡습니다.
-- 단위 시험에서 protected 상태가 필요하면 시험용 파생 클래스로 넣습니다.
+- 단위 시험으로 볼 코드와 회귀에 맡길 코드의 구분, 단위 시험을 쓰는 규칙은 [Server/AGENTS.md](../../Server/AGENTS.md#빌드와-프로젝트-구성)에 있습니다.
 - CI(`.github/workflows/server-ci.yml`)는 서버·프로토콜 경로가 바뀐 `Jeonghoon`·`main` 푸시와 `main` PR에서 Release 빌드와 단위 시험을 돌립니다.
 - 회귀·부하 시험은 DB와 시험 계정이 필요해 로컬에서만 돌립니다.
 
@@ -32,6 +31,7 @@
 
 - DummyClient 기본은 창 없는 부하 모드(5초 CSV·요약)이고, `--view`는 OpenGL 창 모드입니다.
 - 아이템·골드·거래·경매·상점·퀘스트 시험은 개별 계정 봇(`--login account`, `bot_` 계정)으로 합니다. 더미 봇은 전원이 DB 한 행이라 이 요청이 경매 조회를 빼고 모두 기능별 `*_NOT_ALLOWED`로 거부됩니다.
+- 봇도 `SkillTable`로 시전 이동 잠금 시간을 계산해 그동안 이동을 보내지 않습니다.
 - 다른 PC에서 봇을 붙이는 설정은 [Docs/Server/Architecture.md](../Server/Architecture.md#설정)에 있습니다.
 
 ### 시나리오를 쓸 때
@@ -62,28 +62,34 @@
 - 서버 합격선은 틱 지연 p99 20ms 이하, 핑 p99 50ms 이하, 서버 CPU 90% 이하입니다.
 - 클라이언트 합격선은 20명이 보이는 화면에서 평균 60fps 이상, 하위 1% 45fps 이상입니다. 측정 조건은 PIE 1920×1080, 수직 동기 끔, 30초 구간입니다.
 - 서버와 봇을 한 PC에서 돌린 측정이면 결과에 그 사실을 밝힙니다. 봇이 CPU를 나눠 써서 서버 수치가 나쁘게 나올 수 있습니다.
-- 성능 측정은 전원 계획 "고성능"에서 합니다. "균형 조정"은 틱 지연을 부풀립니다.
+- 성능 측정은 전원 계획 "고성능"에서 합니다. 바꾸고 되돌리는 방법은 `load-test` 스킬에 있습니다.
 
 ### 지표 읽기
 
 - `metrics.csv`(`[Paths] SavedDir`)의 `run_id`는 로그 파일 이름의 시작 시각입니다. 열 구성이 바뀌면 서버가 옛 파일을 `metrics_old_<이번 실행의 run_id>.csv`로 옮기고 새로 씁니다.
 - 틱 지연이 크면 `tickSplit`(타이머 늦음·큐 대기·넣을 때 앞에 쌓인 작업 수·직전 틱 이후 받은 이동 수)부터 봅니다.
-- 로그인 지연은 `loginMs`(`CS_LOGIN` → `SC_LOGIN` 전체)와 `dbWait`(모든 DB 작업의 큐 대기)로 봅니다. 몰린 로그인은 DB 큐에서 기다립니다.
-- 지표 `sessions`는 `Disconnect` 순간 줄어드므로, 끊긴 세션이 실제로 사라졌는지는 `sessionObjs`(바닥은 1, Listener가 다음 접속용을 미리 만듦)·핸들 수·`sendQ`로 봅니다.
+- 로그인 지연은 `loginMs`(성공한 로그인만, 서버가 `CS_LOGIN` 입력 검사를 마친 때부터 `SC_LOGIN`을 송신에 넣을 때까지)와 `dbWait`(모든 DB 작업의 큐 대기)로 봅니다. 몰린 로그인은 DB 큐에서 기다립니다.
+- 지표 `sessions`는 `Disconnect` 순간 줄어드므로, 끊긴 세션이 실제로 사라졌는지는 `sessionObjs`(접속 받기가 정상이면 바닥은 1, Listener가 다음 접속용을 미리 만듦)·핸들 수·`sendQ`로 봅니다.
 
 ## 정리 지표
 
-- 접속이 모두 끝난 뒤에는 정리 지표가 0이거나 서로 같아야 하고, 어긋나면 정리 경로가 빠진 것입니다. `world`·`roomMove`·`party`·`roomsAlive`·`dungeon`의 기준은 [Server/AGENTS.md](../../Server/AGENTS.md#정리-지표)에 있고, 그 밖의 지표는 아래와 같습니다.
-- 접속이 모두 끝난 뒤 `[metrics]` `login`의 `forced`(정리 신호가 오지 않아 접속 목록에서 강제로 뺀 횟수)는 0이어야 합니다.
-- 접속이 모두 끝난 뒤 `[metrics]` `auction`의 `dbInFlight`가 0이 아니면 `TryBeginDbWork`·`EndDbWork` 짝이 빠진 경로가 있는 것입니다. `listings`는 DB의 판매 중 등록 수와 같아야 합니다.
-- 접속이 모두 끝난 뒤 `[metrics]` `quest`의 `inflight`는 0이어야 합니다. 0이 아니면 퀘스트 저장 정리 경로가 빠진 것입니다.
+접속이 모두 끝나고 진행 중이던 DB 작업(마지막 저장, 경매 만료 등)까지 끝난 뒤 `[metrics]` 줄을 봅니다. 그 뒤에도 아래 기준과 다르면 정리 경로가 빠졌는지 봅니다. 접속이 0이 된 순간에는 정상이어도 잠깐 남아 있을 수 있습니다.
+
+- `world(channels/roster/chMax)`: `roster`·`chMax`는 0이어야 합니다. 남으면 `OnPlayerClosed`로 가는 정리 신호가 빠진 경로가 있는 것입니다.
+- `roomMove(...)`: 뒤 셋 `abortBusy/orphan/ownerBad`는 늘 0이어야 합니다. 차례로 떠나기 직전에 DB 작업이 남음, DB 결과가 옛 Room으로 와서 접속을 끊음, 소유 Room 불일치입니다.
+- `party(now parties/members/invites ...)`: 앞의 셋은 0이어야 합니다. 남으면 파티·초대 정리가 빠진 것입니다.
+- `roomsAlive`: `rooms`와 같아야 합니다. 다르면 닫은 Room을 누가 잡고 있는 것입니다.
+- `dungeon(now/created/closed ...)`: `now`는 0이고 `created`와 `closed`가 같아야 합니다.
+- `login`: `forced`(정리 신호가 오지 않아 접속 목록에서 강제로 뺀 횟수)는 0이어야 합니다. 누적값이고 DB가 오래 멈춰 저장이 늦어졌을 때도 오르므로, 올랐으면 정리 신호 누락과 DB 지연을 함께 봅니다.
+- `auction`: `dbInFlight`는 0이어야 합니다. 남으면 `TryBeginDbWork`·`EndDbWork` 짝이 빠진 경로가 있는 것입니다. `listings`는 DB의 판매 중 등록 수와 같아야 합니다.
+- `quest`: `inflight`는 0이어야 합니다. 남으면 퀘스트 저장 정리 경로가 빠진 것입니다.
 
 ## 시험 계정
 
 - Test1~Test4의 체형은 홀수 번호가 남성(`PLAYER_TYPE_MALE`), 짝수 번호가 여성(`PLAYER_TYPE_FEMALE`)입니다.
 - 원시 소켓·기능 시험도 [AGENTS.md](../../AGENTS.md#공유-실행-자원)의 고정 계정 규칙을 따릅니다. Test1~Test4가 아닌 계정을 쓰는 예외는 부하 시험 봇 계정(`bot_*`·`fem_*`·더미 로그인)과 가입 시험의 고정 계정 `SignupProbe`입니다.
 - `Server/Tests/`의 시험 실행기는 필요한 잠금(`test-accounts`·`runner-ports`)을 `env.sh`의 `acquire_lock`으로 스스로 잡고 끝날 때 풉니다. 다른 담당이 잡고 있으면 시작하지 않습니다.
-- `Server/Tests/Integration/`의 실행기(`regress.sh`·`monster_ai.sh`·`boss.sh`·`quest.sh`·`pack_size.sh`)는 시작 전과 끝난 뒤 Test1~4를 `sql/restore_accounts.sql`의 고정 상태로 되돌립니다. 돌리기 전에 계정 상태를 조회해 두고, 끝나면 되살릴지 사용자에게 묻습니다. 빠지면 PIE용으로 쌓아 둔 장비·레벨·퀘스트가 사라집니다.
+- `Server/Tests/Integration/`의 실행기는 Test1~4를 고정 상태로 되돌립니다. 돌리기 전에 계정 상태를 조회해 두고 끝나면 되살릴지 묻는 절차는 `load-test` 스킬의 "통합 시험"에 있습니다.
 - 실행기 없이 Test 계정으로 시험할 때는 계정 상태(인벤토리·장착)가 앞 시험의 영향을 받았는지 먼저 보고 필요하면 맞춥니다. 실행기는 시작 전에 고정 상태로 되돌리므로 따로 맞추지 않습니다.
 - 낮은 레벨의 시험 계정으로 던전을 확인할 때는 개발 지급(`CS_DEV_GIVE`, `[Debug] DevCommands=true`)으로 경험치와 장비를 맞춥니다.
 - Test 계정에 `ItemTable`의 모든 종류가 필요하면 서버를 `[Debug] DevCommands=true`로 띄우고 `python -I -X utf8 Server/Tests/Integration/tools/fill_items.py Test1 Test2 Test3 Test4`로 채웁니다.
