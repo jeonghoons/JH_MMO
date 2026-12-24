@@ -1,5 +1,5 @@
 // protobuf(+ Abseil·utf8_range) 외부 모듈(CC4f, D-321).
-// 헤더(Include/)와 release lib(Lib/ + libs.txt)는 git에 두지 않고 Server/Scripts/Setup/setup_deps.ps1이
+// 헤더(Include/)와 release lib(Lib/ + libs.txt)는 git에 두지 않고 Tools/Setup/setup_deps.ps1이
 // 서버와 같은 vcpkg 빌드(Server/vcpkg.json 버전)에서 복사한다 — 서버·UE의 protobuf 버전이 항상 같다.
 
 using System.IO;

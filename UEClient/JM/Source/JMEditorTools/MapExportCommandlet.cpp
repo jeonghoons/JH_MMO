@@ -81,7 +81,7 @@ int32 UMapExportCommandlet::Main(const FString& Params)
 		return 1;
 	}
 
-	// Server/Data/Map/<MapName>/ 한 폴더로 고정(CC4d, D-320) - Server/Scripts/MapExport.bat, NavGenerator(같은 폴더의 로직 JSON),
+	// Server/Data/Map/<MapName>/ 한 폴더로 고정(CC4d, D-320) - Tools/World/MapExport.bat, NavGenerator(같은 폴더의 로직 JSON),
 	// GameMap::LoadMapData(<DataRoot>/Map/<레벨>/)와 경로 계약을 맞춘다. Geo.bin은 다시 만들 수 있는 중간물이라 git 제외(*.bin).
 	const FString ExportRoot = FPaths::ProjectDir() / TEXT("../../Server/Data/Map") / MapName;
 	const FString GeoBinPath = ExportRoot / (MapName + TEXT("_Geo.bin"));

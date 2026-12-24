@@ -12,7 +12,7 @@ UE 에디터에 붙은 Epic 공식 MCP 서버로 에셋·레벨·블루프린트
 - 에디터가 켜지면 `http://127.0.0.1:8000/mcp`가 자동으로 시작되고 저장소 루트 `.mcp.json`의 `unreal` 서버로 연결됩니다. 세션이 에디터보다 먼저 시작됐으면 Claude Code는 `unreal` 도구를 부르거나 ToolSearch로 찾을 때 다시 연결하므로, `/mcp`는 그래도 안 될 때만 씁니다.
   - Codex는 `.codex/config.toml`의 `[mcp_servers.unreal]`로 같은 주소에 연결합니다.
 - 에디터를 다시 띄운 뒤 MCP가 응답할 때까지 기다리는 방법은 `ue-build` 스킬의 마지막 단계에 있습니다.
-- 세션 시작 때 `unreal` 연결이 실패해도 에디터 서버는 살아 있을 수 있으므로, `initialize` → `tools/call`(`call_tool`) JSON-RPC로 직접 부릅니다. 같은 순서로 부르는 로컬 스크립트가 `UEClient/JM/Saved/World/call.py <toolset> <tool> '<args json>' <out.json>`입니다(git 밖).
+- 세션 시작 때 `unreal` 연결이 실패해도 에디터 서버는 살아 있을 수 있으므로, `initialize` → `tools/call`(`call_tool`) JSON-RPC로 직접 부릅니다. 같은 순서로 부르는 스크립트가 `python Tools/Editor/call.py <toolset> <tool> '<args json>' <out.json>`이고, `world_step` 하나는 `python Tools/Editor/step.py <step> '<args json>'`으로 부릅니다.
 
 ```text
 POST http://127.0.0.1:8000/mcp

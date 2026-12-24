@@ -8,7 +8,7 @@
 - 프로젝트는 `ServerCore`(lib) ← `GameServerLib`(정적 lib, main을 뺀 게임 서버 전부) ← `GameServer`(exe, main만)·`ServerUnitTests`(exe)로 나눕니다. 서버와 단위 시험이 같은 컴파일 결과를 쓰게 하려는 것입니다.
 - `ServerCore`는 게임 코드를 모릅니다.
 - protobuf·protoc·GoogleTest는 vcpkg가 `Server/vcpkg_installed/`에 받고(기준선 `vcpkg-configuration.json`), 프로젝트는 `JHUseProtobuf`·`JHUseGTest`로 켭니다.
-- 외부 라이브러리 버전은 `Server/vcpkg.json` 한 곳에서 정하고, protobuf는 protoc·서버·UE가 모두 그 한 버전을 씁니다. `Server/Scripts/Setup/setup_deps.ps1`이 vcpkg로 받은 것을 UE `ProtobufCore` 모듈로 복사합니다. 서버 단위 시험 전용인 gtest·gmock은 복사하지 않습니다.
+- 외부 라이브러리 버전은 `Server/vcpkg.json` 한 곳에서 정하고, protobuf는 protoc·서버·UE가 모두 그 한 버전을 씁니다. `Tools/Setup/setup_deps.ps1`이 vcpkg로 받은 것을 UE `ProtobufCore` 모듈로 복사합니다. 서버 단위 시험 전용인 gtest·gmock은 복사하지 않습니다.
 - DummyClient는 클라이언트 쪽이라 ServerCore를 쓰지 않습니다. 생성 코드를 쓰는 방식은 [Common/Protocol/AGENTS.md](../../Common/Protocol/AGENTS.md)에 있습니다.
 - `Server/Data/`는 실행 때 읽는 파일, `GameServer/Data/`·`DummyClient/Data/`는 읽는 소스 코드입니다.
 - 서버·봇은 기본 데이터 경로를 exe 위치 기준으로 찾으므로 작업 폴더와 무관합니다. 서버의 환경변수 `JH_DATA_DIR`이나 봇의 `--data-dir`에 상대 경로를 줄 때만 작업 폴더 기준입니다.

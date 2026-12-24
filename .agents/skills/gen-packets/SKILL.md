@@ -9,10 +9,10 @@ description: .proto를 고친 뒤 Protobuf 코드를 재생성하고 두 사본(
 
 ## 준비
 
-새로 받은 저장소에서는 protoc가 없으므로 `Server/Scripts/Setup/setup_deps.ps1`을 먼저 한 번 실행합니다. protoc는 서버 vcpkg가 받아 두는 `Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe`라서 서버 빌드로도 생깁니다.
+새로 받은 저장소에서는 protoc가 없으므로 `Tools/Setup/setup_deps.ps1`을 먼저 한 번 실행합니다. protoc는 서버 vcpkg가 받아 두는 `Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe`라서 서버 빌드로도 생깁니다.
 
 ```bash
-powershell -NoProfile -ExecutionPolicy Bypass -File Server/Scripts/Setup/setup_deps.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Setup/setup_deps.ps1
 ```
 
 ## 생성 절차

@@ -8,6 +8,7 @@ JH_MMO는 자체 제작 MMORPG입니다. 서로 동기화돼야 하는 구성 �
 
 - 하위 폴더의 `AGENTS.md`(`Server/`·`UEClient/JM/`·`Common/Protocol/`)는 그 영역의 규칙이므로 그 폴더를 다루기 전에 읽습니다.
 - `Common/Protocol/` — 프로토콜(`.proto`)의 단일 진실 공급원입니다. 규칙은 [Common/Protocol/AGENTS.md](Common/Protocol/AGENTS.md), 재생성 절차는 `gen-packets` 스킬에 있습니다.
+- `Tools/` — 개발 보조 스크립트입니다. 폴더별 용도와 새 스크립트를 둘 자리는 [Tools/README.md](Tools/README.md)에 있습니다.
 - `Common/DataTable/` — 서버와 UE가 쓰는 데이터 표(CSV)의 원본입니다. 표마다 읽는 쪽은 [DataTables.md](Docs/Design/DataTables.md#테이블-목록)에 있습니다.
 
 ## 이 작업을 할 때 읽을 문서

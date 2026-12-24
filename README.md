@@ -24,14 +24,14 @@ AI(Claude Code)와 혼자 만든 포트폴리오 MMORPG로, 자체 C++ IOCP 게�
 | [`Common/Protocol/`](Common/Protocol/) | `.proto` 원본이며 생성 코드는 서버·클라이언트로 복사됩니다 |
 | [`Common/DataTable/`](Common/DataTable/) | 서버와 UE가 쓰는 데이터 표(CSV)의 원본 |
 | [`Docs/`](Docs/) | 로드맵·결정(Project), 기획(Design), 서버·클라이언트 구현(Server·Client), 아트(Art), 시험(QA) 문서 |
-| [`Tools/`](Tools/) | 밸런스 검사, 벤치마크 그래프, 봇 배포, 에셋·월드 제작 보조 스크립트 |
+| [`Tools/`](Tools/) | 설치, 밸런스 검사, 맵 내보내기, 에디터 연결, 봇 배포, 에셋 제작 보조 스크립트([폴더별 용도](Tools/README.md)) |
 
 ## 빌드와 실행
 
 1. 처음 한 번과 `Server/vcpkg.json`의 protobuf 버전을 바꾼 뒤에는 저장소 최상위에서 아래 명령을 실행합니다. vcpkg(Visual Studio 2022의 'C++용 vcpkg 패키지 관리자' 구성 요소 또는 `VCPKG_ROOT`)가 protobuf를 받아 서버(`Server/vcpkg_installed/`)와 UE(`UEClient/JM/Source/ProtobufCore/`)에 같은 버전으로 둡니다.
 
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File Server\Scripts\Setup\setup_deps.ps1
+   powershell -NoProfile -ExecutionPolicy Bypass -File Tools\Setup\setup_deps.ps1
    ```
 
 2. 새로 받은 저장소에서는 `git config core.hooksPath .githooks`를 한 번 실행해 pre-commit 훅을 켭니다. 1번 스크립트를 돌렸다면 이미 켜져 있습니다.

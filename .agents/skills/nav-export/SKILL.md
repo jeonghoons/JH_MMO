@@ -10,10 +10,10 @@ description: UE 맵 지오메트리를 다시 내보내고 내비메시(.nav)를
 ## 내보내기
 
 1. 에디터에서 마커를 고쳤으면 내보내기 전에 `world_export_markers`로 정의 파일에 되받고 레벨을 저장합니다(마커 원본은 레벨).
-2. 맵 지오메트리와 내비메시는 `Server/Scripts/MapExport.bat <맵>` 한 번으로 만듭니다(UE 커맨드렛 `MapExport` → NavGenerator). 이 환경에서는 bat을 전체 경로로 실행하고, 줄이 깨져 실행되지 않으면 아래 "함정"의 두 단계로 대신합니다. 맵마다 따로 실행합니다(출력 폴더가 맵 이름으로 나뉨: `Continent01`, `Continent01_Dungeon`).
+2. 맵 지오메트리와 내비메시는 `Tools/World/MapExport.bat <맵>` 한 번으로 만듭니다(UE 커맨드렛 `MapExport` → NavGenerator). NavGenerator가 작업 폴더에 `NavMesh_Output.obj`·`NavMesh_Samples.csv`를 쓰므로 `Server/Saved/` 아래 빈 폴더에서 bat을 전체 경로로 실행하고, 끝나면 그 폴더를 지웁니다. 맵마다 따로 실행합니다(출력 폴더가 맵 이름으로 나뉨: `Continent01`, `Continent01_Dungeon`).
 
    ```
-   <저장소 전체 경로>\Server\Scripts\MapExport.bat <맵> [Debug|Release]
+   <저장소 전체 경로>\Tools\World\MapExport.bat <맵> [Debug|Release]
    ```
 
    두 번째 인자는 실행할 NavGenerator의 구성이고, 빼면 `Debug`입니다.
@@ -44,7 +44,7 @@ Server/Binaries/Debug/NavGenerator.exe --query Server/Data/Map/<맵>/<맵>_Geo.n
 
 ## 함정
 
-- `MapExport.bat`이 줄이 깨져 실행되지 않으면(작업 사본의 줄바꿈이 CRLF가 아닐 때 생김, ROADMAP 백로그의 "`MapExport.bat` 줄바꿈") 두 단계를 직접 실행합니다. 작업 폴더에 `NavMesh_Output.obj`·`NavMesh_Samples.csv`가 생기므로 `Server/Saved/` 아래 빈 폴더에서 실행하고 끝나면 지웁니다. 커맨드렛은 40초, NavGenerator는 20초쯤 걸립니다.
+- 한 단계만 다시 돌릴 때는 아래처럼 직접 실행합니다. 커맨드렛은 40초, NavGenerator는 20초쯤 걸립니다.
 
   ```
   "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" <JM.uproject 전체 경로> -run=MapExport -Map=<맵> -unattended -nopause

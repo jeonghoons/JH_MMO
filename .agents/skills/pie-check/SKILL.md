@@ -98,20 +98,19 @@ PIE로 화면 기능이나 외관을 확인할 때는 캡처를 반복하지 않
 4. 판정에 필요한 장면만 한 번씩 찍고, 결과에는 근거가 되는 캡처만 남깁니다.
 
 - `ShowView` 확인은 `LogJMCheat`의 `ShowView: enter`·`leave` 로그로 합니다. `ShowMonsterAi`는 거리 로그가 없어 화면으로 봅니다.
-- 화면은 `UEClient/JM/Saved/World/shot.py`로 파일에 저장한 뒤 읽습니다. 빠지면 base64 이미지가 대화에 그대로 들어옵니다.
+- 화면은 `Tools/Editor/shot.py`로 파일에 저장한 뒤 읽습니다. 빠지면 base64 이미지가 대화에 그대로 들어옵니다.
 
 ```text
-python UEClient/JM/Saved/World/shot.py <out.png> <x_cm> <y_cm> <z_cm> <pitch> <yaw> [최대 너비] [대기초]
-python UEClient/JM/Saved/World/shot.py <out.png> editor
+python Tools/Editor/shot.py <out.png> <x_cm> <y_cm> <z_cm> <pitch> <yaw> [최대 너비] [대기초]
+python Tools/Editor/shot.py <out.png> editor
 ```
 
 ## 성능 측정
 
-- PIE 성능은 `UEClient/JM/Saved/World/perf.py`로 재고, 측정 전에 에디터 백그라운드 스로틀을 끕니다. 합격선과 측정 조건은 [Docs/QA/Testing.md](../../../Docs/QA/Testing.md)의 "성능 합격선"에 있습니다.
-- `Saved/World/`의 `perf.py`·`shot.py`는 git 밖(`.gitignore`의 `UEClient/**/Saved/`)이라 이 작업 트리에만 있습니다.
+- PIE 성능은 `Tools/Editor/perf.py`로 재고, 측정 전에 에디터 백그라운드 스로틀을 끕니다. 합격선과 측정 조건은 [Docs/QA/Testing.md](../../../Docs/QA/Testing.md)의 "성능 합격선"에 있습니다.
 
 ```text
-python UEClient/JM/Saved/World/perf.py <라벨> <x_m> <y_m> <z_m> <pitch> <yaw> [대기초] [측정초]
+python Tools/Editor/perf.py <라벨> <x_m> <y_m> <z_m> <pitch> <yaw> [대기초] [측정초]
 ```
 
 ## 함정

@@ -204,7 +204,7 @@
 
 - 실패할 수 있는 시작 단계(설정 → DataTable → 포트 → DB)는 로거 전용 스레드를 뺀 스레드를 만들기 전에 둡니다. 스레드를 만든 뒤 `exit()`하면 전역 소멸자가 끝나지 않는 스레드를 join하느라 프로세스가 멈춥니다.
 - 서버 가동 후 정상 종료 절차를 밟을 수 있는 치명 오류는 `Shutdown::Request`로 종료를 요청합니다. 즉시 프로세스를 끝내면 접속 해제에 따른 마지막 저장을 건너뜁니다.
-- 지표 열을 바꾸면 `Metrics.cpp`의 `CSV_HEADER`와 행 출력을 함께 고칩니다. 열 이름을 바꾸면 이름으로 읽는 `Server/Tests/Load/summarize_load.py`와 저장소 루트의 `Tools/Benchmark/make_figures.py`(`Server/` 아래가 아님)도 고칩니다.
+- 지표 열을 바꾸면 `Metrics.cpp`의 `CSV_HEADER`와 행 출력을 함께 고칩니다. 열 이름을 바꾸면 이름으로 읽는 `Server/Tests/Load/summarize_load.py`도 고칩니다.
 
 ### 정리 지표
 

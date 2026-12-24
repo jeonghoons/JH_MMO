@@ -14,10 +14,10 @@ REM ===== 로컬 UE 5.8 설치 경로에 맞게 직접 채워야 합니다 =====
 set "UE_EDITOR_CMD=C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 set "UPROJECT=%~dp0..\..\UEClient\JM\JM.uproject"
 
-set "MAP_DIR=%~dp0..\Data\Map\%MAP_NAME%"
+set "MAP_DIR=%~dp0..\..\Server\Data\Map\%MAP_NAME%"
 set "GEO_BIN=%MAP_DIR%\%MAP_NAME%_Geo.bin"
 set "NAV_OUT=%MAP_DIR%\%MAP_NAME%_Geo.nav"
-set "NAVGEN_EXE=%~dp0..\Binaries\%CONFIG%\NavGenerator.exe"
+set "NAVGEN_EXE=%~dp0..\..\Server\Binaries\%CONFIG%\NavGenerator.exe"
 
 echo === [1/2] Unreal Editor Commandlet: %MAP_NAME% Geometry/Logic 익스포트 ===
 "%UE_EDITOR_CMD%" "%UPROJECT%" -run=MapExport -Map=%MAP_NAME% -unattended -nopause

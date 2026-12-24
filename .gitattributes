@@ -3,3 +3,9 @@
 
 # 훅 스크립트는 sh가 읽으므로 항상 LF
 .githooks/* text eol=lf
+
+# bat은 LF가 섞이면 cmd가 줄을 잘못 읽으므로 항상 CRLF
+*.bat text eol=crlf
+
+# balance.py가 LF로 쓰고 비교하므로 데이터 표는 항상 LF
+Common/DataTable/*.csv text eol=lf
