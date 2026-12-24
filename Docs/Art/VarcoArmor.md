@@ -26,7 +26,7 @@
 ### 기본 천 세트
 
 - 기본 천 세트는 `SourceArt/Concept/Cloth_Set.png`의 밝은 베이지색 천과 남색 띠, 갈색 가죽 테두리와 금빛 잎 문양을 계승합니다.
-- 상의·두건·하의·장화는 VARCO로 생성하고, 장갑은 체형별 CoreC 손에서 만듭니다.
+- 상의·두건·하의·장화를 VARCO로 생성합니다.
 - 게임용 경로는 `/Game/Equipment/_Armor/Cloth00`, 아이콘은 `/Game/Equipment/_Icons/T_Icon_00_*`입니다.
 - 기존 보유품도 같은 모습으로 보이도록 아이템 ID와 아이콘 경로를 유지하고, 가입 때 지급하는 한손검을 포함한 무기·방패와 공용 소켓은 바꾸지 않습니다.
 - 고개를 돌릴 때 정적 두건과 상의가 서로 뚫리지 않도록 두건 밑단과 옷깃을 함께 맞춥니다.
@@ -35,13 +35,13 @@
 ### 가죽 세트
 
 - 가죽 세트는 한 벌 원화 `SourceArt/Concept/Leather_Set.png`와 부위별 원화 `SourceArt/Concept/LeatherB_*.png`를 기준으로 합니다.
-- 투구·상의·하의·장화는 VARCO로 생성하고, 장갑은 체형별 CoreC 손에서 만듭니다.
+- 투구·상의·하의·장화를 VARCO로 생성합니다.
 - 게임용 경로는 `/Game/Equipment/_Armor/LeatherB`, 아이콘은 `/Game/Equipment/_Icons/T_Icon_01_*`, 맞춤 입력은 `SourceArt/LeatherB/`입니다.
 
 ### 강철 세트
 
 - 강철 세트는 한 벌 원화 `SourceArt/Concept/Steel02_Set.png`와 부위별 원화 `SourceArt/Concept/Steel02_*.png`를 기준으로 합니다.
-- 투구·상의·하의·장화는 VARCO로 생성하고, 장갑은 체형별 CoreC 손에서 만듭니다.
+- 투구·상의·하의·장화를 VARCO로 생성합니다.
 - 게임용 경로는 `/Game/Equipment/_Armor/Steel02`, 아이콘은 `/Game/Equipment/_Icons/T_Icon_02_*`, 맞춤 입력은 `SourceArt/Steel02/`입니다.
 - 투구를 쓰면 헤어를 숨기므로 챙 아래의 판이 귀와 뒤통수를 가려야 합니다.
 - 착용 기준본은 맞춤 뒤에 엇갈린 안쪽 면을 지운 상태라 맞춤 입력만으로는 똑같이 만들어지지 않습니다. 다시 만들 때는 보관한 기준본에서 시작합니다.
@@ -275,7 +275,7 @@
 - UE에 가져온 원본(`source`)과 체형별 착용 기준본(`fit.fitted`)
 - 맞춤 입력 `SourceArt/<세트>/Fitting.json`
 - 승인한 어깨 가중치 `SourceArt/<세트>/Shoulder_{F,M}.json`
-- 한 벌 원화와 부위별 원화
+- 한 벌 원화와 부위별 원화: 도구는 `SourceArt/<폴더>/<폴더>.json`(생성 설정)이 있을 때만 거기 적힌 부위별 원화를 검사하고 한 벌 원화는 보지 않으므로, 파일이 있는지 직접 확인합니다.
 
 ### 수치 합격선
 
@@ -345,7 +345,7 @@
 
 ### 부착물 합치기
 
-통짜 캐릭터에 단단한 부착물을 합치는 순서는 `at_import` → `at_atlas` → `at_place`로 자리 확인 → `at_merge` → `nb_game_lods` → 판정 → `nb_finish`입니다. 인자는 `jm_kit/npc_attach.py`와 `npc_body.py`의 머리 주석에 있습니다.
+통짜 캐릭터에 단단한 부착물을 합치는 순서는 `at_import` → `at_atlas` → `at_shot`(`items`)으로 자리 확인 → `at_merge` → `nb_game_lods` → `at_place`로 판정 → `nb_finish`입니다. 인자는 `jm_kit/npc_attach.py`와 `npc_body.py`의 머리 주석에 있습니다.
 
 - 막대 모양(노·미늘창)은 비스듬히 누워 나오므로 `at_import`의 `length_cm`으로 세우고 길이를 맞춥니다. 자루가 굵으면 `slim`으로 자루만 가늘게 합니다.
 - 떠다니는 캐릭터의 신발처럼 옷자락 아래로 보이면 안 되는 부분은 `at_merge`의 `cut_below`로 잘라 냅니다.
