@@ -25,7 +25,7 @@
 - 자기 등록식 전역 객체(정적 초기화로만 효과가 나는 것)를 만들지 않고 main이 부르는 `Init`으로 등록합니다. `GameServerLib`이 정적 lib이라 아무도 참조하지 않는 정적 객체는 링크에서 빠져 등록이 조용히 사라집니다.
 - 새 전역 서비스는 `GameGlobals.cpp`(GameServerLib)에 정의하고 생성·시작은 `main`에서 합니다. `GameServer.cpp`에 정의하면 같은 lib을 링크하는 단위 시험 exe에서 정의를 찾지 못합니다.
 - 단위 시험은 게임 코드면 GameServer `pch.h`, 네트워크만이면 `CorePch.h`를 gtest보다 먼저 include합니다. gtest가 `Windows.h`를 먼저 끌어오면 WinSock 1·2 헤더가 겹쳐 컴파일되지 않습니다.
-- 단위 시험에서는 전역 서비스(`GTimer`·`GDbWorker` 등)를 만들지 않고 `nullptr`인 채로 시험합니다. 전역이 꼭 필요한 코드는 회귀 시험(`Tests/Integration`)으로 확인합니다.
+- 단위 시험에서는 전역 서비스(`GTimer`·`GDbWorker` 등)를 만들지 않고 `nullptr`인 채로 시험합니다. 전역이나 DB·`DataManager`가 꼭 필요한 코드는 회귀 시험(`Tests/Integration`)으로 확인합니다. protected 상태가 필요하면 시험용 파생 클래스로 넣습니다.
 - 모든 값을 처리해야 하는 열거형 switch에는 `default`를 두지 않습니다. 새 값을 넣고 case를 빠뜨리면 C4062가 오류로 잡습니다(`Directory.Build.props`의 `/we4062`). 일부 값만 다루는 switch는 `default`를 둡니다.
 - 소스·로그·Protobuf 문자열은 UTF-8입니다. 새 프로젝트를 만들면 컴파일 옵션에 `/utf-8`을 넣습니다. 빠지면 한글 문자열과 로그가 깨집니다.
 - `WCHAR` 변환은 `CP_UTF8`을 쓰고 `CP_ACP`는 쓰지 않습니다(`Utils::WStringToUTF8`·`UTF8ToWString`). `CP_ACP`는 PC의 코드 페이지에 따라 결과가 달라집니다.
@@ -33,13 +33,13 @@
 
 ## 스레드와 잡 큐
 
-- **`Room`과 전역 서비스(`WorldService`·`AuthLobby`·`AuctionService`)의 상태는 자기 잡 큐의 잡(`PushJob`/`ReserveJob`) 안에서만 읽고 씁니다.** 잡 밖에서 만지면 레이스가 납니다. 다른 스레드에 보이기 전의 초기화(`Room::InitRoom`, 서비스 `Init`)만 만드는 스레드에서 직접 합니다.
+- **`Room`과 전역 서비스(`WorldService`·`AuthLobby`·`AuctionService`)의 상태는 자기 잡 큐의 잡(`PushJob`/`ReserveJob`) 안에서만 읽고 씁니다.** 잡 밖에서 만지면 레이스가 납니다. 다른 스레드에 보이기 전의 초기화(`Room::InitRoom`, 서비스 `Init`)만 만드는 스레드에서 직접 합니다. 만들 때 정하고 바꾸지 않는 `RoomInfo`와 원자(atomic) 값은 잡 밖에서 읽어도 됩니다.
 - DB 작업 스레드는 결과를 담당 `Room` 또는 서비스의 잡으로 반환하고, 클라이언트 응답은 그 잡에서 보냅니다.
 
 ### Room 부품
 
 - Room 부품(`RoomCombat` 등)의 함수는 모두 그 Room의 잡 스레드에서만 부릅니다. 부품에는 락이 없습니다.
-- 부품 함수를 잡으로 넣을 때는 `room->PushJob(&RoomTrade::TradeRequest, ...)`처럼 Room의 `PushJob`·`ReserveJob`에 부품 멤버 함수를 넘깁니다. 수명·닫힘 검사가 Room 함수와 같아집니다. `PushJob`으로 넣은 잡은 Room을 살려 두고, `ReserveJob`으로 넣은 잡은 약한 참조라 Room을 살려 두지 않습니다([Architecture.md](../Docs/Server/Architecture.md#room-부품)).
+- 부품 함수를 잡으로 넣을 때는 `room->PushJob(&RoomTrade::TradeRequest, ...)`처럼 Room의 `PushJob`·`ReserveJob`에 부품 멤버 함수를 넘깁니다. 수명·닫힘 검사가 Room 함수와 같아집니다. 함수별 수명 규칙은 아래 [Room 수명·이동·던전](#room-수명이동던전)에 있습니다.
 - 부품끼리는 public 함수만 부르고, 서로를 friend로 두지 않습니다.
 - 부품을 추가할 때 고칠 곳은 `Room.h` 접근자 위 주석에 있습니다. 그중 `Part<RoomXxx>()` 특수화가 빠지면 그 부품 함수를 `PushJob`에 넣는 곳에서 링크 오류가 납니다.
 - 부품 생성자에서는 `Room&` 저장만 합니다. Room이 아직 만들어지는 중이라 `shared_from_this`를 쓸 수 없습니다.
@@ -68,7 +68,7 @@
 ## 패킷 추가
 
 - 새 `CS_*` 패킷은 `Packet/PacketHandler.cpp`에 `Handle_CS_*`를 만들고 `PacketHandler::Init()`에 등록합니다. 보내는 패킷은 같은 폴더 `PacketSerializer`에 `MAKE_SC_*`로 만듭니다.
-- 봇이 새 패킷을 받아야 하면 `BotPacketHandler.cpp`의 `HandlePacket`, 보내야 하면 `BotWorker.cpp`의 `WorkerMain`에 넣습니다.
+- 봇이 새 패킷을 받아야 하면 `Server/Tools/DummyClient/Packet/BotPacketHandler.cpp`의 `HandlePacket`, 보내야 하면 `Server/Tools/DummyClient/Bot/BotWorker.cpp`의 `WorkerMain`에 넣습니다.
 - 새 `SC_*` 패킷을 추가하면 `Server/Tests/Integration/lib/movekit.py`의 해석도 함께 고칩니다. 빠지면 시험이 옛 상태를 보고 거짓으로 실패합니다.
 - 개발용 패킷(`CS_DEV_GIVE`·`CS_DEV_MONSTER`)은 `[Debug] DevCommands=true`일 때만 받고(기본 꺼짐), 아니면 `ITEM_RESULT_NOT_ALLOWED`로 거부합니다. 개발용 패킷을 추가하면 같은 검사를 넣습니다. 빠지면 운영 설정에서도 치트가 열립니다.
 
@@ -91,12 +91,13 @@
 
 ## Room 수명·이동·던전
 
-- 방과 함께 끝나야 하는 틱·스킬·몬스터·드랍 예약에는 `Room::ReserveJob`을 사용합니다. 예약이 방의 수명을 늘리지 않게 하고, 예약 시점과 실행 시점에 모두 닫힘을 확인합니다.
-- 방이 닫힌 뒤에도 반드시 돌아야 하는 예약은 `Room::ReserveJobAlways`를 씁니다. Room 이동의 인계처럼 버려지면 플레이어가 어느 방에도 없는 채 남는 작업이 대상입니다. 일반 예약은 방이 닫히면 취소됩니다.
+- 방과 함께 끝나야 하는 틱·스킬·몬스터·드랍 예약에는 `Room::ReserveJob`을 사용합니다. 약한 참조라 방의 수명을 늘리지 않고, 예약 시점과 실행 시점에 모두 닫힘을 확인해 방이 닫혔거나 사라졌으면 돌지 않습니다.
+- 방이 닫힌 뒤에도 반드시 돌아야 하는 예약은 `Room::ReserveJobAlways`를 씁니다. Room 이동의 인계처럼 버려지면 플레이어가 어느 방에도 없는 채 남는 작업이 대상입니다. `PushJob`과 `ReserveJobAlways`로 넣은 잡은 실행될 때까지 Room을 살려 둡니다.
 - Room에 오브젝트를 만드는 함수를 추가하면 닫힘 검사를 넣어 닫힌 방에서 생성을 막고, `Room::Close`에서 비우는 목록에 넣어 그 오브젝트와 보유 자원을 정리합니다. DB 결과로 생기는 드랍처럼 예약 없이 불리는 생성은 닫힌 뒤에도 올 수 있어, 빠지면 닫힌 방에 오브젝트와 전역 지표가 남습니다.
 - 방 종료나 소유 인원 정리처럼 "방에 사람이 없다"를 판단하는 코드는 `_players`와 함께 로딩 대기(`RoomTransfer::LoadingCount()`)도 봅니다. 로딩 대기 중인 플레이어는 `_players`에 없습니다.
-- 던전 입장을 승인할 때 확보한 자리는 이동 취소, 던전 밖의 방 도착, 접속 명부 제거 때 반환합니다. Room 이동을 취소하는 분기나 접속자 명부에서 지우는 경로를 추가하면 인스턴스 자리 반납(`WorldService::OnMoveAborted`·`LeaveInstance`)과 파티·초대 정리를 함께 넣습니다. 빠지면 자리가 남아 인스턴스가 닫히지 않습니다.
-  - 명부에서 세션을 제거하는 경로는 공통 파티 탈퇴 처리와 그 세션이 주고받은 모든 대기 초대 정리를 함께 수행하고, 남은 상대에게 `PARTY_RESULT_NO_TARGET`을 알립니다.
+- 던전 입장을 승인할 때 확보한 자리는 이동 취소, 던전 밖의 방 도착, 접속 명부 제거 때 반환합니다. 빠지면 자리가 남아 인스턴스가 닫히지 않습니다.
+  - Room 이동을 취소하는 분기를 추가하면 `WorldService::OnMoveAborted`로 자리만 돌려줍니다. 파티와 초대는 그대로 둡니다.
+  - 접속자 명부에서 세션을 제거하는 경로를 추가하면 자리 반납(`LeaveInstance`), 공통 파티 탈퇴 처리, 그 세션이 주고받은 모든 대기 초대 정리를 함께 넣고, 남은 상대에게 `PARTY_RESULT_NO_TARGET`을 알립니다.
 - 파티의 권위는 `WorldService`이고 Room이 가진 것은 `Player::partyId` 사본 하나입니다(드랍 소유권·경험치 분배·퀘스트 처치 인정에 씀). 알림(`Room::SetPlayerParty`)을 받은 Room이 소유 Room이 아니면 넘기고, 그사이 순서가 바뀔 수 있어 `seq`가 더 큰 것만 적용합니다.
 - 포털 도착지는 `RoomTransfer::ResolvePortalTarget` 한 곳에서만 정합니다. 도착 마커의 구역이 이 Room과 같으면 방 안 순간이동, 다르면 Room 이동, 다른 레벨이면 서비스가 도착 Room을 정합니다. 두 곳에서 정하면 클라이언트에 보낸 포털 목록과 실제 이동이 어긋납니다.
 - 플레이어를 방에서 내보내는 기능은 접속을 끊을 때 `Session::ForceClose`에서 이어지는 퇴장 경로를, 접속을 유지해 마을로 보낼 때 `RoomTransfer::EjectPlayer`를, 일반 방 이동에는 `RoomTransfer::BeginMove`를 사용합니다.
@@ -116,7 +117,7 @@
 ## DB와 스키마
 
 - 테이블·열을 바꾸면 마이그레이션 파일 + `Database/schema.sql` + `Db/DbQueries.h`의 `DB_SCHEMA_VERSION` 증가를 한 커밋에서 합니다. 버전이 다르면 서버가 시작하지 않습니다.
-- 마이그레이션 파일은 4자리 순번, 한 트랜잭션, 다시 실행해도 안전한 조건 검사(`IF NOT EXISTS` 등), 끝에서 자기 `Schema_Version` 행 INSERT로 씁니다. `USE` 문은 넣지 않습니다. 대상 DB는 `migrate.ps1`이 정합니다.
+- 새로 추가하는 마이그레이션 파일은 4자리 순번, 한 트랜잭션, 다시 실행해도 안전한 조건 검사(`IF NOT EXISTS` 등), 끝에서 자기 `Schema_Version` 행 INSERT로 씁니다. `USE` 문은 넣지 않습니다. 대상 DB는 `migrate.ps1`이 정합니다.
 - 저장 프로시저는 쓰지 않고 SQL은 전부 `Db/DbQueries.h`에 둡니다. 값은 `?` 파라미터로 넣고, 문자열에 직접 넣는 것은 서버가 검증한 정수뿐입니다. 클라이언트가 준 문자열을 넣으면 SQL 주입이 됩니다.
 - `migrate.ps1`이 만든 백업(`.bak`) 가운데 0012 적용 전의 것에는 평문 비밀번호 열이 남아 있으므로 공유하지 않습니다.
 - 플레이어 진행 저장 필드를 늘리면 `DB_PlayerProgress`, `Player::MakeProgressSnapshot`, `DbQueries::UpdatePlayerProgress`, `DatabaseWorker::SavePlayerProgress`의 바인딩을 함께 갱신합니다.
@@ -131,14 +132,14 @@
 - 인증에 필요한 값을 읽으면 DB 연결을 풀에 반납한 뒤 비밀번호 해시를 검증합니다. 계산 중에는 다른 요청이 연결을 사용할 수 있어야 합니다.
 - 비밀번호 해시 반복 횟수는 `PasswordHash.h`의 `constexpr int32_t ITERATIONS = N;` 한 줄에만 두고 형식을 바꾸지 않습니다. 마이그레이션 `0012_*.py`와 `Tests/Load/make_bot_accounts.py`가 이 줄을 정규식으로 읽습니다.
 - 로그인 로비는 `WorldService::RegisterPlayer`를 월드 큐에 넣은 뒤 `session->SetPlayer`로 플레이어를 공개합니다. 순서가 바뀌면 입장이나 접속 해제가 명부 등록보다 먼저 처리될 수 있고, 등록 전에 정리 신호가 지나가 명부에 항목이 남습니다.
-- 가입 때 DB에 저장하는 Level·Hp와 기본 장비는 `PlayerStatTable`과 `ItemTable.Starter`에서 가져오고 SQL에 수치를 쓰지 않습니다. SQL에 쓰면 표를 고쳐도 새 캐릭터에 반영되지 않습니다.
+- 가입 때 DB에 저장하는 Level은 `PLAYER_START_LEVEL`, Hp는 `PlayerStatTable`의 그 레벨 행, 기본 장비는 `ItemTable.Starter`에서 가져오고 SQL에 수치를 쓰지 않습니다. SQL에 쓰면 표를 고쳐도 새 캐릭터에 반영되지 않습니다.
 
 ## 아이템·골드
 
 ### 공통
 
-- **아이템과 골드의 변경은 DB 트랜잭션에서 확정하고, 성공을 확인한 뒤에만 서버 메모리에 변경분을 적용하고 클라이언트에 알립니다.** 플레이어가 요청한 변경은 소유 Room 잡에서 검증 → `StartItemOp` 한 트랜잭션 → `OnItemOpDone`이 성공일 때만 메모리·패킷에 반영하는 순서입니다. 주기·퇴장 저장에 기대면 강제 종료 때 손실·복제가 생깁니다.
-- 플레이어 한 명에게는 아이템 DB 작업을 한 번에 한 건만 허용하고(`itemOp.inFlight`), 두 사람이 참여하는 거래는 양쪽 모두에 이 제한을 적용합니다. 진행 중이거나 Room 이동 중(`roomMove.Active()`)에 온 요청은 쌓지 않고 기능별 `BUSY`(`ITEM_RESULT_BUSY`·`EQUIP_RESULT_BUSY`·`TRADE_RESULT_BUSY`·`AUCTION_RESULT_BUSY`·`QUEST_RESULT_BUSY`)로 거부합니다.
+- **아이템과 골드의 변경은 DB 트랜잭션에서 확정하고, 성공을 확인한 뒤에만 서버 메모리에 변경분을 적용하고 클라이언트에 알립니다.** 플레이어가 요청한 변경은 소유 Room 잡에서 검증 → `StartItemOp` 한 트랜잭션 → `OnItemOpDone`이 성공일 때만 메모리·패킷에 반영하는 순서입니다. 주기·퇴장 저장에 기대면 강제 종료 때 손실·복제가 생깁니다. 로그인 장비 보정만 메모리를 먼저 맞추고 DB를 뒤에 고칩니다([ItemsTrade.md](../Docs/Server/ItemsTrade.md#메모리-사본과-로그인-보정)).
+- 플레이어 한 명에게는 아이템 DB 작업을 한 번에 한 건만 허용하고(`itemOp.inFlight`), 두 사람이 참여하는 거래는 양쪽 모두에 이 제한을 적용합니다. 진행 중이거나 Room 이동 중(`roomMove.Active()`)에 온 요청은 쌓지 않습니다. 앞선 검사(형식·상태·요청 간격)를 통과한 요청은 기능별 `BUSY`(`ITEM_RESULT_BUSY`·`EQUIP_RESULT_BUSY`·`TRADE_RESULT_BUSY`·`AUCTION_RESULT_BUSY`·`QUEST_RESULT_BUSY`)로 거부합니다.
 - 아이템 작업 결과는 셋으로 나눕니다. 불명을 롤백처럼 다루면 복제가 생깁니다.
   - 성공: `Execute`가 성공하고 결과에서 성공 상태 행을 읽었으며 실패 행이 없을 때만 성공으로 처리합니다. 실행 성공만으로 커밋을 단정하지 않습니다.
   - 롤백 확인: 실패 행을 읽은 경우입니다. 메모리와 DB가 같으므로 끊지 않고 쿼리가 알려 준 거부 사유나 기능별 `DB_ERROR`(`ITEM_RESULT_DB_ERROR` 등)만 알립니다.
@@ -174,11 +175,14 @@
 
 - 퀘스트 요청은 `CS_QUEST_REQUEST` 하나이고 할 일은 서버의 퀘스트 상태가 정합니다: 받지 않음 = 수락, 진행 중 = 완료 시도, 완료함 = `QUEST_RESULT_ALREADY_DONE`. 수락·완료 패킷을 따로 만들지 않습니다(클라이언트가 할 일을 고르면 서버 상태와 어긋나거나 조건을 건너뛸 수 있음).
 - 퀘스트 보상의 수납 가능 여부는 제출 아이템을 회수한 뒤의 인벤토리 사본으로 계산합니다. 제출로 비는 칸도 보상에 사용할 수 있어야 합니다.
-- `ApplyItemOpResult`의 "방에 없으면 반영을 건너뜀"을 퀘스트 완료에 그대로 두면 보상 경험치가 사라집니다. 경험치는 완료 트랜잭션 밖(진행 저장)이라 방을 나간 뒤에도 더해 마지막 저장에 실어야 합니다.
+- `ApplyItemOpResult`의 "방에 없으면 반영을 건너뜀"을 퀘스트 완료에 그대로 두면 보상 경험치가 사라집니다. 경험치는 완료 트랜잭션 밖(진행 저장)이라 방을 나간 뒤에도, 다른 Room 소유가 아닌지 확인하고 패킷 없이 더해 마지막 저장에 실어야 합니다.
 
 ## 전투·몬스터
 
 - `RoomCombat::CastSkill`에 거부 조건을 추가하면 조용히 `return`하지 말고 `reject(사유)`를 부릅니다. 응답이 없으면 클라이언트가 응답을 기다리는 2초 동안 다음 시전을 보내지 못합니다.
+- 방어력처럼 받는 피해를 줄이는 계산은 모든 피해가 거치는 `Character::OnDamaged` 한 곳에 넣습니다. 다른 곳에 넣으면 즉시 판정·지연 피해·장판·투사체 중 일부만 깎입니다.
+- 조준 상태를 바꾸는 새 경로도 `SetSkillAim`을 거칩니다. 빠지면 이동 예산이 조준 중 속도와 맞지 않습니다.
+- 새 요청 패킷을 추가하면 사망 중 처리를 조용히 버리기·거부·받기 중 하나로 정합니다. 지금 요청별 처리는 [Combat.md](../Docs/Server/Combat.md#사망과-부활)에 있습니다.
 - 몬스터를 월드에서 빼는 경로를 추가하면 `Room::MonsterIds().Release`를 함께 부릅니다. 빠지면 id가 새고 회귀의 종료 점검이 실패합니다.
 - 스킬 판정은 대상의 `Character::GetBodyRadius()`를 범위에 더합니다. 새 판정 경로를 추가하면 함께 더합니다. 빠지면 몸이 큰 몬스터가 그 판정에서만 맞지 않습니다.
 - 몬스터가 대상을 잡거나 피해를 주고받는 경로를 추가하면 `Monster::IsTargetable`과 안전 구역 검사를 넣습니다. 빠지면 시야 밖이나 마을 같은 안전 구역 안의 플레이어가 쫓기거나 맞습니다.
@@ -189,7 +193,7 @@
 - 새 설정 키는 `ServerConfig.cpp`의 `ApplyFile`과 `Print`에 넣고 `Data/Config/ServerConfig.ini`에도 적습니다. `ApplyFile`에 없는 키가 ini에 있으면 서버가 시작을 멈춥니다.
 - `ServerConfig.ini`는 줄 머리의 `;`·`#`만 주석으로 보고 값 뒤 주석은 지원하지 않습니다. 모르는 키나 잘못된 값이 있거나 파일이 없으면 줄 번호와 이유를 찍고 시작을 멈춥니다.
 - 비밀번호가 든 DB 연결 문자열은 파일에 적지 않고 환경변수 `JH_DB_CONNECTION`에 둡니다. ini는 저장소에 올라갑니다.
-- 서버는 데이터 폴더를 환경변수 `JH_DATA_DIR` → 설정 `[Paths] DataTable`(기본 `../Common/DataTable`) 순서로 찾고, 설정의 상대 경로는 작업 폴더가 아니라 Server 루트(exe 폴더의 두 단계 위) 기준입니다. 값을 바꾼 표로 시험할 때는 사본 폴더를 `JH_DATA_DIR`로 지정합니다.
+- 서버는 데이터 폴더를 환경변수 `JH_DATA_DIR` → 설정 `[Paths] DataTable`(기본 `../Common/DataTable`) 순서로 찾고, 설정의 상대 경로는 작업 폴더가 아니라 Server 루트(exe 폴더의 두 단계 위) 기준입니다. 값을 바꾼 표로 시험할 때는 사본 폴더를 `JH_DATA_DIR`에 절대 경로로 지정하고, 시작 로그의 DataTable 경로가 사본인지 확인합니다. 상대 경로는 작업 폴더 기준이고, 그 폴더에 `PlayerStatTable.csv`가 없으면 오류 없이 기본 표로 시작합니다.
 - CSV의 형식 오류, 중복 키, 범위 위반, 없는 참조는 줄 번호와 이유를 찍고 서버 시작을 중단합니다. 새 열이나 표를 추가하면 같은 수준의 검사를 넣습니다. 조용히 넘기면 데이터 버그가 실행 중에 드러납니다.
 - 서버가 읽는 새 표는 `ServerData.cpp`에 `DataManager::LoadXxxTable(dir)`을 표 하나에 함수 하나로 만들고, 형식·범위·다른 표 참조 검증을 넣습니다. 조회 함수는 `Get<이름>Data`로 짓습니다.
   - 다른 표를 참조하는 표는 `Init()`에서 그 표 뒤에 읽고, 로더 위에 `// 앞 표 의존: <표>(<열>)` 주석으로 참조하는 표를 적습니다. 순서가 틀리면 참조 검사가 빈 표를 보고 전부 실패합니다.
@@ -198,13 +202,10 @@
 
 ## 시작·종료·지표
 
-- 실패할 수 있는 시작 단계(설정 → DataTable → 포트 → DB)는 스레드를 만들기 전에 둡니다. 스레드를 만든 뒤 `exit()`하면 전역 소멸자가 끝나지 않는 스레드를 join하느라 프로세스가 멈춥니다.
+- 실패할 수 있는 시작 단계(설정 → DataTable → 포트 → DB)는 로거 전용 스레드를 뺀 스레드를 만들기 전에 둡니다. 스레드를 만든 뒤 `exit()`하면 전역 소멸자가 끝나지 않는 스레드를 join하느라 프로세스가 멈춥니다.
 - 서버 가동 후 정상 종료 절차를 밟을 수 있는 치명 오류는 `Shutdown::Request`로 종료를 요청합니다. 즉시 프로세스를 끝내면 접속 해제에 따른 마지막 저장을 건너뜁니다.
 - 지표 열을 바꾸면 `Metrics.cpp`의 `CSV_HEADER`와 행 출력을 함께 고칩니다. 열 이름을 바꾸면 이름으로 읽는 `Server/Tests/Load/summarize_load.py`와 저장소 루트의 `Tools/Benchmark/make_figures.py`(`Server/` 아래가 아님)도 고칩니다.
 
 ### 정리 지표
 
-- `[metrics] world(channels/roster/chMax)`: 접속이 모두 끝난 뒤 `roster`·`chMax`가 0이 아니면 `OnPlayerClosed`로 가는 정리 신호가 빠진 경로가 있는 것입니다.
-- `[metrics] roomMove(...)`의 뒤 셋 `abortBusy/orphan/ownerBad`는 0이어야 정상입니다. 차례로 떠나기 직전에 DB 작업이 남음, DB 결과가 옛 Room으로 와서 접속을 끊음, 소유 Room 불일치입니다.
-- `[metrics] party(now parties/members/invites ...)`: 접속이 모두 끝난 뒤 앞의 셋이 0이 아니면 파티·초대 정리가 빠진 경로가 있는 것입니다.
-- `[metrics] roomsAlive`는 `rooms`와 같아야 정상이고(다르면 닫은 Room을 누가 잡고 있음), `dungeon(now/created/closed ...)`는 접속이 모두 끝난 뒤 `now` 0에 `created` = `closed`여야 정상입니다.
+- 접속이 모두 끝난 뒤 정리가 빠지지 않았는지 보는 지표와 기준은 [Docs/QA/Testing.md](../Docs/QA/Testing.md#정리-지표)에 있습니다.

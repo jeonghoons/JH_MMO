@@ -4,14 +4,14 @@
 
 ## 빌드 구성
 
-- 공통 빌드 설정은 `Directory.Build.props/.targets` 한 곳, 외부 라이브러리 버전은 `vcpkg.json` 한 곳(UE와 공통)에 둡니다.
+- 공통 빌드 설정은 `Directory.Build.props/.targets` 한 곳에 둡니다.
 - 프로젝트는 `ServerCore`(lib) ← `GameServerLib`(정적 lib, main을 뺀 게임 서버 전부) ← `GameServer`(exe, main만)·`ServerUnitTests`(exe)로 나눕니다. 서버와 단위 시험이 같은 컴파일 결과를 쓰게 하려는 것입니다.
 - `ServerCore`는 게임 코드를 모릅니다.
-- protobuf·protoc·GoogleTest는 vcpkg가 `Server/vcpkg.json`(기준선 `vcpkg-configuration.json`)의 버전대로 `Server/vcpkg_installed/`에 받고, 프로젝트는 `JHUseProtobuf`·`JHUseGTest`로 켭니다.
-- protobuf는 서버와 UE가 `Server/vcpkg.json`의 한 버전을 씁니다. `Server/Scripts/Setup/setup_deps.ps1`이 vcpkg로 받은 것을 UE `ProtobufCore` 모듈로 복사하므로 버전은 `vcpkg.json` 한 곳에서 바꿉니다. 서버 단위 시험 전용인 gtest·gmock은 복사하지 않습니다.
+- protobuf·protoc·GoogleTest는 vcpkg가 `Server/vcpkg_installed/`에 받고(기준선 `vcpkg-configuration.json`), 프로젝트는 `JHUseProtobuf`·`JHUseGTest`로 켭니다.
+- 외부 라이브러리 버전은 `Server/vcpkg.json` 한 곳에서 정하고, protobuf는 protoc·서버·UE가 모두 그 한 버전을 씁니다. `Server/Scripts/Setup/setup_deps.ps1`이 vcpkg로 받은 것을 UE `ProtobufCore` 모듈로 복사합니다. 서버 단위 시험 전용인 gtest·gmock은 복사하지 않습니다.
 - DummyClient는 클라이언트 쪽이라 ServerCore를 쓰지 않습니다. 생성 코드를 쓰는 방식은 [Common/Protocol/AGENTS.md](../../Common/Protocol/AGENTS.md)에 있습니다.
 - `Server/Data/`는 실행 때 읽는 파일, `GameServer/Data/`·`DummyClient/Data/`는 읽는 소스 코드입니다.
-- 서버·봇은 exe 위치 기준으로 데이터를 찾으므로 작업 폴더와 무관합니다.
+- 서버·봇은 기본 데이터 경로를 exe 위치 기준으로 찾으므로 작업 폴더와 무관합니다. 서버의 환경변수 `JH_DATA_DIR`이나 봇의 `--data-dir`에 상대 경로를 줄 때만 작업 폴더 기준입니다.
 
 ## 잡 큐와 Room
 
@@ -44,14 +44,14 @@
 | `RoomShop` / `RoomAuction` / `RoomQuest` | 상점 / 경매 / 퀘스트 요청과 각자의 결과 반영. `RoomQuest`는 처치 집계와 진행 저장도 맡습니다 |
 | `RoomTransfer` | Room 간 이동·로딩 대기·포털·부활·내보내기·던전 상태·시작 지점 |
 
-- 부품 함수를 잡으로 넣을 때 owner는 Room의 참조 카운트를 함께 쓰는 별칭 `shared_ptr`이라 수명 규칙이 Room 함수와 같습니다. `PushJob`·`ReserveJobAlways`는 Room을 살려 두고, `ReserveJob`은 약한 참조라 Room이 사라졌거나 닫혔으면 돌지 않습니다.
+- 부품 함수를 잡으로 넣을 때 owner는 Room의 참조 카운트를 함께 쓰는 별칭 `shared_ptr`이라 수명 규칙이 Room 함수와 같습니다. 함수별 규칙은 [Server/AGENTS.md](../../Server/AGENTS.md#room-수명이동던전)에 있습니다.
 - 부품은 Room의 friend라 `_room._players`처럼 Room 목록을 락 없이 바로 읽습니다. 모두 같은 Room 잡 스레드에서 돌기 때문에 안전합니다.
 
 ## 송신
 
 - 잡 큐 안의 송신은 세션별로 묶습니다. `SendFlushIntervalMs`는 마지막 송신 이후 다음 묶음을 보낼 수 있는 간격이며, 실제 송신 시각은 작업 완료와 워커 일정에도 좌우됩니다.
 - 잡 큐 안의 `Session::Send`는 패킷을 세션에 쌓고 해당 세션을 잡 큐의 송신 목록에 한 번만 등록합니다. 잡 큐 밖에서는 대기열에 넣은 뒤 즉시 전송을 시도합니다.
-- `Session::ForceClose`는 종료 직전 전송을 시도하지만, 진행 중인 송신은 연결 해제 때 취소될 수 있고 그 뒤를 기다리는 패킷은 송신 큐에 남을 수 있습니다.
+- `Session::ForceClose`가 도착을 보장하지 못하는 것은, 종료 직전 전송을 시도해도 진행 중인 송신은 연결 해제 때 취소될 수 있고 그 뒤를 기다리는 패킷은 송신 큐에 남을 수 있기 때문입니다. 꼭 닿아야 하는 패킷을 보내는 규칙은 [Server/AGENTS.md](../../Server/AGENTS.md#송신과-연결)에 있습니다.
 
 ## 이동 묶음
 
@@ -62,13 +62,13 @@
 
 ## 판정 거리
 
-- 서버의 전투·시야·이동 판정은 모두 x·y 거리만 씁니다. 높이를 판정에 넣게 되면 내비메시 높이가 지형과 어긋난다는 점([World.md](World.md#내비메시))과 클라이언트 표시 높이를 함께 검토합니다.
+- 서버의 전투·시야 판정과 이동 예산은 모두 x·y 거리만 씁니다. 높이는 이동 목표나 도착 자리의 내비메시 바닥을 고를 때와 저장할 높이를 바로잡을 때만 봅니다. 높이를 거리 판정에 넣게 되면 내비메시 높이가 지형과 어긋난다는 점([World.md](World.md#내비메시))과 클라이언트 표시 높이를 함께 검토합니다.
 - 이동 패킷의 높이를 바로잡는 방식은 [Movement.md](Movement.md#높이)에 있습니다.
 
 ## 연결 끊기
 
 - 연결을 끊을 때는 이미 등록된 비동기 입출력을 `CancelIoEx`로 취소해 완료 처리에서 세션 참조를 놓게 합니다. 상대가 데이터를 받지 않아도 세션·소켓·송신 버퍼를 정리할 수 있어야 합니다.
-- 서버가 스스로 끊는 조건은 둘입니다.
+- 소켓·패킷 크기·수신 버퍼 오류로 끊는 것 말고, 서버 공통으로 끊는 조건은 둘입니다. 중복 로그인이나 로딩 시한 초과처럼 게임 쪽이 끊는 경우는 각 기능 문서에 있습니다.
   - 유휴 타임아웃: 무엇이든 받으면 마지막 수신 시각을 갱신하고, 로비 예약 잡이 `IdleTimeoutSec`(0이면 끔) 동안 수신이 없던 세션을 로그인 전 연결까지 포함해 끊습니다.
   - 송신 큐 상한 `SendQueueLimit`: 핑은 보내면서 받지 않는 클라이언트는 유휴 타임아웃에 걸리지 않고 `WSASend`가 끝나지 않아 큐만 쌓이므로 상한을 넘으면 끊습니다.
 
@@ -76,7 +76,7 @@
 
 - 리슨 소켓에는 `AcceptEx`를 한 번에 하나만 등록합니다. 다음 수락이 등록되기 전 도착한 연결은 운영체제의 수신 대기열이 수용하는 범위에서 기다립니다.
 - 세션 생성이나 `AcceptEx` 등록에 실패하면 즉시 세 번까지 다시 시도합니다. 계속 실패하면 워커의 반복을 멈추고 로비가 1초마다 수락 재개를 시도합니다. 일시적 실패에서는 회복하고, 자원이 부족할 때는 워커를 계속 붙잡지 않으려는 것입니다.
-- 받기 전에 상대가 끊은 연결(`WSAECONNRESET`)은 그 연결 하나만의 문제라 실패로 세지 않고 바로 다시 겁니다. 지표 `acceptFails`는 0이 정상입니다.
+- 받기 전에 상대가 끊은 연결(`WSAECONNRESET`)은 그 연결 하나만의 문제라 실패로 세지 않고 바로 다시 겁니다. 연달아 64번을 넘으면 실패로 셉니다. 지표 `acceptFails`는 0이 정상입니다.
 
 ## 플레이어 상태와 저장
 
@@ -84,7 +84,8 @@
 - 플레이어 저장은 Room 잡이 요청하고 `DatabaseWorker`가 실행한 뒤 결과를 요청한 Room 잡으로 돌려줍니다.
 - 진행·액티브 칸·퀘스트 저장은 종류마다 동시에 1건만 보내고, 진행 중에 온 요청은 끝난 뒤 최신 값 한 번으로 합칩니다. DB 스레드가 여럿이라 연달아 보내면 옛 값이 나중에 쓰일 수 있기 때문입니다.
 - 플레이어 저장은 지금 값의 스냅숏을 DB에 있는 값(`lastSaved*`)과 비교해 다를 때만 보냅니다. 그래서 필드마다 변경 표시를 둘 필요가 없습니다.
-- 플레이어 저장 시점은 주기(`PlayerSaveIntervalSec`), 방 퇴장, 퀘스트 보상 경험치를 받은 직후입니다. 마지막 시점의 이유는 [Quest.md](Quest.md#완료)에 있습니다.
+- 진행 저장(레벨·경험치·HP) 시점은 주기(`PlayerSaveIntervalSec`), 접속 종료로 방을 떠날 때, 퀘스트 보상 경험치를 받은 직후입니다. 마지막 시점의 이유는 [Quest.md](Quest.md#완료)에 있습니다.
+  - 액티브 칸은 바뀔 때마다, 퀘스트 진행은 [Quest.md](Quest.md#진행-저장)의 시점에 저장합니다.
 - 더미 봇은 전원이 한 행을 쓰므로 저장하지 않습니다.
 
 ## DB 스키마
@@ -99,12 +100,12 @@
 - 정상 종료는 세션·접속 명부·아이템 작업·진행 및 퀘스트 저장·DB 대기 및 실행·경매 DB 작업의 지표가 두 번 연속 모두 0이 될 때까지 기다리며, 대기 기한은 `ShutdownWaitSec`로 정합니다. 두 번 연속을 보는 것은 결과 처리 중 후속 저장이 생기는 사이의 일시적인 0을 종료 완료로 오인하지 않기 위해서입니다.
 - 플레이어 정리가 끝나면 지표 보고를 마치고 타이머의 남은 예약을 폐기한 뒤 DB 큐에 들어간 작업을 마칩니다. DB 결과를 받을 입출력 워커는 그 뒤에 종료하고 로그를 마지막에 닫습니다. 결과를 만드는 스레드보다 결과를 받을 워커가 먼저 멈추지 않게 하려는 것입니다.
 - 콘솔 창을 닫아 끄면 Windows가 처리기를 약 5초만 기다리므로 종료 저장이 보장되지 않습니다. 서버는 Ctrl+C나 콘솔 `quit`으로 끕니다.
-- 종료 중 두 번째 Ctrl+C는 기다리지 않고 바로 끝냅니다. 응답 없는 DB 등으로 종료가 멈췄을 때의 탈출구이고, 마지막 주기 저장 이후의 진행은 잃습니다.
+- 종료 중 두 번째 Ctrl+C는 기다리지 않고 바로 끝냅니다. 응답 없는 DB 등으로 종료가 멈췄을 때의 탈출구입니다. 아직 저장하지 못한 레벨·경험치·HP 같은 진행은 잃지만, DB에 확정된 아이템·골드는 남습니다.
 
 ## 설정
 
 - 설정은 뒤가 앞을 덮습니다. 코드 기본값, `Server/Data/Config/ServerConfig.ini`(커밋, exe 위치 기준으로 찾음), 같은 폴더의 `ServerConfig.local.ini`(커밋하지 않음), 환경변수 `JH_DB_CONNECTION`, 명령줄 `--port <n>` 순서입니다. `--config <경로>`는 읽을 설정 파일을 바꿉니다.
-- `[World] MapName`은 맵 리소스 파일 이름이고 `WorldTable.MapName`과 같아야 합니다. 로그인 응답의 `map_name`으로 클라이언트에 열 레벨을 알립니다. 맵 데이터는 `[Paths] DataRoot` 아래 `Map/<레벨>/`에 둡니다.
+- `[World] MapName`은 처음 들어가는 레벨이자 맵 리소스 파일 이름이고 `WorldTable.MapName`과 같아야 합니다(쓰는 곳은 [World.md](World.md#room-구성)). 로그인 응답의 `map_name`으로 클라이언트에 열 레벨을 알립니다. 맵 데이터는 `[Paths] DataRoot` 아래 `Map/<레벨>/`에 둡니다.
 - 다른 PC에서 봇을 붙이려면 `BindIp=0.0.0.0`으로 둡니다.
 - `[Network] TcpNoDelay`는 비교용 키이고 기본은 false입니다.
 
