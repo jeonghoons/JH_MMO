@@ -86,6 +86,7 @@ class Client:
         self.id = first(info, 1)
         self.x = self.y = self.z = self.yaw = 0.0
         self.seq = 0
+        self.templates = {}      # id -> 종류(몬스터·NPC 표 ID). Room을 옮겨도 비우지 않는다
         self.objects = {}        # id -> (type, x, y, z)
         self.portals = {}        # id -> (x, y, z, r)
         self.room_changes = []   # (time, kind, x, y, seq)
@@ -122,6 +123,7 @@ class Client:
                 self.spawned = True
             else:
                 self.objects[oid] = (typ, x, y, z)
+                self.templates[oid] = first(info, 6)   # 종류(MonsterTable·NpcTable ID) — 시야에서 나가도 지우지 않는다
         elif pid == SC_MOVE_OBJECT:
             # 다른 오브젝트의 이동(SC_MOVE_PACKET.object_info) — 몬스터를 따라가려면 위치를 맞춰 둔다
             info = decode(first(decode(body), 1, b""))

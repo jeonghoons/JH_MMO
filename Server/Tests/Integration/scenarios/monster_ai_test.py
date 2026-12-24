@@ -10,6 +10,8 @@ import movekit as mk
 SC_DAMAGE, SC_MONSTER_ATTACK = 2009, 2047
 STONE, MAGIC = 9006, 9106
 STONE_HIT_S, STONE_SPEED = 1.8, 1500.0
+BOLT, SEEKER, RITUAL = 9008, 9108, 9109   # 사제 1008
+GOBLIN_AT = (131.0, -6187.0)              # 고블린 구역의 스폰 지점 28(반경 12m)
 def _call_radius():
     """초원 늑대 1001의 무리 호출 반경 — MonsterTable에서 읽는다(GP4 D-355에서 600 → 1000, 숫자를 시험에 박지 않음)."""
     import csv
@@ -308,9 +310,92 @@ def t_dead(port):
     c.pump(0.5)
 
 
+# ---- ⑤ 고블린 1007: 때리지 않아도 덤비고, 맞으면 같은 지점 동료가 합류한다. 같은 지점의 늑대는 먼저 덤비지 않는다 ----
+def t_goblin(port):
+    c = AiClient("Test1", port).enter()
+    c.pump(1.0)
+    here = [i for i, o in c.monsters().items() if math.hypot(o[1] - GOBLIN_AT[0], o[2] - GOBLIN_AT[1]) <= 1900]
+    kinds = sorted(c.templates.get(i) for i in here)
+    check("goblin-count", kinds == [1001, 1001, 1007, 1007, 1007], f"같은 지점 {kinds}")
+    goblins = c.of_template(1007)
+    if not goblins:
+        c.close(); return
+    # 인식 거리(6m) 안으로 들어가 가만히 선다
+    gid = nearest(c, goblins)
+    end = time.time() + 30
+    while time.time() < end and not any(c.templates.get(a[1]) == 1007 and a[3] == c.id for a in c.attacks):
+        gid = nearest(c, c.of_template(1007))
+        if c.dist_to(gid) > 400:
+            c.walk_to(*c.objects[gid][1:3], stop_cm=300, limit_s=0.5)
+        c.pump(0.1)
+    first = [a for a in c.attacks if a[3] == c.id]
+    check("goblin-attacks-first", bool(first) and all(c.templates.get(a[1]) == 1007 and a[2] == 9007 for a in first),
+          f"{[(c.templates.get(a[1]), a[2]) for a in first]}")
+    if not first:
+        c.close(); return
+    t, gid = first[0][0], first[0][1]
+    c.pump(1.2)
+    got = [d for d in c.damages if d[1] == gid and d[2] == c.id]
+    check("goblin-hit-timing", bool(got) and 0.55 <= got[0][0] - t <= 0.95, f"시전 뒤 {got[0][0] - t:.2f}초" if got else "피해 없음")
+    check("goblin-hit", hit(c, gid), "")
+    vx, vy = c.objects[gid][1:3]
+    near = {i for i, o in c.of_template(1007).items() if i != gid and math.hypot(o[1] - vx, o[2] - vy) <= CALL_RADIUS - 150}
+    c.pump(5.0)
+    joined = {a[1] for a in c.attacks if a[3] == c.id and c.templates.get(a[1]) == 1007}
+    check("goblin-call", near <= joined, f"호출 반경 안 {sorted(near)} 덤빔 {sorted(joined)}")
+    c.close(rst=False)
+    c.pump(0.5)
+
+
+# ---- ⑥ 사제 1008: 직선탄·유도탄·장판을 쓰고, 장판은 서 있으면 맞고 나가면 안 맞으며, 다가가면 물러난다 ----
+def t_priest(port):
+    c = AiClient("Test1", port).enter()
+    c.pump(1.0)
+    rid = nearest(c, c.of_template(1008))
+    if rid is None:
+        check("priest-found", False, f"1008 없음 objects={len(c.objects)}"); c.close(); return
+    log(f"1008 id={rid} 거리 {c.dist_to(rid):.0f}")
+    casts = lambda sid: [a for a in c.attacks if a[1] == rid and a[2] == sid]
+    done = lambda sid: [a for a in casts(sid) if a[0] < time.time() - 3.0]   # 결과가 나올 시간이 지난 시전
+    end = time.time() + 40
+    while time.time() < end and not (casts(BOLT) and casts(SEEKER) and casts(RITUAL)):
+        c.pump(0.2)
+    used = sorted({a[2] for a in c.attacks if a[1] == rid})
+    check("priest-skills", used == [BOLT, SEEKER, RITUAL], f"skills={used}")
+    c.pump(3.5)
+    dmg = [d for d in c.damages if d[1] == rid and d[2] == c.id]
+    in_window = lambda a, lo, hi: [d for d in dmg if a[0] + lo <= d[0] <= a[0] + hi]
+    # 시각: 직선탄 0.82초 ÷ 공격 속도 0.7 + 비행, 유도탄 1.15초 + 비행, 장판 1.5초
+    check("priest-bolt-hits", any(in_window(a, 1.05, 1.17 + a[4] / 1200 + 0.4) for a in done(BOLT)), f"직선탄 {len(done(BOLT))}")
+    check("priest-seeker-hits", all(in_window(a, 1.0, 1.15 + a[4] / 900 + 0.6) for a in done(SEEKER)), f"유도탄 {[(round(a[4]), [round(x[0] - a[0], 2) for x in dmg if 0 < x[0] - a[0] < 4]) for a in done(SEEKER)]}")
+    check("priest-ritual-hits", any(in_window(a, 1.35, 1.75) for a in done(RITUAL)), f"장판 {len(done(RITUAL))}")
+    # 장판 회피: 시전을 보면 바로 옆으로 5m(반지름 2.5m) 걷는다
+    n0 = len(casts(RITUAL))
+    c.pump_until(lambda: len(casts(RITUAL)) > n0, 30.0, "장판 시전")
+    cast = casts(RITUAL)[n0]
+    o = c.objects[rid]
+    dx, dy = c.x - o[1], c.y - o[2]
+    d = math.hypot(dx, dy) or 1.0
+    c.walk_to(c.x - dy / d * 500, c.y + dx / d * 500, stop_cm=5, limit_s=1.6)
+    c.pump(max(0.0, cast[0] + 2.0 - time.time()))
+    late = [x for x in c.damages if x[1] == rid and x[2] == c.id and cast[0] + 1.35 <= x[0] <= cast[0] + 1.75]
+    check("priest-ritual-dodge", not late, f"피해 {len(late)}")
+    # 후퇴
+    o = c.objects[rid]
+    c.walk_to(o[1], o[2], stop_cm=200, limit_s=6.0)
+    close_d, p0, best, end = c.dist_to(rid), c.objects[rid][1:3], 0.0, time.time() + 8.0
+    while time.time() < end:
+        c.pump(0.2)
+        o = c.objects[rid]
+        best = max(best, math.hypot(o[1] - p0[0], o[2] - p0[1]))
+    check("priest-retreat", best >= 150 and c.dist_to(rid) > close_d + 100, f"가까이 {close_d:.0f} → {c.dist_to(rid):.0f}, 이동 {best:.0f}")
+    c.close(rst=False)
+    c.pump(0.5)
+
+
 def main():
     port = int(sys.argv[1])
-    for f in (t_ranged, t_pack, t_aggro, t_dead):
+    for f in (t_ranged, t_pack, t_aggro, t_dead, t_goblin, t_priest):
         log(f"== {f.__name__}")
         try:
             f(port)

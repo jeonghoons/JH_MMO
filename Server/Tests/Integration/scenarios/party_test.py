@@ -24,7 +24,7 @@ R_NO_TARGET, R_OTHER_CHANNEL, R_TARGET_IN_PARTY, R_TARGET_BUSY, R_PARTY_FULL, R_
 R_DECLINED, R_TIMEOUT, R_NO_INVITE, R_NOT_IN_PARTY, R_TOO_FREQUENT = 8, 9, 10, 11, 12
 ITEM_TOO_FAR, ITEM_NOT_OWNER = 8, 9
 INVITE_GAP = 1.15   # 서버의 초대 최소 간격(1초)보다 조금 길게
-HUNT = (-2700.0, -2300.0, -20.0)   # 북문 밖 포털 201에서 가장 가까운 스폰(meadow_n, 중심 (-1797, -2795) 반경 12m)의 가장자리
+HUNT = (-1100.0, 750.0, -20.0)   # 북문 밖 포털 201에서 가장 가까운 늑대 스폰(meadow_n, 중심 (-214, 1275) 반경 12m)의 가장자리. 길 서쪽의 더 가까운 지점은 고블린(meadow_n_goblin)이다
 
 
 def check(name, cond, why=""):

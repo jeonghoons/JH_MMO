@@ -8,3 +8,6 @@ Name,MapName,Zone,MonsterTemplateId,CountPerSpawn,RespawnSec
 1007,Continent01_Dungeon,room2,1004,2,-1
 1008,Continent01_Dungeon,boss,1005,1,-1
 1009,Continent01,forest_n,1006,1,0
+1010,Continent01,meadow_n_goblin,1001,2,0
+1011,Continent01,meadow_n_goblin,1007,3,0
+1012,Continent01_Dungeon,room2_priest,1008,1,-1

@@ -144,10 +144,10 @@ def route_to_quest_npc(x, y):
     """마을 안 지금 자리에서 경비대장 앞까지의 꺾임점(경매 NPC 앞·동문·서문 안쪽은 소품을 돌아서 — move_test ROUTE_101·auction_test route_to_npc와 같은 통로)."""
     pts = []
     if x < -15000 and 2500 < y < 4500:   # 경매 관리인 앞: 교역소와 상자 더미 사이 통로로 되돌아 나와서
-        pts += [(-14750, 3300), (-14750, 5000)]
+        pts += [(-14750, 3300), (-14750, 5000), (-14300, 5200)]
         y = 5000
     if y > 2500:        # 동문 안쪽
-        pts += [(-12000, 5200), (-10500, 1000)]
+        pts += [(-12600, 4000), (-10500, 1000)]
     elif y < -2500:     # 서문 안쪽
         pts += [(-14700, -1200), (-12500, 0)]
     return pts + [(QUEST_NPC[0], QUEST_NPC[1] - 230.0)]
@@ -212,6 +212,16 @@ def equip_sword(c, everyone, item_id=6301):
     pump_all(everyone, 2.2)   # 무기 교체 잠금
 
 
+def hurt_by(c):
+    """지금까지 c가 맞은 피해를 몬스터 종류별로 모은다(사망 원인 확인용)."""
+    out = {}
+    for d in c.damages:
+        if d[2] == c.id:
+            n, total = out.get(c.templates.get(d[1]), (0, 0))
+            out[c.templates.get(d[1])] = (n + 1, total + d[3])
+    return out
+
+
 def hunt_one(killer, others, only=None, limit=150.0, swing_s=1.65):
     """가장 가까운 몬스터를 잡는다(only를 주면 그 몬스터만). B2 kill_monster와 달리, 사냥터 소품에 막혀 다가가지 못하거나
     8초 동안 한 대도 못 맞힌 대상은 20초 동안 건너뛰고 다른 몬스터로 바꾼다(직선으로만 걷는 시험 클라이언트는 나무·바위 뒤의 몬스터에 닿지 못한다).
@@ -240,7 +250,7 @@ def hunt_one(killer, others, only=None, limit=150.0, swing_s=1.65):
         if math.hypot(mx - killer.x, my - killer.y) > 170:
             killer.walk_to(mx, my, stop_cm=110, tz=mz, limit_s=5)
             if killer.dead or killer.closed:
-                raise RuntimeError(f"{killer.tag}이 죽거나 끊김")
+                raise RuntimeError(f"{killer.tag}이 죽거나 끊김 — 맞은 피해 {hurt_by(killer)}")
             if target in killer.objects:
                 mx, my, mz = killer.where(target)
             if only is None and math.hypot(mx - killer.x, my - killer.y) > 220 and time.time() - t_target > 8.0:
@@ -250,7 +260,7 @@ def hunt_one(killer, others, only=None, limit=150.0, swing_s=1.65):
         killer.attack(target, mx, my, slot=0)
         pump_all(everyone, swing_s)   # 동작 시간만큼 기다린다(앞 동작 중 요청은 ACTING으로 거부됨)
         if killer.dead:
-            raise RuntimeError(f"{killer.tag}이 죽음")
+            raise RuntimeError(f"{killer.tag}이 죽음 — 맞은 피해(종류: 횟수, 합) {hurt_by(killer)}, 내 위치 ({killer.x:.0f},{killer.y:.0f})")
         killed = sorted({d[2] for d in killer.damages[n_dmg0:] if d[1] == killer.id and d[4] == 0})
         if killed or target in killer.dead_ids:
             pump_all(everyone, 0.4)
@@ -263,6 +273,25 @@ def hunt_one(killer, others, only=None, limit=150.0, swing_s=1.65):
             target = None
     raise TimeoutError(f"{killer.tag}이 몬스터를 잡지 못함: target={target} 내 위치 ({killer.x:.0f},{killer.y:.0f}) 내 타격 {[d[3] for d in killer.damages[n_dmg0:] if d[1] == killer.id]} "
                        f"거부 {[r[1] for r in killer.attack_results[-5:]]} 보정 {getattr(killer, 'corrections', 0)}회")
+
+
+def hunt_or_revive(killer, others):
+    """한 마리를 잡는다. 죽으면 마을에서 부활해 사냥 자리로 돌아와 다시 잡는다 — HP 한 통으로 늑대 15마리를 연달아 잡으면 가끔 죽는다(진행도는 죽어도 남는다)."""
+    for _ in range(3):
+        try:
+            return hunt_one(killer, others)
+        except RuntimeError as e:
+            if not killer.dead:
+                raise
+            log(f"{e} → 부활하고 다시 사냥")
+        everyone = [killer, *others]
+        pump_all(everyone, killer.revive_delay / 1000.0 + 0.5)
+        n = killer.revives
+        killer.send(mk.CS_REVIVE)
+        wait_all(everyone, lambda: killer.revives > n and not killer.dead, 12.0, f"{killer.tag} 부활")
+        pump_all(everyone, 1.0)
+        pt.to_hunt(killer, others)
+    raise RuntimeError(f"{killer.tag}이 세 번 죽어 사냥하지 못함")
 
 
 def provoke(c, others, limit=90.0):
@@ -365,7 +394,7 @@ def t_main():
     t_hunt = time.time()
     db_seen = {}
     while a.quests[1][1] < count:
-        hunt_one(a, [b])
+        hunt_or_revive(a, [b])
         pump_all(cs, 0.4)
         p = a.quests[1][1]
         if p in (1, 7, count) and p not in db_seen:
@@ -377,7 +406,7 @@ def t_main():
     check("kill-other-quest-same", a.quests[3] == (Q_ACTIVE, 0) and all(u[1] == 1 for u in a.quest_updates[nu_a:]), f"Test1 {a.quests}")
     check("kill-other-player-same", len(b.quest_updates) == nu_b and b.quests[1] == (Q_ACTIVE, 0), f"Test2(마을, 파티 아님) {b.quest_updates[nu_b:]}")
     n = len(a.quest_updates)
-    hunt_one(a, [b])
+    hunt_or_revive(a, [b])
     pump_all(cs, 1.0)
     check("kill-16th-same", len(a.quest_updates) == n and a.quests[1] == (Q_ACTIVE, count) and db_quest("Test1", 1) == f"1,{count},0",
           f"16번째 뒤 {a.quest_updates[n:]} DB {db_quest('Test1', 1)!r}")

@@ -7,3 +7,5 @@ Name,MonsterId,Phase,SkillId,Weight,MinRangeCm,MaxRangeCm,CooldownMs,Aim,TargetC
 6,1005,2,9103,1,0,1200,10000,Spread,3,1,0
 7,1005,2,9104,1,300,800,15000,Target,1,2,300
 8,1005,2,9107,1,0,600,20000,Self,1,1,0
+9,1008,0,9108,1,0,1000,7000,Target,1,1,0
+10,1008,0,9109,1,0,1000,10000,Target,1,1,0

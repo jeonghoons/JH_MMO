@@ -650,6 +650,112 @@
       ]
     },
     "items": [
+      {"kind": "prop", "label": "Smithy", "mesh": "/Game/Environment/Village/Architecture/Smithy/SM_Smithy", "x": -116, "y": -38, "yaw": 135, "yaw_off": -90.0, "width_m": 9.0, "col_fit": [0.86, 0.8, 0.9], "sink_m": 0.1, "df_ao": false, "group": "village"},
+      {"kind": "prop", "label": "Inn_House", "mesh": "/Game/Environment/Village/Architecture/Inn/SM_Inn", "x": -205, "y": -6, "yaw": 0, "yaw_off": -90.0, "width_m": 12.0, "col_fit": [0.86, 0.82, 0.9], "sink_m": 0.1, "df_ao": false, "group": "village"},
+      {"kind": "prop", "label": "Storehouse", "mesh": "/Game/Environment/Village/Architecture/Storehouse/SM_Storehouse", "x": -121.25, "y": 47.3, "yaw": -120, "yaw_off": -90.0, "width_m": 10.0, "col_fit": [0.86, 0.86, 0.9], "sink_m": 0.1, "df_ao": false, "group": "village"},
+      {"kind": "prop", "label": "Well", "mesh": "/Game/Environment/Village/Props/Well/SM_Well", "x": -178, "y": 22, "yaw": 0, "yaw_off": -90.0, "width_m": 2.6, "col_shape": "Cylinder", "col_fit": [0.75, 0.75, 0.6], "group": "village"},
+      {"kind": "prop", "label": "NoticeBoard", "mesh": "/Game/Environment/Village/Props/NoticeBoard/SM_NoticeBoard", "x": -90, "y": 12, "yaw": -145, "yaw_off": -90.0, "width_m": 2.4, "col_fit": [0.95, 0.8, 0.9], "group": "village"},
+      {"kind": "prop", "label": "SmithAnvil", "mesh": "/Game/Environment/Village/Props/Anvil/SM_Anvil", "x": -120.64, "y": -33.29, "yaw": 225, "yaw_off": -90.0, "width_m": 1.5, "col_fit": [0.8, 0.8, 0.9], "group": "village"},
+      {"kind": "prop", "label": "TrainDummy_1", "mesh": "/Game/Environment/Village/Props/TrainingDummy/SM_TrainingDummy", "x": -99.5, "y": 34, "yaw": -90, "yaw_off": -90.0, "height_m": 1.9, "col_shape": "Cylinder", "col_fit": [0.5, 0.5, 0.8], "group": "village"},
+      {"kind": "prop", "label": "TrainDummy_2", "mesh": "/Game/Environment/Village/Props/TrainingDummy/SM_TrainingDummy", "x": -103, "y": 34, "yaw": -90, "yaw_off": -90.0, "height_m": 1.9, "col_shape": "Cylinder", "col_fit": [0.5, 0.5, 0.8], "group": "village"},
+      {"kind": "prop", "label": "TrainDummy_3", "mesh": "/Game/Environment/Village/Props/TrainingDummy/SM_TrainingDummy", "x": -106.5, "y": 34, "yaw": -90, "yaw_off": -90.0, "height_m": 1.9, "col_shape": "Cylinder", "col_fit": [0.5, 0.5, 0.8], "group": "village"},
+      {"kind": "prop", "label": "TrainRack", "mesh": "/Game/Environment/Dungeon/Props/WeaponRack/SM_WeaponRack", "x": -104.8, "y": 37.5, "yaw": -90, "yaw_off": -90.0, "width_m": 1.9, "col_fit": [0.95, 0.9, 0.8], "group": "village"},
+      {"kind": "prop", "label": "TrainFence_01", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -97, "y": 28.5, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFence_02", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -97, "y": 31.5, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFence_03", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -97, "y": 34.5, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFence_04", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -97, "y": 37.5, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFence_05", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -109, "y": 28.5, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFence_06", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -109, "y": 31.5, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFence_07", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -109, "y": 34.5, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFence_08", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -109, "y": 37.5, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFenceE_01", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -107.5, "y": 39, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFenceE_02", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -104.5, "y": 39, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFenceE_03", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -101.5, "y": 39, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "TrainFenceE_04", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -98.5, "y": 39, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFence_01", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -183, "y": -47, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFence_02", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -183, "y": -44, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFence_03", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -183, "y": -41, "yaw": 90, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFenceW_01", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -181.5, "y": -48.5, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFenceW_02", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -178.5, "y": -48.5, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFenceW_03", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -175.5, "y": -48.5, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFenceW_04", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -181.5, "y": -39.5, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFenceW_05", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -178.5, "y": -39.5, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "GardenFenceW_06", "mesh": "/Game/Environment/Village/Props/Fence/SM_Fence", "x": -175.5, "y": -39.5, "yaw": 0, "yaw_off": -90.0, "width_m": 3.03, "col_fit": [1.0, 1.0, 0.8], "sink_m": 0.08, "group": "village"},
+      {"kind": "prop", "label": "FlowerBed_1", "mesh": "/Game/Environment/Village/Props/FlowerBed/SM_FlowerBed", "x": -198.4, "y": -11, "yaw": 180, "yaw_off": -90.0, "width_m": 1.8, "col_fit": [0.95, 0.95, 0.9], "group": "village"},
+      {"kind": "prop", "label": "FlowerBed_2", "mesh": "/Game/Environment/Village/Props/FlowerBed/SM_FlowerBed", "x": -198.4, "y": -1, "yaw": 180, "yaw_off": -90.0, "width_m": 1.8, "col_fit": [0.95, 0.95, 0.9], "group": "village"},
+      {"kind": "prop", "label": "FlowerBed_3", "mesh": "/Game/Environment/Village/Props/FlowerBed/SM_FlowerBed", "x": -180.5, "y": -46.5, "yaw": 90, "yaw_off": -90.0, "width_m": 1.8, "col_fit": [0.95, 0.95, 0.9], "group": "village"},
+      {"kind": "prop", "label": "FlowerBed_4", "mesh": "/Game/Environment/Village/Props/FlowerBed/SM_FlowerBed", "x": -180.5, "y": -44, "yaw": 90, "yaw_off": -90.0, "width_m": 1.8, "col_fit": [0.95, 0.95, 0.9], "group": "village"},
+      {"kind": "prop", "label": "FlowerBed_5", "mesh": "/Game/Environment/Village/Props/FlowerBed/SM_FlowerBed", "x": -180.5, "y": -41.5, "yaw": 90, "yaw_off": -90.0, "width_m": 1.8, "col_fit": [0.95, 0.95, 0.9], "group": "village"},
+      {"kind": "prop", "label": "FlowerBed_6", "mesh": "/Game/Environment/Village/Props/FlowerBed/SM_FlowerBed", "x": -180.5, "y": 24.5, "yaw": 135, "yaw_off": -90.0, "width_m": 1.8, "col_fit": [0.95, 0.95, 0.9], "group": "village"},
+      {"kind": "prop", "label": "FlowerBed_7", "mesh": "/Game/Environment/Village/Props/FlowerBed/SM_FlowerBed", "x": -92, "y": -14, "yaw": 90, "yaw_off": -90.0, "width_m": 1.8, "col_fit": [0.95, 0.95, 0.9], "group": "village"},
+      {"kind": "prop", "label": "FlowerBed_8", "mesh": "/Game/Environment/Village/Props/FlowerBed/SM_FlowerBed", "x": -121.4, "y": 40.7, "yaw": 60, "yaw_off": -90.0, "width_m": 1.8, "col_fit": [0.95, 0.95, 0.9], "group": "village"},
+      {"kind": "prop", "label": "LampPost_01", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -112, "y": -5.5, "yaw": 180, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_02", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -112, "y": 5.5, "yaw": 0, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_03", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -128, "y": -5.5, "yaw": 180, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_04", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -128, "y": 5.5, "yaw": 0, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_05", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -139, "y": -28, "yaw": 270, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_06", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -161, "y": -28, "yaw": 90, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_07", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -139, "y": -54, "yaw": 270, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_08", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -161, "y": -52, "yaw": 90, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_09", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -161, "y": 33.5, "yaw": 0, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_10", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -150.5, "y": 36.5, "yaw": 0, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_11", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -198.4, "y": -14.5, "yaw": 90, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_12", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -198.4, "y": 2.5, "yaw": 90, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_13", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -122.4, "y": -38, "yaw": 225, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_14", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -127.2, "y": 43.4, "yaw": -30, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_15", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": -175.5, "y": 19.5, "yaw": 90, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "prop", "label": "LampPost_16", "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost", "x": 182, "y": 172.8, "yaw": 270, "yaw_off": -90.0, "height_m": 3.2, "col_fit": [0.3, 0.8, 0.9], "col_off": [-0.7, 0.0], "group": "village"},
+      {"kind": "fire", "label": "Fire_Village", "x": -150, "y": 0, "z": 0.9, "intensity": 60, "radius_m": 10, "color": [255, 160, 90], "fx": "/Game/FX/Buff/P_Aura_Embers_Linger", "fx_scale": 1.6, "group": "village"},
+      {"kind": "prop", "label": "Rowboat", "mesh": "/Game/Environment/Village/Props/Rowboat/SM_Rowboat", "x": 175.2, "y": 186.5, "yaw": 120, "yaw_off": -90.0, "width_m": 4.2, "col_fit": [0.9, 0.85, 0.9], "group": "village"},
+      {"kind": "prop", "label": "WolfDen_1", "mesh": "/Game/_ThirdParty/KiteDemo/Environments/Rocks/Mountain_RockFace_002/SM_MountainRock_Closed", "x": -98, "y": -125, "yaw": 20, "yaw_off": -90.0, "height_m": 6.5, "sink_m": 1.4, "col_shape": "Cylinder", "col_fit": [0.62, 0.62, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "WolfDen_2", "mesh": "/Game/_ThirdParty/ParagonProps/Monolith/Rocks/Meshes/SM_RockNordic_03", "x": -103, "y": -127, "yaw": 75, "yaw_off": -90.0, "height_m": 6.0, "sink_m": 1.6, "col_shape": "Cylinder", "col_fit": [0.62, 0.62, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "WolfDen_3", "mesh": "/Game/_ThirdParty/ParagonProps/Monolith/Rocks/Meshes/SM_RockNordic_03", "x": -93, "y": -127, "yaw": 200, "yaw_off": -90.0, "height_m": 5.5, "sink_m": 1.5, "col_shape": "Cylinder", "col_fit": [0.62, 0.62, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "WolfDen_4", "mesh": "/Game/_ThirdParty/KiteDemo/Environments/Rocks/Mountain_RockFace_002/SM_MountainRock_Closed", "x": -105.5, "y": -132, "yaw": 130, "yaw_off": -90.0, "height_m": 4.5, "sink_m": 1.1, "col_shape": "Cylinder", "col_fit": [0.62, 0.62, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "WolfDen_5", "mesh": "/Game/_ThirdParty/KiteDemo/Environments/Rocks/Mountain_RockFace_002/SM_MountainRock_Closed", "x": -90.5, "y": -132, "yaw": 300, "yaw_off": -90.0, "height_m": 4.2, "sink_m": 1.0, "col_shape": "Cylinder", "col_fit": [0.62, 0.62, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "WolfBones_1", "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile", "x": -98, "y": -133.5, "yaw": 20, "yaw_off": -90.0, "width_m": 1.9, "sink_m": 0.06, "collide": false, "col_fit": [0.85, 0.85, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "WolfBones_2", "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile", "x": -100.2, "y": -131.8, "yaw": 110, "yaw_off": -90.0, "width_m": 1.2, "sink_m": 0.06, "collide": false, "col_fit": [0.85, 0.85, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "WolfBones_3", "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile", "x": -95, "y": -137, "yaw": 240, "yaw_off": -90.0, "width_m": 1.4, "sink_m": 0.06, "collide": false, "col_fit": [0.85, 0.85, 0.6], "group": "camp"},
+      {"kind": "scatter", "label": "WolfStones", "set": "stones", "x": -98, "y": -134, "half_x": 9, "half_y": 9, "count": 8, "min_gap_m": 2.0, "size": [0.4, 1.1], "seed": 61, "group": "camp"},
+      {"kind": "prop", "label": "WreckedWagon", "mesh": "/Game/Environment/Village/Props/WreckedWagon/SM_WreckedWagon", "x": -82, "y": 139, "yaw": 160, "yaw_off": -90.0, "width_m": 4.8, "col_fit": [0.85, 0.85, 0.9], "sink_m": 0.12, "group": "camp"},
+      {"kind": "prop", "label": "RaidCart", "mesh": "/Game/Environment/Village/Props/Cart/SM_Cart", "x": -86.5, "y": 144, "yaw": 200, "yaw_off": -90.0, "width_m": 3.2, "col_fit": [0.8, 0.8, 0.9], "group": "camp"},
+      {"kind": "prop", "label": "RaidTent", "mesh": "/Game/Environment/Village/Props/InnTent/SM_InnTent", "x": -76, "y": 133, "yaw": 100, "yaw_off": -90.0, "width_m": 5.0, "col_fit": [0.85, 0.85, 0.7], "sink_m": 0.12, "group": "camp"},
+      {"kind": "prop", "label": "RaidCampfire", "mesh": "/Game/Environment/Common/Props/Campfire/SM_Campfire", "x": -79.5, "y": 144.5, "yaw": 0, "yaw_off": -90.0, "width_m": 1.8, "col_shape": "Cylinder", "col_fit": [0.8, 0.8, 0.9], "group": "camp"},
+      {"kind": "prop", "label": "RaidCrates_1", "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels", "x": -86.5, "y": 135, "yaw": 120, "yaw_off": -90.0, "width_m": 2.4, "col_fit": [0.75, 0.75, 0.8], "group": "camp"},
+      {"kind": "prop", "label": "RaidCrates_2", "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels", "x": -76.5, "y": 141.5, "yaw": 30, "yaw_off": -90.0, "width_m": 2.0, "col_fit": [0.75, 0.75, 0.8], "group": "camp"},
+      {"kind": "prop", "label": "RaidLeather_1", "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate", "x": -85.2, "y": 140.8, "yaw": 72, "yaw_off": -90.0, "width_m": 1.2, "col_fit": [0.85, 0.85, 0.9], "group": "camp"},
+      {"kind": "prop", "label": "RaidLeather_2", "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate", "x": -80, "y": 134.2, "yaw": -40, "yaw_off": -90.0, "width_m": 1.1, "col_fit": [0.85, 0.85, 0.9], "group": "camp"},
+      {"kind": "prop", "label": "RaidBanner", "mesh": "/Game/Environment/Village/Props/Banner/SM_Banner", "x": -73.5, "y": 139, "yaw": 60, "yaw_off": -90.0, "height_m": 5.0, "col_fit": [0.3, 0.55, 0.3], "group": "camp"},
+      {"kind": "prop", "label": "RaidTotem", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": -89.5, "y": 139, "yaw": 60, "yaw_off": -90.0, "height_m": 2.6, "col_shape": "Cylinder", "col_fit": [0.7, 0.9, 0.9], "sink_m": 0.15, "group": "camp"},
+      {"kind": "prop", "label": "RuinedTower", "mesh": "/Game/Environment/Village/Architecture/RuinedTower/SM_RuinedTower", "x": 15, "y": -41, "yaw": 100, "yaw_off": -90.0, "height_m": 9.0, "col_shape": "Cylinder", "col_fit": [0.88, 0.95, 0.9], "sink_m": 0.35, "df_ao": false, "group": "camp"},
+      {"kind": "prop", "label": "GoblinHut_1", "mesh": "/Game/Environment/Village/Props/BeastHut/SM_BeastHut", "x": 7, "y": -33.0, "yaw": -45, "yaw_off": -90.0, "width_m": 3.2, "col_shape": "Cylinder", "col_fit": [0.8, 0.85, 0.9], "sink_m": 0.12, "group": "camp"},
+      {"kind": "prop", "label": "GoblinHut_2", "mesh": "/Game/Environment/Village/Props/BeastHut/SM_BeastHut", "x": 5.5, "y": -41.5, "yaw": 30, "yaw_off": -90.0, "width_m": 3.2, "col_shape": "Cylinder", "col_fit": [0.8, 0.85, 0.9], "sink_m": 0.12, "group": "camp"},
+      {"kind": "prop", "label": "GoblinHut_3", "mesh": "/Game/Environment/Village/Props/BeastHut/SM_BeastHut", "x": 16.5, "y": -32.5, "yaw": -140, "yaw_off": -90.0, "width_m": 3.2, "col_shape": "Cylinder", "col_fit": [0.8, 0.85, 0.9], "sink_m": 0.12, "group": "camp"},
+      {"kind": "prop", "label": "GoblinFire", "mesh": "/Game/Environment/Common/Props/Campfire/SM_Campfire", "x": 10.5, "y": -37, "yaw": 0, "yaw_off": -90.0, "width_m": 1.8, "col_shape": "Cylinder", "col_fit": [0.8, 0.8, 0.9], "group": "camp"},
+      {"kind": "fire", "label": "Fire_Goblin", "x": 10.5, "y": -37, "z": 0.7, "intensity": 60, "radius_m": 10, "color": [255, 160, 90], "fx": "/Game/FX/Buff/P_Aura_Embers_Linger", "group": "camp"},
+      {"kind": "prop", "label": "GoblinTotem_1", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": 3, "y": -37, "yaw": 90, "yaw_off": -90.0, "height_m": 3.0, "col_shape": "Cylinder", "col_fit": [0.7, 0.9, 0.9], "sink_m": 0.15, "group": "camp"},
+      {"kind": "prop", "label": "GoblinTotem_2", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": 12, "y": -28.5, "yaw": 90, "yaw_off": -90.0, "height_m": 3.0, "col_shape": "Cylinder", "col_fit": [0.7, 0.9, 0.9], "sink_m": 0.15, "group": "camp"},
+      {"kind": "prop", "label": "GoblinWall_1", "mesh": "/Game/Environment/Village/Architecture/Palisade/SM_Palisade", "x": 21.5, "y": -42.5, "yaw": 0, "yaw_off": -90.0, "width_m": 4.2, "col_fit": [1.0, 1.0, 0.9], "sink_m": 0.25, "group": "camp"},
+      {"kind": "prop", "label": "GoblinWall_2", "mesh": "/Game/Environment/Village/Architecture/Palisade/SM_Palisade", "x": 19.5, "y": -46.5, "yaw": -45, "yaw_off": -90.0, "width_m": 4.2, "col_fit": [1.0, 1.0, 0.9], "sink_m": 0.25, "group": "camp"},
+      {"kind": "prop", "label": "GoblinWall_3", "mesh": "/Game/Environment/Village/Architecture/Palisade/SM_Palisade", "x": 15.0, "y": -48.5, "yaw": -90, "yaw_off": -90.0, "width_m": 4.2, "col_fit": [1.0, 1.0, 0.9], "sink_m": 0.25, "group": "camp"},
+      {"kind": "prop", "label": "GoblinBones", "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile", "x": 9.5, "y": -41, "yaw": 70, "yaw_off": -90.0, "width_m": 1.9, "sink_m": 0.06, "collide": false, "col_fit": [0.85, 0.85, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "GoblinCrates", "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels", "x": 13.8, "y": -34.7, "yaw": 200, "yaw_off": -90.0, "width_m": 2.0, "col_fit": [0.75, 0.75, 0.8], "group": "camp"},
+      {"kind": "prop", "label": "GoblinLoot", "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate", "x": 9.2, "y": -33.4, "yaw": -20, "yaw_off": -90.0, "width_m": 1.1, "col_fit": [0.85, 0.85, 0.9], "group": "camp"},
+      {"kind": "scatter", "label": "TowerStones", "set": "stones", "x": 15, "y": -41, "half_x": 8, "half_y": 8, "count": 8, "min_gap_m": 2.0, "size": [0.4, 1.1], "seed": 62, "group": "camp"},
+      {"kind": "prop", "label": "BeastAltar", "mesh": "/Game/Environment/Dungeon/Props/RuinedAltar/SM_RuinedAltar", "x": 205, "y": 72.5, "yaw": 190, "yaw_off": -90.0, "width_m": 3.4, "col_fit": [0.9, 0.9, 0.9], "sink_m": 0.1, "group": "camp"},
+      {"kind": "prop", "label": "AltarTotem_1", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": 207.5, "y": 67.5, "yaw": 165.6, "yaw_off": -90.0, "height_m": 4.4, "col_shape": "Cylinder", "col_fit": [0.7, 0.9, 0.9], "sink_m": 0.2, "group": "camp"},
+      {"kind": "prop", "label": "AltarTotem_2", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": 209.3, "y": 71, "yaw": -178.8, "yaw_off": -90.0, "height_m": 4.4, "col_shape": "Cylinder", "col_fit": [0.7, 0.9, 0.9], "sink_m": 0.2, "group": "camp"},
+      {"kind": "prop", "label": "AltarTotem_3", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": 209, "y": 75, "yaw": -162.9, "yaw_off": -90.0, "height_m": 4.4, "col_shape": "Cylinder", "col_fit": [0.7, 0.9, 0.9], "sink_m": 0.2, "group": "camp"},
+      {"kind": "prop", "label": "AltarTotem_4", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": 206.8, "y": 78.5, "yaw": -146.5, "yaw_off": -90.0, "height_m": 4.4, "col_shape": "Cylinder", "col_fit": [0.7, 0.9, 0.9], "sink_m": 0.2, "group": "camp"},
+      {"kind": "prop", "label": "AltarBrazier_1", "mesh": "/Game/Environment/Dungeon/Props/Brazier/SM_Brazier", "x": 202.5, "y": 68, "yaw": 180, "yaw_off": -90.0, "height_m": 1.4, "col_shape": "Cylinder", "col_fit": [0.8, 0.8, 0.95], "group": "camp"},
+      {"kind": "fire", "label": "Fire_Altar_1", "x": 202.5, "y": 68, "z": 1.75, "intensity": 60, "radius_m": 10, "color": [255, 160, 90], "fx": "/Game/FX/Buff/P_Aura_Embers_Linger", "group": "camp"},
+      {"kind": "prop", "label": "AltarBrazier_2", "mesh": "/Game/Environment/Dungeon/Props/Brazier/SM_Brazier", "x": 202, "y": 77, "yaw": 180, "yaw_off": -90.0, "height_m": 1.4, "col_shape": "Cylinder", "col_fit": [0.8, 0.8, 0.95], "group": "camp"},
+      {"kind": "fire", "label": "Fire_Altar_2", "x": 202, "y": 77, "z": 1.75, "intensity": 60, "radius_m": 10, "color": [255, 160, 90], "fx": "/Game/FX/Buff/P_Aura_Embers_Linger", "group": "camp"},
+      {"kind": "prop", "label": "AltarBones_1", "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile", "x": 202.6, "y": 72.6, "yaw": 0, "yaw_off": -90.0, "width_m": 1.6, "sink_m": 0.06, "collide": false, "col_fit": [0.85, 0.85, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "AltarBones_2", "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile", "x": 200.5, "y": 79.5, "yaw": 90, "yaw_off": -90.0, "width_m": 1.9, "sink_m": 0.06, "collide": false, "col_fit": [0.85, 0.85, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "AltarRuin_1", "mesh": "/Game/ParagonProps/Monolith/Ruins/Meshes/JunglePillarBlockCrumble01_A", "x": 209.5, "y": 64.5, "yaw": 25, "yaw_off": -90.0, "scale": 1.0, "col_fit": [0.8, 0.8, 0.9], "sink_m": 0.1, "group": "camp"},
+      {"kind": "prop", "label": "AltarRuin_2", "mesh": "/Game/ParagonProps/Monolith/Ruins/Meshes/JunglePillarBlockCrumble01_A", "x": 208, "y": 82, "yaw": 70, "yaw_off": -90.0, "scale": 1.0, "col_fit": [0.8, 0.8, 0.9], "sink_m": 0.1, "group": "camp"},
+      {"kind": "prop", "label": "WayTotem_1", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": 176, "y": 62, "yaw": 180, "yaw_off": -90.0, "height_m": 2.6, "sink_m": 0.15, "collide": false, "col_fit": [0.85, 0.85, 0.6], "group": "camp"},
+      {"kind": "prop", "label": "WayTotem_2", "mesh": "/Game/Environment/Village/Props/BeastTotem/SM_BeastTotem", "x": 186, "y": 67.5, "yaw": 180, "yaw_off": -90.0, "height_m": 2.6, "sink_m": 0.15, "collide": false, "col_fit": [0.85, 0.85, 0.6], "group": "camp"},
       {
         "kind": "tree",
         "from": "TreeNW",
@@ -1044,8 +1150,8 @@
         "kind": "prop",
         "label": "MarketCrates_1",
         "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels",
-        "x": -131.5,
-        "y": -40.0,
+        "x": -129.0,
+        "y": -43.0,
         "yaw": 30.0,
         "width_m": 2.6,
         "col_fit": [
@@ -1190,12 +1296,6 @@
         ],
         "group": "village"
       },
-      {"kind": "prop", "label": "WayW_LeatherCrate_1", "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate", "x": -144.5, "y": -113.0, "yaw": 30.0, "width_m": 1.6, "collide": false, "group": "wayside"},
-      {"kind": "prop", "label": "WayW_LeatherCrate_2", "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate", "x": -142.6, "y": -115.2, "yaw": -20.0, "width_m": 1.3, "collide": false, "group": "wayside"},
-      {"kind": "prop", "label": "WayE_Cart", "mesh": "/Game/Environment/Village/Props/Cart/SM_Cart", "x": -143.0, "y": 113.0, "yaw": 65.0, "width_m": 3.2, "collide": false, "group": "wayside"},
-      {"kind": "prop", "label": "WayE_Crates", "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels", "x": -140.5, "y": 116.5, "yaw": 200.0, "width_m": 2.4, "collide": false, "group": "wayside"},
-      {"kind": "prop", "label": "WayN_Banner_L", "mesh": "/Game/Environment/Village/Props/Banner/SM_Banner", "x": 63.0, "y": -6.5, "yaw": 90.0, "height_m": 6.5, "collide": false, "group": "wayside"},
-      {"kind": "prop", "label": "WayN_Banner_R", "mesh": "/Game/Environment/Village/Props/Banner/SM_Banner", "x": 63.0, "y": 6.5, "yaw": 90.0, "height_m": 6.5, "collide": false, "group": "wayside"},
       {
         "kind": "prop",
         "label": "GateWCrates",
@@ -1376,8 +1476,8 @@
         "kind": "prop",
         "label": "StorageCrates_2",
         "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels",
-        "x": -131.0,
-        "y": 42.5,
+        "x": -129.5,
+        "y": 47.5,
         "yaw": 110.0,
         "width_m": 2.8,
         "col_fit": [
@@ -1444,19 +1544,6 @@
       },
       {
         "kind": "prop",
-        "from": "Inn",
-        "mesh": "/Game/Environment/Village/Props/InnTent/SM_InnTent",
-        "width_m": 11.0,
-        "yaw_off": -90.0,
-        "col_fit": [
-          0.85,
-          0.85,
-          0.5
-        ],
-        "group": "village"
-      },
-      {
-        "kind": "prop",
         "label": "InnTent_2",
         "mesh": "/Game/Environment/Village/Props/InnTent/SM_InnTent",
         "x": -192.0,
@@ -1515,6 +1602,10 @@
       }
     ],
     "avoid": [
+      {"x": 204.0, "y": 73.0, "r": 11.0},
+      {"x": -98.0, "y": -131.0, "r": 13.0},
+      {"x": -81.0, "y": 139.0, "r": 12.0},
+      {"x": 12.0, "y": -38.5, "r": 14.0},
       {
         "x": 185.0,
         "y": -185.0,
@@ -1640,7 +1731,7 @@
       "label": "MarketStall_2",
       "shape": "Cube",
       "x": -138.0,
-      "y": -46,
+      "y": -50.0,
       "size": [
         2.5,
         4.5,
@@ -1703,8 +1794,8 @@
       "kind": "box",
       "label": "TradeCrates_1",
       "shape": "Cube",
-      "x": -144.0,
-      "y": 28,
+      "x": -130.5,
+      "y": 36.0,
       "size": [
         1.4,
         1.4,
@@ -1716,26 +1807,14 @@
       "kind": "box",
       "label": "TradeCrates_2",
       "shape": "Cube",
-      "x": -142.0,
-      "y": 31,
+      "x": -128.5,
+      "y": 33.5,
       "size": [
         1.1,
         1.1,
         1.1
       ],
       "yaw": 60
-    },
-    {
-      "kind": "box",
-      "label": "Inn",
-      "shape": "Cube",
-      "x": -196.0,
-      "y": -6,
-      "size": [
-        9.0,
-        14.0,
-        7.0
-      ]
     },
     {
       "kind": "box",
@@ -1872,6 +1951,7 @@
     {
       "kind": "box",
       "label": "StationPlatform",
+      "mat": "/Game/Environment/Dungeon/Materials/MI_Dungeon_StationSlate",
       "shape": "Cube",
       "x": 185.0,
       "y": 185.0,
@@ -2008,7 +2088,7 @@
     "player_start": {
       "x": -142.0,
       "y": 0,
-      "yaw": 0,
+      "yaw": -20.0,
       "area": "town"
     },
     "player_starts": [
@@ -2080,7 +2160,7 @@
         "y": 0,
         "half_x": 47,
         "half_y": 72,
-        "count": 6,
+        "count": 3,
         "min_gap_m": 38.0,
         "seed": 25,
         "flat_margin_m": 22.0,
@@ -2089,11 +2169,8 @@
         "max_count": 5,
         "points": [
           {"id": 23, "x": -6.56554357530372, "y": 61.457545112590196},
-          {"id": 24, "x": 37.28399347843077, "y": -41.17740912690575},
           {"id": 25, "x": 39.940562551071125, "y": 19.650491388099596},
-          {"id": 26, "x": -17.965735187652086, "y": -27.95025884120006},
-          {"id": 27, "x": -2.136465288414456, "y": 12.746018019637361},
-          {"id": 28, "x": 1.3098906190025872, "y": -61.86674158202864}
+          {"id": 27, "x": -2.136465288414456, "y": 12.746018019637361}
         ]
       },
       {
@@ -2150,6 +2227,19 @@
         "points": [
           {"id": 49, "x": 195.07366948438786, "y": 70.67439316648141}
         ]
+      },
+      {
+        "zone": "meadow_n_goblin",
+        "area": "field",
+        "template_id": 1007,
+        "radius_cm": 1200,
+        "max_count": 3,
+        "count": 3,
+        "points": [
+          {"id": 24, "x": 37.28399347843077, "y": -41.17740912690575},
+          {"id": 26, "x": -17.965735187652086, "y": -27.95025884120006},
+          {"id": 28, "x": 1.3098906190025872, "y": -61.86674158202864}
+        ]
       }
     ],
     "npcs": [
@@ -2179,7 +2269,14 @@
         "y": 6.0,
         "yaw": -90.0,
         "template_id": 1003
-      }
+      },
+      {"id": 403, "label": "Blacksmith", "area": "town", "x": -120.2, "y": -33.8, "yaw": 135.0, "template_id": 1004},
+      {"id": 404, "label": "Innkeeper", "area": "town", "x": -197.5, "y": -3.0, "yaw": 0.0, "template_id": 1005},
+      {"id": 405, "label": "Storekeeper", "area": "town", "x": -125.5, "y": 40.0, "yaw": -120.0, "template_id": 1006},
+      {"id": 406, "label": "GuardN", "area": "town", "x": -83.5, "y": -5.7, "yaw": 180.0, "template_id": 1007},
+      {"id": 407, "label": "GuardE", "area": "town", "x": -155.5, "y": 64.5, "yaw": -90.0, "template_id": 1007},
+      {"id": 408, "label": "GuardW", "area": "town", "x": -144.5, "y": -64.5, "yaw": 90.0, "template_id": 1007},
+      {"id": 409, "label": "Ferryman", "area": "field", "x": 180.0, "y": 177.5, "yaw": 180.0, "template_id": 1008}
     ],
     "safe_zones": [
       {

@@ -2782,8 +2782,8 @@
    {
     "label": "S_Crates",
     "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels",
-    "x": -41.5,
-    "y": -31.6,
+    "x": -39.2,
+    "y": -31.7,
     "z": 0.0,
     "width_m": 2.4,
     "yaw": 200,
@@ -3000,11 +3000,10 @@
     "yaw": -90.0,
     "col": {
      "size": [
-      0.9,
       1.9,
+      1.1,
       1.5
-     ],
-     "yaw": 0.0
+     ]
     }
    },
    {
@@ -3017,11 +3016,382 @@
     "yaw": 90.0,
     "col": {
      "size": [
-      0.9,
       1.9,
+      1.1,
       1.5
+     ]
+    }
+   },
+   {
+    "label": "S_Tent",
+    "mesh": "/Game/Environment/Village/Props/InnTent/SM_InnTent",
+    "x": -43.6,
+    "y": -30.6,
+    "z": 0.0,
+    "width_m": 4.0,
+    "yaw": -45.0,
+    "col": {
+     "size": [
+      3.5,
+      3.3,
+      2.0
+     ]
+    }
+   },
+   {
+    "label": "S_Banner",
+    "mesh": "/Game/Environment/Village/Props/Banner/SM_Banner",
+    "x": -37.0,
+    "y": -31.4,
+    "z": 0.0,
+    "height_m": 4.0,
+    "yaw": 0.0,
+    "col": {
+     "size": [
+      0.6,
+      0.6,
+      1.4
+     ]
+    }
+   },
+   {
+    "label": "S_Lamp",
+    "mesh": "/Game/Environment/Village/Props/LampPost/SM_LampPost",
+    "x": -41.4,
+    "y": -20.2,
+    "z": 0.0,
+    "height_m": 3.0,
+    "yaw": -90.0,
+    "col": {
+     "size": [
+      0.6,
+      0.6,
+      2.0
+     ]
+    }
+   },
+   {
+    "label": "S_Leather0",
+    "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate",
+    "x": -39.6,
+    "y": -22.4,
+    "z": 0.0,
+    "width_m": 1.1,
+    "yaw": 25.0,
+    "col": {
+     "size": [
+      1.0,
+      1.0,
+      1.1
+     ]
+    }
+   },
+   {
+    "label": "S_Leather1",
+    "mesh": "/Game/Environment/Village/Props/LeatherCrate/SM_LeatherCrate",
+    "x": -36.6,
+    "y": -23.0,
+    "z": 0.0,
+    "width_m": 1.1,
+    "yaw": -30.0,
+    "col": {
+     "size": [
+      1.0,
+      1.0,
+      1.1
+     ]
+    }
+   },
+   {
+    "label": "R1_RackN",
+    "mesh": "/Game/Environment/Dungeon/Props/WeaponRack/SM_WeaponRack",
+    "x": -5.0,
+    "y": -24.5,
+    "z": 0.0,
+    "width_m": 1.9,
+    "yaw": 90.0,
+    "col": {
+     "size": [
+      1.9,
+      1.1,
+      1.5
+     ]
+    }
+   },
+   {
+    "label": "R1_RackW0",
+    "mesh": "/Game/Environment/Dungeon/Props/WeaponRack/SM_WeaponRack",
+    "x": -14.0,
+    "y": -35.0,
+    "z": 0.0,
+    "width_m": 1.9,
+    "yaw": 0.0,
+    "col": {
+     "size": [
+      1.9,
+      1.1,
+      1.5
+     ]
+    }
+   },
+   {
+    "label": "R1_RackW1",
+    "mesh": "/Game/Environment/Dungeon/Props/WeaponRack/SM_WeaponRack",
+    "x": -17.5,
+    "y": -35.0,
+    "z": 0.0,
+    "width_m": 1.9,
+    "yaw": 0.0,
+    "col": {
+     "size": [
+      1.9,
+      1.1,
+      1.5
+     ]
+    }
+   },
+   {
+    "label": "R1_RackE",
+    "mesh": "/Game/Environment/Dungeon/Props/WeaponRack/SM_WeaponRack",
+    "x": -9.0,
+    "y": -17.0,
+    "z": 0.0,
+    "width_m": 1.9,
+    "yaw": -180.0,
+    "col": {
+     "size": [
+      1.9,
+      1.1,
+      1.5
+     ]
+    }
+   },
+   {
+    "label": "R1_RackS",
+    "mesh": "/Game/Environment/Dungeon/Props/WeaponRack/SM_WeaponRack",
+    "x": -23.0,
+    "y": -31.6,
+    "z": 0.0,
+    "width_m": 1.9,
+    "yaw": -90.0,
+    "col": {
+     "size": [
+      1.9,
+      1.1,
+      1.5
+     ]
+    }
+   },
+   {
+    "label": "R1_Crates2",
+    "mesh": "/Game/Environment/Common/Props/CratesBarrels/SM_CratesBarrels",
+    "x": -10.6,
+    "y": -34.6,
+    "z": 0.0,
+    "width_m": 2.0,
+    "yaw": 100,
+    "col": {
+     "size": [
+      1.8,
+      1.5,
+      1.2
+     ]
+    }
+   },
+   {
+    "label": "R2_SarcE0",
+    "mesh": "/Game/Environment/Dungeon/Props/Sarcophagus/SM_Sarcophagus",
+    "x": 2.0,
+    "y": 34.6,
+    "z": 0.0,
+    "width_m": 2.5,
+    "yaw": 90.0,
+    "col": {
+     "size": [
+      1.15,
+      2.5,
+      1.05
+     ]
+    }
+   },
+   {
+    "label": "R2_SarcE1",
+    "mesh": "/Game/Environment/Dungeon/Props/Sarcophagus/SM_Sarcophagus",
+    "x": 10.6,
+    "y": 34.6,
+    "z": 0.0,
+    "width_m": 2.5,
+    "yaw": 90.0,
+    "col": {
+     "size": [
+      1.15,
+      2.5,
+      1.05
+     ]
+    }
+   },
+   {
+    "label": "R2_SarcW0",
+    "mesh": "/Game/Environment/Dungeon/Props/Sarcophagus/SM_Sarcophagus",
+    "x": 2.5,
+    "y": 17.4,
+    "z": 0.0,
+    "width_m": 2.5,
+    "yaw": 90.0,
+    "col": {
+     "size": [
+      1.15,
+      2.5,
+      1.05
+     ]
+    }
+   },
+   {
+    "label": "R2_SarcW1",
+    "mesh": "/Game/Environment/Dungeon/Props/Sarcophagus/SM_Sarcophagus",
+    "x": 6.8,
+    "y": 17.4,
+    "z": 0.0,
+    "width_m": 2.5,
+    "yaw": 90.0,
+    "col": {
+     "size": [
+      1.15,
+      2.5,
+      1.05
+     ]
+    }
+   },
+   {
+    "label": "R2_SarcW2",
+    "mesh": "/Game/Environment/Dungeon/Props/Sarcophagus/SM_Sarcophagus",
+    "x": 10.6,
+    "y": 17.4,
+    "z": 0.0,
+    "width_m": 2.5,
+    "yaw": 90.0,
+    "col": {
+     "size": [
+      1.15,
+      2.5,
+      1.05
+     ]
+    }
+   },
+   {
+    "label": "R2_StatueL",
+    "mesh": "/Game/Environment/Dungeon/Props/GuardianStatue/SM_GuardianStatue",
+    "x": 14.8,
+    "y": 21.4,
+    "z": 0.0,
+    "height_m": 4.6,
+    "yaw": 90.0,
+    "col": {
+     "size": [
+      1.7,
+      1.7,
+      4.0
+     ]
+    }
+   },
+   {
+    "label": "R2_StatueR",
+    "mesh": "/Game/Environment/Dungeon/Props/GuardianStatue/SM_GuardianStatue",
+    "x": 14.8,
+    "y": 30.6,
+    "z": 0.0,
+    "height_m": 4.6,
+    "yaw": 90.0,
+    "col": {
+     "size": [
+      1.7,
+      1.7,
+      4.0
+     ]
+    }
+   },
+   {
+    "label": "R2_Bones0",
+    "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile",
+    "x": 0.40000000000000036,
+    "y": 31.6,
+    "z": -0.05,
+    "width_m": 1.9,
+    "yaw": 60.0,
+    "col": {
+     "size": [
+      1.5,
+      1.5,
+      1.1
      ],
-     "yaw": 0.0
+     "shape": "Cylinder"
+    }
+   },
+   {
+    "label": "R2_Bones1",
+    "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile",
+    "x": 12.4,
+    "y": 31.8,
+    "z": -0.05,
+    "width_m": 1.9,
+    "yaw": 200.0,
+    "col": {
+     "size": [
+      1.5,
+      1.5,
+      1.1
+     ],
+     "shape": "Cylinder"
+    }
+   },
+   {
+    "label": "BossAltar",
+    "mesh": "/Game/Environment/Dungeon/Props/RuinedAltar/SM_RuinedAltar",
+    "x": 33.0,
+    "y": -36.8,
+    "z": 0.0,
+    "width_m": 3.6,
+    "yaw": 0.0,
+    "col": {
+     "size": [
+      3.3,
+      2.0,
+      1.7
+     ]
+    }
+   },
+   {
+    "label": "BossAltarBones0",
+    "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile",
+    "x": 30.4,
+    "y": -35.4,
+    "z": -0.05,
+    "width_m": 1.9,
+    "yaw": 30.0,
+    "col": {
+     "size": [
+      1.5,
+      1.5,
+      1.1
+     ],
+     "shape": "Cylinder"
+    }
+   },
+   {
+    "label": "BossAltarBones1",
+    "mesh": "/Game/Environment/Dungeon/Props/BonePile/SM_BonePile",
+    "x": 35.7,
+    "y": -35.6,
+    "z": -0.05,
+    "width_m": 1.9,
+    "yaw": 170.0,
+    "col": {
+     "size": [
+      1.5,
+      1.5,
+      1.1
+     ],
+     "shape": "Cylinder"
     }
    }
   ],
@@ -3721,6 +4091,58 @@
     "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
    },
    {
+    "label": "Lamp_start",
+    "x": -41.4,
+    "y": -21.0,
+    "z": 2.3,
+    "intensity": 12,
+    "radius_m": 8,
+    "color": [
+     255,
+     190,
+     110
+    ]
+   },
+   {
+    "label": "Tomb0",
+    "x": 13.2,
+    "y": 21.4,
+    "z": 1.6,
+    "intensity": 30,
+    "radius_m": 9,
+    "color": [
+     110,
+     225,
+     200
+    ]
+   },
+   {
+    "label": "Tomb1",
+    "x": 13.2,
+    "y": 30.6,
+    "z": 1.6,
+    "intensity": 30,
+    "radius_m": 9,
+    "color": [
+     110,
+     225,
+     200
+    ]
+   },
+   {
+    "label": "BossAltar",
+    "x": 33.0,
+    "y": -34.4,
+    "z": 2.0,
+    "intensity": 25,
+    "radius_m": 7,
+    "color": [
+     255,
+     120,
+     80
+    ]
+   },
+   {
     "label": "Fire_start",
     "x": -38.0,
     "y": -21.5,
@@ -3782,16 +4204,38 @@
     "y": 26.0,
     "half_x": 5,
     "half_y": 5,
-    "count": 3,
+    "count": 2,
     "min_gap_m": 5.5,
     "seed": 42,
     "template_id": 1004,
     "radius_cm": 250,
     "max_count": 2,
     "points": [
-     {"id": 3, "x": 7.394267984578837, "y": 21.25010755222667},
-     {"id": 4, "x": 8.364712141640124, "y": 27.766994874229113},
-     {"id": 5, "x": 1.2653596968386367, "y": 22.988376506866484}
+     {
+      "id": 3,
+      "x": 7.394267984578837,
+      "y": 21.25010755222667
+     },
+     {
+      "id": 5,
+      "x": 1.2653596968386367,
+      "y": 22.988376506866484
+     }
+    ]
+   },
+   {
+    "zone": "room2_priest",
+    "area": "dungeon",
+    "template_id": 1008,
+    "radius_cm": 250,
+    "max_count": 1,
+    "count": 1,
+    "points": [
+     {
+      "id": 4,
+      "x": 8.364712141640124,
+      "y": 27.766994874229113
+     }
     ]
    },
    {

@@ -73,10 +73,10 @@
 				"z": 100,
 				"yaw": 0
 			},
-			"monsterTemplateId": 1004,
+			"monsterTemplateId": 1008,
 			"spawnRadius": 250,
-			"maxCount": 2,
-			"zoneName": "room2"
+			"maxCount": 1,
+			"zoneName": "room2_priest"
 		},
 		{
 			"pointId": 5,

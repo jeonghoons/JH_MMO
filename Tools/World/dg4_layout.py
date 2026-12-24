@@ -11,10 +11,10 @@ OUT = os.path.join(ROOT, "UEClient", "JM", "Content", "Python", "jm_kit", "world
 R = "/Game/ParagonProps/Monolith/Ruins/Meshes/"
 M = "/Game/Environment/Dungeon/Materials/"
 # 소품 폴더는 테마 기준(D-245, 2026-11-21 — 옛 /Game/World/Props/). P + "<이름>/SM_<이름>" → /Game/Environment/<테마>/<분류>/<이름>/SM_<이름>
-_THEME = {**dict.fromkeys(("Banner", "Cart", "InnTent", "MarketStall", "TradeAwning"), "/Game/Environment/Village/Props"),
+_THEME = {**dict.fromkeys(("Banner", "Cart", "InnTent", "LampPost", "LeatherCrate", "MarketStall", "TradeAwning"), "/Game/Environment/Village/Props"),
           **dict.fromkeys(("Palisade", "Rampart", "GateFrame", "ClosedGate"), "/Game/Environment/Village/Architecture"),
           **dict.fromkeys(("Campfire", "CratesBarrels"), "/Game/Environment/Common/Props"),
-          **dict.fromkeys(("BonePile", "Brazier", "GuardianStatue", "Sarcophagus", "WallTorch", "WeaponRack"), "/Game/Environment/Dungeon/Props")}
+          **dict.fromkeys(("BonePile", "Brazier", "GuardianStatue", "RuinedAltar", "Sarcophagus", "WallTorch", "WeaponRack"), "/Game/Environment/Dungeon/Props")}
 
 
 class _PropRoot(str):
@@ -236,7 +236,7 @@ def build():
     sx, sy = -40.0, -26.0
     props += [
         {"label": "S_Campfire", "mesh": P + "Campfire/SM_Campfire", "x": sx + 2.0, "y": sy + 4.5, "z": 0.0, "width_m": 1.6, "col": {"size": [1.4, 1.4, 1.1], "shape": "Cylinder"}},
-        {"label": "S_Crates", "mesh": P + "CratesBarrels/SM_CratesBarrels", "x": sx - 1.5, "y": sy - 5.6, "z": 0.0, "width_m": 2.4, "yaw": 200, "col": {"size": [2.2, 1.8, 1.3]}},
+        {"label": "S_Crates", "mesh": P + "CratesBarrels/SM_CratesBarrels", "x": sx + 0.8, "y": sy - 5.7, "z": 0.0, "width_m": 2.4, "yaw": 200, "col": {"size": [2.2, 1.8, 1.3]}},
     ]
 
     def brazier(label, x, y):
@@ -254,7 +254,7 @@ def build():
         props.append({"label": label, "mesh": P + "BonePile/SM_BonePile", "x": x, "y": y, "z": -0.05, "width_m": 1.9, "yaw": yaw, "col": {"size": [1.5, 1.5, 1.1], "shape": "Cylinder"}})
 
     def rack(label, x, y, face):
-        props.append({"label": label, "mesh": P + "WeaponRack/SM_WeaponRack", "x": x, "y": y, "z": 0.0, "width_m": 1.9, "yaw": face - RACK_FRONT, "col": {"size": [0.9, 1.9, 1.5], "yaw": RACK_FRONT - 90.0}})
+        props.append({"label": label, "mesh": P + "WeaponRack/SM_WeaponRack", "x": x, "y": y, "z": 0.0, "width_m": 1.9, "yaw": face - RACK_FRONT, "col": {"size": [1.9, 1.1, 1.5]}})   # 긴 축이 메시 X
 
     brazier("R1_Brazier", r1x + 7.5, r1y + 7.5)
     brazier("R2_Brazier", r2x - 7.4, r2y + 7.5)
@@ -270,6 +270,45 @@ def build():
     bones("A_Bones", -11.6, 4.0, 250.0)                     # 통로 A 동쪽 벽 옆
     rack("S_Rack", sx - 5.9, sy + 5.3, 0.0)
     rack("R1_Rack", r1x + 9.0, r1y - 2.5, 180.0)
+
+    # 시작 방 야영지: 마을 수비대의 전초 — 천막·깃발·앉을 짐짝·등불(문과 포털을 잇는 가운데 띠는 비운다)
+    def leather(label, x, y, yaw):
+        props.append({"label": label, "mesh": P + "LeatherCrate/SM_LeatherCrate", "x": x, "y": y, "z": 0.0, "width_m": 1.1, "yaw": yaw, "col": {"size": [1.0, 1.0, 1.1]}})
+    props += [
+        {"label": "S_Tent", "mesh": P + "InnTent/SM_InnTent", "x": sx - 3.6, "y": sy - 4.6, "z": 0.0, "width_m": 4.0, "yaw": 45.0 - 90.0, "col": {"size": [3.5, 3.3, 2.0]}},
+        {"label": "S_Banner", "mesh": P + "Banner/SM_Banner", "x": sx + 3.0, "y": sy - 5.4, "z": 0.0, "height_m": 4.0, "yaw": 0.0, "col": {"size": [0.6, 0.6, 1.4]}},
+        {"label": "S_Lamp", "mesh": P + "LampPost/SM_LampPost", "x": sx - 1.4, "y": sy + 5.8, "z": 0.0, "height_m": 3.0, "yaw": -90.0, "col": {"size": [0.6, 0.6, 2.0]}},
+    ]
+    leather("S_Leather0", sx + 0.4, sy + 3.6, 25.0)
+    leather("S_Leather1", sx + 3.4, sy + 3.0, -30.0)
+    lights.append({"label": "Lamp_start", "x": sx - 1.4, "y": sy + 5.0, "z": 2.3, "intensity": 12, "radius_m": 8, "color": [255, 190, 110]})
+
+    # 방1 무기고: 벽마다 무기 거치대(벽에서 2.5m 안 — 가운데 전투 공간은 비움)
+    rack("R1_RackN", r1x + 9.0, r1y + 1.5, 180.0)
+    rack("R1_RackW0", r1x, r1y - 9.0, 90.0)
+    rack("R1_RackW1", r1x - 3.5, r1y - 9.0, 90.0)
+    rack("R1_RackE", r1x + 5.0, r1y + 9.0, -90.0)
+    rack("R1_RackS", r1x - 9.0, r1y - 5.6, 0.0)
+    props.append({"label": "R1_Crates2", "mesh": P + "CratesBarrels/SM_CratesBarrels", "x": r1x + 3.4, "y": r1y - 8.6, "z": 0.0, "width_m": 2.0, "yaw": 100, "col": {"size": [1.8, 1.5, 1.2]}})
+
+    # 방2 사제의 묘실: 양쪽 벽에 줄지은 석관, 북쪽 문의 석상, 다른 방의 주황 불빛과 다른 청록 불빛
+    sarcophagus("R2_SarcE0", r2x - 4.0, r2y + 8.6, 90.0)
+    sarcophagus("R2_SarcE1", r2x + 4.6, r2y + 8.6, 90.0)
+    sarcophagus("R2_SarcW0", r2x - 3.5, r2y - 8.6, 90.0)
+    sarcophagus("R2_SarcW1", r2x + 0.8, r2y - 8.6, 90.0)
+    sarcophagus("R2_SarcW2", r2x + 4.6, r2y - 8.6, 90.0)
+    statue("R2_StatueL", r2x + 8.8, r2y - 4.6, 180.0)
+    statue("R2_StatueR", r2x + 8.8, r2y + 4.6, 180.0)
+    bones("R2_Bones0", r2x - 5.6, r2y + 5.6, 60.0)
+    bones("R2_Bones1", r2x + 6.4, r2y + 5.8, 200.0)
+    for i, dy in enumerate((-4.6, 4.6)):
+        lights.append({"label": f"Tomb{i}", "x": r2x + 7.2, "y": r2y + dy, "z": 1.6, "intensity": 30, "radius_m": 9, "color": [110, 225, 200]})
+
+    # 우두머리 방 제단: 입구(동쪽 벽)에서 마주 보이는 서쪽 벽 가운데, 두 석관 사이
+    props.append({"label": "BossAltar", "mesh": P + "RuinedAltar/SM_RuinedAltar", "x": bx, "y": by - 12.8, "z": 0.0, "width_m": 3.6, "yaw": 0.0, "col": {"size": [3.3, 2.0, 1.7]}})
+    bones("BossAltarBones0", bx - 2.6, by - 11.4, 30.0)
+    bones("BossAltarBones1", bx + 2.7, by - 11.6, 170.0)
+    lights.append({"label": "BossAltar", "x": bx, "y": by - 10.4, "z": 2.0, "intensity": 25, "radius_m": 7, "color": [255, 120, 80]})
 
     lights.append({"label": "Fire_start", "x": sx + 2.0, "y": sy + 4.5, "z": 1.0, "intensity": 45, "radius_m": 14, "color": [255, 160, 90], "shadows": True, "fx": FIRE_FX})
     return surfaces, runs, props, lights
@@ -306,7 +345,9 @@ def main():
             "portals": [{"id": 900, "label": "Exit", "area": "dungeon", "x": -45.0, "y": -26.0, "radius_cm": 200, "target_map": "Continent01", "target_point": 100}],
             "monster": [
                 {"zone": "room1", "area": "dungeon", "x": -14.0, "y": -26.0, "half_x": 5, "half_y": 5, "count": 2, "min_gap_m": 7.0, "seed": 41, "template_id": 1004, "radius_cm": 250, "max_count": 2},
-                {"zone": "room2", "area": "dungeon", "x": 6.0, "y": 26.0, "half_x": 5, "half_y": 5, "count": 3, "min_gap_m": 5.5, "seed": 42, "template_id": 1004, "radius_cm": 250, "max_count": 2},
+                {"zone": "room2", "area": "dungeon", "x": 6.0, "y": 26.0, "half_x": 5, "half_y": 5, "count": 2, "min_gap_m": 5.5, "seed": 42, "template_id": 1004, "radius_cm": 250, "max_count": 2,
+                 "points": [{"id": 3, "x": 7.394, "y": 21.25}, {"id": 5, "x": 1.265, "y": 22.988}]},
+                {"zone": "room2_priest", "area": "dungeon", "template_id": 1008, "radius_cm": 250, "max_count": 1, "count": 1, "points": [{"id": 4, "x": 8.365, "y": 27.767}]},
                 {"zone": "boss", "area": "dungeon", "x": 33.0, "y": -24.0, "half_x": 0.5, "half_y": 0.5, "count": 1, "min_gap_m": 1.0, "seed": 43, "template_id": 1005, "radius_cm": 200, "max_count": 1},
             ],
         },

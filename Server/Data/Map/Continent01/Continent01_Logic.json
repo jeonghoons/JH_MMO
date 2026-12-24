@@ -11,7 +11,7 @@
 				"x": -14200,
 				"y": 0,
 				"z": 100,
-				"yaw": 0
+				"yaw": -20
 			}
 		},
 		{
@@ -154,7 +154,7 @@
 			{
 				"x": 5138.0547052806205,
 				"y": -12517.647379522808,
-				"z": 162.88429912724973,
+				"z": 162.88429912724968,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -186,7 +186,7 @@
 			{
 				"x": -11489.79583237977,
 				"y": -15159.082156632729,
-				"z": -28.473655203375273,
+				"z": -28.473655203375131,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -314,7 +314,7 @@
 			{
 				"x": -7179.0983204341583,
 				"y": 17435.774419348352,
-				"z": 137.18337772407619,
+				"z": 137.18337772407631,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -362,7 +362,7 @@
 			{
 				"x": -15951.602195109723,
 				"y": 19940.067275995789,
-				"z": 21.655504807231665,
+				"z": 21.65550480723148,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -419,22 +419,6 @@
 			"zoneName": "meadow_n"
 		},
 		{
-			"pointId": 24,
-			"type": "MonsterSpawn",
-			"area": "field",
-			"position":
-			{
-				"x": 3728.3993478430775,
-				"y": -4117.740912690575,
-				"z": 239.28112851560962,
-				"yaw": 0
-			},
-			"monsterTemplateId": 1001,
-			"spawnRadius": 1200,
-			"maxCount": 5,
-			"zoneName": "meadow_n"
-		},
-		{
 			"pointId": 25,
 			"type": "MonsterSpawn",
 			"area": "field",
@@ -451,22 +435,6 @@
 			"zoneName": "meadow_n"
 		},
 		{
-			"pointId": 26,
-			"type": "MonsterSpawn",
-			"area": "field",
-			"position":
-			{
-				"x": -1796.5735187652085,
-				"y": -2795.0258841200061,
-				"z": -22.414536602870314,
-				"yaw": 0
-			},
-			"monsterTemplateId": 1001,
-			"spawnRadius": 1200,
-			"maxCount": 5,
-			"zoneName": "meadow_n"
-		},
-		{
 			"pointId": 27,
 			"type": "MonsterSpawn",
 			"area": "field",
@@ -475,22 +443,6 @@
 				"x": -213.64652884144562,
 				"y": 1274.6018019637361,
 				"z": 193.38693634817315,
-				"yaw": 0
-			},
-			"monsterTemplateId": 1001,
-			"spawnRadius": 1200,
-			"maxCount": 5,
-			"zoneName": "meadow_n"
-		},
-		{
-			"pointId": 28,
-			"type": "MonsterSpawn",
-			"area": "field",
-			"position":
-			{
-				"x": 130.98906190025872,
-				"y": -6186.6741582028635,
-				"z": -33.18622838893063,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -522,7 +474,7 @@
 			{
 				"x": 8092.8402245214356,
 				"y": 20144.678408385742,
-				"z": 150.93661078559757,
+				"z": 150.93661078559748,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -538,7 +490,7 @@
 			{
 				"x": 10084.745206715379,
 				"y": -15328.080646100869,
-				"z": 227.78836493801467,
+				"z": 227.78836493801475,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -602,7 +554,7 @@
 			{
 				"x": 11674.657419093533,
 				"y": 11356.827550953061,
-				"z": 434.2760868875381,
+				"z": 434.27608688753787,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -634,7 +586,7 @@
 			{
 				"x": 8409.1513354032195,
 				"y": 1285.3894770851953,
-				"z": 79.36330193232736,
+				"z": 79.363301932327317,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -714,7 +666,7 @@
 			{
 				"x": 19220.587185619523,
 				"y": -1592.7320827091394,
-				"z": 199.19233706840348,
+				"z": 199.19233706840339,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -762,7 +714,7 @@
 			{
 				"x": 15517.935869971077,
 				"y": 9689.1795112249165,
-				"z": 387.72350627100343,
+				"z": 387.7235062710036,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -794,7 +746,7 @@
 			{
 				"x": 18934.363898624586,
 				"y": -8857.5149977459441,
-				"z": 115.2468048293014,
+				"z": 115.24680482930147,
 				"yaw": 0
 			},
 			"monsterTemplateId": 1001,
@@ -833,6 +785,54 @@
 			"spawnRadius": 300,
 			"maxCount": 1,
 			"zoneName": "forest_boss"
+		},
+		{
+			"pointId": 24,
+			"type": "MonsterSpawn",
+			"area": "field",
+			"position":
+			{
+				"x": 3728.3993478430775,
+				"y": -4117.740912690575,
+				"z": 239.28112851560962,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1007,
+			"spawnRadius": 1200,
+			"maxCount": 3,
+			"zoneName": "meadow_n_goblin"
+		},
+		{
+			"pointId": 26,
+			"type": "MonsterSpawn",
+			"area": "field",
+			"position":
+			{
+				"x": -1796.5735187652085,
+				"y": -2795.0258841200061,
+				"z": -22.414536602870314,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1007,
+			"spawnRadius": 1200,
+			"maxCount": 3,
+			"zoneName": "meadow_n_goblin"
+		},
+		{
+			"pointId": 28,
+			"type": "MonsterSpawn",
+			"area": "field",
+			"position":
+			{
+				"x": 130.98906190025872,
+				"y": -6186.6741582028635,
+				"z": -33.18622838893063,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1007,
+			"spawnRadius": 1200,
+			"maxCount": 3,
+			"zoneName": "meadow_n_goblin"
 		},
 		{
 			"pointId": 100,
@@ -1005,6 +1005,97 @@
 				"yaw": -90
 			},
 			"npcTemplateId": 1003
+		},
+		{
+			"pointId": 403,
+			"type": "Npc",
+			"area": "town",
+			"position":
+			{
+				"x": -12020,
+				"y": -3379.9999999999995,
+				"z": 100,
+				"yaw": 135
+			},
+			"npcTemplateId": 1004
+		},
+		{
+			"pointId": 404,
+			"type": "Npc",
+			"area": "town",
+			"position":
+			{
+				"x": -19750,
+				"y": -300,
+				"z": 100,
+				"yaw": 0
+			},
+			"npcTemplateId": 1005
+		},
+		{
+			"pointId": 405,
+			"type": "Npc",
+			"area": "town",
+			"position":
+			{
+				"x": -12550,
+				"y": 4000,
+				"z": 100,
+				"yaw": -120
+			},
+			"npcTemplateId": 1006
+		},
+		{
+			"pointId": 406,
+			"type": "Npc",
+			"area": "town",
+			"position":
+			{
+				"x": -8350,
+				"y": -570,
+				"z": 96.726145578053504,
+				"yaw": 180
+			},
+			"npcTemplateId": 1007
+		},
+		{
+			"pointId": 407,
+			"type": "Npc",
+			"area": "town",
+			"position":
+			{
+				"x": -15550,
+				"y": 6450,
+				"z": 100,
+				"yaw": -90
+			},
+			"npcTemplateId": 1007
+		},
+		{
+			"pointId": 408,
+			"type": "Npc",
+			"area": "town",
+			"position":
+			{
+				"x": -14450,
+				"y": -6450,
+				"z": 100,
+				"yaw": 90
+			},
+			"npcTemplateId": 1007
+		},
+		{
+			"pointId": 409,
+			"type": "Npc",
+			"area": "field",
+			"position":
+			{
+				"x": 18000,
+				"y": 17750,
+				"z": 84,
+				"yaw": 180
+			},
+			"npcTemplateId": 1008
 		}
 	]
 }

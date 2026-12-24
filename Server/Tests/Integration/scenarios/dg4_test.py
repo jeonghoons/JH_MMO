@@ -4,7 +4,7 @@
 #   solo·isolate·cut_load·dup_load·party  DG3c-1과 같은 시나리오(회귀)
 #   revive  파티원이 방1에서 몬스터에게 죽고 → 같은 Room의 시작 지점에서 부활
 #   clear   (스폰 = 약한 몬스터 지점당 1마리, 내보내기 6초) 방1 → 방2 → 우두머리 방을 걸어가며 전부 잡아 클리어 → 마을로 → 새 인스턴스
-#   real    (원본 테이블) 방마다 보이는 몬스터 수·종류(방1 4·방2 6·우두머리 1), 시험 계정 혼자 원본 몬스터와 싸워 봄(결과는 기록용 — 판정하지 않음)
+#   real    (원본 테이블) 방마다 보이는 몬스터 수·종류(방1 4·방2 5·우두머리 1), 시험 계정 혼자 원본 몬스터와 싸워 봄(결과는 기록용 — 판정하지 않음)
 import math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib")); sys.path.insert(0, HERE)   # -I 는 스크립트 폴더를 경로에 넣지 않는다 — 공용 모듈은 lib/, 시나리오끼리는 같은 폴더(Server/Tests/Integration, D-319·D-323)
@@ -95,7 +95,7 @@ def t_real():
         a.walk_to(-1400.0, 2600.0, stop_cm=100, limit_s=60)   # 통로 꺾임(방2에서 약 20m)
         pump_all(cs, 2.0)
         n2 = len(alive_near(a, ROOM2))
-        check("room2-count", n2 == 6, f"방2 몬스터 {n2}마리(기대 6)")
+        check("room2-count", n2 == 5, f"방2 몬스터 {n2}마리(기대 수호자 4 + 사제 1)")
         check("corridor-safe", not a.dead, "통로에 서 있는데 죽음(벽 너머 인식?)")
     close_all(cs)
 

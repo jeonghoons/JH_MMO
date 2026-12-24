@@ -116,11 +116,15 @@ SKILL_TIMING_INIT = {}   # SK2 몽타주를 만들고 ExportSkillTiming(2026-11-
 
 # 몬스터: 경험치는 쉬운 숫자로 고정. HP·공격력은 전투 감각 기준(기준 플레이어 = 그 대역 레벨 + 그 등급 전신, 한손검 + 방패)
 MONSTER_BASE_DAMAGE = 10                 # 9001~9005 BaseDamage 모두 10 (한 대 피해 = 공격력 + 10)
+ELITE_MONSTERS = (1008,)                 # 정예: 보스가 아니지만 경직이 없고, 처치 시간 기준이 길다
+ELITE_ATTACK_SPEED = 0.7                 # 정예는 시전을 천천히 해 보고 피할 틈을 준다
 MONSTER_ATTACK_SPEED = {False: 1.0, True: 0.5}   # MonsterTable.AttackSpeed — 우두머리는 2초에 한 번, 대신 한 대가 셈
 MONSTER_ANIM_SEC = 1.0                   # 몬스터 공격 AnimMs 1000 (공격 간격 = AnimMs ÷ AttackSpeed, 경직은 빼고 계산)
 MONSTER_HIT_STUN_MS = {False: 800, True: 0}      # MonsterTable.HitStunMs — 일반 800 그대로, 우두머리 0(묶어 두지 못하게)
-MONSTER_SKILL_IDS = (9001, 9002, 9003, 9004, 9005)   # 몬스터 기본 공격 스킬(모두 BaseDamage = MONSTER_BASE_DAMAGE)
+MONSTER_SKILL_IDS = (9001, 9002, 9003, 9004, 9005)   # 동작이 1초인 근접 몬스터의 기본 공격 스킬(모두 BaseDamage = MONSTER_BASE_DAMAGE)
 # --write가 SkillTable의 클라이언트 전용 외형 칸을 채우는 값(D-254). 칸이 비어 있을 때만 쓴다 — 이미 다른 값이 있으면 그대로 둔다.
+_MON = "/Game/Character/Monster/"
+_ICE = "/Game/ParagonRampage/FX/Particles/Rampage_v001_IceBlue/FX/"
 SKILL_ASSET_FILL = {
     1001: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},     # 맨손: 피격자 위치 1회
     2001: {"HitFx": "/Game/FX/Hit/P_Hit_Slash.P_Hit_Slash"},     # 검 기본 공격
@@ -149,6 +153,13 @@ SKILL_ASSET_FILL = {
     9106: {"Montage": "/Game/Character/Rampage/AM_Rampage_Cast.AM_Rampage_Cast",
            "Fx": "/Game/ParagonRampage/FX/Particles/Rampage_v001_IceBlue/FX/P_Rampage_Ice_Rock_Flying.P_Rampage_Ice_Rock_Flying",
            "HitFx": "/Game/FX/Hit/P_Hit_Arrow_Light.P_Hit_Arrow_Light"},
+    9007: {"Montage": _MON + "Goblin/Anims/AM_Goblin_Attack.AM_Goblin_Attack", "HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},   # 고블린 몽둥이
+    # 사제: 지팡이 수정에 맞춘 청록 계열
+    9008: {"Montage": _MON + "Priest/Anims/AM_Priest_Attack.AM_Priest_Attack", "Fx": _ICE + "P_Rampage_Ice_Rock_Flying.P_Rampage_Ice_Rock_Flying",
+           "HitFx": "/Game/FX/Hit/P_Hit_Ice.P_Hit_Ice"},
+    9108: {"Montage": _MON + "Priest/Anims/AM_Priest_Seeker.AM_Priest_Seeker", "Fx": _ICE + "P_Rampage_Ice_Rock_Flying.P_Rampage_Ice_Rock_Flying",
+           "HitFx": "/Game/FX/Hit/P_Hit_Ice.P_Hit_Ice"},
+    9109: {"Montage": _MON + "Priest/Anims/AM_Priest_Ritual.AM_Priest_Ritual", "HitFx": "/Game/FX/Hit/P_Hit_Ice.P_Hit_Ice"},
 }
 MONSTERS = {
     # id: (이름, 표시 레벨, 경험치, 기준 레벨, 기준 등급, 처치 시간 기준(초), 맞아 죽는 시간 기준(초), 우두머리)
@@ -158,24 +169,36 @@ MONSTERS = {
     1004: ("던전 일반", 25, 1000, 25, 2, 5.5, 20.0, False),
     1005: ("던전 우두머리", 30, 5000, 28, 2, 75.0, 30.0, True),
     1006: ("숲 원거리", 15, 300, 15, 1, 5.0, 20.0, False),   # 몬스터 AI 유형(D-334): 숲 중급과 같은 급·경험치·드랍
+    1007: ("초원 선공", 8, 150, 8, 0, 4.5, 25.0, False),     # 고블린: 늑대와 같은 급이지만 선공
+    1008: ("던전 정예", 28, 2000, 28, 2, 12.0, 25.0, False), # 사제: 수호자 두 마리 몫
 }
 # 몬스터 AI 유형(D-334): MonsterTable의 AI 성향 열(없는 몬스터는 0 = 무리 호출 없음·근접형)
 MONSTER_AI = {
     1001: {"CallRadiusCm": 1000},    # 초원 하급: 맞으면 반경 10m 안 동료를 부름(스폰 반경 1200 — 6m에서는 무리 수 차이가 합류 수로 이어지지 않아 D-355), 서 3·동 6·북 5(D-354)
     1004: {"CallRadiusCm": 800},     # 던전 일반: 같은 지점 2마리를 함께(스폰 반경 250)
     1006: {"KeepRangeCm": 500},      # 원거리: 대상이 5m 안이면 물러남(기본 공격 사거리 10m)
+    1007: {"CallRadiusCm": 1000},    # 고블린: 늑대처럼 같은 지점 동료를 부름
+    1008: {"KeepRangeCm": 500},      # 사제: 돌 던지는 짐승인과 같은 거리 유지
 }
 # 원거리 몬스터(D-334): 기본 공격 = 돌 던지기(직선, 피할 수 있음), 쿨타임 스킬 = 유도 마법(못 피함).
 # 공격력은 "돌 + 마법을 합친 초당 피해"가 같은 급 근접(1002)과 같아지게 거꾸로 계산한다(맞아 죽는 시간 기준을 같게).
-RANGED = {1006: dict(basic=9006, magic=9106, magicCdMs=6000)}
+RANGED = {1006: dict(basic=9006, magic=9106, magicCdMs=6000),
+          1008: dict(basic=9008, magic=9108, magicCdMs=7000)}   # 사제의 장판(9109)은 경고를 보고 피할 수 있어 초당 피해에 넣지 않음
 # 몬스터 스킬 동작 길이(초) — 몽타주 길이(ExportSkillTiming이 AnimMs로 씀). 기본 공격은 MonsterTable.AttackSpeed로 나뉜다
-MONSTER_SKILL_ANIM_SEC = {9006: 2.0, 9106: 0.967}   # 9006 = RipNToss_Rip 1.133 + Toss 0.867, 9106 = Cast 0.967
+MONSTER_SKILL_ANIM_SEC = {9007: 1.4, 9008: 1.3, 9108: 1.6, 9006: 2.0, 9106: 0.967}   # 9006 = RipNToss_Rip 1.133 + Toss 0.867, 9106 = Cast 0.967
 # 새 몬스터 스킬 행(SkillTable). 동작 시각(HitDelayMs·MoveLockMs·AnimMs)은 몽타주를 만든 뒤 ExportSkillTiming이 덮는다
+MELEE_NEW_SKILL = {1007: 9007}   # 동작 길이가 1초가 아닌 근접 몬스터의 기본 공격
 MONSTER_NEW_SKILLS = {
     9006: dict(WeaponType="Monster", Slot=0, TargetingType="NonTargeted", HitShape="Pierce", CastRange=0, Radius=0, Angle=0,
                Range=1000, Width=60, ProjSpeed=1500, ProjStartFwdCm=50, MaxTargets=1, ProjMeshScale="0.15", BaseDamage=10, AttackScale=100, CooldownMs=0),
     9106: dict(WeaponType="Monster", Slot=1, TargetingType="Targeted", HitShape="Projectile", CastRange=1000, Radius=0, Angle=0,
                Range=1000, Width=0, ProjSpeed=1200, ProjStartFwdCm=0, MaxTargets=0, BaseDamage=10, AttackScale=100, CooldownMs=0),
+    9007: dict(WeaponType="Monster", Slot=0, TargetingType="NonTargeted", HitShape="Sector", CastRange=0, Radius=130, Angle=150,
+               Range=0, Width=0, ProjSpeed=0, ProjStartFwdCm=0, MaxTargets=0, BaseDamage=10, AttackScale=100, CooldownMs=0),
+    9008: dict(WeaponType="Monster", Slot=0, TargetingType="NonTargeted", HitShape="Pierce", CastRange=0, Radius=0, Angle=0,
+               Range=1000, Width=60, ProjSpeed=1200, ProjStartFwdCm=80, MaxTargets=1, BaseDamage=10, AttackScale=100, CooldownMs=0),
+    9108: dict(WeaponType="Monster", Slot=1, TargetingType="Targeted", HitShape="Projectile", CastRange=1000, Radius=0, Angle=0,
+               Range=1000, Width=0, ProjSpeed=900, ProjStartFwdCm=0, MaxTargets=0, BaseDamage=10, AttackScale=100, CooldownMs=0),
 }
 # MonsterSkillTable(D-336): Name, MonsterId, Phase, SkillId, Weight, MinRangeCm, MaxRangeCm, CooldownMs, Aim, TargetCount, Repeat, RepeatGapMs
 MONSTER_SKILL_HEADER = ["Name", "MonsterId", "Phase", "SkillId", "Weight", "MinRangeCm", "MaxRangeCm", "CooldownMs", "Aim", "TargetCount", "Repeat", "RepeatGapMs"]
@@ -183,11 +206,22 @@ MONSTER_SKILL_ROWS = [
     [1, 1006, 0, 9106, 1, 0, 1000, RANGED[1006]["magicCdMs"], "Target", 1, 1, 0],   # 1006 유도 마법: 사거리 안이면 쿨타임마다
 ]
 # 1006 MonsterTable 행(새 행 — 수치 열은 build_monsters가 채움). 외형은 Elemental 메시에 푸른 돌·발광 머티리얼을 입힌 복사본(임시, D-334 — Tough 스킨은 뼈 2개짜리 시험 메시라 못 씀)
+def _monster_look(name):
+    """무기까지 메시 하나로 합친 VARCO 몬스터의 MonsterTable 외형 열"""
+    mesh, anims = f"{_MON}{name}/SK_Monster_{name}.SK_Monster_{name}", f"{_MON}{name}/Anims/"
+    return dict(Mesh=mesh, AnimClass=_MON + "ABP_MonsterBase.ABP_MonsterBase_C", Locomotion=f"{anims}BS_{name}_Locomotion.BS_{name}_Locomotion",
+                HitMontage=f"{anims}AM_{name}_Hit.AM_{name}_Hit", DeathMontage=f"{anims}AM_{name}_Death.AM_{name}_Death")
+
+
 MONSTER_NEW_ROWS = {
     # DisplayName(ED1, D-371): 새 행은 첫 행을 복사해 만들므로 이름을 꼭 적는다(빠지면 첫 행 이름 "늑대"가 들어감)
     1006: dict(DisplayName="돌 던지는 짐승인", SkillId=9006, MoveSpeed=400, RespawnSec=15, DeathRemoveDelaySec=3, WanderRadiusCm=500, AggroRangeCm=1200,
                LeashRangeCm=3000, ReturnMode=1, Scale=1.0, BodyRadiusCm=42,
                Mesh="/Game/Character/Rampage/Ranged/SK_Rampage_Ranged.SK_Rampage_Ranged"),
+    1007: dict(DisplayName="고블린", SkillId=9007, MoveSpeed=350, RespawnSec=10, DeathRemoveDelaySec=3, WanderRadiusCm=500, AggroRangeCm=600,
+               LeashRangeCm=2500, ReturnMode=0, Scale=1.0, BodyRadiusCm=26, WeaponMesh="", **_monster_look("Goblin")),
+    1008: dict(DisplayName="사제", SkillId=9008, MoveSpeed=350, RespawnSec=15, DeathRemoveDelaySec=3, WanderRadiusCm=200, AggroRangeCm=800,
+               LeashRangeCm=2000, ReturnMode=1, Scale=1.0, BodyRadiusCm=42, WeaponMesh="", **_monster_look("Priest")),
 }
 # 보스 전투(D-338, D-342 "맞으면 아픔" — 장판 ≈ 기본 공격 2배·돌진 2.5배·큰 원 4배): 패턴 스킬(Slot 1, 쿨타임은 MonsterSkillTable 행)
 # TelegraphMs = 경고 시간(시전 뒤 판정 시각), DurationMs = Dash의 돌진 이동 시간. AnimMs·HitDelayMs = 몽타주 길이·몽타주 안의 타격 시각(ExportSkillTiming이 덮음)
@@ -199,10 +233,13 @@ BOSS_PATTERN_SKILLS = {
                Range=800, Width=200, ProjSpeed=0, TelegraphMs=1200, DurationMs=400, BaseDamage=10, AttackScale=250, CooldownMs=0),   # 돌진(벽 앞에서 멈춤)
     9107: dict(WeaponType="Monster", Slot=1, TargetingType="NonTargeted", HitShape="Circle", CastRange=0, Radius=700, Angle=0,
                Range=0, Width=0, ProjSpeed=0, TelegraphMs=2500, DurationMs=0, BaseDamage=10, AttackScale=400, CooldownMs=0),   # 보스 주변 큰 원(Self)
+    9109: dict(WeaponType="Monster", Slot=1, TargetingType="NonTargeted", HitShape="Circle", CastRange=0, Radius=250, Angle=0,
+               Range=0, Width=0, ProjSpeed=0, TelegraphMs=1500, DurationMs=0, BaseDamage=10, AttackScale=200, CooldownMs=0),   # 사제 장판(대상 발밑)
 }
 # (AnimMs, HitDelayMs) — SkillTable 행을 처음 만들 때의 값이자 보고서의 행동 잠금 계산용. CSV 값은 ExportSkillTiming이 몽타주에서 쓰므로
 # 몽타주를 바꾸면 여기도 맞춘다(AM_Rampage_GroundSmash·Charge·BigSmash, 2026-12-15)
-BOSS_PATTERN_TIMING_INIT = {9103: (1167, 280), 9104: (485, 20), 9107: (1533, 1000)}
+BOSS_PATTERN_TIMING_INIT = {9103: (1167, 280), 9104: (485, 20), 9107: (1533, 1000), 9109: (1800, 1000)}
+PATTERN_MONSTERS = (1003, 1005, 1008)   # 검사표에서 패턴 한 번의 피해를 보는 몬스터
 BOSS_HIT_RATE = 0.5      # 물약 계산 가정: 패턴의 절반을 맞음(D-338 "패턴 피격 가정까지 넣어 재계산")
 MONSTER_SKILL_ROWS += [
     [2, 1003, 0, 9103, 1, 0, 1200, 8000, "Target", 1, 1, 0],      # 숲 우두머리: 장판
@@ -212,6 +249,8 @@ MONSTER_SKILL_ROWS += [
     [6, 1005, 2, 9103, 1, 0, 1200, 10000, "Spread", 3, 1, 0],     # 2단계: 장판 3개
     [7, 1005, 2, 9104, 1, 300, 800, 15000, "Target", 1, 2, 300],  # 2단계: 돌진 2연속(RepeatGapMs = 앞 돌진의 행동 잠금이 끝난 뒤 기다림)
     [8, 1005, 2, 9107, 1, 0, 600, 20000, "Self", 1, 1, 0],        # 2단계: 큰 원
+    [9, 1008, 0, 9108, 1, 0, 1000, RANGED[1008]["magicCdMs"], "Target", 1, 1, 0],   # 사제: 유도 마법탄
+    [10, 1008, 0, 9109, 1, 0, 1000, 10000, "Target", 1, 1, 0],    # 사제: 장판
 ]
 # MonsterPhaseTable(D-336): 행이 없는 몬스터는 계속 1단계(1003 포함). NoticeText는 UI 문구 규칙대로 괄호 없이
 MONSTER_PHASE_HEADER = ["Name", "MonsterId", "Phase", "Trigger", "TriggerValue", "EnterSkillId", "NoticeText"]
@@ -221,9 +260,9 @@ MONSTER_PHASE_ROWS = [
     [2, 1005, 2, "HpBelowPct", 50, 9107, "던전 군주가 분노합니다"],
     [3, 1003, 1, "Start", 0, 0, ""],
 ]
-LOOT_SHARE = {1006: 1002}   # 전리품을 다른 몬스터와 같이 떨어뜨림(1006은 숲 중급의 뒤틀린 뿔)
+LOOT_SHARE = {1006: 1002, 1007: 1001, 1008: 1004}   # 드랍을 다른 몬스터와 같게 둠(몬스터: 본뜰 몬스터)
 BAND_MONSTER = {"A": 1001, "B": 1002, "C": 1004}  # A = 1~9 초원, B = 10~19 숲, C = 20~29 던전
-DUNGEON_NORMALS = 10                     # room1 4 + room2 6 (D-230)
+DUNGEON_KILLS = {1004: 8, 1008: 1, 1005: 1}   # 던전 1회 처치: room1 수호자 4, room2 수호자 4 + 사제 1, 우두머리 1
 BIG_HP_POTION = 600
 DPS_SIM_SEC = 60                         # 지속 DPS = 허수아비를 60초 때린 평균(MP 소모·회복 포함)
 
@@ -253,9 +292,6 @@ GEAR_DROP = {
 }
 GOLD_DROP = {1001: (10, 30), 1002: (30, 60), 1003: (300, 600), 1004: (50, 100), 1005: (1000, 2000)}
 LOOT_DROP = {1001: (4000, 1, 1), 1002: (4000, 1, 2), 1003: (10000, 2, 3), 1004: (5000, 1, 2), 1005: (10000, 2, 4)}
-# 1006은 숲 중급(1002)과 같은 드랍(D-334)
-for _d in (GEAR_DROP, GOLD_DROP, LOOT_DROP):
-    _d[1006] = _d[1002]
 POTION_DROP = {  # 몬스터: [(아이템, 만분율, 최소, 최대)]
     1001: [(8001, 1500, 1, 1), (8002, 1000, 1, 1)],
     1002: [(8001, 1500, 1, 2), (8002, 1000, 1, 1)],
@@ -263,7 +299,9 @@ POTION_DROP = {  # 몬스터: [(아이템, 만분율, 최소, 최대)]
     1004: [(8003, 1000, 1, 1), (8004, 1000, 1, 1)],
     1005: [(8003, 10000, 3, 5), (8004, 10000, 2, 3)],
 }
-POTION_DROP[1006] = POTION_DROP[1002]
+for _d in (GEAR_DROP, GOLD_DROP, LOOT_DROP, POTION_DROP):
+    for _mid, _src in LOOT_SHARE.items():
+        _d[_mid] = _d[_src]
 
 QUEST_NPC = 1003   # 경비대장(NpcTable) — 모든 퀘스트를 이 NPC에게서 받고 완료한다 (Q1, D-259)
 QUESTS = [
@@ -272,18 +310,18 @@ QUESTS = [
     # 경험치 = 그 레벨의 레벨업 하나 정도(PlayerStatTable.ExpToNext), 4~8은 사냥터 세 갈래 길 계단식 의뢰(D-353).
     (1, "초원 늑대 토벌", QUEST_NPC, "Kill", 1001, 15, 1, 1000, 300, 8001, 5, "마을 밖 초원의 늑대를 15마리 처치하세요."),
     (4, "경비대의 가죽 보급", QUEST_NPC, "Collect", 8051, 10, 3, 1500, 300, 8001, 5,
-     "거친 가죽 조각 10개를 경비대장에게 가져오세요. 완료하면 가죽을 가져가니 상점에 팔기 전에 모아 두세요. 모자라면 다른 모험가와 거래할 수 있습니다. 받은 골드로 상점에서 활이나 양손검을 사 보세요."),
+     "경비대장에게 거친 가죽 조각 10개를 건네세요. 모자란 가죽은 다른 모험가와 거래해도 됩니다."),
     (5, "수레길 늑대 무리", QUEST_NPC, "Kill", 1001, 30, 5, 2500, 500, 8002, 5,
-     "늑대를 30마리 처치하세요. 동문 수레길의 늑대는 큰 무리로 다니니 동료와 함께 가면 수월합니다."),
+     "늑대를 30마리 처치하세요. 동문 수레길에는 늑대가 무리 지어 다닙니다."),
     (6, "숲 입구 정찰", QUEST_NPC, "Kill", 1002, 5, 7, 3500, 700, 8003, 3,
-     "북문 태양기를 지나 숲 입구의 짐승인을 5마리 처치하세요. 한 대가 아프니 물약을 챙기세요."),
+     "북문의 태양기를 지나 숲 입구의 짐승인을 5마리 처치하세요. 공격이 강하니 물약을 챙기세요."),
     (2, "뿔 모으기", QUEST_NPC, "Collect", 8052, 10, 10, 5000, 1000, 4201, 1,
-     "뒤틀린 뿔 10개를 모아 경비대장에게 가져오세요. 숲의 짐승인과 돌을 던지는 짐승인 모두 뿔을 떨어뜨립니다. 완료하면 뿔을 가져갑니다."),
+     "경비대장에게 뒤틀린 뿔 10개를 건네세요. 숲의 짐승인과 돌을 던지는 짐승인에게서 얻을 수 있습니다."),
     (7, "숲의 돌팔매", QUEST_NPC, "Kill", 1006, 3, 15, 7500, 1500, 8004, 3,
-     "숲에서 돌을 던지는 짐승인을 3마리 처치하세요. 뒤로 물러나며 던지니 먼저 노리세요."),
+     "숲에서 돌을 던지는 짐승인을 3마리 처치하세요. 거리를 벌리며 공격하니 먼저 노리세요."),
     (8, "숲 군주의 송곳니", QUEST_NPC, "Kill", 1003, 1, 20, 10000, 2000, 8003, 5,
-     "숲의 우두머리를 처치하세요. 시야 안의 파티원이 처치해도 인정됩니다."),
-    (3, "던전의 군주", QUEST_NPC, "Kill", 1005, 1, 20, 10000, 3000, 8004, 5, "던전의 우두머리를 처치하세요. 같은 던전의 파티원이 처치해도 인정됩니다."),
+     "숲의 우두머리를 처치하세요. 살아 있는 동안 가까운 파티원이 처치해도 됩니다."),
+    (3, "던전의 군주", QUEST_NPC, "Kill", 1005, 1, 20, 10000, 3000, 8004, 5, "던전의 우두머리를 처치하세요. 같은 던전에 있는 파티원이 처치해도 됩니다."),
 ]
 QUEST_HEADER = ["Name", "DisplayName", "NpcId", "Kind", "TargetId", "Count", "RecommendLevel", "RewardExp", "RewardGold",
                 "RewardItemId", "RewardItemCount", "Description"]
@@ -415,11 +453,11 @@ def build_monsters():
     for mid, (name, show_lv, exp, ref_lv, ref_g, ttk, ttd, boss) in MONSTERS.items():
         p = player(ref_lv, ref_g)
         sim = max(DPS_SIM_SEC, ttk)
-        speed = MONSTER_ATTACK_SPEED[boss]
+        speed = ELITE_ATTACK_SPEED if mid in ELITE_MONSTERS else MONSTER_ATTACK_SPEED[boss]
         mhp = simple(dps(p, sim) * ttk, 50)
         r = RANGED.get(mid)
         if r is None:
-            every = MONSTER_ANIM_SEC / speed
+            every = MONSTER_SKILL_ANIM_SEC.get(MELEE_NEW_SKILL.get(mid), MONSTER_ANIM_SEC) / speed
             atk = simple(p["hp"] / ttd * every - MONSTER_BASE_DAMAGE, 10)
             magic = None
         else:
@@ -446,7 +484,7 @@ def build_monsters():
 
 
 MONS = build_monsters()
-DUNGEON_RUN_EXP = DUNGEON_NORMALS * MONS[1004]["exp"] + MONS[1005]["exp"]
+DUNGEON_RUN_EXP = sum(n * MONS[mid]["exp"] for mid, n in DUNGEON_KILLS.items())
 
 
 def band_of(lv):
@@ -484,14 +522,14 @@ def grade_rows():
 
 
 def band_kills():
-    """대역을 지나는 동안의 처치 수 = 대역 경험치 합 ÷ 몬스터 경험치(던전은 1회 = 일반 10 + 우두머리)."""
+    """대역을 지나는 동안의 처치 수 = 대역 경험치 합 ÷ 몬스터 경험치(던전은 1회 = DUNGEON_KILLS)."""
     a = sum(exp_to_next(l) for l in range(1, 10))
     b = sum(exp_to_next(l) for l in range(10, 20))
     c = sum(exp_to_next(l) for l in range(20, 30))
     runs = c / DUNGEON_RUN_EXP
     return [("1~10", f"초원 하급 {a / MONS[1001]['exp']:.0f}마리", {1001: a / MONS[1001]["exp"]}),
             ("10~20", f"숲 중급 {b / MONS[1002]['exp']:.0f}마리", {1002: b / MONS[1002]["exp"]}),
-            ("20~30", f"던전 {runs:.1f}회", {1004: runs * DUNGEON_NORMALS, 1005: runs})]
+            ("20~30", f"던전 {runs:.1f}회", {mid: runs * n for mid, n in DUNGEON_KILLS.items()})]
 
 
 def drop_expect_rows():
@@ -576,11 +614,12 @@ def checks(lines, grades):
         errors.append("아이템 ID 중복")
     # 전투 감각 검사(경고)
     for m in MONS.values():
-        if not m["boss"] and not (4.0 <= m["ttkSword"] <= 6.0):
-            warns.append(f"{m['id']} 처치 시간 {m['ttkSword']}초 (기준 4~6초)")
+        lo, hi = (11.0, 13.0) if m["id"] in ELITE_MONSTERS else (4.0, 6.0)
+        if not m["boss"] and not (lo <= m["ttkSword"] <= hi):
+            warns.append(f"{m['id']} 처치 시간 {m['ttkSword']}초 (기준 {lo:g}~{hi:g}초)")
         if not m["boss"] and not (18.0 <= m["ttdSword"] <= 30.0):
             warns.append(f"{m['id']} 맞아 죽는 시간 {m['ttdSword']}초 (기준 18~30초)")
-    for mid in (1003, 1005):
+    for mid in PATTERN_MONSTERS:
         for sid in BOSS_PATTERN_SKILLS:
             if any(r[1] == mid and r[3] == sid for r in MONSTER_SKILL_ROWS) and pattern_hit(sid, MONS[mid]["attack"]) > MONS[mid]["refHp"] * 0.3:
                 warns.append(f"{mid} 패턴 {sid} 한 번 피해가 기준 플레이어 HP의 30% 초과")
@@ -668,7 +707,7 @@ def datatable_plan():
     plans.append(merge_table("PlayerStatTable.csv", [("MaxMp", "MoveSpeed", "0"), ("ExpToNext", "MaxMp", "0")], {}, add_rows=stat_rows))
     # MonsterTable: 표시 레벨·경험치(새 열), HP·공격력·공격 속도·경직
     mon = {mid: {"Level": m["level"], "Exp": m["exp"], "MaxHp": m["hp"], "AttackDamage": m["attack"], "AttackSpeed": float(m["attackSpeed"]),
-                 "HitStunMs": MONSTER_HIT_STUN_MS[m["boss"]], "CallRadiusCm": 0, "KeepRangeCm": 0, **MONSTER_AI.get(mid, {})} for mid, m in MONS.items()}
+                 "HitStunMs": MONSTER_HIT_STUN_MS[m["boss"] or mid in ELITE_MONSTERS], "CallRadiusCm": 0, "KeepRangeCm": 0, **MONSTER_AI.get(mid, {})} for mid, m in MONS.items()}
     with open(os.path.join(DATA, "MonsterTable.csv"), encoding="utf-8", newline="") as f:
         mon_existing = {r[0] for r in list(csv.reader(f))[1:] if r}
     mon_new = {mid: {**MONSTER_NEW_ROWS[mid], **mon.pop(mid)} for mid in list(mon) if str(mid) not in mon_existing}
@@ -764,7 +803,7 @@ def item_shop_drop_plans():
         if it["grade"] == 0:
             shop.append([1001 + len(shop), 1, it["id"], SHOP_GEAR_BUY])
     plans.append(full_table("ShopTable.csv", ["Name", "ShopId", "ItemId", "BuyPrice"], shop))
-    # DropTable: 몬스터별 전부 다시 씀 (IT3). 1006은 1002와 같은 행을 맨 뒤에 덧붙인다(기존 행 번호 그대로)
+    # DropTable: 몬스터별 전부 다시 씀 (IT3). 드랍을 같이 쓰는 몬스터(LOOT_SHARE)는 본뜬 행을 맨 뒤에 덧붙인다(기존 행 번호 그대로)
     plans.append(full_table("DropTable.csv", ["Name", "MonsterId", "ItemId", "DropRate", "MinCount", "MaxCount"], drop_rows()))
     # QuestTable: 전체 다시 씀 (Q1 — 서버·UE 공용, Description은 클라이언트 전용)
     plans.append(full_table("QuestTable.csv", QUEST_HEADER, [list(q) for q in sorted(QUESTS)]))
@@ -850,16 +889,16 @@ def main():
                  f"{m['ttkSword']} | {m['ttkBow']} | {m['ttkTwoHand']} | {m['ttdSword']} | {m['ttdTwoHand']} | {pots} |")
         rows.append([m["id"], m["level"], m["hp"], m["attack"], m["attackSpeed"], m["exp"]])
     L += ["", f"- 몬스터 스킬 9001~9005의 `BaseDamage`는 모두 {MONSTER_BASE_DAMAGE}(한 대 피해 = 공격력 + {MONSTER_BASE_DAMAGE}).",
-          f"- 던전 1회(일반 {DUNGEON_NORMALS} + 우두머리) 경험치 {DUNGEON_RUN_EXP:,}.", ""]
+          f"- 던전 1회(수호자 {DUNGEON_KILLS[1004]} + 사제 {DUNGEON_KILLS[1008]} + 우두머리) 경험치 {DUNGEON_RUN_EXP:,}.", ""]
     write_csv("MonsterTable.preview.csv", ["Name", "Level", "MaxHp", "AttackDamage", "AttackSpeed", "Exp"], rows)
 
     L += ["## 보스 패턴 (보스 전투, D-338·D-342)", "",
-          "| 스킬 | 판정 | 크기 | 경고(ms) | 행동 잠금(초) | AttackScale | " + " | ".join(f"{mid} 피해(HP 대비)" for mid in (1003, 1005)) + " |",
-          "|---|---|---|---|---|---|---|---|"]
+          "| 스킬 | 판정 | 크기 | 경고(ms) | 행동 잠금(초) | AttackScale | " + " | ".join(f"{mid} 피해(HP 대비)" for mid in PATTERN_MONSTERS) + " |",
+          "|---|---|---|---|---|---|" + "---|" * len(PATTERN_MONSTERS)]
     for sid, s in BOSS_PATTERN_SKILLS.items():
         size = f"반지름 {s['Radius']}" if s["HitShape"] == "Circle" else f"길이 {s['Range']} · 폭 {s['Width']} · 이동 {s['DurationMs']}ms"
         cells = []
-        for mid in (1003, 1005):
+        for mid in PATTERN_MONSTERS:
             used = any(r[1] == mid and r[3] == sid for r in MONSTER_SKILL_ROWS) or any(r[1] == mid and r[5] == sid for r in MONSTER_PHASE_ROWS)
             d = pattern_hit(sid, MONS[mid]["attack"])
             cells.append(f"{d} ({d / MONS[mid]['refHp']:.0%})" if used else "-")
