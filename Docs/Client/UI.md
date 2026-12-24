@@ -30,15 +30,11 @@ UI 공통 구조(스타일 토큰, 창 틀, 새 창 추가 순서, HUD와 이름
 1. 새 창 C++ 클래스(부모 `UJMUserWidget`)에는 `UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UWindowFrame> Frame`을 두고, `NativeConstruct`에서 `Frame->OnCloseClicked`에 닫기 함수를 걸고 `NativeDestruct`에서 풉니다.
    - 제목이 상태에 따라 바뀌면 `Frame->SetTitle`을 부릅니다.
 2. 새 창 WBP는 루트(화면 전체, 투명 Border, `SelfHitTestInvisible`) 아래에 `WBP_Window`를 이름 `Frame`으로 넣고 `Title`을 적은 뒤, 내용 칸 `Content`에 세로 상자를 넣어 내용을 둡니다.
-   - 창 안에 따로 `Panel`·`TxtTitle`·닫기 버튼을 두지 않습니다.
 3. 창의 목록 줄은 `TSubclassOf<UListRow> RowClass`(WBP 기본값 `WBP_ListRow`)로 `CreateWidget<UListRow>(this, RowClass)` → `Setup(번호)` → `OnRowClicked` → `SetRow(글, 고름, 색)`으로 씁니다.
-   - 글자 크기·색은 토큰만 쓰고 `EditAnywhere` 크기 속성을 만들지 않습니다.
-   - `WBP_ListRow`의 `RowButton`은 공용 버튼 틀 대신 줄 바탕색을 쓰려고 일부러 `Btn`으로 시작하지 않습니다.
-4. 새 창을 등록합니다. 등록하는 곳과 쓸 수 있는 ZOrder 번호, 단축키로 여는 창에 함께 넣을 HUD 메뉴 버튼·`AJMMyPlayer::Toggle*Window`는 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#ui)의 규칙을 따릅니다.
+4. 새 창을 등록합니다. 위젯 이름과 토큰, 등록하는 곳과 ZOrder 번호, 단축키로 여는 창에 함께 넣을 것은 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#ui)의 규칙을 따릅니다.
 
 ## 창 공통 동작
 
-- 아이템 칸을 쓰는 창은 칸을 `CreateWidget(this, …)`로 만듭니다. 그래야 툴팁이 창의 `Frame`을 찾아 창 밖에 뜹니다.
 - 창 위치는 창 위젯 클래스 이름을 키로 `UJMUIManager`가 기억하고, 로그인 화면으로 돌아가면 비웁니다.
 
 ## 거부 문구
@@ -51,7 +47,7 @@ UI 공통 구조(스타일 토큰, 창 틀, 새 창 추가 순서, HUD와 이름
 - 쿨타임 원형은 머티리얼 없이 8×8 아틀라스(`T_UI_CooldownAtlas`, 64칸 = 남은 비율 1에서 0)를 UV 영역으로 고릅니다. 아틀라스를 만드는 스크립트는 [ExternalAssets.md](../Art/ExternalAssets.md#직접-그린-이미지)에 있습니다.
 - 이름표 가림 검사는 0.2초마다 카메라에서 이름표까지 `WorldStatic`만 봅니다(캐릭터·몬스터 몸은 가리지 않음).
   - 몬스터 HP 바도 같은 결과(`IsOccluded`)로 숨습니다.
-- 다른 플레이어 이름표에 들어가는 값(레벨·이름·파티 여부)이 바뀌는 경로를 추가하면 `UJMObjectManager::RefreshPlayerNameplate`(매니저 밖에서는 `RefreshPlayerNameplates`)를 부릅니다.
+- 이름표 값이 바뀌는 경로를 추가할 때의 규칙은 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#ui)에 있습니다.
 
 ## 상호작용 안내와 마을 NPC
 

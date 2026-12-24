@@ -46,7 +46,7 @@
 
 - 뼈대가 다른 몬스터는 공용 AnimBP `ABP_MonsterBase` 하나와 `MonsterTable` 외형 열(`AnimClass`·`Locomotion`·`HitMontage`·`DeathMontage`·`WeaponMesh`)로 붙입니다. 몬스터마다 만드는 것은 이동 블렌드스페이스와 공격·피격·사망 몽타주뿐이고, 공격 몽타주는 몬스터 스킬의 `SkillTable.Montage`가 가리킵니다.
   - 몬스터별 AnimBP를 만들지 않는 규칙과 `AnimClass`를 비운 Rampage 계열은 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#애니메이션), 캡슐과 크기 처리는 [Combat.md](Combat.md#몬스터-표시)에 있습니다.
-- 몬스터 이동 재생 배율은 실행 중 자동입니다. 블렌드스페이스에는 동작별 자연 속도(크기 1, 발 디딤 속도)만 두고 `UMonsterAnimInstance`가 '실제 속도 ÷ 크기 ÷ 가장 빠른 샘플'로 배율을 정하므로, 서버 `MoveSpeed`·`Scale`을 바꿔도 고칠 것이 없습니다. 배율이 3배(`WarnPlayRate`)를 넘으면 더 빠른 걸음 동작을 넣으라는 경고 로그가 한 번 나옵니다.
+- 몬스터 이동 재생 배율은 실행 중 자동입니다. 블렌드스페이스에는 동작별 자연 속도(크기 1, 발 디딤 속도)만 두고 `UMonsterAnimInstance`가 '실제 속도 ÷ 크기 ÷ 가장 빠른 샘플'(최저 1배)로 배율을 정하므로, 서버 `MoveSpeed`·`Scale`을 바꿔도 고칠 것이 없습니다. 배율이 3배(`WarnPlayRate`)를 넘으면 더 빠른 걸음 동작을 넣으라는 경고 로그가 한 번 나옵니다.
   - 동작 파일을 바꾼 뒤 샘플을 자연 속도에 다시 놓는 규칙(`mn_fit_locomotion`)은 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#애니메이션)에 있습니다.
 - 공격 동작은 피해가 어느 손에서 나는지 읽혀야 합니다. 짐승인은 한 손 강타를 쓰고, 양손 번갈아 치기·머리 위 내려찍기는 포효처럼 읽혀 쓰지 않습니다.
   - 준비 자세에서 몸이 표적 반대쪽으로 돌아가는 동작도 쓰지 않습니다. 선 자세와 다르게 엎드려 시작하는 동작은 팔을 드는 순간부터 잘라 씁니다.
@@ -75,4 +75,5 @@
 - 무기 타입을 추가하면 레이어 AnimBP, 공격·스킬 몽타주(`Skill Hit` 노티파이 포함), `WeaponTypeTable`·`SkillTable` 행, `ItemTable` 무기 행을 만듭니다.
 - 코드는 `EWeaponType`(UE)·`WeaponType`(서버)과 무기 종류를 직접 나열한 곳을 함께 고칩니다.
   - UE: `UJMDataManager::PreloadGameAssets`, `TooltipBox`의 무기 이름
-  - 서버: `ParseWeaponType`, 스킬 ID 첫 자리 표, `DressDummy`
+  - 서버: `ParseWeaponType`, 스킬 ID 첫 자리 표, `ItemTable` 로더의 무기 종류 검사, `DressDummy`. `ItemTable` 검사에서 빠지면 서버가 시작을 멈춥니다.
+  - 수치 생성: `Tools/Balance/balance.py`의 무기별 표(`WEAPON_ATK`·`WEAPON_SKILLS`·`WEAPON_SERIAL`·`WEAPON_WORD` 등)
