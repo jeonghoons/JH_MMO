@@ -43,7 +43,7 @@ UI 구조와 창별 동작의 구현은 [Client/UI.md](../Client/UI.md)에 있�
 
 ### HP 바
 
-- HP 지연 바: HP가 줄면 줄어든 만큼 밝은 바가 0.4초 남았다가 초당 바 길이의 80%씩 따라 줄고, 늘면 바로 맞춥니다.
+- HP 지연 바: HP가 줄면 줄어든 만큼 밝은 바가 0.4초 남았다가 초당 바 길이의 80%씩 따라 줄고, 늘면 바로 맞춥니다. 두 값은 `UIStyleTable`의 `Bar_TrailHoldSec`·`Bar_TrailDrainPerSec`입니다.
 - 내 HP와 몬스터 HP 바가 같은 지연 바를 씁니다.
 
 ### 툴팁

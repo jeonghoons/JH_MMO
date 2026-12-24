@@ -43,7 +43,7 @@ protected:
 
 public:
 	// HUD 메뉴 버튼(UI8, D-277)이 단축키와 같은 처리를 부른다.
-	// 개발용 콘솔 명령(A7.4 시연 자동 플레이, D-311 — AJMPlayerController의 Interact·QuickSlot)이 키 입력과 같은 처리를 부른다.
+	// 개발용 콘솔 명령(A7.4 시연 자동 플레이, D-311 — UJMCheatManager의 Interact·QuickSlot)이 키 입력과 같은 처리를 부른다.
 	void DevInteract() { OnInteractInput(); }
 	void DevQuickSlot(int32 Index) { OnQuickSlotInput(Index); }
 	void ToggleInventoryWindow() { OnInventoryInput(); }
@@ -63,6 +63,8 @@ public:
 
 public:
 	FORCEINLINE class USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
+	// 마우스 휠 한 칸(+1 = 멀리, -1 = 가까이). 커서가 보이는 동안에는 창 스크롤과 겹치지 않게 무시한다. 거리는 Tick이 부드럽게 따라간다
+	void ZoomCamera(int32 Steps);
 
 public:
 	// 서버가 내 이동을 거부했을 때(SC_MOVE 보정) 서버 위치로 돌아가고, 이후 이동 패킷에 그 순번을 싣는다. (서버 권위 이동, S1)
@@ -99,11 +101,11 @@ public:
 	void ResetForRoomChange();
 
 	// 레벨이 바뀌는 Room 이동(SC_ROOM_CHANGE의 map_name이 다른 레벨, DG3c-2): 이 액터는 레벨과 함께 사라지고 새 레벨에서 다시 만들어진다.
-	// 서버는 순번·쿨타임을 이어 가므로(되돌리지 않음) 옛 액터에서 꺼내(GetTravelState) UJMObjectManager가 들고 있다가 새 액터에 넣는다(ApplyTravelState).
+	// 서버는 순번·쿨타임을 이어 가므로(되돌리지 않음) 카메라 거리와 함께 옛 액터에서 꺼내(GetTravelState) UJMObjectManager가 들고 있다가 새 액터에 넣는다(ApplyTravelState).
 	// **레벨 전환 너머로 이어져야 하는 내 캐릭터 상태를 추가하면 이 두 함수와 UJMObjectManager::FRoomTravelCarry에 함께 넣는다.**
-	void GetTravelState(uint32& OutAttackSeq, uint32& OutAimSeq, TMap<int32, double>& OutSkillCooldownEnd) const;
+	void GetTravelState(uint32& OutAttackSeq, uint32& OutAimSeq, TMap<int32, double>& OutSkillCooldownEnd, float& OutCameraZoomCm) const;
 	// InCorrectionSeq = SC_ROOM_CHANGE.correction_seq(서버는 순번이 다른 이동을 모두 버린다). HUD 쿨타임 표시도 남은 시간으로 다시 맞춘다.
-	void ApplyTravelState(uint32 InCorrectionSeq, uint32 InAttackSeq, uint32 InAimSeq, const TMap<int32, double>& InSkillCooldownEnd);
+	void ApplyTravelState(uint32 InCorrectionSeq, uint32 InAttackSeq, uint32 InAimSeq, const TMap<int32, double>& InSkillCooldownEnd, float InCameraZoomCm);
 	// 레벨이 열리기를 기다리는 동안(서버는 로딩 대기 — 이동·공격·포털 요청을 버린다) 입력과 이동 패킷을 막는다. 되돌리지 않는다(액터가 곧 사라짐).
 	void LockForLevelTravel();
 
@@ -183,6 +185,13 @@ protected:
 	// MovementTable에서 읽은 마우스 감도 배율 (PossessedBy에서 설정)
 	float LookSensitivityYaw = 1.f;
 	float LookSensitivityPitch = 1.f;
+
+	// 카메라 줌: CameraZoomCm = 목표 거리. 나머지는 MovementTable의 CameraZoom* 열(PossessedBy에서 설정, 여기 값은 테이블이 없을 때의 대비용)
+	float CameraZoomCm = 450.f;
+	float CameraZoomMinCm = 250.f;
+	float CameraZoomMaxCm = 700.f;
+	float CameraZoomStepCm = 50.f;
+	float CameraZoomInterpSpeed = 10.f;
 
 private:
 	TArray<FQuickSlot> QuickSlots;

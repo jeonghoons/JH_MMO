@@ -392,13 +392,17 @@
 
 ### 클라이언트 전용 열
 
+- `CameraZoomMinCm`·`CameraZoomMaxCm`·`CameraZoomStepCm`: 마우스 휠로 바꾸는 카메라 거리의 범위 / 휠 한 칸에 바뀌는 거리. 시작 거리는 `CameraArmLengthCm`이고 이 범위 안에 둡니다.
+- `CameraZoomInterpSpeed`: 바꾼 거리로 따라가는 보간 속도입니다. 클수록 빠르고 0이면 바로 바뀝니다.
 - `MoveSendIntervalMs`: 움직이는 동안 내 위치를 보내는 주기입니다. 정지 중에는 주기 송신을 하지 않습니다.
 - `MoveSendTurnDeg`: 속도 방향이 마지막 송신 때보다 이 각도를 넘게 바뀌면 주기를 기다리지 않고 바로 보냅니다. 0 = 끔.
 - `RemoteSnapDistCm`: 원격 캐릭터가 이보다 멀면 보간 없이 순간이동합니다.
+- `RemoteTurnInterpSpeed`: 원격 캐릭터가 서버 방향으로 도는 보간 속도입니다. 클수록 빠릅니다.
 - `RemoteExtrapolateMaxMs`: 원격 플레이어를 마지막 패킷 이후 속도로 앞질러 보내는 최대 시간입니다. 몬스터는 상한이 없습니다(서버가 방향이 바뀔 때만 보냄).
 - `RemoteCatchUpSpeedMul`: 원격 캐릭터가 뒤처진 위치를 따라잡는 화면 속도 상한 = 이동 스탯 × 배율. 0 = 상한 없음.
 - `AutoWalkTimeoutMs`·`AutoWalkStuckMs`: 커서 모드 우클릭 자동 걷기의 시간 상한 / 거의 못 움직이면 멈추는 시간.
-- `PickMaxDistCm`·`PickScreenRadiusPx`: 커서 모드 우클릭으로 고를 수 있는 대상의 최대 거리 / 커서와 대상 몸(발~머리)을 화면에 투영한 선분 사이의 허용 거리(세로 1080 기준, 화면 높이에 비례 보정).
+- `PickMaxDistCm`·`PickScreenRadiusPx`: 커서 모드 우클릭으로 고를 수 있는 대상의 최대 거리 / 커서와 대상 몸(발~머리)을 화면에 투영한 선분 사이의 허용 거리(세로 1080 기준, 화면 높이에 비례 보정). 캐릭터는 몸 반경이 화면에서 차지하는 만큼 더 넓게 받습니다.
+- `AimAssistRadiusCm`: 대상 지정 스킬에서 크로스헤어가 정확히 맞지 않아도 몬스터를 대상으로 잡는 반경입니다. 사거리와 대상은 서버가 다시 검증합니다.
 
 ### 서버가 읽는 열
 

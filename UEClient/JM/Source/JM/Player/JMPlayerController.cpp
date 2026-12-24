@@ -79,11 +79,13 @@ void AJMPlayerController::SetupInputComponent()
 
 	if (InputComponent)
 	{
-		// UI6(D-274): Ctrl = 커서 모드 켜고 끄기, Left Alt를 누르는 동안 = 둘러보기, Esc = 플레이어 메뉴 닫기
+		// UI6(D-274): Ctrl = 커서 모드 켜고 끄기, Left Alt를 누르는 동안 = 둘러보기, Esc = 플레이어 메뉴 닫기, 마우스 휠 = 카메라 거리
 		InputComponent->BindKey(EKeys::LeftControl, IE_Pressed, this, &AJMPlayerController::OnCursorModeToggle);
 		InputComponent->BindKey(EKeys::LeftAlt, IE_Pressed, this, &AJMPlayerController::OnFreeLookPressed);
 		InputComponent->BindKey(EKeys::LeftAlt, IE_Released, this, &AJMPlayerController::OnFreeLookReleased);
 		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AJMPlayerController::OnEscapePressed);
+		InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AJMPlayerController::OnZoomIn);
+		InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AJMPlayerController::OnZoomOut);
 	}
 }
 
@@ -103,6 +105,16 @@ void AJMPlayerController::OnFreeLookPressed()
 void AJMPlayerController::OnFreeLookReleased()
 {
 	if (AJMMyPlayer* MyPlayer = Cast<AJMMyPlayer>(GetPawn())) MyPlayer->SetFreeLook(false);
+}
+
+void AJMPlayerController::OnZoomIn()
+{
+	if (AJMMyPlayer* MyPlayer = Cast<AJMMyPlayer>(GetPawn())) MyPlayer->ZoomCamera(-1);
+}
+
+void AJMPlayerController::OnZoomOut()
+{
+	if (AJMMyPlayer* MyPlayer = Cast<AJMMyPlayer>(GetPawn())) MyPlayer->ZoomCamera(1);
 }
 
 void AJMPlayerController::OnEscapePressed()

@@ -167,7 +167,7 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	if (ObjectId == NetManager->NetworkId)
+	if (ObjectId == NetManager->GetNetworkId())
 	{
 		if (GameInst->MyPlayerClass)
 		{
@@ -234,7 +234,7 @@ void UJMObjectManager::HandleSpawn(const Protocol::ObjectInfo& ObjInfo)
 			// 레벨이 바뀌는 Room 이동으로 온 것이면 옛 액터에서 꺼내 둔 순번·쿨타임을 넣는다(로그인 첫 입장은 서버도 0부터라 넣을 것이 없다).
 			if (TravelCarry.bActive)
 			{
-				MyPlayer->ApplyTravelState(TravelCarry.CorrectionSeq, TravelCarry.AttackSeq, TravelCarry.AimSeq, TravelCarry.SkillCooldownEnd);
+				MyPlayer->ApplyTravelState(TravelCarry.CorrectionSeq, TravelCarry.AttackSeq, TravelCarry.AimSeq, TravelCarry.SkillCooldownEnd, TravelCarry.CameraZoomCm);
 
 				// 아이템 재사용 대기는 HUD에만 있어 새 HUD에 남은 시간을 다시 넣는다(끝난 것은 버림).
 				const double CooldownNow = FPlatformTime::Seconds();
@@ -783,7 +783,7 @@ void UJMObjectManager::HandleRoomChange(const Protocol::SC_ROOM_CHANGE_PACKET& P
 		if (MyPlayer)
 		{
 			MyPlayer->ResetForRoomChange();
-			MyPlayer->GetTravelState(TravelCarry.AttackSeq, TravelCarry.AimSeq, TravelCarry.SkillCooldownEnd);
+			MyPlayer->GetTravelState(TravelCarry.AttackSeq, TravelCarry.AimSeq, TravelCarry.SkillCooldownEnd, TravelCarry.CameraZoomCm);
 			MyPlayer->LockForLevelTravel();
 		}
 		if (UJMShopManager* Shop = GetGameInstance()->GetSubsystem<UJMShopManager>()) Shop->Close();
@@ -795,7 +795,7 @@ void UJMObjectManager::HandleRoomChange(const Protocol::SC_ROOM_CHANGE_PACKET& P
 		TravelCarry.RecvSec = FPlatformTime::Seconds();
 		TravelCarry.EnterSentSec = 0.0;
 
-		// 오브젝트·위젯 정리와 레벨 열기는 UJMNetworkManager가 한다(인벤토리·파티 사본은 남김 — 서버가 다시 보내지 않는다).
+		// 오브젝트·위젯 정리와 레벨 열기는 UJMNetworkManager가 한다(인벤토리 사본은 서버가 다시 보내지 않아 남기고, 파티 사본은 도착한 뒤에야 다시 와서 로딩 중에 빈 창이 보이지 않게 남긴다).
 		if (UJMNetworkManager* NetManager = GetGameInstance()->GetSubsystem<UJMNetworkManager>())
 			NetManager->TravelToRoomLevel(NewMap);
 		return;

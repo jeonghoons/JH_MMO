@@ -106,6 +106,7 @@
   - 목록 줄은 `WBP_ListRow`를 쓰고, 글자 크기·색은 토큰으로만 정하며 `EditAnywhere` 크기 속성을 만들지 않습니다. 그 안의 `RowButton`은 공용 버튼 틀 대신 줄 바탕색을 쓰려고 일부러 `Btn`으로 시작하지 않습니다.
 - 아이템 칸을 쓰는 창은 칸을 `CreateWidget(this, …)`로 만듭니다. 그래야 툴팁이 창의 `Frame`을 찾아 창 밖에 뜹니다.
 - 다른 플레이어 이름표에 들어가는 값(레벨·이름·파티 여부)이 바뀌는 경로를 추가하면 `UJMObjectManager::RefreshPlayerNameplate`(매니저 밖에서는 `RefreshPlayerNameplates`)를 부릅니다. 빠지면 이름표에 옛 값이 남습니다.
+- 숫자 입력칸은 글자가 바뀔 때 `JMNumberInput::KeepDigits`로 고치고 값은 `JMNumberInput::Parse`로 읽습니다. `Atoi64`로 바로 읽으면 "10,000"이 10이 됩니다.
 - UI 토큰을 추가할 때는 `UIStyleTable.csv` 행, `JMUIStyle::Token` 상수, 읽는 코드를 함께 넣고 쓰지 않는 토큰 행은 두지 않습니다.
 - 새 인게임 창은 `AIngameGameModeBase`에서 `UJMUIManager::RegisterWidget`으로 등록하고, ZOrder는 창 칸 120~129 중 비어 있는 번호를 씁니다. 크로스헤어 100 위, 부활 150·시스템 메시지 200 아래여야 클릭이 막히지 않습니다.
   - 단축키로 여는 창을 추가하면 HUD 메뉴 버튼과 `AJMMyPlayer::Toggle*Window` 래퍼도 넣습니다.

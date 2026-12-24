@@ -36,6 +36,8 @@ public:
 
 	// 이동 잠금(D-199): 시전부터 휘두르기 끝(SkillTable.MoveLockMs)까지 이동 입력을 받지 않는다. 서버도 같은 시간 동안 이동을 거부한다.
 	bool IsMoveLocked() const;
+	// 내 시전 동작이 끝나지 않았는가(이동 잠금 포함). 서버가 시전 중에 거부하는 요청(포털)을 보내기 전에 본다
+	bool IsCasting() const;
 
 	// 서버 응답(AJMMyPlayer의 같은 이름 함수가 넘김 — 설명은 그쪽)
 	bool ConfirmCast(uint32 Seq, int32 SkillId, float AimX, float AimY);
@@ -89,15 +91,16 @@ private:
 	double IndicatorFillStart = 0.0;   // 시전 후 채움 시작·끝(월드 초). 끝이 지나면 숨김
 	double IndicatorFillEnd = 0.0;
 	bool bIndicatorFilling = false;
+	double NextDecalSweepTime = 0.0;   // 조준 중 캐릭터의 데칼 받기를 다시 끌 시각(월드 초)
 
 	bool bAiming = false;
-	double NextDecalSweepTime = 0.0;   // 조준 중 캐릭터의 데칼 받기를 다시 끌 시각(월드 초)
 	int32 AimingSlot = 0;
 	uint32 AimSeq = 0;                 // CS_SKILL_AIM을 보낼 때마다 +1
 	double AimStartTime = 0.0;         // FPlatformTime::Seconds
 	double LastAimOnTime = -1.0e9;
 	int32 AimMaxMs = 0;                // 지금 조준 스킬의 최대 유지 시간. 지나면 로컬에서 취소를 보낸다
 	float AimMinInterval = 0.2f;       // MovementTable.ServerAimMinIntervalMs
+	float AimAssistRadiusCm = 80.f;    // MovementTable. 크로스헤어가 정확히 맞지 않아도 대상이 잡히는 허용 반경
 	TMap<int32, double> SkillCooldownEnd;   // 스킬 ID → 쿨타임 끝 시각(FPlatformTime::Seconds)
 
 	// LocalActionUntil = 내가 보낸 시전의 동작이 끝나는 시각(월드 초). 그 전에 누른 공격은 서버가 받지 않으므로 잠금·범위 표시를 다시 걸지 않는다.

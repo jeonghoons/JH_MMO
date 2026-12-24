@@ -1,5 +1,6 @@
 ﻿#include "UI/AuctionWidget.h"
 #include "UI/UIStyle.h"
+#include "UI/NumberInput.h"
 #include "UI/WindowFrame.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -20,19 +21,10 @@
 
 namespace
 {
-	const FLinearColor MineTextColor(1.f, 0.85f, 0.3f, 1.f);
-	const FLinearColor ClosedTextColor(0.42f, 0.42f, 0.42f, 1.f);
 	// 검색어 최대 글자 수(서버 AUCTION_KEYWORD_MAX)·표시용 합계 상한(검증은 서버 — GoldMax)
 	constexpr int32 KeywordMaxLen = 20;
 	constexpr int64 TotalPriceMax = 2000000000LL;
 	const TCHAR* const SortNames[] = { TEXT("개당 가격"), TEXT("총액"), TEXT("남은 시간") };
-
-	FString DigitsOnly(const FString& Text)
-	{
-		FString Out;
-		for (const TCHAR Ch : Text) if (Ch >= TEXT('0') && Ch <= TEXT('9')) Out.AppendChar(Ch);
-		return Out;
-	}
 
 	void SetShown(UWidget* Widget, bool bShown)
 	{
@@ -237,11 +229,8 @@ FString UAuctionWidget::RemainText(int32 RemainSec)
 
 int64 UAuctionWidget::ReadNumber(const UEditableTextBox* Box) const
 {
-	if (Box == nullptr) return 0;
-	const FString Text = DigitsOnly(Box->GetText().ToString());
-	if (Text.IsEmpty()) return 0;
 	// 표시 계산이 넘치지 않게만 막는다. 범위 검증은 서버가 한다.
-	return FMath::Clamp<int64>(FCString::Atoi64(*Text), 0, 2000000000LL);
+	return Box ? JMNumberInput::Parse(Box->GetText().ToString(), TotalPriceMax) : 0;
 }
 
 UAuctionRowButton* UAuctionWidget::MakeRow(UPanelWidget* Panel, int32 Index, bool bColumns)
@@ -263,7 +252,7 @@ UAuctionRowButton* UAuctionWidget::MakeRow(UPanelWidget* Panel, int32 Index, boo
 	IconSize->SetWidthOverride(RowIconSize);
 	IconSize->SetHeightOverride(RowIconSize);
 	FSlateBrush SlotBrush;
-	if (JMUIStyle::MakeBrush(this, TEXT("Slot"), SlotBrush)) IconFrame->SetBrush(SlotBrush);
+	if (JMUIStyle::MakeBrush(this, JMUIStyle::Token::Slot, SlotBrush)) IconFrame->SetBrush(SlotBrush);
 	IconFrame->SetPadding(FMargin(3.f));
 	IconFrame->SetContent(IconImage);
 	IconSize->AddChild(IconFrame);
@@ -634,9 +623,11 @@ bool UAuctionWidget::IsStackItem(int32 ItemId) const
 
 void UAuctionWidget::FillListingRow(UAuctionRowButton& Row, const FJMAuctionListing& Listing, bool bSelected, bool bMarkMine) const
 {
-	// 이름은 스택 아이템만 "이름 남은 수량개" (D-281, 괄호는 U6에서 뺌). 끝난 줄은 회색 + "판매 완료", 내 등록은 노란 글자.
+	// 이름은 스택 아이템만 "이름 남은 수량개" (D-281, 괄호는 U6에서 뺌). 끝난 줄은 흐린 글자 + "판매 완료", 내 등록은 강조색 글자.
 	const FString Name = IsStackItem(Listing.ItemId) ? FString::Printf(TEXT("%s %s개"), *ItemName(Listing.ItemId), *JMUIStyle::GoldText(Listing.Count)) : ItemName(Listing.ItemId);
-	const FLinearColor Color = Listing.bClosed ? ClosedTextColor : (bMarkMine && Listing.bMine) ? MineTextColor : FLinearColor::White;
+	const FLinearColor Color = Listing.bClosed ? JMUIStyle::Color(this, JMUIStyle::Token::TextMuted, FLinearColor(0.42f, 0.42f, 0.42f))
+		: (bMarkMine && Listing.bMine) ? JMUIStyle::Color(this, JMUIStyle::Token::TextHighlight, FLinearColor(1.f, 0.85f, 0.3f))
+		: FLinearColor::White;
 	Row.SetRow(Name, bSelected, Color);
 	Row.SetColumns(JMUIStyle::GoldText(Listing.UnitPrice), JMUIStyle::GoldText(Listing.TotalPrice()), Listing.bClosed ? FString(TEXT("판매 완료")) : RemainText(Listing.RemainSec), Color);
 	ApplyRowIcon(Row, Listing.ItemId);
@@ -655,15 +646,9 @@ void UAuctionWidget::OnBuyCountChanged(const FText& Text)
 	const FJMAuctionListing* Selected = Auction ? Auction->FindListing(SelectedListingId) : nullptr;
 	if (EditBuyCount && Selected)
 	{
-		// 숫자만 남기고, 남은 수량보다 크면 남은 수량으로 덮어쓴다(50개 남았는데 70 → 50). 빈칸·0은 입력 중이므로 그대로 둔다.
-		const FString Current = Text.ToString();
-		FString Fixed = DigitsOnly(Current);
-		if (!Fixed.IsEmpty() && (Fixed.Len() > 9 || FCString::Atoi64(*Fixed) > Selected->Count)) Fixed = FString::Printf(TEXT("%lld"), Selected->Count);
-		if (Fixed != Current)
-		{
-			TGuardValue<bool> Guard(bEditingText, true);
-			EditBuyCount->SetText(FText::FromString(Fixed));
-		}
+		// 남은 수량보다 크면 남은 수량으로 덮어쓴다(50개 남았는데 70 → 50)
+		TGuardValue<bool> Guard(bEditingText, true);
+		JMNumberInput::KeepDigits(EditBuyCount, Selected->Count);
 	}
 	Refresh();
 }
@@ -737,5 +722,11 @@ void UAuctionWidget::OnClaimClicked()
 
 void UAuctionWidget::OnEditChanged(const FText& Text)
 {
+	if (bEditingText) return;
+	{
+		TGuardValue<bool> Guard(bEditingText, true);
+		JMNumberInput::KeepDigits(EditRegCount, TotalPriceMax);
+		JMNumberInput::KeepDigits(EditRegPrice, TotalPriceMax);
+	}
 	Refresh();
 }

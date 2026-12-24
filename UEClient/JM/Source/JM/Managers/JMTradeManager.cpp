@@ -118,7 +118,11 @@ void UJMTradeManager::HandleEnd(Protocol::TradeResult Result)
 
 	SetWindowVisible(false, bHadOffering);
 	OnTradeChanged.Broadcast();
-	if (!bSilent) ShowMessage(TradeResultText(Result));
+	if (bSilent) return;
+	// 성공은 확인을 누를 필요가 없어 사라지는 알림 줄로, 취소·실패는 확인 버튼이 있는 창으로 알린다
+	UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr;
+	if (Result == Protocol::TRADE_RESULT_SUCCESS && UIManager) UIManager->ShowNotice(TradeResultText(Result));
+	else ShowMessage(TradeResultText(Result));
 }
 
 void UJMTradeManager::HandleResult(Protocol::PacketId Request, Protocol::TradeResult Result)

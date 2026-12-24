@@ -14,7 +14,7 @@
 
 namespace
 {
-	// 몽타주 재생 범위를 고르는 슬롯. (Docs/DECISIONS.md 2026-10-27: UpperBody = 상체, DefaultSlot = 전신)
+	// 몽타주 재생 범위를 고르는 슬롯. (Docs/Client/Animation.md "플레이어 AnimBP": UpperBody = 상체, DefaultSlot = 전신)
 	const TArray<FName> AllowedSlots = { FName(TEXT("UpperBody")), FName(TEXT("DefaultSlot")) };
 
 	// 이 CSV는 따옴표를 쓰지 않는다(Docs/Design/DataTables.md "형식"). 따옴표가 있으면 열을 잘못 셀 수 있으므로 중단한다.
@@ -88,7 +88,7 @@ int32 USkillTimingExportCommandlet::Main(const FString& Params)
 
 		const FString& SkillName = Cells[NameCol];
 		const FString MontagePath = Cells[MontageCol].TrimStartAndEnd();
-		if (MontagePath.IsEmpty()) continue;   // 몽타주를 지정하지 않은 행(몬스터 기본 공격 등)은 HitDelayMs·AnimMs를 직접 관리한다.
+		if (MontagePath.IsEmpty()) continue;   // 몽타주를 지정하지 않은 행은 HitDelayMs·AnimMs를 직접 관리한다.
 
 		UAnimMontage* Montage = LoadObject<UAnimMontage>(nullptr, *MontagePath);
 		if (Montage == nullptr)

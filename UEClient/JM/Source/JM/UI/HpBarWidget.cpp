@@ -36,6 +36,6 @@ void UHpBarWidget::UpdateHp(float CurrentHp, float MaxHp)
     if (HpProgressBar && MaxHp > 0.f)
     {
         // ProgressBar의 Percent는 0.0 ~ 1.0 사이의 값입니다.
-        HpTrail.SetPercent(CurrentHp / MaxHp);   // 본 바 + 지연 바(줄면 0.4초 뒤 따라 줄어듦)
+        HpTrail.SetPercent(CurrentHp / MaxHp);   // 본 바 + 지연 바(줄면 잠깐 뒤 따라 줄어듦)
     }
 }

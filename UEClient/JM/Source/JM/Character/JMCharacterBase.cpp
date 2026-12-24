@@ -48,6 +48,7 @@ void AJMCharacterBase::BeginPlay()
 		RemoteSnapDistCm = Row->RemoteSnapDistCm;
 		RemoteExtrapolateMaxSec = Row->RemoteExtrapolateMaxMs / 1000.f;
 		RemoteCatchUpSpeedMul = Row->RemoteCatchUpSpeedMul;
+		RemoteTurnInterpSpeed = Row->RemoteTurnInterpSpeed;
 	}
 }
 
@@ -71,7 +72,7 @@ void AJMCharacterBase::ApplyNetworkMovement(float DeltaTime)
 	FRotator CurrentRot = GetActorRotation();
 
 	FRotator TargetRot(0, DestPosition.yaw(), 0);
-	SetActorRotation(FMath::RInterpTo(CurrentRot, TargetRot, DeltaTime, 10.0f));
+	SetActorRotation(FMath::RInterpTo(CurrentRot, TargetRot, DeltaTime, RemoteTurnInterpSpeed));
 
 	// 돌진(보스 전투, D-338): 서버는 판정 순간 끝점으로 옮기고 위치를 한 번 보낸다. 그대로 따라가면 8m가 순간이동 거리를 넘어 튀므로 DashMs 동안 곧게 옮긴다
 	if (bDashPending && GetWorld() && GetWorld()->GetTimeSeconds() >= DashStartTime)

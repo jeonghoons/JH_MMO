@@ -1,6 +1,7 @@
 ﻿#include "UI/TradeWidget.h"
 #include "UI/WindowFrame.h"
 #include "UI/UIStyle.h"
+#include "UI/NumberInput.h"
 #include "UI/ItemSlotWidget.h"
 #include "Blueprint/DragDropOperation.h"
 #include "Components/PanelWidget.h"
@@ -14,6 +15,9 @@
 
 namespace
 {
+	// 입력칸에 적을 수 있는 가장 큰 값(골드 보유 한도). 가진 만큼으로 줄이는 일은 확정(Enter) 때 한다
+	constexpr int64 TradeInputMax = 2000000000LL;
+
 	FText OfferStatusText(const FJMTradeOffer& Offer, bool bConfirming)
 	{
 		if (bConfirming) return FText::FromString(TEXT("거래 확정 중"));
@@ -48,8 +52,16 @@ void UTradeWidget::NativeConstruct()
 	// 확정·수락은 주 동작(밝은 금 버튼)
 	JMUIStyle::ApplyButtonStyle(this, BtnConfirm, true);
 	JMUIStyle::ApplyButtonStyle(this, BtnAccept, true);
-	if (EditGold) EditGold->OnTextCommitted.AddUniqueDynamic(this, &UTradeWidget::OnGoldCommitted);
-	if (EditCount) EditCount->OnTextCommitted.AddUniqueDynamic(this, &UTradeWidget::OnCountCommitted);
+	if (EditGold)
+	{
+		EditGold->OnTextChanged.AddUniqueDynamic(this, &UTradeWidget::OnNumberChanged);
+		EditGold->OnTextCommitted.AddUniqueDynamic(this, &UTradeWidget::OnGoldCommitted);
+	}
+	if (EditCount)
+	{
+		EditCount->OnTextChanged.AddUniqueDynamic(this, &UTradeWidget::OnNumberChanged);
+		EditCount->OnTextCommitted.AddUniqueDynamic(this, &UTradeWidget::OnCountCommitted);
+	}
 
 	if (UJMTradeManager* Trade = GetTradeManager())
 	{
@@ -123,15 +135,17 @@ void UTradeWidget::Refresh()
 	SetShown(PanelRequest, bRequest);
 	SetShown(PanelTrade, bTrade);
 
-	const FString Partner = Trade->GetPartnerName().IsEmpty() ? FString(TEXT("상대")) : Trade->GetPartnerName();
+	const bool bNamed = !Trade->GetPartnerName().IsEmpty();
+	const FString Partner = bNamed ? Trade->GetPartnerName() : FString(TEXT("상대"));
 	if (bRequest)
 	{
 		const bool bIncoming = State == EJMTradeState::Incoming;
 		if (TxtRequest)
 		{
+			// 이름을 모르면(상대가 시야 밖) "상대"라고만 부르고 "님"을 붙이지 않는다
 			TxtRequest->SetText(FText::FromString(bIncoming
-				? FString::Printf(TEXT("%s 님이 거래를 요청했습니다."), *Partner)
-				: FString::Printf(TEXT("%s 님의 응답을 기다리는 중입니다."), *Partner)));
+				? Partner + (bNamed ? TEXT(" 님이") : TEXT("가")) + TEXT(" 거래를 신청했습니다.")
+				: Partner + (bNamed ? TEXT(" 님의") : TEXT("의")) + TEXT(" 응답을 기다리는 중입니다.")));
 		}
 		SetShown(BtnAccept, bIncoming);
 		if (TxtDecline) TxtDecline->SetText(FText::FromString(bIncoming ? TEXT("거절") : TEXT("취소")));
@@ -157,7 +171,7 @@ void UTradeWidget::Refresh()
 	if (TxtPartner) TxtPartner->SetText(FText::FromString(Partner));
 	if (TxtMyStatus) TxtMyStatus->SetText(OfferStatusText(Mine, bConfirming));
 	if (TxtTheirStatus) TxtTheirStatus->SetText(OfferStatusText(Theirs, bConfirming));
-	if (TxtTheirGold) TxtTheirGold->SetText(FText::AsNumber(Theirs.Gold));
+	if (TxtTheirGold) TxtTheirGold->SetText(FText::FromString(JMUIStyle::GoldText(Theirs.Gold)));
 
 	const bool bCanEdit = State == EJMTradeState::Offering && !Mine.bLocked;
 	if (EditGold)
@@ -263,6 +277,14 @@ void UTradeWidget::OnCancelClicked()
 	if (UJMTradeManager* Trade = GetTradeManager()) Trade->Cancel();
 }
 
+void UTradeWidget::OnNumberChanged(const FText& Text)
+{
+	if (bEditingText) return;
+	TGuardValue<bool> Guard(bEditingText, true);
+	JMNumberInput::KeepDigits(EditGold, TradeInputMax);
+	JMNumberInput::KeepDigits(EditCount, TradeInputMax);
+}
+
 void UTradeWidget::OnGoldCommitted(const FText& Text, ETextCommit::Type CommitMethod)
 {
 	if (CommitMethod == ETextCommit::OnCleared) return;
@@ -272,7 +294,7 @@ void UTradeWidget::OnGoldCommitted(const FText& Text, ETextCommit::Type CommitMe
 	// 가진 골드 안에서만(검증은 서버가 다시 한다)
 	const UJMInventoryManager* Inventory = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMInventoryManager>() : nullptr;
 	const int64 MaxGold = Inventory ? Inventory->GetGold() : 0;
-	const int64 Gold = FMath::Clamp<int64>(FCString::Atoi64(*Text.ToString()), 0, MaxGold);
+	const int64 Gold = JMNumberInput::Parse(Text.ToString(), MaxGold);
 	if (EditGold) EditGold->SetText(FText::FromString(FString::Printf(TEXT("%lld"), Gold)));
 	Trade->SetGold(Gold);
 }
@@ -285,5 +307,5 @@ void UTradeWidget::OnCountCommitted(const FText& Text, ETextCommit::Type CommitM
 	if (SelectedDbId == 0 || !bSelectedMine) return;
 
 	// 1 ~ 그 행의 수량으로 맞추는 일은 UJMTradeManager::AddItem이 한다. 0 이하를 적으면 1개로 본다.
-	Trade->AddItem(SelectedDbId, FMath::Max<int64>(FCString::Atoi64(*Text.ToString()), 1));
+	Trade->AddItem(SelectedDbId, FMath::Max<int64>(JMNumberInput::Parse(Text.ToString(), TradeInputMax), 1));
 }

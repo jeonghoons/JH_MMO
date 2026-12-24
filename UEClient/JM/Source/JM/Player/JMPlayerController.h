@@ -22,11 +22,13 @@ protected:
 	virtual void SetupInputComponent() override;
 
 	// 조작(UI6, D-274): Ctrl = 커서 모드 켜고 끄기(UJMUIManager), Left Alt를 누르는 동안 = 둘러보기(카메라만 돌고 이동 방향 고정),
-	// Esc = 플레이어 메뉴 닫기.
+	// Esc = 플레이어 메뉴 닫기, 마우스 휠 = 카메라 거리(커서가 보이면 무시).
 	void OnCursorModeToggle();
 	void OnFreeLookPressed();
 	void OnFreeLookReleased();
 	void OnEscapePressed();
+	void OnZoomIn();
+	void OnZoomOut();
 
 public:
     UFUNCTION(BlueprintCallable, Category = "UI")

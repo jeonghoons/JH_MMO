@@ -42,6 +42,21 @@ namespace JMUIStyle
 		JM_API extern const FName NamePlayer;		// Name_Player — 다른 플레이어 이름표(UI12, D-379)
 		JM_API extern const FName NameParty;		// Name_Party — 파티원 이름표
 		JM_API extern const FName NameMonster;		// Name_Monster — 몬스터 이름표
+		JM_API extern const FName BarTrail;				// Bar_Trail — HP 지연 바 색
+		JM_API extern const FName BarTrailHoldSec;		// Bar_TrailHoldSec — HP가 준 뒤 지연 바가 멈춰 있는 시간(초)
+		JM_API extern const FName BarTrailDrainPerSec;	// Bar_TrailDrainPerSec — 지연 바가 1초에 줄어드는 비율(1 = 바 전체)
+		JM_API extern const FName FontSizeChat;			// FontSize_Chat — 채팅 글자
+		JM_API extern const FName ChatNormal;			// Chat_Normal — 채팅 글자색
+		JM_API extern const FName ChatSystem;			// Chat_System — 채팅의 시스템 줄 글자색
+		JM_API extern const FName ButtonText;			// ButtonText — 보통 버튼·고르지 않은 탭 글자색
+		JM_API extern const FName SlotEmpty;			// Slot_Empty — 빈 아이템 칸 테두리 색
+		JM_API extern const FName ServerOnline;			// ServerOnline — 로그인 화면 서버 상태 색
+		JM_API extern const FName ServerOffline;		// ServerOffline
+		JM_API extern const FName ServerConnecting;		// ServerConnecting
+		JM_API extern const FName Slot;					// Slot — 아이템 칸 바탕 브러시
+		JM_API extern const FName SlotHover;			// SlotHover — 마우스를 올린 아이템 칸 브러시
+		JM_API extern const FName KeyCap;				// KeyCap — 단축키 글자 받침 브러시
+		JM_API extern const FName FadePanel;			// FadePanel — 게임 화면 위 글자 받침 브러시
 	}
 
 	// Info의 글꼴 객체·글자체만 Key 스타일의 글꼴로 바꾼다(크기·윤곽선·색은 그대로). 글자체는 같은 이름이 있으면 유지한다.

@@ -48,7 +48,7 @@ void UItemSlotWidget::SetItem(const FJMInventoryItem* Item, const FItemTableRow*
 	if (SlotBg)
 	{
 		// 빈 칸은 Slot_Empty 색, 아이템이 있으면 등급 색
-		SlotBg->SetBrushColor(Item && Row ? JMUIStyle::GradeColor(this, static_cast<uint8>(Row->Grade)) : JMUIStyle::Color(this, TEXT("Slot_Empty")));
+		SlotBg->SetBrushColor(Item && Row ? JMUIStyle::GradeColor(this, static_cast<uint8>(Row->Grade)) : JMUIStyle::Color(this, JMUIStyle::Token::SlotEmpty));
 	}
 	if (ImgIcon)
 	{
@@ -159,7 +159,7 @@ void UItemSlotWidget::NativeOnMouseEnter(const FGeometry& InGeometry, const FPoi
 	Super::NativeOnMouseEnter(InGeometry, InMouseEvent);
 	RefreshTooltip();
 	FSlateBrush Brush;
-	if (SlotBg && JMUIStyle::MakeBrush(this, TEXT("SlotHover"), Brush))
+	if (SlotBg && JMUIStyle::MakeBrush(this, JMUIStyle::Token::SlotHover, Brush))
 	{
 		const FLinearColor Color = SlotBg->GetBrushColor();
 		SlotBg->SetBrush(Brush);
@@ -172,7 +172,7 @@ void UItemSlotWidget::NativeOnMouseLeave(const FPointerEvent& InMouseEvent)
 	Super::NativeOnMouseLeave(InMouseEvent);
 	if (Tooltip) Tooltip->Hide();
 	FSlateBrush Brush;
-	if (SlotBg && JMUIStyle::MakeBrush(this, TEXT("Slot"), Brush))
+	if (SlotBg && JMUIStyle::MakeBrush(this, JMUIStyle::Token::Slot, Brush))
 	{
 		const FLinearColor Color = SlotBg->GetBrushColor();
 		SlotBg->SetBrush(Brush);

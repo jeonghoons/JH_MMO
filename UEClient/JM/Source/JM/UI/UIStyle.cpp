@@ -51,6 +51,21 @@ namespace JMUIStyle
 		const FName NamePlayer(TEXT("Name_Player"));
 		const FName NameParty(TEXT("Name_Party"));
 		const FName NameMonster(TEXT("Name_Monster"));
+		const FName BarTrail(TEXT("Bar_Trail"));
+		const FName BarTrailHoldSec(TEXT("Bar_TrailHoldSec"));
+		const FName BarTrailDrainPerSec(TEXT("Bar_TrailDrainPerSec"));
+		const FName FontSizeChat(TEXT("FontSize_Chat"));
+		const FName ChatNormal(TEXT("Chat_Normal"));
+		const FName ChatSystem(TEXT("Chat_System"));
+		const FName ButtonText(TEXT("ButtonText"));
+		const FName SlotEmpty(TEXT("Slot_Empty"));
+		const FName ServerOnline(TEXT("ServerOnline"));
+		const FName ServerOffline(TEXT("ServerOffline"));
+		const FName ServerConnecting(TEXT("ServerConnecting"));
+		const FName Slot(TEXT("Slot"));
+		const FName SlotHover(TEXT("SlotHover"));
+		const FName KeyCap(TEXT("KeyCap"));
+		const FName FadePanel(TEXT("FadePanel"));
 	}
 
 	static const FUIStyleTableRow* FindRow(const UObject* WorldContext, FName Key)
@@ -186,7 +201,7 @@ namespace JMUIStyle
 		}
 		if (Label == nullptr) return;
 		const FLinearColor TextColor = bSelected ? Color(WorldContext, Token::TextHighlight, FLinearColor(1.f, 0.85f, 0.3f))
-			: Color(WorldContext, TEXT("ButtonText"), FLinearColor(0.87f, 0.78f, 0.55f));
+			: Color(WorldContext, Token::ButtonText, FLinearColor(0.87f, 0.78f, 0.55f));
 		Label->SetColorAndOpacity(FSlateColor(TextColor));
 	}
 
@@ -223,7 +238,7 @@ namespace JMUIStyle
 		if (UTextBlock* Label = Cast<UTextBlock>(Button->GetContent()))
 		{
 			Label->SetColorAndOpacity(FSlateColor(bPrimary ? Color(WorldContext, Token::ButtonPrimaryText, FLinearColor(0.08f, 0.06f, 0.03f))
-				: Color(WorldContext, TEXT("ButtonText"), FLinearColor(0.87f, 0.78f, 0.55f))));
+				: Color(WorldContext, Token::ButtonText, FLinearColor(0.87f, 0.78f, 0.55f))));
 			if (bPrimary) Label->SetShadowColorAndOpacity(FLinearColor::Transparent);	// 밝은 바탕 위 어두운 글자는 그림자를 빼야 또렷함
 		}
 	}
@@ -341,13 +356,13 @@ namespace JMUIStyle
 			}
 			else if (UBorder* Border = Cast<UBorder>(Child))
 			{
-				const FName BrushKey = Name == TEXT("Panel") ? FName(TEXT("Window")) : Name == TEXT("SlotBg") ? FName(TEXT("Slot")) : NAME_None;
+				const FName BrushKey = Name == TEXT("Panel") ? FName(TEXT("Window")) : Name == TEXT("SlotBg") ? Token::Slot : NAME_None;
 				FSlateBrush Brush;
 				if (!BrushKey.IsNone() && MakeBrush(Widget, BrushKey, Brush))
 				{
 					Border->SetBrush(Brush);
 					// 칸 테두리는 흰 텍스처에 색을 곱한다 — 빈 칸 색(Slot_Empty), 아이템 칸은 등급 색으로 다시 칠함(UItemSlotWidget)
-					Border->SetBrushColor(BrushKey == TEXT("Slot") ? Color(Widget, TEXT("Slot_Empty")) : FLinearColor::White);
+					Border->SetBrushColor(BrushKey == Token::Slot ? Color(Widget, Token::SlotEmpty) : FLinearColor::White);
 				}
 			}
 			else if (UButton* Button = Cast<UButton>(Child))

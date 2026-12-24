@@ -34,7 +34,7 @@ public:
 	// 스킬의 타격 시점(HitDelayMs ÷ 재생 배율)까지 방향을 유지한다.
 	void LockFacingForSkill(const struct FSkillTableRow& Skill);
 	// 시전 애니메이션 재생 배율. 기본 공격(Slot 0, 또는 SkillTable에 없는 공격)은 서버 스탯 AttackSpeed, 스킬은 1.
-	// 서버도 같은 배율로 행동 시간·판정 시점을 나눈다. (Docs/DECISIONS.md 2026-10-28)
+	// 서버도 같은 배율로 행동 시간·판정 시점을 나눈다. (Docs/Server/Combat.md "이동 잠금")
 	float GetAttackPlayRate(const struct FSkillTableRow* Skill) const;
 	FVector GetDestVelocity() const { return FVector(DestPosition.v_x(), DestPosition.v_y(), DestPosition.v_z()); }
 
@@ -147,6 +147,7 @@ protected:
 	float RemoteExtrapolateMaxSec = 0.3f;
 	double LastNetUpdateTime = 0.0;   // 마지막으로 서버 위치를 받은 시각(월드 시간)
 	float RemoteCatchUpSpeedMul = 0.f;   // 따라잡기 속도 상한 배율(0 = 끔, MC4.1b)
+	float RemoteTurnInterpSpeed = 10.f;
 
 	// 돌진(BeginDash): 시작 시각 전에는 평소대로, 시작하면 DashFrom → DashTo를 시간 비율로
 	bool bDashPending = false;

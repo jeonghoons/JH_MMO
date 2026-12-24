@@ -43,6 +43,7 @@ AJMMyPlayer* UMyCastComponent::GetMyPlayer() const
 void UMyCastComponent::Configure(const FMovementTableRow& Row)
 {
 	AimMinInterval = Row.ServerAimMinIntervalMs / 1000.f;
+	AimAssistRadiusCm = Row.AimAssistRadiusCm;
 }
 
 void UMyCastComponent::TickAim()
@@ -103,9 +104,8 @@ bool UMyCastComponent::ComputeAim(const FSkillTableRow& Skill, FAimResult& Out) 
 		const FVector Start = CamLoc + CamForward * Me->GetCameraBoom()->TargetArmLength;
 		const FVector End = Start + CamForward * (Skill.CastRange + 200.f);
 
-		constexpr float AimAssistRadius = 80.f;   // 크로스헤어가 정확히 맞지 않아도 잡히는 허용 반경
 		TArray<FHitResult> Hits;
-		GetWorld()->SweepMultiByChannel(Hits, Start, End, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(AimAssistRadius), Params);
+		GetWorld()->SweepMultiByChannel(Hits, Start, End, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(AimAssistRadiusCm), Params);
 
 		const ANpcCharacter* Best = nullptr;
 		float BestDistSq = TNumericLimits<float>::Max();
@@ -180,6 +180,11 @@ bool UMyCastComponent::ComputeAim(const FSkillTableRow& Skill, FAimResult& Out) 
 bool UMyCastComponent::IsMoveLocked() const
 {
 	return GetWorld() != nullptr && GetWorld()->GetTimeSeconds() < MoveLockUntil;
+}
+
+bool UMyCastComponent::IsCasting() const
+{
+	return IsMoveLocked() || (GetWorld() != nullptr && GetWorld()->GetTimeSeconds() < LocalActionUntil);
 }
 
 void UMyCastComponent::ShowSkillIndicator(const FSkillTableRow& Skill, const FAimResult& Aim, float FillSec)
@@ -606,12 +611,12 @@ void UMyCastComponent::BeginLocalAim(int32 Slot)
 	LastAimOnTime = Now;
 	AimStartTime = Now;
 	AimMaxMs = Skill->AimMaxMs;
+	NextDecalSweepTime = 0.0;   // 조준을 시작한 첫 프레임에 바로 끈다
 	bAiming = true;
 	AimingSlot = Slot;
 	if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me))
 		NetManager->SendSkillAim(Slot, true, ++AimSeq);
 	Me->SetSkillAiming(SkillId);   // 이동 속도 배율을 바로 적용(서버 예산과 같은 배율)
-	NextDecalSweepTime = 0.0;   // 조준을 시작한 첫 프레임에 바로 끈다
 }
 
 void UMyCastComponent::EndLocalAim(bool bSendOff)

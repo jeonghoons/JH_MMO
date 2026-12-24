@@ -18,6 +18,11 @@ struct FMovementTableRow : public FTableRowBase
 
 	// 3인칭 마우스 회전 카메라(검은사막 방식): 카메라 거리, 시작 피치(음수 = 아래로 내려다봄), 피치 제한, 마우스 감도
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float CameraArmLengthCm = 450.f;
+	// 마우스 휠 줌: 거리 범위, 휠 한 칸에 바뀌는 거리, 목표 거리로 따라가는 보간 속도(클수록 빠름). 시작 거리는 CameraArmLengthCm
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float CameraZoomMinCm = 250.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float CameraZoomMaxCm = 700.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float CameraZoomStepCm = 50.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float CameraZoomInterpSpeed = 10.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float CameraDefaultPitchDeg = -15.f;
 	// 크로스헤어를 화면 중앙에 두고 캐릭터를 화면 아래쪽에 보이게 하기 위해 카메라 피벗을 캐릭터 위로 올린다(검은사막 방식).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float CameraPivotHeightCm = 150.f;
@@ -32,6 +37,8 @@ struct FMovementTableRow : public FTableRowBase
 	// 이동 동기화(S1): 이동 중 위치 전송 주기, 원격 캐릭터 보간 속도·순간이동 거리·외삽 시간 상한
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MoveSendIntervalMs = 200;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RemoteInterpSpeed = 10.f;
+	// 원격 캐릭터가 서버 yaw로 도는 보간 속도(클수록 빠름)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RemoteTurnInterpSpeed = 10.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RemoteSnapDistCm = 500.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 RemoteExtrapolateMaxMs = 300;
 	// MC4.1b: 이동 중 속도 방향이 마지막 송신 때보다 이 각도(°)를 넘게 바뀌면 바로 보낸다(0 = 끔)
@@ -62,4 +69,6 @@ struct FMovementTableRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 AutoWalkStuckMs = 1000;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float PickMaxDistCm = 3000.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float PickScreenRadiusPx = 40.f;
+	// 대상 지정 스킬의 조준 보조: 크로스헤어 레이에서 이 반경 안의 몬스터를 대상으로 잡는다(클라 전용 — 사거리·대상 검증은 서버)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) float AimAssistRadiusCm = 80.f;
 };

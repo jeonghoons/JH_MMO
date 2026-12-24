@@ -152,9 +152,15 @@ void UMyInteractionComponent::Interact()
 	// 누르는 순간의 위치로 다시 고른다(안내는 0.1초 전 것일 수 있다). 거리·소유권·빈 칸 검증은 서버가 하고 거부는 시스템 메시지로 온다.
 	UpdateInteractPrompt();
 	if (InteractNpcId != 0 && InteractWithNpc(InteractNpcId)) return;
-	// 포털(L5): 요청만 보낸다. 받아들여지면 SC_TELEPORT가 오고, 거부(시전 중·재사용 대기 등)는 응답이 없다.
+	// 포털(L5): 요청만 보낸다. 받아들여지면 같은 Room 안은 SC_TELEPORT, 다른 Room은 SC_ROOM_CHANGE가 온다.
+	// 거부는 이동 거부(SC_MOVE_RESULT)만 알려 준다. 시전 중에는 서버가 응답 없이 버리므로 여기서 안내하고 보내지 않는다.
 	if (InteractPortalId != 0)
 	{
+		if (Me->CastComp->IsCasting())
+		{
+			if (UJMUIManager* UIManager = GetUIManager()) UIManager->ShowSystemMessage(FText::FromString(TEXT("시전 중에는 포털을 이용할 수 없습니다.")));
+			return;
+		}
 		if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me)) NetManager->SendPortal(InteractPortalId);
 		return;
 	}
@@ -242,6 +248,10 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 	const FVector MyLocation = Me->GetActorLocation();
 	const float MaxDistSq = FMath::Square(PickMaxDistCm);
 	const FVector Cursor(ScreenPos.X, ScreenPos.Y, 0.f);
+	FVector CamLoc;
+	FRotator CamRot;
+	PC->GetPlayerViewPoint(CamLoc, CamRot);
+	const FVector CamRight = FRotationMatrix(CamRot).GetUnitAxis(EAxis::Y);
 
 	// 몸(발~머리)을 화면에 투영한 선분과 커서의 거리. 키가 큰 대상도 몸 어디를 눌러도 잡힌다(충돌 설정에 기대지 않음).
 	// 가까운 대상은 몸 폭이 허용 거리보다 넓어 어깨 끝이 빠지므로, 몸 반경(BodyRadiusCm)이 화면에서 차지하는 만큼 허용 거리를 넓힌다.
@@ -249,10 +259,6 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 	{
 		if (FVector::DistSquared(MyLocation, Bottom) > MaxDistSq) return;
 		FVector2D A, B;
-	FVector CamLoc;
-	FRotator CamRot;
-	PC->GetPlayerViewPoint(CamLoc, CamRot);
-	const FVector CamRight = FRotationMatrix(CamRot).GetUnitAxis(EAxis::Y);
 		if (!PC->ProjectWorldLocationToScreen(Bottom, A, true) || !PC->ProjectWorldLocationToScreen(Top, B, true)) return;
 		const float Dist = FMath::PointDistToSegment(Cursor, FVector(A.X, A.Y, 0.f), FVector(B.X, B.Y, 0.f));
 		float BodyPx = 0.f;
@@ -276,13 +282,13 @@ FPickResult UMyInteractionComponent::PickAtScreen(const FVector2D& ScreenPos) co
 		const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 90.f;
 		OutBottom = Character->GetActorLocation() - FVector(0.f, 0.f, HalfHeight);
 		OutTop = Character->GetActorLocation() + FVector(0.f, 0.f, HalfHeight);
+		OutRadiusCm = Capsule ? Capsule->GetScaledCapsuleRadius() : 0.f;
 	};
 
 	// NPC: 하는 일이 있는 것만(F 안내와 같은 기준)
 	for (const TPair<int32, TObjectPtr<AJMCharacterBase>>& Pair : ObjectManager->GetNpcs())
 	{
 		if (Pair.Value == nullptr || ObjectManager->GetNpcKind(Pair.Key) == static_cast<int32>(Protocol::NPC_KIND_NONE)) continue;
-		OutRadiusCm = Capsule ? Capsule->GetScaledCapsuleRadius() : 0.f;
 		FVector Bottom, Top;
 		float RadiusCm = 0.f;
 		Body(Pair.Value.Get(), Bottom, Top, RadiusCm);

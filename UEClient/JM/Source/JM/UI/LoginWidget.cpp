@@ -313,9 +313,9 @@ void ULoginWidget::RefreshServerStatus()
 	if (ImgServerDot)
 	{
 		ImgServerDot->SetColorAndOpacity(
-			State == 1 ? JMUIStyle::Color(this, TEXT("ServerOnline"), FLinearColor(0.1f, 0.8f, 0.2f))
-			: State == 2 ? JMUIStyle::Color(this, TEXT("ServerConnecting"), FLinearColor(0.95f, 0.6f, 0.1f))
-			: JMUIStyle::Color(this, TEXT("ServerOffline"), FLinearColor(0.85f, 0.15f, 0.1f)));
+			State == 1 ? JMUIStyle::Color(this, JMUIStyle::Token::ServerOnline, FLinearColor(0.1f, 0.8f, 0.2f))
+			: State == 2 ? JMUIStyle::Color(this, JMUIStyle::Token::ServerConnecting, FLinearColor(0.95f, 0.6f, 0.1f))
+			: JMUIStyle::Color(this, JMUIStyle::Token::ServerOffline, FLinearColor(0.85f, 0.15f, 0.1f)));
 	}
 	if (TxtServerStatus)
 	{

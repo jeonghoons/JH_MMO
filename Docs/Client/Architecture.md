@@ -44,6 +44,7 @@ Input Action의 키는 `Content/Input/IMC_Default`에 매핑돼 있습니다. �
 |---|---|---|
 | W·A·S·D, 방향키 | `IA_Move` | 이동. 자동 걷기를 멈춤 |
 | 마우스 이동 | `IA_MouseLook` | 카메라 회전 |
+| 마우스 휠 | 없음(`BindKey`) | 카메라 거리. 커서가 보이면 바뀌지 않음 |
 | 좌클릭 | `IA_Attack` | 기본 공격, 조준 중이면 스킬 확정. 커서가 보이면 공격하지 않음 |
 | 우클릭 | `IA_CancelAim` | 조준 취소. 커서가 보이면 NPC·포털 자동 걷기, 플레이어 메뉴 |
 | 1~5 | `IA_Skill1`, `IA_QuickSlot2`~`5` | 액티브 칸. 근접 스킬은 바로 시전, 활 스킬은 조준([Combat.md](../Design/Combat.md)), 소비 아이템은 사용 |
@@ -53,5 +54,5 @@ Input Action의 키는 `Content/Input/IMC_Default`에 매핑돼 있습니다. �
 | K | `IA_Auction` | 경매 창 조회 모드 |
 | L | `IA_Quest` | 퀘스트 목록 |
 
-- 왼쪽 `Ctrl`(커서 모드 켜고 끄기), 왼쪽 `Alt`(누르는 동안 둘러보기), `Esc`(플레이어 메뉴·시스템 메뉴 닫기)는 Input Action이 아니라 `AJMPlayerController`의 `BindKey`로 묶습니다.
-- `IA_Trade`(T)·`IA_PartyInvite`(G)는 `IMC_Default`에 키가 매핑된 채 남아 있지만 C++에서 바인딩하지 않아 눌러도 아무 일이 없습니다. 거래·파티 초대는 플레이어 메뉴에서 엽니다.
+- 왼쪽 `Ctrl`(커서 모드 켜고 끄기), 왼쪽 `Alt`(누르는 동안 둘러보기), `Esc`(플레이어 메뉴·시스템 메뉴 닫기), 마우스 휠은 Input Action이 아니라 `AJMPlayerController`의 `BindKey`로 묶습니다.
+- 거래·파티 초대는 단축키 없이 플레이어 메뉴에서 엽니다.

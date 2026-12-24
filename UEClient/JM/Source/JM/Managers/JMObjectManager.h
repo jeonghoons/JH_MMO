@@ -205,6 +205,7 @@ private:
 		uint32 AttackSeq = 0;
 		uint32 AimSeq = 0;
 		TMap<int32, double> SkillCooldownEnd; // 스킬 ID → 끝 시각(FPlatformTime::Seconds)
+		float CameraZoomCm = 0.f;             // 맞춰 둔 카메라 거리(0 = 없음)
 		double RecvSec = 0.0;                 // SC_ROOM_CHANGE를 받은 시각
 		double EnterSentSec = 0.0;            // CS_ENTER_ROOM을 보낸 시각
 	};

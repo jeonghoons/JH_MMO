@@ -597,6 +597,12 @@ void UJMNetworkManager::ReturnToLogin(const FText& Message)
 	SwitchGameMapLevel(FName("DevMap"));
 }
 
+void UJMNetworkManager::HandleLogin(int32 ObjectId, const FString& MapName)
+{
+	NetworkId = ObjectId;
+	EnterGame(MapName);
+}
+
 void UJMNetworkManager::EnterGame(const FString& MapName)
 {
 	// 들어갈 레벨은 서버가 정한다(ServerConfig [World] MapName → SC_LOGIN map_name, D-185).

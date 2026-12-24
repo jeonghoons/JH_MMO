@@ -44,7 +44,7 @@ public:
 
 	// 패킷별 송신 함수. 패킷 구성과 FSendBuffer 생성은 이 함수들에서만 한다.
 	void SendLogin(const FString& AccountId, const FString& AccountPw);
-	void SendSignUp(const FString& AccountId, const FString& AccountPw, int32 PlayerType);   // PlayerType = Protocol::PlayerType (전사/궁수)
+	void SendSignUp(const FString& AccountId, const FString& AccountPw, int32 PlayerType);   // PlayerType = Protocol::PlayerType (체형 남/여)
 	void SendEnterRoom();
 	// CorrectionSeq: 서버에게서 받은 마지막 내 위치 보정 순번(S1). 서버는 순번이 다른 이동을 버린다.
 	void SendMove(const Protocol::PositionInfo& PosInfo, bool bForce, uint32 CorrectionSeq);
@@ -63,7 +63,6 @@ public:
 	// A3.6: 소비 아이템 사용(ItemDbId 0이면 서버가 ItemId 종류 중에서 고른다), 액티브 칸 배치(Slot 1~5, ItemId 0 = 비우기)
 	void SendUseItem(int64 ItemDbId, int32 ItemId);
 	void SendSetQuickSlot(int32 Slot, int32 ItemId);
-	// A6.3a: 1:1 거래. 요청(대상 오브젝트 id)·응답·제시 전체 교체(아이템 = (ItemDbId, 수량))·잠금·확정·취소. 검증은 서버가 한다
 	// 상점 NPC(L4). 거리·거래 중·골드·빈 칸 검증은 서버가 한다. 성공은 SC_SHOP_OPEN / SC_INVENTORY_UPDATE, 거부는 SC_ITEM_RESULT
 	void SendShopOpen(int32 NpcId);
 	void SendShopBuy(int32 NpcId, int32 ItemId, int32 Count);
@@ -79,6 +78,7 @@ public:
 	void SendMailClaim(int32 NpcId, int64 MailId);
 	// 퀘스트 수락·완료 요청 하나(Q1, D-264): 어느 쪽인지는 서버가 내 퀘스트 상태로 정한다. NpcId = 퀘스트 NPC의 오브젝트 id
 	void SendQuestRequest(int32 NpcId, int32 QuestId);
+	// A6.3a: 1:1 거래. 요청(대상 오브젝트 id)·응답·제시 전체 교체(아이템 = (ItemDbId, 수량))·잠금·확정·취소. 검증은 서버가 한다
 	void SendTradeRequest(int32 TargetId);
 	void SendTradeRespond(bool bAccept);
 	void SendTradeSetOffer(const TArray<TPair<int64, int64>>& Items, int64 Gold);
@@ -89,16 +89,18 @@ public:
 	void SendPartyInvite(int32 TargetId, const FString& TargetName);
 	void SendPartyRespond(bool bAccept);
 	void SendPartyLeave();
-	// 스킬 조준 켜기/끄기(MC4.2d-1). 상태가 바뀔 때만, Seq는 보낼 때마다 1씩 올린 값. 확정(공격)은 서버가 함께 해제하므로 끄기를 보내지 않는다
 	// 부활 요청(A2.4). 사망 여부·대기 시간은 서버가 검증하고, 받아들이면 SC_REVIVE가 온다
 	void SendRevive();
-	// 포털 사용 요청(L5, D-203). 거리·상태는 서버가 검증하고, 받아들이면 SC_TELEPORT가 온다(거부는 응답 없음)
+	// 포털 사용 요청(L5, D-203). 거리·상태는 서버가 검증하고, 받아들이면 같은 Room 안은 SC_TELEPORT, 다른 Room은 SC_ROOM_CHANGE가 온다. 거부는 이동 거부(SC_MOVE_RESULT)만 알려 주고 나머지는 응답이 없다
 	void SendPortal(int32 PortalId);
-	void SendSkillAim(int32 Slot, bool bActive, uint32 Seq);   // Part = Protocol::EquipPart(1~7), ItemId 0 = 해제. 검증은 서버가 한다
+	// 스킬 조준 켜기/끄기(MC4.2d-1). 상태가 바뀔 때만, Seq는 보낼 때마다 1씩 올린 값. 확정(공격)은 서버가 함께 해제하므로 끄기를 보내지 않는다
+	void SendSkillAim(int32 Slot, bool bActive, uint32 Seq);
 
 public:
-	// 서버가 로그인 응답(SC_LOGIN map_name)으로 알려 준 레벨을 연다(D-185). 레벨은 /Game/Maps/<이름>에 있어야 한다.
-	void EnterGame(const FString& MapName);
+	// 로그인 성공(SC_LOGIN): 내 오브젝트 id를 적고 서버가 알려 준 레벨에 들어간다
+	void HandleLogin(int32 ObjectId, const FString& MapName);
+	// 내 오브젝트 id(로그인 전·연결을 닫은 뒤에는 -1)
+	int32 GetNetworkId() const { return NetworkId; }
 	// 연결을 닫고 로그인 화면(레벨)으로 돌아가 Message를 시스템 메시지로 보여준다(SC_KICK, 게임 중 연결 끊김 — A2.7).
 	// 로그인 레벨의 LoginGameMode가 서버에 다시 연결한다.
 	void ReturnToLogin(const FText& Message);
@@ -109,8 +111,6 @@ public:
 	void SwitchGameMapLevel(FName LevelToLoad, bool bRoomTravel = false);
 
 public:
-	int32 NetworkId = -1;
-
 	// 시험용 자동 로그인(ULoginWidget::TryTestAutoLogin)을 이미 시도했는지. 로그인 화면으로 돌아왔을 때(SC_KICK 등) 되풀이하지 않게 한다.
 	bool bTestAutoLoginTried = false;
 
@@ -132,6 +132,11 @@ public:
 	float ConnectTimeoutSec = 5.f;
 
 private:
+	// 서버가 로그인 응답(SC_LOGIN map_name)으로 알려 준 레벨을 연다(D-185). 레벨은 /Game/Maps/<이름>에 있어야 한다.
+	void EnterGame(const FString& MapName);
+
+	int32 NetworkId = -1;
+
 	// 접속 시도의 결과를 게임 스레드에서 반영한다. Socket은 성공일 때만 유효하다.
 	void FinishConnect(FSocket* Socket, int32 Result);
 

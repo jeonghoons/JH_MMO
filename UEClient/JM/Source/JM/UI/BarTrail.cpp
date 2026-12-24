@@ -12,6 +12,8 @@ void FBarTrail::Attach(UUserWidget* Owner, UProgressBar* MainBar)
 {
 	if (MainBar == nullptr || Trail.IsValid()) return;
 	Main = MainBar;		// 지연 바를 못 만들어도 본 바 값은 SetPercent로 맞춘다
+	HoldSeconds = JMUIStyle::Value(Owner, JMUIStyle::Token::BarTrailHoldSec, HoldSeconds);
+	DrainPerSecond = JMUIStyle::Value(Owner, JMUIStyle::Token::BarTrailDrainPerSec, DrainPerSecond);
 	if (Owner == nullptr || Owner->WidgetTree == nullptr) return;
 	UPanelWidget* Parent = MainBar->GetParent();
 	if (Parent == nullptr) return;
@@ -28,7 +30,7 @@ void FBarTrail::Attach(UUserWidget* Owner, UProgressBar* MainBar)
 	// 틀은 아래(지연 바)에, 본 바는 채움만 — 그래야 지연 바가 본 바 뒤로 보인다
 	JMUIStyle::StyleBar(Owner, TrailBar, true);
 	JMUIStyle::StyleBar(Owner, MainBar, false);
-	TrailBar->SetFillColorAndOpacity(JMUIStyle::Color(Owner, TEXT("Bar_Trail"), FLinearColor(1.f, 0.9f, 0.75f, 0.85f)));
+	TrailBar->SetFillColorAndOpacity(JMUIStyle::Color(Owner, JMUIStyle::Token::BarTrail, FLinearColor(1.f, 0.9f, 0.75f, 0.85f)));
 	TrailBar->SetVisibility(ESlateVisibility::HitTestInvisible);
 	Trail = TrailBar;
 	Apply();

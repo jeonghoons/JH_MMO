@@ -203,8 +203,7 @@ void FPacketHandler::Handle_SC_LOGIN(TSharedPtr<FNetworkSession>& session, Proto
 
     if (UJMNetworkManager* NetManager = session->OwnerNetwork.Get())
     {
-        NetManager->NetworkId = pkt.object_info().id();
-		NetManager->EnterGame(UTF8_TO_TCHAR(pkt.map_name().c_str()));
+        NetManager->HandleLogin(pkt.object_info().id(), UTF8_TO_TCHAR(pkt.map_name().c_str()));
     }
 }
 

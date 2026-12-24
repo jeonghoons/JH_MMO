@@ -23,6 +23,7 @@ private:
 	float Shown = 1.f;		// 지연 바 값(Target 이상)
 	float Hold = 0.f;		// 줄어들기 시작할 때까지 남은 초
 	bool bHasValue = false;	// 첫 값은 지연 없이 맞춘다
-	static constexpr float HoldSeconds = 0.4f;
-	static constexpr float DrainPerSecond = 0.8f;	// 1초에 바 80%만큼 줄어듦
+	// UIStyleTable의 Bar_TrailHoldSec·Bar_TrailDrainPerSec(Attach가 읽음). 여기 값은 행이 없을 때의 대비용이다
+	float HoldSeconds = 0.4f;
+	float DrainPerSecond = 0.8f;	// 1초에 바 80%만큼 줄어듦
 };

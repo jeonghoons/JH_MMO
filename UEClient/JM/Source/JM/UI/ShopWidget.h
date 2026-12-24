@@ -79,6 +79,8 @@ private:
 	int32 SelectedItemId = 0;
 	// 수량 칸을 맞춰 둔 판매 후보
 	int64 SellCountFor = 0;
+	// 칸의 글자를 코드가 고치는 중(바뀜 이벤트가 다시 들어오지 않게)
+	bool bEditingText = false;
 	FDelegateHandle ShopChangedHandle;
 	FDelegateHandle InventoryChangedHandle;
 };

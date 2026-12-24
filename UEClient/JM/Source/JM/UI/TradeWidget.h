@@ -108,6 +108,9 @@ private:
 	void OnGoldCommitted(const FText& Text, ETextCommit::Type CommitMethod);
 	UFUNCTION()
 	void OnCountCommitted(const FText& Text, ETextCommit::Type CommitMethod);
+	// 골드·수량 칸 글자가 바뀔 때마다 숫자만 남긴다
+	UFUNCTION()
+	void OnNumberChanged(const FText& Text);
 
 	UPROPERTY()
 	TArray<TObjectPtr<UItemSlotWidget>> MySlots;
@@ -117,5 +120,7 @@ private:
 	// 고른 칸(이름 표시·수량 변경 대상). bSelectedMine = 내 제시의 칸인지
 	int64 SelectedDbId = 0;
 	bool bSelectedMine = false;
+	// 칸의 글자를 코드가 고치는 중(바뀜 이벤트가 다시 들어오지 않게)
+	bool bEditingText = false;
 	FDelegateHandle TradeChangedHandle;
 };

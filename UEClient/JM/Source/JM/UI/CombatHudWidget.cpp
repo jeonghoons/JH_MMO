@@ -28,7 +28,7 @@ void UCombatHudWidget::NativeOnInitialized()
 	JMUIStyle::StyleBar(this, ExpBar);
 
 	// 퀘스트 추적기: 오른쪽이 어둡고 왼쪽으로 사라지는 받침
-	TrackerBg = JMUIStyle::WrapInBorder(this, TxtQuestTracker, TEXT("FadePanel"), FMargin(48.f, 8.f, 14.f, 10.f));
+	TrackerBg = JMUIStyle::WrapInBorder(this, TxtQuestTracker, JMUIStyle::Token::FadePanel, FMargin(48.f, 8.f, 14.f, 10.f));
 
 	// 상호작용 안내: [키 상자 F] + 글 — 안내 문구 앞의 "[F] "는 SetInteractPrompt가 떼어 키 상자에 넣는다
 	if (TxtInteract && WidgetTree)
@@ -37,7 +37,7 @@ void UCombatHudWidget::NativeOnInitialized()
 		if (JMUIStyle::ReplaceInParent(TxtInteract, Box))
 		{
 			FSlateBrush KeyBrush;
-			if (JMUIStyle::MakeBrush(this, TEXT("KeyCap"), KeyBrush))
+			if (JMUIStyle::MakeBrush(this, JMUIStyle::Token::KeyCap, KeyBrush))
 			{
 				UBorder* KeyCap = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 				KeyCap->SetBrush(KeyBrush);

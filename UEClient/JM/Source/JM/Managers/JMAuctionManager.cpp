@@ -422,8 +422,11 @@ void UJMAuctionManager::Close()
 	if (UJMUIManager* UIManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMUIManager>() : nullptr)
 	{
 		UIManager->SetWidgetVisible(WidgetNames::Auction, false);
-		// NPC 모드에서 함께 연 인벤토리 창도 닫는다(상점과 같은 규칙).
-		if (bWasAtNpc) UIManager->SetWidgetVisible(WidgetNames::Inventory, false);
+		// NPC 모드에서 함께 연 인벤토리 창도 닫는다(상점과 같은 규칙). 거래·상점이 열려서 닫히는 것이면 그 창이 인벤토리를 쓰므로 남긴다.
+		const UJMTradeManager* Trade = GetGameInstance()->GetSubsystem<UJMTradeManager>();
+		const UJMShopManager* Shop = GetGameInstance()->GetSubsystem<UJMShopManager>();
+		const bool bInventoryInUse = (Trade && (Trade->IsOffering() || Trade->GetState() == EJMTradeState::Confirming)) || (Shop && Shop->IsOpen());
+		if (bWasAtNpc && !bInventoryInUse) UIManager->SetWidgetVisible(WidgetNames::Inventory, false);
 	}
 	OnAuctionChanged.Broadcast();
 }

@@ -1,6 +1,7 @@
 ﻿#include "UI/ShopWidget.h"
 #include "UI/WindowFrame.h"
 #include "UI/UIStyle.h"
+#include "UI/NumberInput.h"
 #include "UI/ItemSlotWidget.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
@@ -10,6 +11,12 @@
 #include "Managers/JMDataManager.h"
 #include "Managers/JMInventoryManager.h"
 #include "Managers/JMShopManager.h"
+
+namespace
+{
+	// 서버 수량 상한(MaxStack × 칸 수)보다 큰 값은 어차피 거부된다. 표시 계산이 넘치지 않게만 막는다.
+	constexpr int64 ShopCountMax = 100000;
+}
 
 UJMShopManager* UShopWidget::GetShopManager() const
 {
@@ -59,10 +66,7 @@ void UShopWidget::NativeDestruct()
 int32 UShopWidget::ReadCount(const UEditableTextBox* Box) const
 {
 	if (Box == nullptr) return 1;
-	const FString Text = Box->GetText().ToString().TrimStartAndEnd();
-	if (!Text.IsNumeric()) return 0;
-	// 서버 수량 상한(MaxStack × 칸 수)보다 큰 값은 어차피 거부된다. 표시 계산이 넘치지 않게만 막는다.
-	return static_cast<int32>(FMath::Clamp<int64>(FCString::Atoi64(*Text), 0, 100000));
+	return static_cast<int32>(JMNumberInput::Parse(Box->GetText().ToString(), ShopCountMax));
 }
 
 void UShopWidget::OnShopChanged()
@@ -210,5 +214,11 @@ void UShopWidget::OnCloseClicked()
 
 void UShopWidget::OnCountChanged(const FText& Text)
 {
+	if (bEditingText) return;
+	{
+		TGuardValue<bool> Guard(bEditingText, true);
+		JMNumberInput::KeepDigits(EditBuyCount, ShopCountMax);
+		JMNumberInput::KeepDigits(EditSellCount, ShopCountMax);
+	}
 	Refresh();
 }

@@ -6,7 +6,7 @@
 
 class UParticleSystem;
 
-// FX 라이브러리 손질용 Cascade 편집 도우미(에디터 전용, Docs/FX_CATALOG.md 4단계).
+// FX 라이브러리 손질용 Cascade 편집 도우미(에디터 전용).
 // UParticleSystem::Emitters·UParticleEmitter::LODLevels·UParticleLODLevel::Modules는 EditAnywhere/BlueprintVisible이 아니라
 // 에디터 Python(get_editor_property)에서 읽고 쓸 수 없다. 여기서 구조 읽기·이미터 제거·켬/끔·모듈 꺼내기만 하고,
 // 모듈 프로퍼티(본 이름·메시·머티리얼)는 EditAnywhere라 Python(jm_kit.fx_fix)이 직접 고친다. jm_mcp KitTools가 감싼다.

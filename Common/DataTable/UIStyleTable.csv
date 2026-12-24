@@ -45,6 +45,8 @@ Text_ShadowStrong,,None,"(R=0,G=0,B=0,A=230)",,0,0
 ShadowOffset,,None,"(R=255,G=255,B=255,A=255)",,0,1
 ButtonPrimaryText,,None,"(R=38,G=28,B=14,A=255)",,0,0
 Bar_Trail,,None,"(R=255,G=232,B=190,A=215)",,0,0
+Bar_TrailHoldSec,,None,"(R=255,G=255,B=255,A=255)",,0,0.4
+Bar_TrailDrainPerSec,,None,"(R=255,G=255,B=255,A=255)",,0,0.8
 FontSize_Chat,,None,"(R=255,G=255,B=255,A=255)",,0,18
 Chat_Normal,,None,"(R=236,G=230,B=218,A=255)",,0,0
 Chat_System,,None,"(R=201,G=163,B=95,A=255)",,0,0

@@ -51,7 +51,7 @@ void UChatWidget::AddChatMessage(const FString& SenderName, const FString& Messa
 		JMUIStyle::ApplyFont(this, FontInfo, JMUIStyle::Body);   // 공용 글꼴(D-270)
 
 		// 2. 글씨 크기(토큰 FontSize_Chat)
-		FontInfo.Size = FMath::RoundToInt(JMUIStyle::Value(this, TEXT("FontSize_Chat"), 18.f));
+		FontInfo.Size = FMath::RoundToInt(JMUIStyle::Value(this, JMUIStyle::Token::FontSizeChat, 18.f));
 
 		// 3. 글씨 윤곽선(Outline) 설정
 		FontInfo.OutlineSettings.OutlineSize = 1; // 윤곽선 두께 (1~2 추천)
@@ -61,7 +61,7 @@ void UChatWidget::AddChatMessage(const FString& SenderName, const FString& Messa
 		NewChatBlock->SetFont(FontInfo);
 		// 글씨 색(UI11 채널 색): 경매·퀘스트 알림 줄은 Chat_System, 사람의 말은 Chat_Normal
 		const bool bSystemLine = SenderName == TEXT("경매") || SenderName == TEXT("퀘스트");
-		NewChatBlock->SetColorAndOpacity(FSlateColor(JMUIStyle::Color(this, bSystemLine ? TEXT("Chat_System") : TEXT("Chat_Normal"), FLinearColor::White)));
+		NewChatBlock->SetColorAndOpacity(FSlateColor(JMUIStyle::Color(this, bSystemLine ? JMUIStyle::Token::ChatSystem : JMUIStyle::Token::ChatNormal, FLinearColor::White)));
 
 		// (선택 사항) 가독성을 극대화하기 위해 글씨 뒤에 옅은 그림자 추가
 		NewChatBlock->SetShadowOffset(FVector2D(1.0f, 1.0f));
@@ -100,11 +100,11 @@ void UChatWidget::NativeOnInitialized()
 	if (ChatHistoryBox)
 	{
 		// 늘 떠 있는 판이라 반쯤만 진하게(게임 화면을 덜 가림)
-		if (UBorder* Back = JMUIStyle::WrapInBorder(this, ChatHistoryBox->GetParent(), TEXT("FadePanel"), FMargin(10.f, 8.f, 40.f, 8.f)))
+		if (UBorder* Back = JMUIStyle::WrapInBorder(this, ChatHistoryBox->GetParent(), JMUIStyle::Token::FadePanel, FMargin(10.f, 8.f, 40.f, 8.f)))
 		{
 			// FadePanel은 오른쪽이 진한 그림 — 채팅은 글이 왼쪽이라 좌우를 뒤집어 왼쪽을 진하게
 			FSlateBrush Brush;
-			if (JMUIStyle::MakeBrush(this, TEXT("FadePanel"), Brush))
+			if (JMUIStyle::MakeBrush(this, JMUIStyle::Token::FadePanel, Brush))
 			{
 				Brush.Mirroring = ESlateBrushMirrorType::Horizontal;
 				Back->SetBrush(Brush);
@@ -112,7 +112,7 @@ void UChatWidget::NativeOnInitialized()
 			Back->SetBrushColor(FLinearColor(1.f, 1.f, 1.f, 0.6f));
 		}
 	}
-	if (ChatInput) JMUIStyle::WrapInBorder(this, ChatInput, TEXT("KeyCap"), FMargin(8.f, 4.f));   // 어두운 판 + 금 테두리
+	if (ChatInput) JMUIStyle::WrapInBorder(this, ChatInput, JMUIStyle::Token::KeyCap, FMargin(8.f, 4.f));   // 어두운 판 + 금 테두리
 }
 
 void UChatWidget::NativeConstruct()

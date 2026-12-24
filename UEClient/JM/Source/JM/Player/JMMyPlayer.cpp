@@ -101,6 +101,11 @@ void AJMMyPlayer::PossessedBy(AController* NewController)
 	}
 
 	CameraBoom->TargetArmLength = Row->CameraArmLengthCm;
+	CameraZoomCm = Row->CameraArmLengthCm;
+	CameraZoomMinCm = Row->CameraZoomMinCm;
+	CameraZoomMaxCm = Row->CameraZoomMaxCm;
+	CameraZoomStepCm = Row->CameraZoomStepCm;
+	CameraZoomInterpSpeed = Row->CameraZoomInterpSpeed;
 	CameraBoom->TargetOffset = FVector(0.f, 0.f, Row->CameraPivotHeightCm);
 	CameraBoom->SocketOffset = FVector(0.f, Row->CameraShoulderOffsetCm, 0.f);
 	LookSensitivityYaw = Row->LookSensitivityYaw;
@@ -182,6 +187,9 @@ void AJMMyPlayer::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	// 카메라 줌은 쓰러진 상태에서도 된다
+	CameraBoom->TargetArmLength = FMath::FInterpTo(CameraBoom->TargetArmLength, CameraZoomCm, DeltaTime, CameraZoomInterpSpeed);
+
 	// F 안내·커서 모양(0.1초마다)·직선 자동 걷기(UMyInteractionComponent). 순서: 상호작용 → 조준 → 이동 송신
 	Interaction->TickInteraction(DeltaTime);
 
@@ -251,6 +259,12 @@ void AJMMyPlayer::Look(const FInputActionValue& Value)
 		AddControllerYawInput(LookAxisVector.X * LookSensitivityYaw);
 		AddControllerPitchInput(LookAxisVector.Y * LookSensitivityPitch);
 	}
+}
+
+void AJMMyPlayer::ZoomCamera(int32 Steps)
+{
+	if (const UJMUIManager* UIManager = GetUIManager(); UIManager && UIManager->IsCursorShown()) return;
+	CameraZoomCm = FMath::Clamp(CameraZoomCm + Steps * CameraZoomStepCm, CameraZoomMinCm, CameraZoomMaxCm);
 }
 
 void AJMMyPlayer::ApplyServerCorrection(const Protocol::PositionInfo& ServerPos, uint32 Seq)
@@ -438,13 +452,20 @@ void AJMMyPlayer::ResetForRoomChange()
 	Interaction->ResetForRoomChange();
 }
 
-void AJMMyPlayer::GetTravelState(uint32& OutAttackSeq, uint32& OutAimSeq, TMap<int32, double>& OutSkillCooldownEnd) const
+void AJMMyPlayer::GetTravelState(uint32& OutAttackSeq, uint32& OutAimSeq, TMap<int32, double>& OutSkillCooldownEnd, float& OutCameraZoomCm) const
 {
+	OutCameraZoomCm = CameraZoomCm;
 	CastComp->GetTravelState(OutAttackSeq, OutAimSeq, OutSkillCooldownEnd);
 }
 
-void AJMMyPlayer::ApplyTravelState(uint32 InCorrectionSeq, uint32 InAttackSeq, uint32 InAimSeq, const TMap<int32, double>& InSkillCooldownEnd)
+void AJMMyPlayer::ApplyTravelState(uint32 InCorrectionSeq, uint32 InAttackSeq, uint32 InAimSeq, const TMap<int32, double>& InSkillCooldownEnd, float InCameraZoomCm)
 {
+	// 맞춰 둔 카메라 거리로 바로 시작한다(새 레벨에서 기본 거리부터 움직이지 않게)
+	if (InCameraZoomCm > 0.f)
+	{
+		CameraZoomCm = InCameraZoomCm;
+		CameraBoom->TargetArmLength = InCameraZoomCm;
+	}
 	// 서버는 Room 이동 때 보정 순번을 올리기만 하고 0으로 되돌리지 않는다. 새 액터가 0으로 시작하면 이동이 전부 버려진다(OnMyTeleport와 같은 절차).
 	MoveSync->ResumeWithSeq(InCorrectionSeq);
 	// 요청 순번·쿨타임(로컬 판정과 HUD 표시)

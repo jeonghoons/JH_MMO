@@ -31,7 +31,7 @@ void USkillSlotWidget::NativeOnInitialized()
 		BarCooldown->SetVisibility(ESlateVisibility::Collapsed);
 	}
 	// 키 숫자 아래 작은 키 상자
-	JMUIStyle::WrapInBorder(this, TxtKey, TEXT("KeyCap"), FMargin(5.f, 0.f, 5.f, 2.f));
+	JMUIStyle::WrapInBorder(this, TxtKey, JMUIStyle::Token::KeyCap, FMargin(5.f, 0.f, 5.f, 2.f));
 }
 
 void USkillSlotWidget::SetCooldownRatio(float Remain01)
