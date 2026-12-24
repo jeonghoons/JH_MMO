@@ -12,20 +12,20 @@
 
 ### 원본과 읽는 쪽
 
-- `Common/DataTable/*.csv`가 공용 기준이며 서버와 UE가 같은 CSV를 읽습니다.
+- 서버와 UE는 필요한 표만 같은 CSV에서 읽습니다. 표마다 읽는 쪽은 [테이블 목록](#테이블-목록)에 있습니다.
 - 수치의 권위는 서버입니다. 클라이언트 DataTable은 연출·UI·애셋 참조에만 씁니다.
 - 서버는 애셋 참조 열을 읽지 않습니다. 클라이언트 전용 열은 같은 표에 두고 보통 표 뒤쪽에 놓습니다.
 - 수치 변경은 서버를 다시 시작해야 반영됩니다(핫 리로드 없음).
 
 ### 편집
 
-- CSV가 기준이고 항상 최신이어야 합니다. CSV를 고친 뒤 UE가 임포트하는 표를 다시 임포트하는 규칙은 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#데이터-표)에 있습니다.
+- CSV를 고친 뒤 UE가 임포트하는 표를 다시 임포트하는 규칙은 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#데이터-표)에 있습니다.
 - 에디터에서 `DT_*`를 고쳐 CSV로 내보내는 경로는 쓰지 않습니다. 이유는 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#데이터-표)에 있습니다.
 - 한 표는 한 번에 한 곳에서만 편집합니다. CSV와 DataTable을 양쪽에서 고치면 합칠 수단이 없습니다.
 - `SpawnTable`처럼 UE가 임포트하지 않는 표의 원본은 CSV이고 에디터에서 직접 편집하지 않습니다.
-- 수치 원본이 `Tools/Balance/balance.py`인 표·열은 그 스크립트를 고친 뒤 `python -I Tools/Balance/balance.py --write`로 CSV에 씁니다. 바뀔 줄만 보려면 `--diff`를 씁니다.
+- 수치 원본이 `Tools/Balance/balance.py`인 표·열은 그 스크립트를 고친 뒤 `python -I Tools/Balance/balance.py --write`로 CSV에 씁니다. 바뀔 줄만 보려면 `--diff`를 씁니다. `--diff`도 CSV는 두고 미리보기 파일은 다시 씁니다.
 - `balance.py`가 맡은 표·열은 CSV를 직접 고치지 않습니다. 손으로 고치면 다음 `--write` 때 덮어써집니다. 수치의 근거는 [Balance.md](Balance.md)에 둡니다.
-  - `MonsterSkillTable.csv`와 `MonsterPhaseTable.csv`는 `balance.py --write`가 통째로 다시 씁니다(`MONSTER_SKILL_ROWS`·`MONSTER_PHASE_ROWS`).
+  - `DropTable`·`ShopTable`·`QuestTable`·`MonsterSkillTable`·`MonsterPhaseTable`은 `--write`가 표 전체를 다시 씁니다. 행은 스크립트에서 고칩니다(몬스터 스킬은 `MONSTER_SKILL_ROWS`, 단계는 `MONSTER_PHASE_ROWS`).
 - 표마다 어느 열을 어디서 고치는지는 아래 [테이블 목록](#테이블-목록)의 수치 원본 칸에 있습니다.
 - `Common/DataTable/<Table>.xlsx`는 편집용 선택 파일이며 지금은 없습니다. 만들면 CSV와 함께 맞춰 둡니다.
 
@@ -43,7 +43,7 @@
 - 첫 열 `Name`은 정수 ID입니다. ID 공간은 표마다 따로이고 `1001`부터 씁니다.
 - 종류 구분이 필요하면 앞자리로 나눕니다. `SkillTable`·`ItemTable`은 첫째 자리가 종류를 뜻하는 4자리입니다.
 - 예외
-  - `QuestTable`은 1부터이고 진행 저장 키라 바꾸지 않습니다.
+  - `QuestTable`은 1부터입니다. 바꾸면 안 되는 이유는 [아래 절](#questtable)에 있습니다.
   - `MonsterSkillTable`·`MonsterPhaseTable`은 1부터 매기는 행 번호입니다.
   - `BodyTable`·`WeaponTypeTable`은 enum 값입니다.
   - `UIStyleTable`은 이름 문자열입니다.
@@ -64,15 +64,15 @@
 |---|---|---|---|
 | [`AccountTable`](#accounttable) | 서버·UE | CSV | 계정 입력 규칙·로그인 실패 잠금(한 행) |
 | [`PlayerStatTable`](#playerstattable) | 서버·UE | `balance.py`(`AttackSpeed`·`MoveSpeed`는 CSV) | 레벨별 기본 스탯(체형 공용) |
-| [`ItemTable`](#itemtable) | 서버·UE | `balance.py`(외형 열 말고 전부, `DisplayName` 포함) + `item_table_export`(외형 열) | 장비·소비·전리품 |
-| [`SkillTable`](#skilltable) | 서버·UE | `balance.py`(수치·구조 열) + 몽타주(시각 열) | 플레이어·몬스터 스킬 |
-| [`MonsterTable`](#monstertable) | 서버·UE | `balance.py`(레벨·경험치·HP·공격·경직·무리 호출·거리 유지 열), 나머지는 CSV | 몬스터 종류별 스탯·행동·외형 |
+| [`ItemTable`](#itemtable) | 서버·UE | `balance.py`(외형 열 말고 전부, `DisplayName` 포함) + `item_table_export`(외형 열, 이미 있는 `Icon`은 그대로 둠) | 장비·소비·전리품 |
+| [`SkillTable`](#skilltable) | 서버·UE | `balance.py`(`SKILL_SHAPE`에 있는 열은 외형 열이라도 덮고, `SKILL_ASSET_FILL`에만 있는 열은 빈 칸만 채움) + 몽타주(시각 열) | 플레이어·몬스터 스킬 |
+| [`MonsterTable`](#monstertable) | 서버·UE | `balance.py`(`Level`·`Exp`·`MaxHp`·`AttackDamage`·`AttackSpeed`·`HitStunMs`·`CallRadiusCm`·`KeepRangeCm`), 나머지는 CSV | 몬스터 종류별 스탯·행동·외형 |
 | [`MonsterSkillTable`](#monsterskilltable) | 서버(UE는 서버 없는 패턴 미리보기에만) | `balance.py` | 몬스터가 기본 공격 말고 언제 어떤 스킬을 쓰는지(단계·거리·가중치·쿨타임·조준). 열은 [아래 절](#monsterskilltable) |
 | [`MonsterPhaseTable`](#monsterphasetable) | 서버·UE(게임은 알림 문구만, 패턴 미리보기는 단계 행) | `balance.py` | 보스 단계 전환. 열은 [아래 절](#monsterphasetable) |
 | [`DropTable`](#droptable) | 서버 | `balance.py` | 몬스터별 드랍 |
 | [`ShopTable`](#shoptable) | 서버 | `balance.py` | 상점 판매 품목·구매가 |
 | [`QuestTable`](#questtable) | 서버·UE | `balance.py` | 퀘스트 |
-| [`SpawnTable`](#spawntable) | 서버 | CSV | 맵·구역별 스폰 |
+| [`SpawnTable`](#spawntable) | 서버(에디터의 마커 미리보기도 CSV를 직접 읽음) | CSV | 맵·구역별 스폰 |
 | [`NpcTable`](#npctable) | 서버·UE(UE는 외형 열 `Mesh`·`IdleAnim`과 시야 밖 퀘스트 안내의 `DisplayName`만) | CSV | NPC 종류 |
 | [`EconomyTable`](#economytable) | 서버 | CSV | 인벤토리·드랍·거래·경매·상점·파티·회복 규칙(한 행) |
 | [`WorldTable`](#worldtable) | 서버(UE는 개발 표시용만) | CSV | 맵별 시야(AOI)·부활·채널·포털·던전·몬스터 판단 주기 |
@@ -162,7 +162,7 @@
 - `HitShape` 값은 `Sector`·`Line`·`Projectile`·`Zone`·`Pierce`와 몬스터 전용 `Circle`·`Dash`입니다.
 - `Pierce`(느린 관통 투사체)는 `NonTargeted`여야 하고 `Range`·`Width`·`ProjSpeed`가 0보다 커야 합니다.
 - `CastRange`: Targeted는 대상까지, Zone은 놓을 지점까지의 최대 거리입니다.
-- `DurationMs`/`TickMs`(Zone): 지속 시간 / 한 대상에게 피해를 주는 최소 간격입니다. 진입 즉시 피해를 주고 그 뒤 `TickMs`마다 줍니다.
+- `DurationMs`/`TickMs`(Zone): 지속 시간 / 한 대상에게 피해를 주는 최소 간격입니다. 장판이 끝나기 전까지, 처음 걸린 대상에게는 바로 피해를 주고 그 뒤로는 나갔다 들어와도 `TickMs`가 지나야 다시 줍니다.
 - `AttackScale`: 피해 공식에서 공격력을 반영하는 %입니다. 공식은 [Combat.md](Combat.md#피해)에 있습니다.
 - `MaxTargets`는 관통 투사체(`Pierce`)가 맞힐 수 있는 수이고 0은 제한 없음입니다.
   - 0이 아니면 `Pierce`여야 하고, 진행 방향에서 앞의 대상부터 이만큼 맞히면 멈춥니다. 1이면 먼저 맞은 한 명에서 멈춥니다.
@@ -189,7 +189,7 @@
 
 ### 종류와 전투 수치
 
-- `Name` = 몬스터 종류 ID = 스폰 마커의 `monsterTemplateId` = `ObjectInfo.template_id`입니다. 1001 미만이면 시작을 중단합니다.
+- `Name` = 몬스터 종류 ID = `ObjectInfo.template_id`입니다. 스폰에서 이 ID를 어디서 읽는지는 [SpawnTable](#spawntable)에 있습니다. 1001 미만이면 시작을 중단합니다.
 - `DisplayName`: 화면 이름입니다. 서버는 읽지 않고 이름표와 마커 미리보기가 쓰며, 퀘스트 문구도 이 이름을 그대로 씁니다.
 - `Level`: 이름표 표시용이며 서버 판정에 쓰지 않습니다.
 - `SkillId`: 기본 공격 스킬(`WeaponType` `Monster`, `Slot` 0).
@@ -262,14 +262,14 @@
 
 ## ShopTable
 
-- `ShopTable`은 서버 전용이고 한 행 = 상점 하나가 파는 품목 하나(`ShopId`, `ItemId`, `BuyPrice`)입니다. 품목을 늘릴 때는 행만 추가합니다.
+- `ShopTable`은 서버 전용이고 한 행 = 상점 하나가 파는 품목 하나(`ShopId`, `ItemId`, `BuyPrice`)입니다. 품목은 `balance.py`의 상점 행 부분에서 늘립니다.
 - (`ShopId`, `ItemId`)가 중복되거나 `ItemId`가 `ItemTable`에 없으면 서버가 시작하지 않습니다.
 - `BuyPrice`는 그 아이템의 `ItemTable.SellPrice` 이상이어야 합니다. 낮으면 사서 되팔아 골드가 늘어나므로 어기면 서버가 시작하지 않습니다.
 - 구매가는 `SC_SHOP_OPEN`으로 클라이언트에 보내고 UE는 `ShopTable`을 임포트하지 않습니다.
 
 ## QuestTable
 
-- `QuestTable.csv`는 서버·UE 공용이고 `Tools/Balance/balance.py --write`가 통째로 다시 씁니다. 값은 스크립트의 `QUESTS`에서 고치고 CSV를 직접 고치지 않습니다.
+- 값은 `Tools/Balance/balance.py`의 `QUESTS`에서 고칩니다.
 - ID는 1부터입니다. ID는 진행 저장 키라 바꾸지 않습니다. 바꾸면 저장된 진행이 다른 퀘스트에 붙습니다.
 - 한 행은 퀘스트 하나입니다. 반복·순서·수락 규칙은 [Balance.md](Balance.md#퀘스트)에 있습니다.
 - `NpcId`는 퀘스트를 주고 완료를 받는 NPC입니다. `NpcTable`에 있어야 하고 상점·경매 NPC가 아니어야 합니다.
@@ -284,8 +284,9 @@
 
 ## SpawnTable
 
-- 몬스터 종류·수·리스폰은 `SpawnTable.csv`가 원본입니다. 스폰 마커는 위치·반경과 구역 이름 `zoneName`만 가지고, 그 구역에 무엇을 몇 마리 놓을지는 `SpawnTable`이 정합니다.
-- 구역 이름이 `SpawnTable`에 없으면 그 구역은 스폰하지 않습니다.
+- 스폰 마커에 구역 이름 `zoneName`이 있으면 몬스터 종류·수·리스폰은 `SpawnTable.csv`가 원본이고, 마커는 위치·반경만 정합니다.
+- 마커의 `zoneName`이 비어 있으면 표를 보지 않고 마커에 적힌 종류(`monsterTemplateId`)와 수를 씁니다.
+- 마커의 구역 이름이 `SpawnTable`에 없으면 그 구역은 스폰하지 않습니다.
 - (`MapName`, `Zone`, `MonsterTemplateId`)는 중복할 수 없습니다.
 - `Zone`은 마커의 `zoneName`이고 비어 있지 않으며 `/`를 쓰지 않습니다.
 - 구역 이름 `boss`는 던전 우두머리 스폰입니다. 이 구역으로 정하는 클리어 규칙은 [PartyDungeon.md](PartyDungeon.md#던전-안)에 있습니다.
@@ -391,7 +392,7 @@
 
 ### 클라이언트 전용 열
 
-- `MoveSendIntervalMs`: 움직이는 동안 내 위치를 보내는 주기입니다. 정지 중에는 보내지 않습니다.
+- `MoveSendIntervalMs`: 움직이는 동안 내 위치를 보내는 주기입니다. 정지 중에는 주기 송신을 하지 않습니다.
 - `MoveSendTurnDeg`: 속도 방향이 마지막 송신 때보다 이 각도를 넘게 바뀌면 주기를 기다리지 않고 바로 보냅니다. 0 = 끔.
 - `RemoteSnapDistCm`: 원격 캐릭터가 이보다 멀면 보간 없이 순간이동합니다.
 - `RemoteExtrapolateMaxMs`: 원격 플레이어를 마지막 패킷 이후 속도로 앞질러 보내는 최대 시간입니다. 몬스터는 상한이 없습니다(서버가 방향이 바뀔 때만 보냄).
@@ -408,7 +409,7 @@
   - 시전 순간 서버가 아는 위치가 마지막 이동 패킷의 위치라서 두는 여유이고, 넘으면 속도 거부와 같이 보정합니다.
 - `ServerMinMoveIntervalMs`(서버·클라이언트): 이보다 잦은 이동 패킷은 서버가 처리하지 않습니다. 클라이언트는 이 간격 안의 전송을 미룹니다.
 - `ServerNavToleranceCm`: 목표가 내비메시 경계 밖으로 수평 이만큼까지는 허용합니다.
-  - 내비메시는 벽에서 34cm 안쪽까지 깔리므로 68cm + 벽 두께보다 작아야 벽을 뚫지 못합니다.
+  - 크게 하면 얇은 벽을 넘을 수 있으므로, 바꾸면 `NavGenerator --query`의 `move`로 벽 통과를 확인합니다.
 - `ServerStandUpCm`: 서기 높이입니다. 플레이어 z(캡슐 중심) = 내비메시 바닥 + 이 값이고 `BP_Player` 캡슐 반높이와 같습니다.
   - 이 값을 바꿀 때 봇 상수도 함께 고치는 규칙은 [Server/AGENTS.md](../../Server/AGENTS.md#위치와-시야)에 있습니다.
 - `ServerHeightToleranceCm`: 통과한 이동의 z가 서기 높이에서 이만큼 넘게 어긋나면 서버가 조용히 바로잡습니다.
@@ -432,7 +433,7 @@
 - `WeaponTypeTable`은 UE 전용입니다. `Name`은 `EWeaponType` 값이고 `SkillTable` ID 첫째 자리와 같으며 맨손도 행이 있습니다.
 - `WeaponType` 열이 `Name`과 어긋나면 로더가 경고하고 그 행을 쓰지 않습니다.
 - `AnimLayer`: `ALI_Weapon`을 구현한 레이어 AnimBP(비면 연결 안 함).
-- `SheatheDelaySec`: 마지막 공격·조준 해제 뒤 넣기까지의 시간입니다. 0 = 항상 손에 듦.
+- `SheatheDelaySec`: 무기를 등에 넣기까지의 시간이고 0 = 항상 손에 듦입니다. 시간을 다시 재는 조건은 [Client/Animation.md](../Client/Animation.md)에 있습니다.
 - `SheatheMontage`: 넣기 동작(상체 슬롯)
 - `SheatheSwapSec`: 넣기 동작 중 무기를 등 소켓으로 옮기는 시각
 - 무기 종류마다 달라지는 연출 값은 `WeaponTypeTable`에 열을 더하고, 아이템마다 달라야 할 때만 `ItemTable`에 덮어쓰기 열을 더합니다.

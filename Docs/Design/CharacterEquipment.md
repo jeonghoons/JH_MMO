@@ -15,7 +15,7 @@
 
 ## 장비 슬롯
 
-- `EquipPart`는 HEAD 1·TOP 2·BOTTOM 3·GLOVES 4·BOOTS 5·WEAPON 6·OFFHAND 7이고 장비 `itemId`의 첫째 자리와 같습니다.
+- 장비 슬롯은 머리·상의·하의·장갑·신발·무기·보조손 7개입니다. 슬롯 번호(`EquipPart`)와 장비 `itemId`의 관계는 [DataTables.md](DataTables.md#itemtable)에 있습니다.
 - `ObjectInfo.equip_items`는 항상 7칸이고 인덱스는 `EquipPart` - 1, 빈 슬롯은 0입니다.
 - 보조손(방패)은 한손검(`WeaponType` `Sword`)을 든 상태에서만 착용할 수 있고 아니면 `EQUIP_RESULT_NEED_SWORD`로 거부합니다. 무기를 바꿀 때 방패를 함께 내리는 처리는 [Server/ItemsTrade.md](../Server/ItemsTrade.md#방패)에 있습니다.
 - 맨손(무기 칸이 빈 상태)은 `ItemTable` 행이 없고 외형 변화도 없습니다. 무기 슬롯이 비면 무기 타입이 `Unarmed`입니다.
