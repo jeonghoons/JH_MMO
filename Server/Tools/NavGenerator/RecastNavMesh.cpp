@@ -170,8 +170,8 @@ bool RecastNavMesh::Build(const std::string& filePath)
 
     cfg.walkableHeight = (int)ceilf(176.0f / cfg.ch); // 키 176cm
     cfg.walkableRadius = (int)floorf(34.0f / cfg.cs);  // 반지름 34cm
-    cfg.walkableClimb = (int)floorf(50.0f / cfg.ch);  // 계단 오르기 45cm
-    cfg.walkableSlopeAngle = 50.0f;                   // 등반 각도 45도
+    cfg.walkableClimb = (int)floorf(50.0f / cfg.ch);  // 계단 오르기 50cm
+    cfg.walkableSlopeAngle = 50.0f;                   // 등반 각도 50도
 
     cfg.maxEdgeLen = (int)(1200.0f / cfg.cs);
     cfg.maxSimplificationError = 1.3f;

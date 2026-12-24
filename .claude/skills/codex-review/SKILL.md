@@ -21,13 +21,13 @@ grep -o '"rate_limits":{[^}]*}[^}]*}' "$f" | tail -1   # resets_at은 유닉스 
 ## 읽기 전용 호출
 
 1. 요청문은 git 밖 `Server/Saved/Collab/<작업>/r1-request.md`에 씁니다. 읽기 전용 요청문에는 대상 diff(기준·변경 SHA), 볼 파일과 위험 지점, 이미 한 빌드·시험 결과, '파일 수정·서버 실행·DB 접근 금지'를 넣습니다.
-2. 호출 전후 작업 트리 스냅숏(`snap`)을 비교하고, `codex exec --sandbox read-only -c 'approval_policy="never"' -m gpt-6.2-astra -c 'model_reasoning_effort="high"' -o <결과 파일>`에 요청문을 넣습니다. 호출은 몇 분 걸리므로 `run_in_background`로 띄웁니다.
+2. 호출 전후 작업 트리 스냅숏(`snap`)을 비교하고, `codex exec --sandbox read-only -c 'approval_policy="never"' -m gpt-6.3-astra -c 'model_reasoning_effort="high"' -o <결과 파일>`에 요청문을 넣습니다. 호출은 몇 분 걸리므로 `run_in_background`로 띄웁니다.
 
    ```bash
    D=Server/Saved/Collab/<작업>
    snap() { git status --porcelain; { git diff; git diff --cached; git ls-files -o --exclude-standard -z | xargs -0 -r sha1sum; } | sha1sum; }
    snap > $D/before.txt
-   codex exec --sandbox read-only -c 'approval_policy="never"' -m gpt-6.2-astra -c 'model_reasoning_effort="high"' \
+   codex exec --sandbox read-only -c 'approval_policy="never"' -m gpt-6.3-astra -c 'model_reasoning_effort="high"' \
      -o $D/r1-result.md - < $D/r1-request.md > $D/r1-log.txt 2>&1
    snap | diff $D/before.txt - && echo "작업 트리 변경 없음"
    ```
@@ -41,10 +41,12 @@ grep -o '"rate_limits":{[^}]*}[^}]*}' "$f" | tail -1   # resets_at은 유닉스 
 반박·재판정은 `codex exec resume <세션 id>`에 `-m`과 추론 설정을 넘겨 요청문을 이어 보냅니다.
 
 ```bash
-codex exec resume <세션 id> -m gpt-6.2-astra -c 'model_reasoning_effort="high"' -o $D/r2-result.md - < $D/r2-request.md
+codex exec resume <세션 id> -m gpt-6.3-astra -c 'model_reasoning_effort="high"' -o $D/r2-result.md - < $D/r2-request.md
 ```
 
 ## 쓰기 위임
+
+구현·수정은 `gpt-6.3-astra`에만 맡깁니다. Claude 쪽 구현은 Opus 5.6 이상이 합니다.
 
 1. 쓰기 위임 요청문에는 고칠 파일 목록을 적고 목록 밖 수정·커밋·빌드·서버 실행을 금지하며, 빌드·시험은 Claude가 합니다.
 2. `git worktree`를 만들어 `codex exec -C <worktree> --sandbox workspace-write`로 돌리고, `status`로 목록 밖 변경이 없는지 본 뒤 목록 파일만 add해 patch로 만들어 `git apply`하고, 끝나면 worktree를 지웁니다.
@@ -52,7 +54,7 @@ codex exec resume <세션 id> -m gpt-6.2-astra -c 'model_reasoning_effort="high"
    ```bash
    git worktree add ../JH_MMO-codex-<작업> HEAD
    W=../JH_MMO-codex-<작업>
-   codex exec -C $W --sandbox workspace-write -c 'approval_policy="never"' -m gpt-6.2-sol -o $D/w1-result.md - < $D/w1-request.md
+   codex exec -C $W --sandbox workspace-write -c 'approval_policy="never"' -m gpt-6.3-astra -c 'model_reasoning_effort="high"' -o $D/w1-result.md - < $D/w1-request.md
    git -C $W status --porcelain            # 목록 밖 변경이 있으면 반영하지 않음
    git -C $W add -- <파일 목록> && git -C $W diff --cached --binary > $D/w1.patch && git apply $D/w1.patch
    git worktree remove --force $W

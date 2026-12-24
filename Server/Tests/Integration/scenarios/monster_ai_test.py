@@ -185,7 +185,22 @@ def t_ranged(port):
     hit_m = [m for m in magics if any(m[0] + 0.3 <= d[0] <= m[0] + 1.6 for d in dmg)]
     check("magic-homing-hits", magics and len(hit_m) == len(magics), f"magic {len(magics)} hit {len(hit_m)}")
     # 가만히 선 채 돌: 판정 시각 + 비행 시간 근처에 피해
+    # 몬스터와 나 사이에 소품이 끼면 돌이 거기서 끊긴다(설계대로) — 몬스터 둘레로 90도 옮겨 다시 본다
     hit_s = [s for s in stones if stone_hits(c, rid, s, magics)]
+    for _ in range(2):
+        if hit_s:
+            break
+        o = c.objects[rid]
+        dx, dy = c.x - o[1], c.y - o[2]
+        log(f"돌이 닿지 않음 — ({c.x:.0f},{c.y:.0f})에서 90도 옮김")
+        c.walk_to(o[1] - dy, o[2] + dx, stop_cm=30, limit_s=5.0)
+        t_moved = time.time()
+        again = lambda: [a for a in c.attacks if a[1] == rid and a[2] == STONE and a[0] > t_moved]
+        c.pump_until(again, 10.0, "옮긴 뒤 돌 시전")
+        c.pump(3.0)
+        magics = [a for a in c.attacks if a[1] == rid and a[2] == MAGIC]
+        stones += again()
+        hit_s = [s for s in again() if stone_hits(c, rid, s, magics)]
     check("stone-standing-hits", len(hit_s) >= 1, f"stone {len(stones)} hit {len(hit_s)}")
 
     # 옆걸음 회피: 돌 시전을 보고 0.6초 뒤 몬스터-나 선과 직각으로 350cm 걷는다 → 그 돌의 피해 없음
@@ -229,58 +244,72 @@ def t_ranged(port):
 
 
 # ---- ② 무리 호출: 같은 스폰 지점·CALL_RADIUS 안만 합류, 불려 온 몬스터는 다시 부르지 않음 ----
+PACK_AREA = 2200.0        # 시작 자리(스폰 지점 중심)에서 이 안의 늑대만 건드린다 — 멀리 보이는 다른 지점의 늑대는 t_aggro가 쓴다
+PACK_TOUCHED = set()      # t_pack이 건드린 늑대(HP가 깎였거나 불려 옴)
+
+
+def pick_pack_victim(c, home):
+    """아직 건드리지 않은 늑대 가운데 반경 안 동료가 가장 많은 것에 붙는다. (id, 동료 수) — 없으면 (None, 0)."""
+    def fresh():
+        return {i: o for i, o in c.of_template(1001).items()
+                if i not in PACK_TOUCHED and math.hypot(o[1] - home[0], o[2] - home[1]) <= PACK_AREA}
+    def friends(i, mons):
+        return sum(1 for j in mons if j != i and math.hypot(mons[j][1] - mons[i][1], mons[j][2] - mons[i][2]) <= CALL_RADIUS - 200)
+    for _ in range(6):
+        mons = fresh()
+        if not mons:
+            return None, 0
+        vid = max(mons, key=lambda i: friends(i, mons))
+        approach(c, vid)
+        # 다가가는 동안 배회로 흩어진다 — 때리기 직전에 다시 보고, 동료가 없으면 다시 고른다
+        mons = fresh()
+        near = [i for i in mons if c.dist_to(i) <= 250 and friends(i, mons) >= 1]
+        if near:
+            vid = max(near, key=lambda i: friends(i, mons))
+            return vid, friends(vid, mons)
+    return None, 0
+
+
 def t_pack(port):
     c = AiClient("Test3", port).enter()
+    home = (c.x, c.y)
     c.pump(1.5)
-    mons = c.of_template(1001)
-    def friends(i):
-        mons = c.of_template(1001)
-        if i not in mons:
-            return -1
-        return sum(1 for j in mons if j != i and math.hypot(mons[j][1] - mons[i][1], mons[j][2] - mons[i][2]) <= CALL_RADIUS - 100)
-    vid = max(mons, key=friends) if mons else None
-    if vid is None:
+    if not c.of_template(1001):
         check("pack-found", False, "1001 없음"); c.close(); return
-    log(f"맞힐 몬스터 {vid}: 500 안 동료 {friends(vid)}")
-    for attempt in range(3):
-        for _ in range(4):
-            approach(c, vid)
-            mons = c.of_template(1001)
-            near = [i for i in mons if math.hypot(mons[i][1] - c.x, mons[i][2] - c.y) <= 250 and friends(i) >= 1]
-            if near:
-                vid = max(near, key=friends)
-                break
-            vid = max(mons, key=friends)
-        # 다가가는 동안 동료가 배회로 반경 밖에 나가면 합류 0이 된다 — 때리기 직전에 다시 보고 다른 대상을 고른다
-        if friends(vid) >= 1:
-            break
-        log(f"때리기 직전 {vid} 반경 안 동료 0 — 다른 대상 ({attempt + 1})")
-        vid = max(c.of_template(1001), key=friends)
-    log(f"맞힐 몬스터 {vid}: 500 안 동료 {friends(vid)}, 거리 {c.dist_to(vid):.0f}")
-    t_hit = time.time()
-    check("pack-hit", hit(c, vid), "")
-    snap = {i: (x, y) for i, (_, x, y, _) in c.of_template(1001).items()}
-    c.pump(5.0)
-    me = (c.x, c.y)
-    engaged, idle = set(), set()
-    for i, (x, y) in snap.items():
-        if i == vid:
-            continue
-        now = c.objects.get(i)
-        attacked = any(a[1] == i and a[3] == c.id for a in c.attacks if a[0] >= t_hit)
-        (engaged if attacked else idle).add(i)
-    t_call = hit_time(c, vid)
-    vx, vy = pos_at(c, vid, t_call)
-    dist_v = {i: math.hypot(p[0] - vx, p[1] - vy) for i in snap if i != vid for p in (pos_at(c, i, t_call),)}
     # 앞뒤 기록을 이은 위치라 방향을 바꾼 순간에는 조금 어긋난다 — 경계 ±EDGE는 판정하지 않음
     EDGE = 150
-    inside = {i for i, d in dist_v.items() if d <= CALL_RADIUS - EDGE}
-    outside = {i for i, d in dist_v.items() if d >= CALL_RADIUS + EDGE}
-    log("거리(맞은 몬스터 기준): " + ", ".join(f"{i}:{dist_v[i]:.0f}{'*' if i in engaged else ''}" for i in sorted(dist_v)))
-    explain_missed(c, inside - engaged, t_call, vx, vy)
-    check("pack-call-inside", inside <= engaged, f"inside {sorted(inside)} engaged {sorted(engaged)}")
-    check("pack-no-call-outside", not (outside & engaged), f"outside {sorted(outside)} engaged {sorted(engaged)}")
-    check("pack-called-someone", len(engaged) >= 1 and all(dist_v[i] < CALL_RADIUS + EDGE for i in engaged), f"합류 {len(engaged)}마리")
+    for attempt in range(1, 4):
+        vid, count = pick_pack_victim(c, home)
+        if vid is None:
+            break
+        log(f"맞힐 몬스터 {vid}: 반경 안 동료 {count}, 거리 {c.dist_to(vid):.0f} ({attempt}번째)")
+        t_hit = time.time()
+        others = set(c.of_template(1001)) - PACK_TOUCHED - {vid}
+        PACK_TOUCHED.add(vid)
+        if not hit(c, vid):
+            log(f"{vid}를 때리지 못함")
+            continue
+        c.pump(5.0)
+        engaged = {a[1] for a in c.attacks if a[0] >= t_hit and a[3] == c.id} & others
+        PACK_TOUCHED.update(engaged)
+        t_call = hit_time(c, vid)
+        vx, vy = pos_at(c, vid, t_call)
+        dist_v = {i: math.hypot(p[0] - vx, p[1] - vy) for i in others if i in c.track or i in c.objects for p in (pos_at(c, i, t_call),)}
+        inside = {i for i, d in dist_v.items() if d <= CALL_RADIUS - EDGE}
+        outside = {i for i, d in dist_v.items() if d >= CALL_RADIUS + EDGE}
+        log("거리(맞은 몬스터 기준): " + ", ".join(f"{i}:{dist_v[i]:.0f}{'*' if i in engaged else ''}" for i in sorted(dist_v)))
+        if not inside and not engaged:
+            log("맞은 순간 반경 안에 동료가 없었음 — 다른 대상으로 다시")
+            continue
+        explain_missed(c, inside - engaged, t_call, vx, vy)
+        check("pack-call-inside", inside <= engaged, f"inside {sorted(inside)} engaged {sorted(engaged)}")
+        check("pack-no-call-outside", not (outside & engaged), f"outside {sorted(outside)} engaged {sorted(engaged)}")
+        check("pack-called-someone", len(engaged) >= 1 and all(dist_v.get(i, 0.0) < CALL_RADIUS + EDGE for i in engaged), f"합류 {len(engaged)}마리")
+        break
+    else:
+        vid = None
+    if vid is None:
+        check("pack-judged", False, "3번 안에 동료가 반경 안에 있는 늑대를 때리지 못함(판정 불능)")
     c.close(rst=False)
     c.pump(0.5)
 
@@ -296,7 +325,8 @@ def t_aggro(port):
             for x in both:
                 x.pump(0.05)
     pump(1.5)
-    vid = nearest(a, a.of_template(1001))
+    # t_pack이 때린 늑대는 HP가 깎여 있어 두 사람이 때리는 도중 죽는다
+    vid = nearest(a, {i: o for i, o in a.of_template(1001).items() if i not in PACK_TOUCHED})
     if vid is None:
         check("aggro-found", False, "1001 없음"); [x.close() for x in both]; return
     check("aggro-a-hit", hit(a, vid, [b]), "")
@@ -306,7 +336,11 @@ def t_aggro(port):
         pump(0.1)
     t1 = [t for t in a.attacks if t[1] == vid]
     check("aggro-first-target", bool(t1) and t1[-1][3] == a.id, f"targets {[t[3] for t in t1]} a={a.id}")
-    for _ in range(2):
+    # b가 경직(HIT_STUN) 등으로 거부돼도 두 대를 채울 때까지 때린다
+    dealt = lambda who: sum(d[3] for d in a.damages if d[1] == who.id and d[2] == vid)
+    for _ in range(4):
+        if dealt(b) * 100 >= dealt(a) * 110:
+            break
         hit(b, vid, [a])
     # 교체는 다음 판단 때, b가 공격 거리 밖이면 다가간 뒤 — b를 향한 공격을 3초까지 기다린다
     t_b = time.time()

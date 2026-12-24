@@ -1,5 +1,5 @@
 #!/bin/bash
-# 서버 공통 회귀(원시 소켓) — 73개 = growth_main 39 + growth_err 9 + auction_plain 4 + auction_race 2 + raw 8 + net 5 + login 6, + 정상 종료 shutdown(CC3) 묶음 4개.
+# 서버 공통 회귀(원시 소켓) + 정상 종료 shutdown(CC3). 묶음마다 기대하는 PASS 수는 아래 WANT에 있다.
 # 옛 실행기 두 개(PerfData 2026-11-22_Q1/run_regress.sh, 2026-11-21_A4.3/run_regress.sh raw)를 하나로 옮긴 것(CC4-0, D-319·D-323). 판정은 그대로.
 # 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [raw] [net] [login] [shutdown]   (생략하면 전부)
 #   결과: Server/PerfResults/<날짜_시각>_regress/<이름>/  (OUT=<폴더>로 바꿀 수 있음)
@@ -72,6 +72,7 @@ for W in $WHAT; do
   growth_*)
     # 성장 시험은 "한 마리씩 잡는다"가 전제라 무리 호출(D-334)을 끈 사본(MonsterTable.CallRadiusCm 0)으로 돈다
     # (2026-12-06 사용자 결정 — 무리 호출은 monster_ai.sh가 본다).
+    # 늑대(1001)의 한 대도 40에서 6으로 낮춘다. 검의 부채꼴이 옆 늑대까지 맞히면 셋이 함께 덤비고, 피격 경직으로 내 공격이 거부돼 그대로면 가끔 죽는다.
     # growth_err는 B2 run_tests.sh의 err 묶음과 같은 SkillTable 사본(2002 MpCost 100·CooldownMs 1)도 더한다.
     cp -r "$DATATABLE_DIR" "$RUN/data"
     python -I -X utf8 - "$RUN/data" "$W" <<'EOF'
@@ -86,12 +87,18 @@ def edit(name, fn):
             fn(h, r)
     out = io.StringIO(); csv.writer(out, lineterminator="\n").writerows(rows)
     open(p, "w", encoding="utf-8", newline="").write(out.getvalue())
-def no_call(h, r):
+def one_by_one(h, r):
     r[h.index("CallRadiusCm")] = "0"
+    if r[0] == "1001":
+        r[h.index("AttackDamage")] = "5"
+def weak_bite(h, r):
+    if r[0] == "9001":
+        r[h.index("BaseDamage")] = "1"
 def err(h, r):
     if r[0] == "2002":
         r[h.index("MpCost")] = "100"; r[h.index("CooldownMs")] = "1"
-edit("MonsterTable.csv", no_call)
+edit("MonsterTable.csv", one_by_one)
+edit("SkillTable.csv", weak_bite)
 if w == "growth_err":
     edit("SkillTable.csv", err)
 EOF

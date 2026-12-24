@@ -38,10 +38,14 @@ WPID="$(server_pid_for "$(basename "$OUT")*")"
 wait_port $PORT
 sleep 7
 (cd "$HERE/scenarios" && python -I -X utf8 pack_size_probe.py $PORT "$(cygpath -w "$LOGIC")" "$(cygpath -w "$RUN/logs")" "$ROUNDS") 2>&1 | tee "$RUN/test_out.txt"
+TEST_RC=${PIPESTATUS[0]}   # tee가 아니라 시나리오의 종료값
 sleep 3
 STOP_OK=1; stop_own_server "$WPID" "$(basename "$OUT")*" "$CTL" "$SPID" || STOP_OK=0
 wait $SPID 2>/dev/null
-sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_after.txt" 2>&1 || echo "계정 복원 실패(끝난 뒤)"
+RC=0
+sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_after.txt" 2>&1 || { echo "FAIL 계정 복원 실패(끝난 뒤)"; RC=1; }
 grep "^SUMMARY" "$RUN/test_out.txt"
 echo "결과: $RUN"
-[ "$STOP_OK" = "1" ] || { echo "FAIL 서버 정상 종료 실패"; exit 1; }
+[ "$STOP_OK" = "1" ] || { echo "FAIL 서버 정상 종료 실패"; RC=1; }
+[ "$TEST_RC" = "0" ] || { echo "FAIL 시나리오 종료값 $TEST_RC"; RC=1; }
+exit $RC

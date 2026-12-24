@@ -57,7 +57,7 @@ PY
   echo "[$BOSS] 서버 오류·경고(Dev 거부 제외): $(wc -l < "$RUN/server_warn_error.txt")줄"
 done
 
-sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after.txt" 2>&1 || echo "계정 복원 실패(끝난 뒤)"
+sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after.txt" 2>&1 || { echo "FAIL 계정 복원 실패(끝난 뒤)"; TOTAL_FAIL=1; }
 echo "결과: $OUT"
 [ "$TOTAL_FAIL" = "0" ] || { echo "BOSS FAIL"; exit 1; }
 echo "BOSS OK"

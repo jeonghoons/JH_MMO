@@ -122,7 +122,7 @@ python Tools/Editor/perf.py <라벨> <x_m> <y_m> <z_m> <pitch> <yaw> [대기초]
 - 아이템 요청은 서버 최소 간격(`EconomyTable.ItemMinIntervalMs`)보다 띄워 보냅니다. 앞 요청이 끝나야 하는 요청은 응답까지 기다립니다. 이르면 `TOO_FREQUENT`, 앞 작업이 진행 중이면 `BUSY`로 거부됩니다.
   - 장착은 따로 `MovementTable.ServerEquipMinIntervalMs`를 봅니다.
 - `ApproachMonster`는 높낮이를 바꾸지 않으므로 먼 활 시험은 카메라 높이를 따로 맞춥니다.
-- `ApproachMonster` 뒤에 조준 결과가 `target=0`이면 `pp_aim`으로 시점을 대상에 맞춘 뒤 다시 봅니다.
+- `ApproachMonster`는 도착할 때 좌우(yaw)만 몬스터 쪽으로 돌립니다. 조준 결과가 `target=0`이면 `pp_aim`의 `pitch`로 높낮이를 맞춘 뒤 다시 봅니다.
 - 같은 던전에 다시 들어간 뒤에는 `pp_rec_start`로 녹화를 새로 시작해야 내 HP 글자가 기록됩니다.
 
 ### UI 조작

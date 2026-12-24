@@ -54,7 +54,7 @@ stop_server_quit() {
 }
 
 # ── 공유 실행 자원 잠금(AI 협업 기반, D-341) ─────────────────────────────────────────────
-# 같은 작업 트리에서 여러 세션(Claude·Codex·사용자)이 시험 계정·UE 에디터·시험 포트를 동시에 쓰지 않게 한다.
+# 여러 세션(Claude·Codex·사용자)이 시험 계정·UE 에디터·시험 포트를 동시에 쓰지 않게 한다.
 # 잠금 = 디렉터리 Server/Saved/locks/<자원>.lock/ (mkdir은 원자적이라 동시에 잡아도 하나만 성공), 안의 info = 담당·목적·시작·PID·프로그램·토큰.
 #   자원: test-accounts(시험 계정 Test1~4), ue-editor(UE 에디터 — 에셋 수정·PIE), runner-ports(회귀·부하 실행기의 포트 8888·8890·8897)
 #   스크립트: acquire_lock <자원> <목적> || exit 1  — 이 셸이 끝날 때(EXIT) 잡은 잠금을 모두 푼다. 담당 이름은 JH_LOCK_OWNER(없으면 "셸").
@@ -64,7 +64,9 @@ stop_server_quit() {
 #   남은 위험(협력하는 시험 도구 수준이라 받아들임): 같은 프로그램(bash.exe)이 죽은 담당의 PID를 재사용하면 그 잠금이 유효로 남음 — 시작 시각은 대조하지 않음
 #   (status로 보고 사용자 확인 뒤 force-release), 같은 토큰으로 동시에 두 번 풀면 그 사이 새 담당의 잠금이 지워질 수 있음,
 #   죽은 잠금을 정리하던 담당이 토큰 확인 뒤 60초 넘게 멈췄다 깨어나면 그 사이 새로 잡힌 잠금을 지울 수 있음(막으려면 세대 번호가 필요 — 과함).
-LOCK_DIR="$SERVER_ROOT/Saved/locks"
+# git worktree에서 불러도 메인 작업 폴더의 잠금을 쓴다(공통 .git의 부모 = 메인 작업 폴더). git을 못 쓰면 이 작업 트리
+MAIN_REPO="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" && MAIN_REPO="$(cygpath -u "$(dirname "$MAIN_REPO")")" || MAIN_REPO="$REPO"
+LOCK_DIR="$MAIN_REPO/Server/Saved/locks"
 LOCK_NAMES="test-accounts ue-editor runner-ports"
 _HELD_LOCKS=""
 lock_name_ok() { local n; for n in $LOCK_NAMES; do [ "$1" = "$n" ] && return 0; done; [[ "$1" =~ ^zz-[A-Za-z0-9_-]+$ ]] && return 0; echo "모르는 잠금 이름: $1 (쓸 수 있는 것: $LOCK_NAMES)" >&2; return 1; }   # zz-* = 잠금 자체 시험용

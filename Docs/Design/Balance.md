@@ -105,11 +105,9 @@
 
 ## 스크립트와 손으로 맞출 값
 
-`balance.py`가 CSV에서 읽지 않고 상수로 들고 있어 손으로 맞추는 값입니다.
+`balance.py`가 CSV에서 읽지 않고 상수로 들고 있어 손으로 맞추는 값입니다. 스킬 동작 길이(`AnimMs`·`HitDelayMs`)는 `SkillTable.csv`에서 읽으므로, 몽타주를 바꿔 `ExportSkillTiming.bat`을 돌린 뒤에는 스크립트만 다시 돌려 무기 비율과 보스 피해를 확인합니다.
 
 - 회복 값은 `EconomyTable`의 회복 열(`CombatHoldMs`·`HpRegenIntervalSec`·`HpRegenPercent`·`MpRegenPercentCombat`·`MpRegenPercentIdle`)에 있고 `balance.py`의 같은 상수와 손으로 맞춥니다. 어긋나면 밸런스 계산과 실제 게임이 달라집니다.
-- 플레이어 스킬 몽타주를 바꾸면 `ExportSkillTiming.bat`이 고친 `AnimMs`를 `balance.py`의 `SKILLS`에도 옮겨 적고 스크립트를 다시 돌려 무기 비율을 확인합니다. 스크립트는 CSV의 `AnimMs`를 읽지 않으므로, 빠지면 옛 동작 길이로 검사합니다.
-- 보스 행동 잠금은 몽타주 시각을 따릅니다. `balance.py`의 `BOSS_PATTERN_TIMING_INIT`은 보스 패턴의 행동 잠금을 서버와 같은 식([Server/Combat.md](../Server/Combat.md#경고-패턴))으로 계산하므로, 패턴 몽타주를 바꾸면 거기 `AnimMs`·`HitDelayMs`도 맞춥니다. 빠지면 보스 피해 검사가 옛 동작 길이로 계산됩니다.
 - 던전 몬스터 수를 `SpawnTable`이나 스폰 마커에서 바꾸면 `DUNGEON_KILLS`(던전 1회 처치 수)도 맞춥니다. 빠지면 던전 1회 경험치와 드랍 기대값이 틀립니다.
-- 몬스터 기본 공격이나 스킬의 동작 길이(`AnimMs`)를 바꾸면 `MONSTER_ANIM_SEC`(공통 1초)와 `MONSTER_SKILL_ANIM_SEC`(다른 길이인 스킬)도 맞춥니다. 빠지면 몬스터 공격력이 옛 공격 간격으로 계산됩니다.
+- 근접 몬스터 공통 기본 공격(9001~9005)의 동작 길이(`AnimMs`)를 바꾸면 `MONSTER_ANIM_SEC`(1초)도 맞춥니다. 빠지면 몬스터 공격력이 옛 공격 간격으로 계산됩니다.
 - 큰 HP 물약(8003)의 회복량을 바꾸면 `BIG_HP_POTION`도 맞춥니다. 빠지면 우두머리전 물약 수가 틀립니다.

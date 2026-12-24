@@ -68,7 +68,7 @@ SHOP_GEAR_BUY = 100                      # 상점은 00등급만 판다
 # 스킬. 피해 = BaseDamage + 공격력 × AttackScale / 100 (AttackScale = 새 열 제안, 100이면 지금 공식과 같음 — D-112)
 SKILLS = {
     # id: (무기, 슬롯, BaseDamage, AnimMs, CooldownMs, MpCost, 맞는 횟수, AttackScale%)
-    # SK2(D-278): 무기마다 기본 공격(슬롯 0) + 스킬1(1) + 스킬2(2). AnimMs는 몽타주 길이(ExportSkillTiming이 CSV를 쓰면 여기도 맞춤)
+    # SK2(D-278): 무기마다 기본 공격(슬롯 0) + 스킬1(1) + 스킬2(2). AnimMs는 새 행을 만들 때만 쓰는 값이고, 행이 있으면 apply_exported_timing이 CSV 값으로 바꾼다
     2001: ("Sword", 0, 50, 1500, 0, 0, 1, 100),
     2002: ("Sword", 1, 80, 1733, 5000, 15, 1, 100),     # 스킬1 앞 부채꼴(AM_OneHandSword_Skill1 = Attack3, 1.733초)
     2003: ("Sword", 2, 150, 2333, 8000, 30, 1, 100),    # 스킬2 도약 내려찍기(옛 2002 동작)
@@ -184,7 +184,7 @@ MONSTER_AI = {
 # 공격력은 "돌 + 마법을 합친 초당 피해"가 같은 급 근접(1002)과 같아지게 거꾸로 계산한다(맞아 죽는 시간 기준을 같게).
 RANGED = {1006: dict(basic=9006, magic=9106, magicCdMs=6000),
           1008: dict(basic=9008, magic=9108, magicCdMs=7000)}   # 사제의 장판(9109)은 경고를 보고 피할 수 있어 초당 피해에 넣지 않음
-# 몬스터 스킬 동작 길이(초) — 몽타주 길이(ExportSkillTiming이 AnimMs로 씀). 기본 공격은 MonsterTable.AttackSpeed로 나뉜다
+# 몬스터 스킬 동작 길이(초) — 새 행을 만들 때만 쓰는 값. 행이 있으면 apply_exported_timing이 CSV 값으로 바꾼다. 기본 공격은 MonsterTable.AttackSpeed로 나뉜다
 MONSTER_SKILL_ANIM_SEC = {9007: 1.4, 9008: 1.3, 9108: 1.6, 9006: 2.0, 9106: 0.967}   # 9006 = RipNToss_Rip 1.133 + Toss 0.867, 9106 = Cast 0.967
 # 새 몬스터 스킬 행(SkillTable). 동작 시각(HitDelayMs·MoveLockMs·AnimMs)은 몽타주를 만든 뒤 ExportSkillTiming이 덮는다
 MELEE_NEW_SKILL = {1007: 9007}   # 동작 길이가 1초가 아닌 근접 몬스터의 기본 공격
@@ -236,9 +236,24 @@ BOSS_PATTERN_SKILLS = {
     9109: dict(WeaponType="Monster", Slot=1, TargetingType="NonTargeted", HitShape="Circle", CastRange=0, Radius=250, Angle=0,
                Range=0, Width=0, ProjSpeed=0, TelegraphMs=1500, DurationMs=0, BaseDamage=10, AttackScale=200, CooldownMs=0),   # 사제 장판(대상 발밑)
 }
-# (AnimMs, HitDelayMs) — SkillTable 행을 처음 만들 때의 값이자 보고서의 행동 잠금 계산용. CSV 값은 ExportSkillTiming이 몽타주에서 쓰므로
-# 몽타주를 바꾸면 여기도 맞춘다(AM_Rampage_GroundSmash·Charge·BigSmash, 2026-12-15)
+# (AnimMs, HitDelayMs) — 새 행을 만들 때만 쓰는 값. 행이 있으면 apply_exported_timing이 CSV 값으로 바꾼다
 BOSS_PATTERN_TIMING_INIT = {9103: (1167, 280), 9104: (485, 20), 9107: (1533, 1000), 9109: (1800, 1000)}
+
+
+def apply_exported_timing():
+    """ExportSkillTiming이 몽타주에서 SkillTable에 써 둔 동작 길이로 위 상수를 바꾼다(아직 없는 행은 상수 그대로)."""
+    with open(os.path.join(DATA, "SkillTable.csv"), encoding="utf-8-sig", newline="") as f:
+        rows = {int(r["Name"]): (int(r["AnimMs"]), int(r["HitDelayMs"])) for r in csv.DictReader(f)}
+    for sid, (anim, hit_delay) in rows.items():
+        if sid in SKILLS:
+            SKILLS[sid] = (*SKILLS[sid][:3], anim, *SKILLS[sid][4:])
+        if sid in MONSTER_SKILL_ANIM_SEC:
+            MONSTER_SKILL_ANIM_SEC[sid] = anim / 1000
+        if sid in BOSS_PATTERN_TIMING_INIT:
+            BOSS_PATTERN_TIMING_INIT[sid] = (anim, hit_delay)
+
+
+apply_exported_timing()
 PATTERN_MONSTERS = (1003, 1005, 1008)   # 검사표에서 패턴 한 번의 피해를 보는 몬스터
 BOSS_HIT_RATE = 0.5      # 물약 계산 가정: 패턴의 절반을 맞음(D-338 "패턴 피격 가정까지 넣어 재계산")
 MONSTER_SKILL_ROWS += [
@@ -367,7 +382,7 @@ ITEM_BY_ID = {it["id"]: it for it in ITEMS}
 def gear_of(grade, weapon):
     ids = [item_id(s, grade) for s in ("Head", "Top", "Bottom", "Gloves", "Boots")]
     ids.append(item_id("Weapon", grade, WEAPON_SERIAL[weapon]))
-    if weapon != "TwoHandSword":
+    if weapon == "Sword":   # 방패는 한손검만 낀다
         ids.append(item_id("Offhand", grade))
     return ids
 

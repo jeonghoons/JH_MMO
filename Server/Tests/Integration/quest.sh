@@ -49,6 +49,6 @@ for B in $WHAT; do
   grep -q "^FAIL" "$RUN/test_out.txt" && bad="$bad FAIL"
   if [ -n "$bad" ]; then echo "GROUP FAIL $B:$bad"; TOTAL_FAIL=1; else echo "GROUP PASS $B ($(grep -c '^PASS' "$RUN/test_out.txt"))"; fi
 done
-sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after.txt" 2>&1 || echo "계정 복원 실패(끝난 뒤)"
+sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after.txt" 2>&1 || { echo "계정 복원 실패(끝난 뒤)"; TOTAL_FAIL=1; }
 echo "결과: $OUT"
 exit $TOTAL_FAIL

@@ -101,6 +101,8 @@ class Client:
         self.revives = 0
         self.spawned = False
         self.closed = False
+        self.corrections = 0     # 서버가 내 이동을 거부해 위치를 되돌린 횟수
+        self._blocked_at = None  # (time, x, y, 연속 횟수) 마지막으로 막힌 자리
         self.log = []            # (time, packet id) 순서 확인용
 
     def enter(self):
@@ -133,7 +135,7 @@ class Client:
                 # 내 이동이 거부돼 서버가 위치를 되돌렸다(보정): 위치와 보정 순번을 받아야 이후 이동이 버려지지 않는다
                 self.x, self.y, self.z, _ = pos_of(first(info, 4, b""))
                 self.seq = first(m, 3)
-                self.corrections = getattr(self, "corrections", 0) + 1
+                self.corrections += 1
             elif oid in self.objects:
                 x, y, z, yaw = pos_of(first(info, 4, b""))
                 self.objects[oid] = (self.objects[oid][0], x, y, z)
@@ -243,10 +245,37 @@ class Client:
             if tz is not None and total > 0:
                 self.z = z0 + (tz - z0) * (1.0 - max(0.0, dist - step) / total)
             self.send_move(self.x, self.y, self.z, dx / dist * speed, dy / dist * speed)
+            corrections = self.corrections
             self.pump(step_s)
             if self.dead or self.closed:
                 return False
+            if self.corrections > corrections:
+                self._sidestep_if_blocked(tx, ty, speed, step_s)
         return False
+
+    def _sidestep_if_blocked(self, tx, ty, speed, step_s):
+        """같은 자리로 거듭 되돌려지면 소품에 막힌 것이다 — 목표와 직각으로 비켜선다. 막힐 때마다 반대쪽으로 더 멀리."""
+        now = time.time()
+        last = self._blocked_at
+        again = last is not None and now - last[0] < 5.0 and math.hypot(self.x - last[1], self.y - last[2]) < 60.0
+        if not again:
+            count = last[3] if last is not None and now - last[0] < 5.0 else 0
+            self._blocked_at = (now, self.x, self.y, count)
+            return
+        count = last[3] + 1
+        dx, dy = tx - self.x, ty - self.y
+        dist = math.hypot(dx, dy) or 1.0
+        side = 1 if count % 2 else -1
+        ux, uy = -dy / dist * side, dx / dist * side
+        corrections = self.corrections
+        for _ in range(min(2 + 2 * count, 10)):
+            self.x += ux * speed * step_s
+            self.y += uy * speed * step_s
+            self.send_move(self.x, self.y, self.z, ux * speed, uy * speed)
+            self.pump(step_s)
+            if self.dead or self.closed or self.corrections > corrections:
+                break
+        self._blocked_at = (time.time(), self.x, self.y, count)
 
     def nearest_portal(self):
         best = None

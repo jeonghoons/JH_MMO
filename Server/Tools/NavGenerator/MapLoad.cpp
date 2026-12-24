@@ -37,15 +37,16 @@ int main(int argc, char** argv)
 	}
 
 	RecastNavMesh navMesh;
-	if (navMesh.Build(binPath)) {
-		std::cout << "\n=== NavMesh ���� ����! ===" << std::endl;
-
-		if (navMesh.SaveNavMeshBinary(navPath)) {
-			std::cout << "=== .nav���� Load �Ϸ�! ===" << std::endl;
-		}
+	if (!navMesh.Build(binPath)) {
+		std::cerr << "\n=== NavMesh 생성 실패: " << binPath << " (옛 .nav는 그대로 남음) ===" << std::endl;
+		return 1;
 	}
-	else {
-		std::cerr << "\n=== NavMesh ���� ����! ===" << std::endl;
-	}
+	std::cout << "\n=== NavMesh 생성 성공 ===" << std::endl;
 
+	if (!navMesh.SaveNavMeshBinary(navPath)) {
+		std::cerr << "=== .nav 저장 실패: " << navPath << " ===" << std::endl;
+		return 1;
+	}
+	std::cout << "=== .nav 저장 완료: " << navPath << " ===" << std::endl;
+	return 0;
 }

@@ -34,6 +34,7 @@ Q_NONE, Q_ACTIVE, Q_DONE = 0, 1, 2
  R_NOT_ACTIVE, R_NOT_FINISHED, R_NOT_ENOUGH_ITEM, R_INVENTORY_FULL, R_GOLD_FULL, R_DB_ERROR) = range(1, 18)
 MAIL_NONE, MAIL_SALE, MAIL_EXPIRED = 0, 1, 3
 NPC_KIND_SHOP, NPC_KIND_QUEST = 1, 3
+CS_SHOP_OPEN, ITEM_RESULT_DEAD = 1031, 3
 QUEST_NPC = (-9300.0, 600.0)        # 경비대장 마커(cm) — 마을 북문 포털 101 안쪽(Continent01_Logic.json pointId 402)
 QUEST_NPC_TEMPLATE = 1003
 QUEST_NPC_GUESS = 900000002         # 마을 Room의 세 번째 NPC 마커(NPC_ID_BEGIN + 2) — NPC가 시야에 없을 때(사냥터·죽은 뒤) 쓰는 id
@@ -781,6 +782,10 @@ def t_err():
     provoke(c, [a, b])
     wait_all(cs, lambda: c.dead, 120.0, f"Test3 사망 (HP {c.stat})")
     check("dead", accept(c, 1, cs, npc=QUEST_NPC_GUESS) == R_DEAD and complete(c, 1, cs, npc=QUEST_NPC_GUESS) == R_DEAD, "죽은 채 요청이 DEAD가 아님")
+    n = len(c.item_results)
+    c.send(CS_SHOP_OPEN, rs.f_int(1, QUEST_NPC_GUESS))   # 서버는 NPC보다 사망을 먼저 본다
+    wait_all(cs, lambda: len(c.item_results) > n, 5.0, "사망 중 상점 요청의 응답")
+    check("shop-dead", c.item_results[n][1:] == (CS_SHOP_OPEN, ITEM_RESULT_DEAD), f"응답 {c.item_results[n:]}")
     close_all(cs)
     expect_totals("db-totals", start)
 
