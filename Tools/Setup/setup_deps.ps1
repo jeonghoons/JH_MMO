@@ -1,7 +1,7 @@
 ﻿# 외부 라이브러리 설치(CC4f, D-321) — 새로 받은 저장소에서 처음 한 번, 그리고 Server/vcpkg.json의 버전을 바꾼 뒤 한 번 실행한다.
 #   1) vcpkg로 Server/vcpkg.json의 protobuf(+ Abseil·utf8_range)를 받는다 → Server/vcpkg_installed/ (서버 빌드도 같은 것을 쓴다)
 #   2) UE 모듈 UEClient/JM/Source/ProtobufCore/ 에 헤더(Include/)와 release lib(Lib/ + libs.txt)를 복사한다 — 서버와 항상 같은 버전
-#   3) git 훅 폴더를 켠다(core.hooksPath = .githooks — 커밋 전 프로토콜 검사)
+#   3) git 훅 폴더를 켠다(core.hooksPath = .githooks — 커밋 전 프로토콜·문서 검사)
 # 사용: powershell -NoProfile -ExecutionPolicy Bypass -File Tools\Setup\setup_deps.ps1
 # UE로는 protobuf와 그 의존만 넘긴다 — 서버 단위 시험용 GoogleTest(gtest·gmock, SV10)는 같은 vcpkg.json으로 받지만 UE 모듈에는 넣지 않는다.
 # vcpkg 프로그램은 환경변수 VCPKG_ROOT, 없으면 Visual Studio에 들어 있는 것(VC\vcpkg)을 쓴다. UE는 항상 release CRT(/MD)라 release lib만 복사한다.

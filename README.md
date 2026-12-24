@@ -68,4 +68,4 @@ AI(Claude Code)와 혼자 만든 포트폴리오 MMORPG로, 자체 C++ IOCP 게�
 - [`AGENTS.md`](AGENTS.md)는 모든 AI 세션이, [`CLAUDE.md`](CLAUDE.md)는 Claude가 먼저 읽는 작업 규칙입니다(하위 폴더별 `AGENTS.md` 포함).
 - [`.agents/skills/`](.agents/skills/)는 빌드, 서버 실행, 패킷 생성, 부하 시험, 맵 제작 같은 반복 절차를 담습니다.
 - [`Docs/Project/ROADMAP.md`](Docs/Project/ROADMAP.md)는 한 번에 한 항목씩, 완료 기준과 함께 진행합니다.
-- [`.githooks/`](.githooks/)는 `.proto`를 고치고 생성 코드를 다시 만들지 않은 커밋을 막는 pre-commit 훅입니다. 켜는 방법은 [빌드와 실행](#빌드와-실행) 2번에 있습니다.
+- [`.githooks/`](.githooks/)는 `.proto`를 고치고 생성 코드를 다시 만들지 않은 커밋과, 문서 링크가 끊기거나 스킬 짝이 맞지 않는 커밋을 막는 pre-commit 훅입니다. 켜는 방법은 [빌드와 실행](#빌드와-실행) 2번에 있습니다.

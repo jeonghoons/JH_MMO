@@ -1,5 +1,11 @@
 #!/bin/sh
-# 커밋 전 프로토콜 검사: 스테이징된 .proto와 서버·UE의 생성 코드(.pb.*) 두 사본이 맞는지 확인합니다.
+# 커밋 전 검사. 둘 다 돌린 뒤 하나라도 실패하면 커밋을 막습니다.
+#   1) 프로토콜: 스테이징된 .proto와 서버·UE의 생성 코드(.pb.*) 두 사본이 맞는지
+#   2) 문서: 끊긴 링크, 스킬 짝, AGENTS.md 크기
 # 설치(클론마다 한 번): git config core.hooksPath .githooks
-command -v python >/dev/null 2>&1 || { echo "[pre-commit] python이 없어 프로토콜 검사를 건너뜁니다." >&2; exit 0; }
-exec python -I "$(git rev-parse --show-toplevel)/Common/Protocol/check_generated.py" --staged
+command -v python >/dev/null 2>&1 || { echo "[pre-commit] python이 없어 프로토콜·문서 검사를 건너뜁니다." >&2; exit 0; }
+root=$(git rev-parse --show-toplevel)
+failed=0
+python -I "$root/Common/Protocol/check_generated.py" --staged || failed=1
+python -I "$root/Tools/Docs/check_docs.py" --staged || failed=1
+exit $failed

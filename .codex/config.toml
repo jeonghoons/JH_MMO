@@ -1,6 +1,10 @@
 # 이 저장소에서 Codex가 쓰는 프로젝트 설정입니다. 신뢰한 프로젝트에서만 읽힙니다.
 # 개인 설정(모델, 사용량 등)은 ~/.codex/config.toml에 둡니다.
 
+# 루트와 하위 폴더 AGENTS.md를 합쳐 읽는 한도(바이트). 기본값 32KiB로는 Server/에서 시작할 때 뒷부분이 잘립니다.
+# 합계가 이 값을 넘으면 Tools/Docs/check_docs.py가 커밋을 막습니다.
+project_doc_max_bytes = 65536
+
 # UE 에디터 MCP(에디터가 켜져 있을 때만 연결됨). Claude 쪽 같은 설정은 루트 .mcp.json입니다.
 [mcp_servers.unreal]
 url = "http://127.0.0.1:8000/mcp"
