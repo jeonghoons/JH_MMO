@@ -96,6 +96,7 @@ class Client:
         self.trade_requests = []
         self.trade_ends = []
         self.gold = None
+        self.speed_z = {}        # 다른 오브젝트 id -> 마지막으로 받은 v_z
         self.exp = 0             # 입장할 때 받은 경험치(내 SC_ADD_OBJECT)
         self.dead = False
         self.revive_delay = 0
@@ -149,6 +150,7 @@ class Client:
                 oid = first(e, 1)
                 if oid in self.objects and oid != self.id:
                     x, y, z, yaw = pos_of(first(e, 2, b""))
+                    self.speed_z[oid] = fl(decode(first(e, 2, b"")), 7)
                     self.objects[oid] = (self.objects[oid][0], x, y, z)
         elif pid == SC_REMOVE_OBJECT:
             self.objects.pop(first(decode(body), 1), None)
@@ -225,8 +227,8 @@ class Client:
     def send(self, pid, body=b""):
         self.sock.sendall(rs.packet(pid, body))
 
-    def send_move(self, x, y, z, vx=0.0, vy=0.0):
-        pos = f_float(1, x) + f_float(2, y) + f_float(3, z) + f_float(4, self.yaw) + f_float(5, vx) + f_float(6, vy)
+    def send_move(self, x, y, z, vx=0.0, vy=0.0, vz=0.0):
+        pos = f_float(1, x) + f_float(2, y) + f_float(3, z) + f_float(4, self.yaw) + f_float(5, vx) + f_float(6, vy) + f_float(7, vz)
         self.send(CS_MOVE, f_msg(1, pos) + rs.f_int(3, self.seq))
 
     def walk_to(self, tx, ty, stop_cm=150.0, speed=380.0, step_s=0.2, tz=None, limit_s=120.0):

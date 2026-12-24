@@ -290,7 +290,7 @@ void RoomQuest::CreditKill(const vector<shared_ptr<Player>>& receivers, int mons
 	}
 }
 
-// QuestAccept 결과(옛 Room::ApplyItemOpResult의 case — RoomItems::ApplyItemOpResult가 부른다)
+// QuestAccept 결과(RoomItems::ApplyItemOpResult가 부른다)
 void RoomQuest::ApplyAcceptResult(ItemOpContext& ctx)
 {
 	const shared_ptr<Player>& player = ctx.player;
@@ -315,7 +315,7 @@ void RoomQuest::ApplyAcceptResult(ItemOpContext& ctx)
 	if (session) session->Send(PacketSerializer::MAKE_SC_QUEST_UPDATE(op.questId, entry.state, entry.progress));
 }
 
-// QuestComplete 결과(옛 Room::ApplyItemOpResult의 case — RoomItems::ApplyItemOpResult가 부른다)
+// QuestComplete 결과(RoomItems::ApplyItemOpResult가 부른다)
 void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 {
 	const shared_ptr<Player>& player = ctx.player;
@@ -338,7 +338,7 @@ void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 	{
 		// 결과를 기다리는 동안 접속이 끊겨 방을 나갔거나, 완료는 커밋됐는데 새 행 번호·잔액을 다 읽지 못해 접속을 끊었다: 아이템·골드·퀘스트 상태는 DB에 들어갔고 다음 로그인 때 읽는다.
 		// 보상 경험치만은 이 트랜잭션에 없다(레벨·경험치는 진행 상황 저장이 통째로 쓴다) — 완료 행은 이미 남았으므로 여기서 더해
-		// 마지막 진행 상황 저장에 실리게 한다(패킷·명부 통지 없음). 다른 Room으로 옮긴 플레이어의 필드는 만지지 않는다(CheckDbResultOwner가 끊었다).
+		// 마지막 진행 상황 저장에 실리게 한다(패킷·명부 통지 없음). 다른 Room으로 옮긴 플레이어에게는 경험치를 더하지 않는다(CheckDbResultOwner가 접속 종료를 요청했다).
 		const shared_ptr<Room> owner = player->GetCurrentRoom();
 		if (rewardExp > 0 && (owner == nullptr || owner.get() == &_room))
 		{

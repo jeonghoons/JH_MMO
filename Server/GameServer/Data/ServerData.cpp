@@ -567,7 +567,7 @@ bool DataManager::LoadMonsterSkillTable(const fs::path& dir)
 {
 	std::string err;
 
-	// MonsterSkillTable(서버 전용, D-336): Name(=행 번호), MonsterId, Phase, SkillId, Weight, MinRangeCm, MaxRangeCm, CooldownMs, Aim, TargetCount, Repeat, RepeatGapMs
+	// MonsterSkillTable(서버. UE는 서버 없는 패턴 미리보기에만, D-336): Name(=행 번호), MonsterId, Phase, SkillId, Weight, MinRangeCm, MaxRangeCm, CooldownMs, Aim, TargetCount, Repeat, RepeatGapMs
 	// Phase는 0(모든 단계) 또는 그 몬스터의 단계 행 안(단계 행이 없으면 1만).
 	CsvFile monsterSkill;
 	if (!monsterSkill.Load((dir / "MonsterSkillTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
@@ -943,6 +943,7 @@ bool DataManager::LoadEconomyTable(const fs::path& dir)
 			{ "ShopRangeCm", &e.shopRangeCm, 1, 5000 },
 			{ "PartyMaxMembers", &e.partyMaxMembers, 2, 100 },
 			{ "PartyInviteTimeoutSec", &e.partyInviteTimeoutSec, 1, 600 },
+			{ "PartyInviteIntervalMs", &e.partyInviteIntervalMs, 0, 60000 },
 			{ "CombatHoldMs", &e.combatHoldMs, 1, 60000 },
 			{ "HpRegenIntervalSec", &e.hpRegenIntervalSec, 1, 600 },
 			{ "HpRegenPercent", &e.hpRegenPercent, 1, 100 },
@@ -1227,7 +1228,7 @@ bool DataManager::LoadNpcTable(const fs::path& dir)
 {
 	std::string err;
 
-	// NpcTable(서버 전용, L4·D-202): Name(=npcTemplateId, 1001~), DisplayName, ShopId(0 = 상점 없음), Auction(1 = 경매 관리인, A4.3·D-234), Body(Male/Female),
+	// NpcTable(서버·UE — UE는 Mesh·IdleAnim·DisplayName만, L4·D-202): Name(=npcTemplateId, 1001~), DisplayName, ShopId(0 = 상점 없음), Auction(1 = 경매 관리인, A4.3·D-234), Body(Male/Female),
 	//                               Head, Top, Bottom, Gloves, Boots, Weapon, Offhand (장착 외형 itemId, 0 = 없음)
 	CsvFile npc;
 	if (!npc.Load((dir / "NpcTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
@@ -1301,7 +1302,7 @@ bool DataManager::LoadQuestTable(const fs::path& dir)
 	CsvFile quest;
 	if (!quest.Load((dir / "QuestTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
 	{
-		// 보상 경험치 상한: 개발 지급(Room::PlayerDevGive)과 같은 값 — 경험치 합이 넘치지 않게 한다
+		// 보상 경험치 상한: 개발 지급(RoomItems::PlayerDevGive)과 같은 값 — 경험치 합이 넘치지 않게 한다
 		constexpr int QUEST_REWARD_EXP_MAX = 1'000'000'000;
 		for (const CsvRow& row : quest.Rows())
 		{

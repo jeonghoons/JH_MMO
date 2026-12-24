@@ -300,7 +300,7 @@ void AuctionService::QueryMy(shared_ptr<GameSession> session, int64_t playerUID)
 
 void AuctionService::OnMailRead(shared_ptr<GameSession> session, int64_t playerUID, vector<DB_MailRow> mails, bool more, bool success)
 {
-	EndDbWork();   // Room::PlayerAuctionMy의 TryBeginDbWork와 짝
+	EndDbWork();   // RoomAuction::PlayerAuctionMy의 TryBeginDbWork와 짝
 	if (session == nullptr || session->IsConnected() == false) return;
 
 	if (!success)
@@ -340,7 +340,7 @@ void AuctionService::OnMailRead(shared_ptr<GameSession> session, int64_t playerU
 
 void AuctionService::BeginOp(shared_ptr<Room> room, shared_ptr<Player> player, DB_ItemOp op)
 {
-	// 거부해도 Room으로 돌려준다 — Room::OnItemOpDone이 itemOp를 끄고 본인에게 사유를 알린다(이 서비스는 Player를 만지지 않는다).
+	// 거부해도 Room으로 돌려준다 — RoomItems::OnItemOpDone이 itemOp를 끄고 본인에게 사유를 알린다(이 서비스는 Player를 만지지 않는다).
 	auto reject = [&](Protocol::AuctionResult reason, int64_t remain = 0) {
 		if (reason == Protocol::AUCTION_RESULT_NOT_ENOUGH_COUNT || reason == Protocol::AUCTION_RESULT_LISTING_BUSY)
 			Metrics::AuctionConflicts.fetch_add(1);

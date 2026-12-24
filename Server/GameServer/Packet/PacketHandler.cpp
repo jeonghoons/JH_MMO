@@ -582,7 +582,7 @@ void PacketHandler::Handle_CS_SKILL_AIM(shared_ptr<GameSession> session, Protoco
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
 
-    // 슬롯 범위 밖은 버린다. 스킬·상태·빈도 검증과 응답은 Room::PlayerSkillAim이 한다.
+    // 슬롯 범위 밖은 버린다. 스킬·상태·빈도 검증과 응답은 RoomCombat::PlayerSkillAim이 한다.
     const int slot = pkt.slot();
     if (slot < 0 || slot > 5) return;
 
@@ -622,7 +622,7 @@ void PacketHandler::Handle_CS_ATTACK(shared_ptr<GameSession> session, Protocol::
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
     
-    // 형식이 잘못된 값은 Room까지 보내지 않는다. 사거리/대상/쿨타임 검증은 Room::CastSkill이 한다.
+    // 형식이 잘못된 값은 Room까지 보내지 않는다. 사거리/대상/쿨타임 검증은 RoomCombat::CastSkill이 한다.
     const int slot = pkt.skill_slot();
     if (slot < 0 || slot > 5) return;
     if (!std::isfinite(pkt.aim_yaw()) || !std::isfinite(pkt.aim_x()) || !std::isfinite(pkt.aim_y())) return;

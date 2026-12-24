@@ -45,14 +45,14 @@ private:
     static void Handle_CS_SHOP_BUY(shared_ptr<GameSession> session, Protocol::CS_SHOP_BUY_PACKET& pkt);
     static void Handle_CS_SHOP_SELL(shared_ptr<GameSession> session, Protocol::CS_SHOP_SELL_PACKET& pkt);
     static void Handle_CS_PORTAL(shared_ptr<GameSession> session, Protocol::CS_PORTAL_PACKET& pkt);
-    // 경매장 (A4.3). 모두 Room 잡으로 넘긴다(Room::PlayerAuction*·PlayerMailClaim)
+    // 경매장 (A4.3). 모두 Room 잡으로 넘긴다(RoomAuction::PlayerAuction*·PlayerMailClaim)
     static void Handle_CS_AUCTION_SEARCH(shared_ptr<GameSession> session, Protocol::CS_AUCTION_SEARCH_PACKET& pkt);
     static void Handle_CS_AUCTION_REGISTER(shared_ptr<GameSession> session, Protocol::CS_AUCTION_REGISTER_PACKET& pkt);
     static void Handle_CS_AUCTION_BUY(shared_ptr<GameSession> session, Protocol::CS_AUCTION_BUY_PACKET& pkt);
     static void Handle_CS_AUCTION_CANCEL(shared_ptr<GameSession> session, Protocol::CS_AUCTION_CANCEL_PACKET& pkt);
     static void Handle_CS_AUCTION_MY(shared_ptr<GameSession> session, Protocol::CS_AUCTION_MY_PACKET& pkt);
     static void Handle_CS_MAIL_CLAIM(shared_ptr<GameSession> session, Protocol::CS_MAIL_CLAIM_PACKET& pkt);
-    // 퀘스트 (Q1, D-264). 요청 하나를 Room 잡으로 넘긴다(Room::PlayerQuestRequest — 서버 상태로 수락·완료를 정함)
+    // 퀘스트 (Q1, D-264). 요청 하나를 Room 잡으로 넘긴다(RoomQuest::PlayerQuestRequest — 서버 상태로 수락·완료를 정함)
     static void Handle_CS_QUEST_REQUEST(shared_ptr<GameSession> session, Protocol::CS_QUEST_REQUEST_PACKET& pkt);
     static void Handle_CS_PICKUP_ITEM(shared_ptr<GameSession> session, Protocol::CS_PICKUP_ITEM_PACKET& pkt);
     static void Handle_CS_DROP_ITEM(shared_ptr<GameSession> session, Protocol::CS_DROP_ITEM_PACKET& pkt);

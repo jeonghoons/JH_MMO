@@ -18,7 +18,7 @@ void GameSession::HandlePlayerGone()
 	if (_playerGoneHandled.exchange(true)) return;
 
 	if (shared_ptr<Room> room = player->GetCurrentRoom()) {
-		// 접속 목록에서 빼는 신호는 퇴장 처리와 마지막 저장이 끝난 뒤 Room이 보낸다(Room::NotifyClosedIfDone).
+		// 접속 목록에서 빼는 신호는 퇴장 처리와 마지막 저장이 끝난 뒤 Room이 보낸다(RoomSaves::NotifyClosedIfDone).
 		room->PushJob(&Room::PlayerLeaveRoom, player);
 	}
 	else {

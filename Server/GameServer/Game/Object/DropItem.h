@@ -36,7 +36,7 @@ public:
 		return ownerUID == 0 || ownerUID == playerUID || (ownerPartyId != 0 && ownerPartyId == partyId) || nowMs >= ownerUntilMs;
 	}
 
-	// 사라지는 시각(steady_clock ms). 소멸 잡(Room::ExpireDrop)이 이 값으로 다시 확인한다(id가 다시 쓰였을 때 새 드랍을 지우지 않게).
+	// 사라지는 시각(steady_clock ms). 소멸 잡(RoomDrops::ExpireDrop)이 이 값으로 다시 확인한다(id가 다시 쓰였을 때 새 드랍을 지우지 않게).
 	long long expireAtMs = 0;
 
 	// 줍기 DB 작업이 진행 중이다(A3.5). 이 동안에는 소멸·상한 제거를 건너뛴다.

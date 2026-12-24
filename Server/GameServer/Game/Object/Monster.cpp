@@ -222,12 +222,10 @@ void Monster::OnDead(std::shared_ptr<Character> attacker)
 
 void Monster::UpdateAI()
 {
-	// 시야의 플레이어가 모두 죽었다: 싸우던 중이면 홈으로 돌아간 뒤, 아니면 바로 잠든다(시체만 보고 깨어 있지 않게 — 부활하면 RoomTransfer가 다시 깨운다)
+	// 시야에 살아 있는 플레이어가 없다(시체만 보고 깨어 있지 않게 — 부활하면 RoomTransfer가 다시 깨운다)
 	if (!HasLivePlayerInView())
 	{
-		if (_monsterState == MonsterState::Trace || _monsterState == MonsterState::Attack || _monsterState == MonsterState::Hit)
-			ChangeState(MonsterState::Return);
-		else if (_monsterState == MonsterState::Return)
+		if (_monsterState == MonsterState::Return)
 			UpdateReturn();
 		else
 			SleepIfNoPlayer();
@@ -905,15 +903,22 @@ void Monster::SleepIfNoPlayer()
 	if (_statInfo.IsDead()) return;
 
 	// _viewList에는 플레이어만 들어 있다. 살아 있는 사람이 없으면(시체만 보여도) 잠든다
-	if (!HasLivePlayerInView())
+	if (HasLivePlayerInView()) return;
+
+	// 싸우던 몬스터는 홈에 닿아야 HP·보스 단계가 처음으로 돌아간다(ArriveHome). 여기서 바로 잠들면 깎인 채 남는다
+	if (_monsterState == MonsterState::Return) return;
+	if (_monsterState == MonsterState::Trace || _monsterState == MonsterState::Attack || _monsterState == MonsterState::Hit)
 	{
-		_wakeUp = false;
-		_targetPlayer.reset();
-		_aggro.clear();
-		_called = false;
-		CancelPattern();
-		ChangeState(MonsterState::None);
+		ChangeState(MonsterState::Return);
+		return;
 	}
+
+	_wakeUp = false;
+	_targetPlayer.reset();
+	_aggro.clear();
+	_called = false;
+	CancelPattern();
+	ChangeState(MonsterState::None);
 }
 
 void Monster::FollowPath(float deltaTime)

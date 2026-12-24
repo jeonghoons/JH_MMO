@@ -350,7 +350,7 @@
 
 ### 파티
 
-- `PartyMaxMembers`는 파티 정원, `PartyInviteTimeoutSec`는 초대 응답 대기 시간입니다. 지금 값과 파티 규칙은 [PartyDungeon.md](PartyDungeon.md#맺기와-나가기)에 있습니다.
+- `PartyMaxMembers`는 파티 정원, `PartyInviteTimeoutSec`는 초대 응답 대기 시간, `PartyInviteIntervalMs`는 한 사람이 초대를 보내는 최소 간격입니다. 지금 값과 파티 규칙은 [PartyDungeon.md](PartyDungeon.md#맺기와-나가기)에 있습니다.
 
 ### 자연 회복
 

@@ -91,7 +91,7 @@ public:
 	// 장착 무기의 타입. 무기 슬롯이 비면 Unarmed.
 	WeaponType GetWeaponType() const;
 
-	// 장착 (MC3.2). Room 잡 안에서만 부른다. 검증은 Room::PlayerChangeEquip이 하고, 여기서는 반영·스탯 재계산만 한다.
+	// 장착 (MC3.2). Room 잡 안에서만 부른다. 검증은 RoomItems::PlayerChangeEquip이 하고, 여기서는 반영·스탯 재계산만 한다.
 	// itemId 0 = 해제. 슬롯 순서 = Protocol::EquipPart(1~7) = ObjectInfo.equip_items[part - 1]. 7 = 보조손(방패, MC4.2f)
 	static constexpr int EQUIP_SLOT_COUNT = 7;
 	int GetEquippedItem(Protocol::EquipPart part) const;
@@ -102,7 +102,7 @@ public:
 	// 장착 요청 빈도 제한. Room 잡 안에서만 읽고 쓴다.
 	Cooldown equipCooldown;
 
-	// 가진 아이템(인벤토리 + 장착)의 메모리 사본(A3.3). 권위는 DB — DB 트랜잭션이 성공한 뒤에만 바꾼다(Room::OnItemOpDone).
+	// 가진 아이템(인벤토리 + 장착)의 메모리 사본(A3.3). 권위는 DB — DB 트랜잭션이 성공한 뒤에만 바꾼다(RoomItems::OnItemOpDone).
 	// 장착 7칸의 itemId는 ObjectInfo.equip_items에도 있다(다른 플레이어에게 보이는 값, SetEquippedItem).
 	Inventory inventory;
 
@@ -111,7 +111,7 @@ public:
 	struct ItemOpState
 	{
 		bool inFlight = false;   // DB에 가 있는 아이템 작업이 있다
-		// 진행 중인 작업이 무기 슬롯 장착·해제다. 결과가 올 때까지 시전을 받지 않는다(Room::CastSkill) —
+		// 진행 중인 작업이 무기 슬롯 장착·해제다. 결과가 올 때까지 시전을 받지 않는다(RoomCombat::CastSkill) —
 		// 받으면 시전 도중 무기가 바뀌고, 결과 적용 때 거는 스왑 잠금이 시전의 행동 잠금을 덮어써 짧아진다.
 		bool weaponSwapPending = false;
 		Cooldown interval;       // 아이템 요청 최소 간격(EconomyTable.ItemMinIntervalMs). 장착은 equipCooldown을 쓴다
@@ -128,10 +128,10 @@ public:
 	bool auctionSearchAll = true;        // 검색어가 비었다 = 전체
 	std::vector<int> auctionItemIds;     // 이름이 맞는 아이템 id(오름차순). 전체가 아닌데 비어 있으면 결과 0건
 
-	// 지금 클라이언트에 보이는 바닥 드랍 id(A3.4). 캐릭터 시야(_viewList)와 따로 관리한다(Room::UpdateDropView).
+	// 지금 클라이언트에 보이는 바닥 드랍 id(A3.4). 캐릭터 시야(_viewList)와 따로 관리한다(RoomDrops::UpdateDropView).
 	// Room 잡 안에서만 읽고 쓴다. 방에 들어올 때·나갈 때 비운다.
 	std::unordered_set<int> dropView;
-	// 지금 클라이언트에 보이는 마을 NPC id(L4). 드랍 시야와 같은 규칙으로 따로 관리한다(Room::UpdateNpcView).
+	// 지금 클라이언트에 보이는 마을 NPC id(L4). 드랍 시야와 같은 규칙으로 따로 관리한다(RoomNpcs::UpdateNpcView).
 	std::unordered_set<int> npcView;
 
 	// 로그인 때 맞지 않아 메모리에서 인벤토리로 내린 장착 행(슬롯 불일치, 검이 아닌데 방패) = (ItemDbId, 내려갈 인벤토리 칸).
@@ -146,13 +146,13 @@ public:
 		bool inFlight = false;   // DB에 가 있는 저장이 있다
 		bool dirty = false;      // 진행 중에 또 요청됐거나 실패해 다시 저장해야 한다
 	};
-	SaveState progressSave;    // Player_Info 레벨·경험치·HP — 주기·퇴장 때, 값이 달라졌을 때만 (Room::RequestProgressSave)
-	SaveState quickSlotSave;   // Player_QuickSlot 5칸 — 배치를 바꿀 때·퇴장 때, 값이 달라졌을 때만 (Room::RequestQuickSlotSave)
-	SaveState questSave;       // Player_Quest.Progress — 처치가 인정될 때마다·퇴장 때, 값이 커졌을 때만 (Room::RequestQuestSave, Q1)
+	SaveState progressSave;    // Player_Info 레벨·경험치·HP — 주기·퇴장 때, 값이 달라졌을 때만 (RoomSaves::RequestProgressSave)
+	SaveState quickSlotSave;   // Player_QuickSlot 5칸 — 배치를 바꿀 때·퇴장 때, 값이 달라졌을 때만 (RoomSaves::RequestQuickSlotSave)
+	SaveState questSave;       // Player_Quest.Progress — 처치가 인정될 때마다·퇴장 때, 값이 커졌을 때만 (RoomQuest::RequestQuestSave, Q1)
 
 	// ---- 퀘스트(Q1, D-259·D-261). 소유 Room 잡 안에서만 읽고 쓴다 ----
-	// 받은 퀘스트(진행 중 + 완료)의 메모리 사본. 권위는 DB(Player_Quest) — 수락·완료는 아이템 작업이 성공한 뒤에만 바꾸고(Room::ApplyItemOpResult),
-	// 처치 진행(progress)만 메모리에 먼저 올린 뒤 저장한다(Room::CreditKill → RequestQuestSave). 없는 항목 = 받지 않은 퀘스트.
+	// 받은 퀘스트(진행 중 + 완료)의 메모리 사본. 권위는 DB(Player_Quest) — 수락·완료는 아이템 작업이 성공한 뒤에만 바꾸고(RoomItems::ApplyItemOpResult),
+	// 처치 진행(progress)만 메모리에 먼저 올린 뒤 저장한다(RoomQuest::CreditKill → RequestQuestSave). 없는 항목 = 받지 않은 퀘스트.
 	struct QuestEntry
 	{
 		Protocol::QuestState state = Protocol::QUEST_STATE_NONE;
@@ -214,10 +214,10 @@ public:
 		bool Active() const { return waiting || transfer; }
 	};
 	RoomMoveState roomMove;
-	// 서버가 내보내려는데(Room::EjectPlayer) 다른 이동의 응답을 기다리는 중(transfer)이었다 — 그 이동이 취소되면 내보낸다. 소유 Room 잡 안에서만.
+	// 서버가 내보내려는데(RoomTransfer::EjectPlayer) 다른 이동의 응답을 기다리는 중(transfer)이었다 — 그 이동이 취소되면 내보낸다. 소유 Room 잡 안에서만.
 	bool ejectPending = false;
 	// DB에 가 있는 이 플레이어의 작업이 있는가(아이템 작업 — 확정 중인 1:1 거래의 양쪽·퀘스트 수락/완료 포함, 진행 상황·액티브 칸·퀘스트 진행 저장).
-	// Room::NotifyClosedIfDone과 Room 이동이 같은 조건을 본다 — DB로 가는 플레이어 작업을 추가하면 여기에 넣는다.
+	// RoomSaves::NotifyClosedIfDone과 Room 이동이 같은 조건을 본다 — DB로 가는 플레이어 작업을 추가하면 여기에 넣는다.
 	bool HasUnfinishedWork() const { return itemOp.inFlight || progressSave.inFlight || quickSlotSave.inFlight || questSave.inFlight; }
 
 	// 경험치·레벨(A2.3b, D-253). exp = 지금 레벨 안의 누적(다음 레벨까지 PlayerStatTable.ExpToNext). 소유 Room 잡 안에서만.
@@ -230,10 +230,10 @@ public:
 		bool LeveledUp() const { return newLevel != oldLevel; }
 	};
 	// 경험치를 더하고 필요한 만큼 레벨을 올린다(한 번에 여러 레벨). 최대 레벨이면 0으로 고정하고 더 쌓지 않는다.
-	// 레벨이 오르면 새 레벨 행으로 RecalcStat → HP·MP 가득. 패킷·명부 통지는 부른 쪽(Room::ApplyExpGain)이 한다.
+	// 레벨이 오르면 새 레벨 행으로 RecalcStat → HP·MP 가득. 패킷·명부 통지는 부른 쪽(RoomGrowth::ApplyExpGain)이 한다.
 	ExpGain AddExp(int64_t amount);
 
-	// 자연 회복(A2.3b, D-253): Room의 1초 처리(Room::UpdateRegen)가 센다. 소유 Room 잡 안에서만.
+	// 자연 회복(A2.3b, D-253): Room의 1초 처리(RoomGrowth::UpdateRegen)가 센다. 소유 Room 잡 안에서만.
 	int hpRegenSec = 0;   // 전투 밖에서 HP가 덜 찬 채 지난 초. HP_REGEN_INTERVAL_SEC가 되면 회복하고 0으로
 	int64_t GetGold() const { return _dbPlayerData.gold; }
 	// DB 트랜잭션이 돌려준 잔액으로만 바꾼다(D-152). 메모리에서 더하거나 빼지 않는다.

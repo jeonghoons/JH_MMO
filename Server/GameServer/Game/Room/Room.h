@@ -80,7 +80,7 @@ inline const char* const AREA_FIELD = "field";
 inline const char* const AREA_DUNGEON = "dungeon";   // 던전 인스턴스 Room의 구역 이름(DG3c). 던전 레벨의 마커는 이 이름이거나 비어 있다
 inline const char* const ZONE_BOSS = "boss";         // 던전 레벨에서 우두머리 스폰의 구역 이름(SpawnTable.Zone) — 전부 잡으면 클리어
 
-// 포털의 도착지 종류(Room::ResolvePortalTarget)
+// 포털의 도착지 종류(RoomTransfer::ResolvePortalTarget)
 enum class PortalRoute
 {
 	None,        // 도착지가 없다(짝 마커 없음)
@@ -317,7 +317,7 @@ template<> inline RoomTrade& Room::Part<RoomTrade>() { return GetTrade(); }
 template<> inline RoomTransfer& Room::Part<RoomTransfer>() { return GetTransfer(); }
 
 // roomId → Room 보관소. 배정·생성 판단은 WorldService가 한다(DG3a). 지표 리포터 스레드가 순회한다.
-// Remove는 Room::Close만 부른다 — 그 Room 잡 큐의 보낼 세션 목록을 먼저 내보낸 뒤여야 한다(Server/AGENTS.md "송신 묶기", DG3c).
+// Remove는 Room::Close만 부른다 — 그 Room 잡 큐의 보낼 세션 목록을 먼저 내보낸 뒤여야 한다(Server/AGENTS.md "송신과 연결", DG3c).
 class RoomManager
 {
 public:

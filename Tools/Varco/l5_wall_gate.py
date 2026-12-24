@@ -31,7 +31,7 @@ GATE = P + "ClosedGate/SM_ClosedGate"
 VILLAGE_GATES = ("GateN", "GateE", "GateW")
 
 # 방벽: 블록아웃 한 칸(6.3m) × cover = 폭 약 6.55m, 높이는 메시 비율대로(약 8m — 마을 안 카메라 최고 높이 5.4m에서도
-# 바깥 지면이 가려지는 높이는 6m 이상, TESTING.md 2026-11-19 L5). col_fit = [두께, 길이, 높이] 비율.
+# 바깥 지면이 가려지는 높이는 6m 이상). col_fit = [두께, 길이, 높이] 비율.
 # close_gaps_m: 이 폭 이하인 틈(문 자리 10m)의 양 끝에 칸을 하나씩 더 놓아 문 옆으로 바깥이 보이지 않게 한다(남쪽 70m 틈은 능선이 막음).
 WALL = {"cover": 1.04, "col_fit": [1.0, 1.0, 0.9], "sink_m": 0.3, "close_gaps_m": 20}
 # 닫힌 문: 목책이 비워 둔 문 자리(폭 10m)를 덮는 폭. total = (width_m + 2 × thick_m) × cover = 10 × 1.06 = 10.6m.

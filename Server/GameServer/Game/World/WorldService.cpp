@@ -172,8 +172,9 @@ void WorldService::EnterWorld(shared_ptr<Player> player)
 	const auto it = _roster.find(player->GetId());
 	if (it == _roster.end())
 	{
-		// 이미 끊겨 정리된 세션의 입장 요청이 뒤늦게 실행됐다.
+		// 이미 끊겨 정리된 세션의 입장 요청이 뒤늦게 실행됐다. 접속이 남아 있다면 들어갈 곳이 없으므로 끊는다.
 		LOG_DEBUG("World", "EnterWorld: 세션 {} 이 명부에 없음(이미 정리됨)", player->GetId());
+		if (const shared_ptr<GameSession> session = player->GetSession()) session->ForceClose(L"World: enter without roster entry");
 		return;
 	}
 
@@ -182,7 +183,8 @@ void WorldService::EnterWorld(shared_ptr<Player> player)
 
 	if (entry.channel < 1 || entry.channel > static_cast<int>(_channels.size()))
 	{
-		LOG_ERROR("World", "EnterWorld: 세션 {} 의 채널 {} 이 없습니다", player->GetId(), entry.channel);
+		LOG_ERROR("World", "EnterWorld: 세션 {} 의 채널 {} 이 없습니다 — 접속을 끊습니다", player->GetId(), entry.channel);
+		if (const shared_ptr<GameSession> session = player->GetSession()) session->ForceClose(L"World: channel missing");
 		return;
 	}
 
@@ -551,7 +553,6 @@ void WorldService::PublishMetrics()
 // ---------------------------------------------------------------------------------------------------------
 namespace
 {
-	const long long PARTY_INVITE_MIN_INTERVAL_MS = 1000;
 
 	long long NowMs()
 	{
@@ -747,9 +748,9 @@ void WorldService::PartyInvite(shared_ptr<Player> player, int targetId, wstring 
 		SendPartyResult(myId, Protocol::CS_PARTY_INVITE, result);
 	};
 
-	// 검증 순서: 간격 → 대상 → 채널 → 내 파티(파티장·정원) → 대상의 파티 → 대상의 대기 초대
+	// 검증 순서: 간격 → 대상 → 채널 → 던전 → 내 파티(파티장·정원) → 대상의 파티 → 대상의 대기 초대
 	const long long nowMs = NowMs();
-	if (nowMs - me.lastInviteMs < PARTY_INVITE_MIN_INTERVAL_MS) { reject(Protocol::PARTY_RESULT_TOO_FREQUENT); return; }
+	if (nowMs - me.lastInviteMs < DataManager::GetEconomy().partyInviteIntervalMs) { reject(Protocol::PARTY_RESULT_TOO_FREQUENT); return; }
 	me.lastInviteMs = nowMs;
 
 	int targetSessionId = targetId;

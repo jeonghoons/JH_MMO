@@ -259,7 +259,7 @@ void RoomAuction::PlayerMailClaim(shared_ptr<Player> player, int npcId, int64_t 
 	_room.GetItems().StartItemOp(player, op);
 }
 
-// AuctionRegister·AuctionBuy·AuctionCancel·MailClaim 결과(옛 Room::ApplyItemOpResult의 case — RoomItems::ApplyItemOpResult가 부른다)
+// AuctionRegister·AuctionBuy·AuctionCancel·MailClaim 결과(RoomItems::ApplyItemOpResult가 부른다)
 void RoomAuction::ApplyResult(ItemOpContext& ctx)
 {
 	const shared_ptr<Player>& player = ctx.player;

@@ -43,7 +43,7 @@ struct DB_ItemRow {
 };
 
 // 아이템·골드의 소유가 바뀌는 DB 작업 하나 = 한 트랜잭션(A3.3, D-153·D-165).
-// Room 잡이 검증하고 계획을 채워 DatabaseWorker::ExecItemOp로 보내면, 결과와 함께 Room::OnItemOpDone으로 그대로 돌아온다.
+// Room 잡이 검증하고 계획을 채워 DatabaseWorker::ExecItemOp로 보내면, 결과와 함께 RoomItems::OnItemOpDone으로 그대로 돌아온다.
 // 모든 UPDATE는 기대 상태를 WHERE에 적고, 바뀐 행 수가 계획과 다르면 롤백한다(메모리 검증이 놓친 경우의 두 번째 방어선).
 enum class ItemOpKind
 {
@@ -57,7 +57,7 @@ enum class ItemOpKind
 	Trade,      // 1:1 거래 확정: 양쪽 아이템 이동 + 골드 증감 + Trade_Log 1행 (조립식 쿼리, A4.2). playerUID = 요청한 쪽(A)
 	ShopBuy,    // 상점 구매: Pickup과 같은 계획·쿼리(fills·newCounts)에 goldDelta = -총액 (L4, D-202)
 	ShopSell,   // 상점 판매: 행 DELETE(전량) 또는 수량 감소(일부) + 골드 증액 (고정 쿼리, L4)
-	// 경매장(A4.3). 앞의 셋은 Room → AuctionService → DB → AuctionService → Room으로 돌고(Room::StartAuctionOp), 수령은 서비스를 거치지 않는다
+	// 경매장(A4.3). 앞의 셋은 Room → AuctionService → DB → AuctionService → Room으로 돌고(RoomItems::StartItemOp), 수령은 서비스를 거치지 않는다
 	AuctionRegister,   // 등록: 아이템을 경매 보관(Location 3)으로 + Auction_Listing 1행. 스택 일부면 원래 행 수량 감소 + 새 행
 	AuctionBuy,        // 즉시 구매: 등록 State 1 → 2 + 골드 차감 + 아이템을 구매자 수령함(Location 4)으로 + Player_Mail 2행(구매품·판매 대금)
 	AuctionCancel,     // 취소: 등록 State 1 → 4 + 아이템을 판매자 수령함으로 + Player_Mail 1행
@@ -111,7 +111,7 @@ struct DB_ItemOp {
 	int32_t discardCount = 0;                 // 그 행의 수량(기대 상태, 바닥 드랍의 수량이 된다)
 	float discardX = 0.f, discardY = 0.f, discardZ = 0.f;   // 요청 때의 위치(결과가 왔을 때 방에 없으면 여기에 떨어뜨린다)
 
-	// Trade — Room::TryExecuteTrade가 채운다. 방의 거래 상태는 tradeId로 다시 찾는다
+	// Trade — RoomTrade::TryExecuteTrade가 채운다. 방의 거래 상태는 tradeId로 다시 찾는다
 	struct TradeMove
 	{
 		int fromSide = 0;          // 0 = A(요청한 쪽)가 내놓음, 1 = B가 내놓음
@@ -326,7 +326,7 @@ struct ShopData
 	int buyPrice;    // 1개 값. 그 아이템의 sellPrice 이상(사서 되팔아 골드가 늘지 않게)
 };
 
-// NpcTable 한 행 = NPC 종류 하나 (L4, D-202). Npc 마커의 npcTemplateId = ObjectInfo.template_id. 서버 전용 — 이름·외형은 ObjectInfo로 보낸다.
+// NpcTable 한 행 = NPC 종류 하나 (L4, D-202). Npc 마커의 npcTemplateId = ObjectInfo.template_id. 서버·UE. UE는 Mesh·IdleAnim·DisplayName만 읽는다.
 constexpr int NPC_EQUIP_SLOTS = 7;   // Protocol::EquipPart 1~7 = ItemSlot 1~7
 struct NpcData
 {
@@ -343,7 +343,7 @@ struct NpcData
 // 한 번만 할 수 있고 순서가 없다. RecommendLevel은 안내용이라 서버는 범위만 검사한다(수락을 막지 않는다).
 enum class QuestKind
 {
-	Kill,      // targetId = MonsterTable ID를 count마리 처치(처치 인정 — Room::CreditKill)
+	Kill,      // targetId = MonsterTable ID를 count마리 처치(처치 인정 — RoomQuest::CreditKill)
 	Collect    // targetId = ItemTable ID를 count개 제출(완료할 때 인벤토리에서 회수)
 };
 
@@ -407,6 +407,7 @@ struct EconomyData
 	int shopRangeCm;             // 상점 NPC 이용 거리 (L4)
 	int partyMaxMembers;         // 파티 정원 (DG2, D-217)
 	int partyInviteTimeoutSec;   // 파티 초대 응답 대기
+	int partyInviteIntervalMs;   // 한 사람이 초대를 보내는 최소 간격
 	int combatHoldMs;            // 마지막으로 때리거나 맞은 뒤 이 시간 동안 전투 중 (D-255)
 	int hpRegenIntervalSec;      // HP: 전투 밖에서만 이 주기(초)마다
 	int hpRegenPercent;          // HP 회복량 = 최대치 × 이 값 %
@@ -508,7 +509,7 @@ struct MonsterData
 	float scale;              // 크기 배율(클라이언트 표시용 — 서버는 범위만 검사한다) (MN1, D-198)
 	int bodyRadiusCm;         // 몸 반경: 이 몬스터를 맞히는 판정(부채꼴 반경·직선 폭·장판 반경·대상 지정 사거리)에 더한다. 기준 캡슐 반경 42cm × scale
 	int level;                // 표시 레벨(이름표용 — 서버 판정에는 쓰지 않는다, A2.3b). 1 이상
-	int exp;                  // 처치 경험치(막타 + 시야 안 파티원이 나눈다 — Room::GrantKillExp). 0 이상
+	int exp;                  // 처치 경험치(막타 + 시야 안 파티원이 나눈다 — RoomGrowth::GrantKillExp). 0 이상
 	int callRadiusCm;         // 무리 호출 반경: 맞거나 대상을 잡을 때 같은 스폰 지점의 이 반경 안 몬스터를 부른다. 0 = 부르지 않음 (D-334)
 	int keepRangeCm;          // 원거리형: 대상이 이보다 가까우면 물러난다. 0 = 근접형. 기본 공격 사거리보다 작아야 한다 (D-334)
 };
@@ -521,7 +522,7 @@ enum class MonsterSkillAim
 	Spread    // 시야 안 대상 가능 플레이어 최대 targetCount명의 발밑(모자라면 대상 주변 지점)
 };
 
-// MonsterSkillTable(서버 전용): 몬스터가 기본 공격 말고 언제 어떤 스킬을 쓰나 (D-336, Docs/Design/DataTables.md "MonsterSkillTable")
+// MonsterSkillTable(서버. UE는 서버 없는 패턴 미리보기에만): 몬스터가 기본 공격 말고 언제 어떤 스킬을 쓰나 (D-336, Docs/Design/DataTables.md "MonsterSkillTable")
 struct MonsterSkillData
 {
 	int id;
@@ -579,7 +580,7 @@ struct MovementData
 	int moveBudgetMs;          // 이동 거리 예산을 최대 몇 ms 분량까지 모아 둘지 (지연으로 몰려 온 패킷 흡수)
 	float moveSlackCm;         // 예산과 별도로 항상 인정하는 여유 거리
 	int minMoveIntervalMs;     // 이보다 잦은 이동 패킷은 무시한다
-	float navToleranceCm;      // 목표가 내비메시 경계 밖으로 이만큼(수평)까지는 허용. 벽 두께 + 양쪽 침식(34cm×2)보다 작아야 벽을 못 뚫는다
+	float navToleranceCm;      // 목표가 내비메시 경계 밖으로 이만큼(수평)까지는 허용. 직선이 막혀도 목표가 이 안이고 돌아가는 길이 직선과 비슷하면 받는다(NavmeshManager::CanMove). 벽 건너편은 돌아가는 길이 길어 거부된다
 	int weaponSwapLockMs;      // 무기 슬롯이 바뀌면(착용·해제) 이 시간 동안 공용 행동 잠금 (MC3.2)
 	int equipMinIntervalMs;    // 같은 캐릭터의 장착 요청 최소 간격 (MC3.2)
 	int aimMinIntervalMs;      // 같은 캐릭터의 스킬 조준 켜기 요청 최소 간격 — 끄기는 제한하지 않는다 (MC4.2d-1)

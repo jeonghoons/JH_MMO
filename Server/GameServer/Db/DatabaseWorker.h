@@ -38,13 +38,13 @@ public:
 	void TrySignUP(shared_ptr<GameSession> session, string recvId, string recvPw, int playerType);
 
 
-	// 아이템 작업 하나를 한 트랜잭션으로 실행한다(A3.3, D-153). 끝나면 room 잡(Room::OnItemOpDone)으로 작업과 결과를 돌려준다.
+	// 아이템 작업 하나를 한 트랜잭션으로 실행한다(A3.3, D-153). 끝나면 room 잡(RoomItems::OnItemOpDone)으로 작업과 결과를 돌려준다.
 	// 플레이어당 동시에 하나만 보내므로(Player::itemOp) 같은 플레이어의 작업 순서가 뒤바뀌지 않는다.
 	void ExecItemOp(shared_ptr<class Room> room, shared_ptr<class Player> player, DB_ItemOp op);
 
 	// ---- 경매장(A4.3) ----
 	// 등록·구매·취소 한 건을 한 트랜잭션으로 실행한다. ExecItemOp와 같되 결과를 경매 서비스(AuctionService::OnOpDone)로 돌려준다
-	// — 서비스가 목록을 갱신한 뒤 Room::OnItemOpDone으로 넘긴다.
+	// — 서비스가 목록을 갱신한 뒤 RoomItems::OnItemOpDone으로 넘긴다.
 	void ExecAuctionOp(shared_ptr<class Room> room, shared_ptr<class Player> player, DB_ItemOp op);
 	// 기간이 지난 등록 묶음을 한 트랜잭션으로 만료 처리한다(아이템은 판매자 수령함으로). 결과는 AuctionService::OnExpireDone.
 	void ExecAuctionExpire(vector<int64_t> listingIds);
@@ -57,14 +57,14 @@ public:
 	// 서버 시작 때(생성자, DB 스레드를 만들기 전) 읽어 둔 판매 중인 등록 전체. 한 번만 가져간다(AuctionService::Init).
 	vector<DB_AuctionListing> TakeInitialAuctionListings() { return std::move(_initialAuctionListings); }
 
-	// 진행 상황(레벨·경험치·HP)을 저장한다(A2.5). 끝나면 room 잡(Room::OnProgressSaved)으로 저장한 값과 함께 돌아간다.
-	// 플레이어당 동시에 하나만 보낸다(Room::RequestProgressSave).
+	// 진행 상황(레벨·경험치·HP)을 저장한다(A2.5). 끝나면 room 잡(RoomSaves::OnProgressSaved)으로 저장한 값과 함께 돌아간다.
+	// 플레이어당 동시에 하나만 보낸다(RoomSaves::RequestProgressSave).
 	void SavePlayerProgress(shared_ptr<class Room> room, shared_ptr<class Player> player, int64_t playerUID, DB_PlayerProgress progress, long long requestUs);
-	// 액티브 칸 배치 5칸을 저장한다(A3.6). 끝나면 room 잡(Room::OnQuickSlotsSaved)으로 저장한 값과 함께 돌아간다.
-	// 플레이어당 동시에 하나만 보낸다(Room::RequestQuickSlotSave).
+	// 액티브 칸 배치 5칸을 저장한다(A3.6). 끝나면 room 잡(RoomSaves::OnQuickSlotsSaved)으로 저장한 값과 함께 돌아간다.
+	// 플레이어당 동시에 하나만 보낸다(RoomSaves::RequestQuickSlotSave).
 	void SaveQuickSlots(shared_ptr<class Room> room, shared_ptr<class Player> player, int64_t playerUID, QuickSlotArray slots);
-	// 퀘스트 처치 진행을 저장한다(Q1, D-261). 끝나면 room 잡(Room::OnQuestSaved)으로 저장한 값과 함께 돌아간다.
-	// 플레이어당 동시에 하나만 보낸다(Room::RequestQuestSave). 진행 중이 아닌 퀘스트·더 작은 값은 DB가 건너뛴다(성공으로 본다).
+	// 퀘스트 처치 진행을 저장한다(Q1, D-261). 끝나면 room 잡(RoomQuest::OnQuestSaved)으로 저장한 값과 함께 돌아간다.
+	// 플레이어당 동시에 하나만 보낸다(RoomQuest::RequestQuestSave). 진행 중이 아닌 퀘스트·더 작은 값은 DB가 건너뛴다(성공으로 본다).
 	void SaveQuestProgress(shared_ptr<class Room> room, shared_ptr<class Player> player, int64_t playerUID, QuestProgressList progress);
 
 private:

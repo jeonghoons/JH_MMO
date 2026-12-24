@@ -14,8 +14,8 @@
              외형·경로 열(Mesh, Fx, Montage, Icon …)과 맡지 않은 열은 그대로 둔다. 새 열은 정해진 자리에 끼워 넣는다.
              예외: SKILL_ASSET_FILL의 외형 값은 그 칸이 비어 있을 때만 채운다(이미 있는 값은 덮지 않음).
              같은 CSV에 다시 돌려도 결과가 같다 — 다른 줄에서 CSV를 고친 뒤 합칠 때는 그쪽 CSV에 다시 돌리면 된다.
-  --diff   : --write가 바꿀 줄만 보여 주고 쓰지 않는다.
-  지금 --write가 맡는 테이블: PlayerStatTable·MonsterTable·SkillTable (A2.3b). ItemTable·DropTable·ShopTable은 IT3에서 추가.
+  --diff   : --write가 바꿀 줄만 보여 주고 CSV는 쓰지 않는다(preview/ 파일은 다시 쓴다).
+  지금 --write가 맡는 테이블: PlayerStatTable·MonsterTable·SkillTable·MonsterSkillTable·MonsterPhaseTable·ItemTable·ShopTable·DropTable·QuestTable.
 """
 import csv
 import difflib
@@ -713,7 +713,7 @@ def merge_table(name, new_cols, updates, fill_if_empty=None, add_rows=None):
 
 
 def datatable_plan():
-    """A2.3b가 맡는 세 테이블의 새 내용. [(경로, 이전, 이후)]"""
+    """이 스크립트가 맡는 테이블의 새 내용. [(경로, 이전, 이후)]"""
     plans = []
     # PlayerStatTable: 레벨 1~30 (Name = 1000 + 레벨). AttackSpeed·MoveSpeed는 첫 행 값 그대로(맡지 않음)
     stat_rows = {}

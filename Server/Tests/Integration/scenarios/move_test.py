@@ -300,6 +300,13 @@ def t_height():
         c1.pump(0.3); c2.pump(0.6)
         z = c2.objects[c1.id][3]
         check("still", abs(z - z_fixed) < 1, f"제자리 패킷 뒤 z {z:.0f} (바로잡은 z {z_fixed:.0f} 그대로여야 함)")
+        # 큰 수직 속도는 허용 속도로 잘려 보인다(받은 쪽이 이 속도로 앞을 그린다)
+        time.sleep(0.3)
+        c1.x += 20
+        c1.send_move(c1.x, c1.y, stand_z, 0.0, 0.0, 90000.0)
+        seen_at(c1.x, c1.y, "큰 수직 속도의 이동을 Test2가 봄")
+        vz = c2.speed_z.get(c1.id, 0.0)
+        check("vz", 0 < vz <= 1000, f"Test2가 받은 v_z {vz:.0f}(허용 속도로 잘려야 함)")
         # ③ 그 뒤 정상 이동은 보정 없이 통과하고 받은 z 그대로
         for _ in range(5):
             time.sleep(0.2)

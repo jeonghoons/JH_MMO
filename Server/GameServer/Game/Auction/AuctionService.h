@@ -16,9 +16,9 @@ class GameSession;
 // AuthLobby·WorldService와 같은 꼴: 자체 잡 큐를 갖고, 상태(판매 중 목록)는 서비스 잡 안에서만 읽고 쓴다. 밖에서는 GAuction->PushJob.
 //
 // 목록의 권위는 DB(Auction_Listing)이고, 메모리 목록은 검색과 "같은 등록에 온 요청끼리 판정이 어긋나지 않게" 하는 데 쓴다.
-//   - 등록·구매·취소: Room 잡(검증, itemOp 켬 — Room::StartItemOp) → BeginOp(목록 검증·예약) → DatabaseWorker::ExecAuctionOp(한 트랜잭션)
-//     → OnOpDone(목록 갱신) → Room::OnItemOpDone(메모리·패킷 반영, itemOp 끔).
-//     **BeginOp가 거부해 DB에 가지 않을 때도 반드시 Room::OnItemOpDone으로 돌려준다** — 빠지면 그 플레이어의 itemOp.inFlight가 켜진 채 남아
+//   - 등록·구매·취소: Room 잡(검증, itemOp 켬 — RoomItems::StartItemOp) → BeginOp(목록 검증·예약) → DatabaseWorker::ExecAuctionOp(한 트랜잭션)
+//     → OnOpDone(목록 갱신) → RoomItems::OnItemOpDone(메모리·패킷 반영, itemOp 끔).
+//     **BeginOp가 거부해 DB에 가지 않을 때도 반드시 RoomItems::OnItemOpDone으로 돌려준다** — 빠지면 그 플레이어의 itemOp.inFlight가 켜진 채 남아
 //     다음 로그인이 LoginCloseForceSec만큼 막히고 Room 이동이 TIMEOUT 되고 던전 인스턴스가 닫히지 않는다.
 //   - 검색·내 목록: Room 잡은 검증만 하고(itemOp를 쓰지 않는다 — 읽기 전용이라 Room 이동·퇴장 정리와 무관), 서비스가 세션에 직접 답한다.
 //   - 구매 = 수량 예약(D-281): "남은 수량 − 예약"으로 판정해 예약을 잡고 DB로 보낸다. 같은 등록의 구매 여러 건이 함께 DB에 갈 수 있고
@@ -26,7 +26,7 @@ class GameSession;
 //   - 취소·만료는 그 등록에 "끝내는 중"(closing) 표시를 한 뒤 DB로 보낸다. 진행 중인 구매가 있는 등록은 취소를 거부(LISTING_BUSY)하고 만료는 미룬다.
 //   - 결과를 알 수 없는 실패(롤백 여부 불명) 뒤에는 그 등록의 진행 중인 구매가 모두 끝난 뒤 DB의 State·Count를 다시 읽어 맞춘다(needVerify → VerifyListing).
 //     그동안 그 등록에 온 구매·취소는 LISTING_BUSY.
-//   - 서비스는 Player의 필드를 만지지 않는다(필드는 소유 Room 잡에서만 — Server/AGENTS.md "구역별 Room"). 필요한 값은 DB_ItemOp·SearchRequest에 실려 온다.
+//   - 서비스는 Player의 필드를 만지지 않는다(필드는 소유 Room 잡에서만 — Server/AGENTS.md "플레이어 소유와 참조"). 필요한 값은 DB_ItemOp·SearchRequest에 실려 온다.
 class AuctionService : public enable_shared_from_this<AuctionService>
 {
 public:
@@ -88,9 +88,9 @@ public:
 	// 검색(D-281): 정렬 색인에서 커서 다음부터 EconomyTable.AuctionFetchRows줄을 SC_AUCTION_LIST로 답한다.
 	void Search(shared_ptr<GameSession> session, int64_t playerUID, SearchRequest request);
 	// 내 등록 + 수령함: 수령함은 메모리에 두지 않고 DB에서 읽는다(오래된 것부터 AuctionMailPageSize개) → OnMailRead가 SC_AUCTION_MY로 답한다.
-	// 부르는 쪽(Room::PlayerAuctionMy)이 TryBeginDbWork를 통과한 뒤 넣는다.
+	// 부르는 쪽(RoomAuction::PlayerAuctionMy)이 TryBeginDbWork를 통과한 뒤 넣는다.
 	void QueryMy(shared_ptr<GameSession> session, int64_t playerUID);
-	// 등록·구매·취소: 목록으로 검증(구매는 예약)하고 DB로 보낸다. 거부면 결과에 사유(DB_ItemOpResult::auctionResult)를 적어 Room::OnItemOpDone으로 돌려준다.
+	// 등록·구매·취소: 목록으로 검증(구매는 예약)하고 DB로 보낸다. 거부면 결과에 사유(DB_ItemOpResult::auctionResult)를 적어 RoomItems::OnItemOpDone으로 돌려준다.
 	void BeginOp(shared_ptr<Room> room, shared_ptr<Player> player, DB_ItemOp op);
 
 	// ---- DatabaseWorker가 넣는 결과 ----

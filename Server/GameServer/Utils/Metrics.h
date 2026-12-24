@@ -36,16 +36,16 @@ namespace Metrics
 		return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 	}
 
-	// 아이템 작업(A3.3, Room::StartItemOp → DatabaseWorker::ExecItemOp → Room::OnItemOpDone). 지급·장착·로그인 보정
+	// 아이템 작업(A3.3, RoomItems::StartItemOp → DatabaseWorker::ExecItemOp → RoomItems::OnItemOpDone). 지급·장착·로그인 보정
 	inline std::atomic<long long> ItemOpSent{ 0 };       // DB 작업으로 보낸 수(누적)
 	inline std::atomic<long long> ItemOpFailed{ 0 };     // 롤백·DB 오류(누적, [Debug] DbItemFailEvery의 강제 롤백 포함)
 	inline std::atomic<long long> ItemOpBusy{ 0 };       // 진행 중인 작업이 있어 BUSY로 거부한 요청(누적)
 	inline std::atomic<int>       ItemOpInFlight{ 0 };   // 지금 DB에 가 있는 작업 수
 	inline SampleStat ItemOpExecUs;    // DB 실행 시간(us)
 	inline SampleStat ItemOpTotalUs;   // 요청 → 결과 적용(us, DB 큐 대기 + Room 잡 복귀 포함)
-	inline SampleStat EquipApplyUs;    // 장착 요청 → 적용(us) — 기준 p99 50ms(D-163)
+	inline SampleStat EquipApplyUs;    // 장착 요청 → 적용(us)
 
-	// 진행 상황 저장(A2.5, Room::RequestProgressSave → DatabaseWorker::SavePlayerProgress). 값이 달라진 것만 보낸다
+	// 진행 상황 저장(A2.5, RoomSaves::RequestProgressSave → DatabaseWorker::SavePlayerProgress). 값이 달라진 것만 보낸다
 	inline std::atomic<long long> ProgressSaveSent{ 0 };       // DB 작업으로 보낸 수(누적)
 	inline std::atomic<long long> ProgressSaveCoalesced{ 0 };  // 진행 중인 저장이 있어 합쳐진 요청(누적)
 	inline std::atomic<long long> ProgressSaveFailed{ 0 };     // DB 실패(누적)
@@ -67,14 +67,14 @@ namespace Metrics
 	inline std::atomic<int> DbJobsRunning{ 0 };   // 지금 실행 중인 DB 작업 수(CC3 종료 대기 — 큐 길이와 함께 0이면 DB가 빔)
 	inline std::atomic<int> DbQueueMax{ 0 };   // 구간 최대(리포터가 읽으며 0으로)
 
-	// 스킬 조준(MC4.2d-1, Room::PlayerSkillAim). 모두 누적
+	// 스킬 조준(MC4.2d-1, RoomCombat::PlayerSkillAim). 모두 누적
 	inline std::atomic<long long> AimOn{ 0 };         // 켜기 수락
 	inline std::atomic<long long> AimReject{ 0 };     // 켜기 거부
 	inline std::atomic<long long> AimOff{ 0 };        // 클라 취소로 해제
 	inline std::atomic<long long> AimCastClear{ 0 };  // CS_ATTACK으로 해제 (시전 성공·실패 모두)
 	inline std::atomic<long long> AimTimeout{ 0 };    // AimMaxMs 초과로 서버가 해제
 
-	// 바닥 드랍(A3.4, Room::CreateDrop/RemoveDrop)
+	// 바닥 드랍(A3.4, RoomDrops::CreateDrop/RemoveDrop)
 	inline std::atomic<int>       Drops{ 0 };            // 지금 바닥에 있는 드랍 수(모든 방)
 	inline std::atomic<long long> MonsterKills{ 0 };     // 드랍을 굴린 몬스터 처치 수(누적)
 	inline std::atomic<long long> DropsCreated{ 0 };     // 만든 드랍 수(누적)
@@ -125,7 +125,7 @@ namespace Metrics
 	inline std::atomic<int>       Monsters{ 0 };      // 현재 월드에 살아 있거나 시체로 남아 있는 몬스터 수
 	inline std::atomic<long long> AttackRequests{ 0 };  // CS_ATTACK 수신 수(누적)
 	inline std::atomic<long long> AttackAccepted{ 0 };  // 쿨타임·상태 검사를 통과한 플레이어 공격 수(누적)
-	inline std::atomic<long long> AttackRejected{ 0 };  // Room::CastSkill이 거부해 SC_ATTACK_RESULT를 보낸 수(누적, CP1)
+	inline std::atomic<long long> AttackRejected{ 0 };  // RoomCombat::CastSkill이 거부해 SC_ATTACK_RESULT를 보낸 수(누적, CP1)
 	inline std::atomic<long long> AttackEarlyAccepted{ 0 };  // 허용 오차(AttackEarlyToleranceMs)로 받은 공격 수(누적, D-213)
 	inline std::atomic<long long> ZonesCreated{ 0 };   // 생성된 지면 장판 수(누적)
 	inline std::atomic<long long> ZoneHits{ 0 };       // 장판이 입힌 피해 횟수(누적)
@@ -145,16 +145,16 @@ namespace Metrics
 	inline std::atomic<long long> MoveHeightFixed{ 0 };    // 통과한 이동 중 z가 서기 높이 허용치 밖이라 서버가 바로잡은 수(SV8 — 보정은 보내지 않음, 정직한 클라이언트면 0)
 	inline std::atomic<long long> MoveHeightDiffMaxCm{ 0 }; // 통과한 이동의 |클라이언트 z - 서기 높이| 최대(구간 최대, 리포터가 읽으며 0으로) — 허용치를 정하는 측정용(SV8)
 
-	// 플레이어 사망·부활(A2.4, Room::PlayerRevive). 모두 누적
+	// 플레이어 사망·부활(A2.4, RoomTransfer::PlayerRevive). 모두 누적
 	inline std::atomic<long long> PlayerDeaths{ 0 };
 	inline std::atomic<long long> Revives{ 0 };        // 부활 수락
 	inline std::atomic<long long> ReviveReject{ 0 };   // 부활 거부(살아 있음·대기 시간 전)
 
-	// 포털 이동(L5, Room::PlayerUsePortal). 모두 누적
+	// 포털 이동(L5, RoomTransfer::PlayerUsePortal). 모두 누적
 	inline std::atomic<long long> PortalUsed{ 0 };     // 이동 수락
 	inline std::atomic<long long> PortalReject{ 0 };   // 거부(없는 포털·도착지 없음·거리 밖·사망·시전 중·너무 잦음)
 
-	// Room 간 이동(DG3b, D-216 — Room::BeginMove ~ PlayerArriveRoom). 모두 누적
+	// Room 간 이동(DG3b, D-216 — RoomTransfer::BeginMove ~ PlayerArriveRoom). 모두 누적
 	inline std::atomic<long long> RoomMoveStarted{ 0 };    // 이동 요청을 받아 대기·이동 절차에 들어간 수(포털 + 부활)
 	inline std::atomic<long long> RoomMoveDone{ 0 };       // 도착 Room에 들어간 수
 	inline std::atomic<long long> RoomMoveRejected{ 0 };   // 갈 수 없는 포털(SC_MOVE_RESULT NOT_AVAILABLE)

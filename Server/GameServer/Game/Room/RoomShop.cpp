@@ -144,7 +144,7 @@ void RoomShop::PlayerShopSell(shared_ptr<Player> player, int npcId, int64_t item
 	_room.GetItems().StartItemOp(player, op);
 }
 
-// ShopBuy 결과(옛 Room::ApplyItemOpResult의 case — RoomItems::ApplyItemOpResult가 부른다)
+// ShopBuy 결과(RoomItems::ApplyItemOpResult가 부른다)
 void RoomShop::ApplyBuyResult(ItemOpContext& ctx)
 {
 	const shared_ptr<Player>& player = ctx.player;
@@ -162,7 +162,7 @@ void RoomShop::ApplyBuyResult(ItemOpContext& ctx)
 	ctx.ApplyAdded();
 }
 
-// ShopSell 결과(옛 Room::ApplyItemOpResult의 case — RoomItems::ApplyItemOpResult가 부른다)
+// ShopSell 결과(RoomItems::ApplyItemOpResult가 부른다)
 void RoomShop::ApplySellResult(ItemOpContext& ctx)
 {
 	const shared_ptr<Player>& player = ctx.player;

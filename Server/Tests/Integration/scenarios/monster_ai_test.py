@@ -41,6 +41,7 @@ class AiClient(mk.Client):
         finally:
             rs.connect = orig
         self.templates = {}      # id -> template_id
+        self.hp = {}             # id -> (시야에 들어올 때 HP, 최대 HP)
         self.attacks = []        # (t, attacker, skill, target)
         self.damages = []        # (t, attacker, target, damage, remain)
         self.moves = {}          # id -> 마지막 이동 시각
@@ -52,6 +53,8 @@ class AiClient(mk.Client):
         if pid == mk.SC_ADD_OBJECT:
             info = mk.decode(mk.first(mk.decode(body), 1, b""))
             self.templates[mk.first(info, 1)] = mk.first(info, 6)
+            stat = mk.decode(mk.first(info, 5, b""))
+            self.hp[mk.first(info, 1)] = (mk.first(stat, 2), mk.first(stat, 1))
         elif pid == SC_MONSTER_ATTACK:
             m = mk.decode(body)
             o = self.objects.get(mk.first(m, 1))
@@ -471,9 +474,27 @@ def t_priest(port):
     c.pump(0.5)
 
 
+# ---- ⑦ 싸우던 플레이어가 접속을 끊어 시야가 비면 홈으로 돌아가 HP를 채운 뒤 잠든다(ReturnMode 1) ----
+def t_leave(port):
+    c = AiClient("Test2", port).enter()
+    c.pump(1.0)
+    rid = nearest(c, c.of_template(1008))
+    if rid is None or not hit(c, rid):
+        check("leave-hit", False, f"1008({rid})을 때리지 못함"); c.close(); return
+    left = [d[4] for d in c.damages if d[2] == rid][-1]
+    c.close(rst=False)
+    time.sleep(12.0)   # 복귀 제한 시간 = 거리 / 속도의 2배 + 5초
+    c = AiClient("Test2", port).enter()
+    c.pump(1.0)
+    hp, max_hp = c.hp.get(rid, (0, 0))
+    check("leave-heal", 0 < left < max_hp and hp == max_hp, f"때린 뒤 {left} → 다시 들어와 {hp}/{max_hp}")
+    c.close(rst=False)
+    c.pump(0.5)
+
+
 def main():
     port = int(sys.argv[1])
-    for f in (t_ranged, t_pack, t_aggro, t_dead, t_goblin, t_priest):
+    for f in (t_ranged, t_pack, t_aggro, t_dead, t_goblin, t_priest, t_leave):
         log(f"== {f.__name__}")
         try:
             f(port)

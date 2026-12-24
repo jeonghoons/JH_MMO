@@ -130,7 +130,7 @@ public:
     Protocol::PositionInfo GetRandomPosNear(const Protocol::PositionInfo& pos, float radius) const;
     const AoiIndex& GetAoi() const { return _aoi; }
     // 바닥 드랍 전용 색인(A3.4). 캐릭터 시야(_aoi·_viewList)와 분리해 몬스터 이동·시야 감사·시야 지표에 영향을 주지 않는다.
-    // 넣고 빼기와 플레이어별 드랍 시야는 Room이 맡는다(Room::CreateDrop/RemoveDrop/UpdateDropView).
+    // 넣고 빼기와 플레이어별 드랍 시야는 Room이 맡는다(RoomDrops::CreateDrop/RemoveDrop/UpdateDropView).
     AoiIndex& GetDropAoi() { return _dropAoi; }
     const AoiIndex& GetDropAoi() const { return _dropAoi; }
 

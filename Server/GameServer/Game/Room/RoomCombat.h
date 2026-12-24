@@ -46,7 +46,7 @@ public:
 
 	// 지면 장판 (HitShape::Zone)
 	void CreateZone(shared_ptr<Character> attacker, const SkillData& skill, float x, float y, int damage);
-	// 느린 관통 투사체 (HitShape::Pierce, SK2 D-278): 시전자 위치에서 yaw 방향으로 날아가며 Room::UpdateProjectiles가 판정한다
+	// 느린 관통 투사체 (HitShape::Pierce, SK2 D-278): 시전자 위치에서 yaw 방향으로 날아가며 RoomCombat::UpdateProjectiles가 판정한다
 	void CreatePierceProjectile(shared_ptr<Character> attacker, const SkillData& skill, float yawDeg, int damage);
 	void UpdateZones();
 	// AimMaxMs가 지난 조준을 해제한다(Update마다). 본인에게는 seq를 실어, 다른 사람에게는 seq 없이 보낸다.

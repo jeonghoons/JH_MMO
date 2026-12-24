@@ -18,7 +18,7 @@ class GameSession;
 // 흐름
 //   로그인: AuthLobby::OnLoginSuccess → RegisterPlayer(채널 배정, 인원 +1 — 그 채널이 없으면 Room까지 만든다)
 //   입장:   CS_ENTER_ROOM → EnterWorld(명부의 채널 → 그 채널의 Room 잡으로 PlayerEnterRoom)
-//   정리:   Room::NotifyClosedIfDone / GameSession::HandlePlayerGone → OnPlayerClosed(명부 제거, 인원 -1 → 로비의 _online 정리로 이어 줌)
+//   정리:   RoomSaves::NotifyClosedIfDone / GameSession::HandlePlayerGone → OnPlayerClosed(명부 제거, 인원 -1 → 로비의 _online 정리로 이어 줌)
 // 잡 큐는 넣은 순서대로 실행하므로 한 플레이어의 RegisterPlayer는 항상 그 플레이어의 EnterWorld·OnPlayerClosed보다 먼저 실행된다
 // (로비가 플레이어를 세션에 넣기 전에 RegisterPlayer를 넣는다). Room 생성(맵 로딩)도 이 큐 안에서 하므로 그동안의 입장 요청은 순서대로 기다린다.
 class WorldService : public enable_shared_from_this<WorldService>
@@ -54,10 +54,10 @@ public:
 	void EnterWorld(shared_ptr<Player> player);
 
 	// 접속이 끝나 정리됐다(방에 없음 + 세션 끊김 + DB 작업 0건, 또는 방에 들어가기 전에 끊김): 명부에서 빼고 채널 인원을 줄인다.
-	// 같은 신호가 두 번 오거나 명부에 없는 세션이어도 된다(세션 id는 다시 쓰이지 않는다). 더미 봇이 아니면 로비에 이어서 알린다.
+	// 같은 신호가 두 번 오거나 명부에 없는 세션이어도 된다(세션 id는 Listener::SESSION_ID_LAST까지 차례로 주고 1로 돌아가므로 접속 중에는 겹치지 않는다). 더미 봇이 아니면 로비에 이어서 알린다.
 	void OnPlayerClosed(int sessionId, int64_t playerUID, bool isDummy);
 
-	// Room 이동 ④(DG3b·DG3c, D-216·D-218): 도착 Room을 정해 출발 Room 잡(Room::OnMoveResolved)으로 알려 준다. 갈 수 없으면 dest 없이 사유를 준다.
+	// Room 이동 ④(DG3b·DG3c, D-216·D-218): 도착 Room을 정해 출발 Room 잡(RoomTransfer::OnMoveResolved)으로 알려 준다. 갈 수 없으면 dest 없이 사유를 준다.
 	//   ChannelArea = 그 채널의 구역 Room, LevelPortal = 다른 레벨 포털(던전 입구 → 인스턴스를 찾거나 만듦, 던전 출구 → 자기 채널의 사냥터),
 	//   Instance = 파티장을 따라 이미 정해진 인스턴스로.
 	// 던전으로 보낼 때는 그 인스턴스에 자리를 잡아 둔다(들어오는 중인 사람이 있으면 닫지 않는다) — 가지 못하면 출발 Room이 OnMoveAborted로 돌려준다.
@@ -80,7 +80,7 @@ public:
 	void PartyLeave(shared_ptr<Player> player);
 	// 초대 응답 시간(EconomyTable.PartyInviteTimeoutSec)이 지났다. 그 사이 답했거나 새 초대로 바뀌었으면(seq 다름) 아무것도 하지 않는다.
 	void OnInviteTimeout(int targetSessionId, int seq);
-	// 레벨이 올랐다(A2.3b — 소유 Room 잡이 Room::ApplyExpGain에서 넣는다). 명부의 레벨을 갱신하고 파티 중이면 파티원 전원에게 SC_PARTY_STATE를 다시 보낸다.
+	// 레벨이 올랐다(A2.3b — 소유 Room 잡이 RoomGrowth::ApplyExpGain에서 넣는다). 명부의 레벨을 갱신하고 파티 중이면 파티원 전원에게 SC_PARTY_STATE를 다시 보낸다.
 	// 레벨은 오르기만 하므로 지금 값보다 크지 않으면 버린다(Room을 건너며 늦게 온 옛 알림).
 	void OnPlayerLevelChanged(int sessionId, int level);
 	// 수령함 알림(D-262 — AuctionService가 넣는다): 그 캐릭터가 접속 중이면 세션에 그대로 보낸다. 접속하지 않았으면 아무것도 하지 않는다
@@ -147,7 +147,7 @@ private:
 	// 인스턴스에서 뺀다(여러 번 불러도 됨). 비면 닫는다.
 	void LeaveInstance(int sessionId, int instanceId);
 	void CloseInstance(int instanceId);
-	// 그 세션의 플레이어를 인스턴스 Room에서 마을로 내보내게 한다(Room::EjectPlayer). 아직 도착 전이면 도착 때 OnPlayerMoved가 다시 본다.
+	// 그 세션의 플레이어를 인스턴스 Room에서 마을로 내보내게 한다(RoomTransfer::EjectPlayer). 아직 도착 전이면 도착 때 OnPlayerMoved가 다시 본다.
 	void EjectFromInstance(const RosterEntry& entry, const Instance& instance);
 
 	// 새 채널과 그 Room(구역으로 나뉜 레벨이면 마을·사냥터 둘)을 만든다. 실패하면 nullptr(채널 목록은 그대로).

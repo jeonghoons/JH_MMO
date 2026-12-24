@@ -42,7 +42,7 @@ public:
 
 	// 끊긴 플레이어의 퇴장 처리와 진행 중이던 DB 작업이 모두 끝났다(A2.7). 접속 목록에서 빼고, 기다리던 로그인이 있으면 DB 조회부터 다시 한다.
 	// sessionId가 목록 항목과 같을 때만 뺀다 — 신호가 두 번 오거나 늦게 와도 새 접속의 항목을 지우지 않는다.
-	// 보내는 곳: GameSession::HandlePlayerGone(방에 들어가기 전), Room::NotifyClosedIfDone(그 밖 전부).
+	// 보내는 곳: GameSession::HandlePlayerGone(방에 들어가기 전), RoomSaves::NotifyClosedIfDone(그 밖 전부).
 	void OnPlayerClosed(int64_t playerUID, int sessionId);
 
 	// 유휴 세션 검사(A5.0, D-220)를 시작한다: IDLE_CHECK_INTERVAL_MS마다 [Network] IdleTimeoutSec 동안 수신이 없던 연결을 끊는다.
@@ -57,7 +57,7 @@ private:
 	// 접속 중 캐릭터 목록(A2.7, D-158). 로비 잡 안에서만 읽고 쓴다. 더미 봇(전원이 한 캐릭터)은 넣지 않는다.
 	struct OnlineEntry
 	{
-		int sessionId = 0;               // 이 캐릭터로 로그인한 세션 (세션 id는 다시 쓰이지 않는다)
+		int sessionId = 0;               // 이 캐릭터로 로그인한 세션 (세션 id는 Listener::SESSION_ID_LAST까지 차례로 주고 1로 돌아가므로 접속 중에는 겹치지 않는다)
 		int64_t accountUID = 0;          // 이 캐릭터의 계정(계정당 캐릭터 1개) — 목록에서 빠진 시각을 계정으로 남긴다
 		weak_ptr<GameSession> session;
 		bool closing = false;            // 새 로그인이 와서 끊었고, 퇴장·마지막 저장이 끝나기를 기다리는 중

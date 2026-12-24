@@ -48,7 +48,7 @@ public:
 public:
 	
 	void WakeUpByPlayer(std::shared_ptr<Player> player);
-	// 시야에 살아 있는 플레이어가 없으면 잠든다(시체만 보여도 잠듦)
+	// 시야에 살아 있는 플레이어가 없으면 잠든다(시체만 보여도 잠듦). 싸우던 중이면 홈으로 복귀한 뒤 잠든다
 	void SleepIfNoPlayer();
 
 	// 무리 호출(D-334): 같은 스폰 지점의 다른 몬스터가 부른다. 살아 있고 대상이 없고 복귀 중이 아니며 target을 대상으로 삼을 수 있을 때만 응한다.
@@ -75,7 +75,7 @@ public:
 	// respawnMs = SpawnTable.RespawnSec(ms). 0이면 MonsterTable.RespawnSec 을 쓴다.
 	int GetRespawnMs() const { return _respawnMs; }
 	void SetSpawnInfo(int index, int respawnMs) { _spawnIndex = index; _respawnMs = respawnMs; }
-	// 던전의 우두머리(DG3c): 죽으면 Room::OnBossDead
+	// 던전의 우두머리(DG3c): 죽으면 RoomTransfer::OnBossDead
 	void SetBoss(bool boss) { _isBoss = boss; }
 
 	// 홈 = 실제로 스폰된 자리(Room::SpawnMonster가 넣는다). 배회의 중심이고 추격 제한(LeashRangeCm)의 기준이다.

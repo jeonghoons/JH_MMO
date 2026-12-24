@@ -70,7 +70,7 @@ public:
 	vector<int>& GetViewList() { return _viewList; }
 	const vector<int>& GetViewList() const { return _viewList; }
 
-	// 전투 판정(A2.3b, D-254): 마지막으로 때리거나 맞은 시각(steady_clock ms). 플레이어만 쓴다(자연 회복 — Room::UpdateRegen).
+	// 전투 판정(A2.3b, D-254): 마지막으로 때리거나 맞은 시각(steady_clock ms). 플레이어만 쓴다(자연 회복 — RoomGrowth::UpdateRegen).
 	// 그 플레이어의 소유 Room 잡에서만 쓴다(Character::OnDamaged가 같은 Room인지 확인한다).
 	long long lastCombatMs = 0;
 	// 전투 중 = 지금 - lastCombatMs < COMBAT_HOLD_MS(ServerData.h)
