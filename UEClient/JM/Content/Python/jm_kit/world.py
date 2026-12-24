@@ -2156,6 +2156,12 @@ def run_step(name, step, args=None):
         from jm_kit import npc_hands
         importlib.reload(npc_hands)
         return npc_hands.run(step, args)
+    if step.startswith("gv_"):
+        # 무기를 쥔 손 맞춤과 근접 촬영: jm_kit.grip_view
+        import importlib
+        from jm_kit import grip_view
+        importlib.reload(grip_view)
+        return grip_view.run(step, args)
     if step.startswith("at_"):
         # 캐릭터 메시에 단단한 부착물을 합쳐 에셋 하나로 만들기: jm_kit.npc_attach
         import importlib
