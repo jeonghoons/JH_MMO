@@ -198,11 +198,13 @@ _SHAPES = "/Engine/BasicShapes/"
 _BO = "BO_"
 
 
-def _spawn_shape(d, h, shape, label, x, y, size, yaw=0.0, sink=0.0):
+def _spawn_shape(d, h, shape, label, x, y, size, yaw=0.0, sink=0.0, mat=None):
     """기본 도형 하나. size = [x, y, z] m, 바닥이 지면(- sink)에 닿게 놓는다."""
     z = h(x, y) + size[2] * 0.5 - sink
     a = EAS.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x * 100.0, y * 100.0, z * 100.0), unreal.Rotator(0, 0, yaw))
     a.static_mesh_component.set_static_mesh(unreal.load_asset(_SHAPES + shape))
+    if mat:
+        a.static_mesh_component.set_material(0, unreal.load_asset(mat))
     a.set_actor_scale3d(unreal.Vector(size[0], size[1], size[2]))
     a.set_actor_label(_BO + label)
     a.set_folder_path("Blockout")
@@ -261,7 +263,7 @@ def blockout(name):
         n = 0
         if kind == "box":
             # sink(m): 그만큼 지면 아래로 내린다 — 바닥 상자는 두께만큼 내려 윗면을 지면 높이에 맞춘다(Landscape 없는 레벨, DG3c)
-            _spawn_shape(d, h, item["shape"], label, item["x"], item["y"], item["size"], item.get("yaw", 0.0), sink=item.get("sink", 0.0))
+            _spawn_shape(d, h, item["shape"], label, item["x"], item["y"], item["size"], item.get("yaw", 0.0), sink=item.get("sink", 0.0), mat=item.get("mat"))
             n = 1
         elif kind == "ring":
             rnd = random.Random(item.get("seed", 1))
@@ -303,8 +305,8 @@ def blockout(name):
             w, hh, t = item["width_m"], item["height_m"], item["thick_m"]
             sx, sy = -math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
             for side, tag in ((-1, "L"), (1, "R")):
-                _spawn_shape(d, h, "Cube", f"{label}_{tag}", item["x"] + side * sx * (w + t) * 0.5, item["y"] + side * sy * (w + t) * 0.5, [t, t, hh], yaw)
-            top = _spawn_shape(d, h, "Cube", f"{label}_Top", item["x"], item["y"], [t, w + 2 * t, t], yaw)
+                _spawn_shape(d, h, "Cube", f"{label}_{tag}", item["x"] + side * sx * (w + t) * 0.5, item["y"] + side * sy * (w + t) * 0.5, [t, t, hh], yaw, mat=item.get("mat"))
+            top = _spawn_shape(d, h, "Cube", f"{label}_Top", item["x"], item["y"], [t, w + 2 * t, t], yaw, mat=item.get("mat"))
             top.set_actor_location(top.get_actor_location() + unreal.Vector(0, 0, hh * 100.0), False, False)
             n = 3
         else:
@@ -1302,7 +1304,7 @@ def _ring_points(item):
 def dress(name, list_rocks=False):
     """정의의 dress.items대로 자연물을 놓는다(기존 NA_ 액터는 지우고 다시, 바꾼 블록아웃 BO_<from>_*도 지움).
     kind: tree(blockout scatter Tree → 나무 + 숨긴 줄기 원기둥), rock(scatter Rock → 바위 + 숨긴 상자),
-          ring_rock(ring → 큰 바위 + 숨긴 상자), scatter(충돌 없는 잔돌), place(메시 하나 — collide면 메시 자체 충돌)."""
+          ring_rock(ring → 큰 바위 + 숨긴 상자), scatter(충돌 없는 잔돌), fire(점광원 + 불 이펙트), place(메시 하나 — collide면 메시 자체 충돌)."""
     d = load_def(name)
     h = height_fn(d)
     spec = d["dress"]
@@ -1344,6 +1346,9 @@ def dress(name, list_rocks=False):
         z = h(x, y) * 100.0 - (org.z - ext.z) * scale - sink_m * 100.0
         a = EAS.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(px, py, z), unreal.Rotator(0, 0, yaw))
         a.static_mesh_component.set_static_mesh(m)
+        if entry.get("df_ao", True) is False:
+            # 큰 건물은 거리장(voxel)이 거칠어 그늘진 벽에 검은 얼룩이 생긴다 — 거리장 간접 그늘에서 뺀다
+            a.static_mesh_component.set_editor_property("affect_distance_field_lighting", False)
         if not collide:
             # set_collision_enabled(NO_COLLISION)만으로는 부족하다: 에디터에서는 꺼진 것으로 보이지만 프로필(BlockAll)이 남아
             # PIE·맵 로드 때 다시 켜진다(2026-11-18 문틀 메시가 문을 막음 — FBX 가져오기가 만든 단순 충돌 덩어리). 프로필을 바꿔야 유지된다.
@@ -1468,6 +1473,7 @@ def dress(name, list_rocks=False):
     blocks += [(m["x"] / 100.0, m["y"] / 100.0, 1.5) for m in json.loads(unreal.LandscapeBuildLibrary.list_level_markers())]
 
     counts = {}
+    notes = []
     rocks = []
     replaced = set()
     # 바위를 먼저 놓고(나무가 실제 바위 자리를 피하게) 나무는 마지막에
@@ -1598,6 +1604,11 @@ def dress(name, list_rocks=False):
             if it.get("from"):
                 replaced.add(it["from"])
             n = 1
+        elif kind == "fire":
+            # 불(점광원 + 불 이펙트). z는 지면 위 높이(m). 값은 던전 정의의 lights와 같다.
+            from jm_kit import dungeon
+            notes += dungeon.spawn_fire(it, _NA + it["label"], "Nature/Fires", h(it["x"], it["y"]))
+            n = 1
         elif kind == "place":
             spawn(it, it["label"], it.get("folder", "Rocks"), it["x"], it["y"], float(it.get("scale", 1.0)), float(it.get("yaw", 0.0)),
                   float(it.get("sink_m", 0.0)), center=bool(it.get("center", True)), collide=bool(it.get("collide", False)))
@@ -1615,7 +1626,7 @@ def dress(name, list_rocks=False):
         if any(lab == _BO + r or lab.startswith(_BO + r + "_") for r in replaced):
             EAS.destroy_actor(a)
             bo_removed += 1
-    out = {"removed": removed, "blockout_removed": bo_removed, "placed": counts}
+    out = {"removed": removed, "blockout_removed": bo_removed, "placed": counts, "notes": notes}
     if list_rocks:
         out["rocks"] = rocks   # 바위 위치·메시(가까이서 찍어 볼 때)
     return out

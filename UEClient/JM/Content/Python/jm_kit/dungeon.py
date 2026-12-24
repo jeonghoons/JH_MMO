@@ -145,8 +145,9 @@ def ensure_master(rebuild=False):
 
 
 def surface(args):
-    """args = {"name": 이름, "base"·"normal"·"arm": 파일 경로(없으면 기존 텍스처 사용), "tile_cm", "tint": [r, g, b], "brightness", "rough_mul", "rebuild_master"}.
-    → T_<이름>_BaseColor/Normal/ARM, MI_Dungeon_<이름>. 값만 바꿀 때는 파일 경로 없이 다시 부른다."""
+    """args = {"name": 이름, "base"·"normal"·"arm": 파일 경로(없으면 기존 텍스처 사용), "tile_cm", "tint": [r, g, b], "brightness", "rough_mul", "rebuild_master", "instance"}.
+    → T_<이름>_BaseColor/Normal/ARM, MI_Dungeon_<이름>. 값만 바꿀 때는 파일 경로 없이 다시 부른다.
+    instance를 주면 같은 텍스처로 값만 다른 MI_Dungeon_<instance>를 만든다(원래 재질은 그대로)."""
     mat, notes = ensure_master(bool(args.get("rebuild_master")))
     name = args["name"]
     tex = {}
@@ -160,7 +161,7 @@ def surface(args):
             tex[suffix] = unreal.load_asset(f"{MAT_DIR}/{dest}")
             if tex[suffix] is None:
                 raise RuntimeError(f"텍스처 없음: {MAT_DIR}/{dest}")
-    mi_name = f"MI_Dungeon_{name}"
+    mi_name = f"MI_Dungeon_{args.get('instance') or name}"
     mi_path = f"{MAT_DIR}/{mi_name}"
     mi = unreal.load_asset(mi_path) if EAL.does_asset_exist(mi_path) else None
     if mi is None:
@@ -193,6 +194,41 @@ def clear_build(prefix=_DG):
             eas.destroy_actor(a)
             n += 1
     return n
+
+
+def spawn_fire(it, label, folder, ground_m=0.0):
+    """점광원 하나와 (fx가 있으면) 그 자리의 불 이펙트를 놓는다. 야외 맵의 불(world.dress의 kind "fire")도 이 함수를 쓴다.
+    it: x·y·z(m, z는 ground_m 위), intensity, radius_m, color, source_cm, shadows, props(컴포넌트 프로퍼티), fx, fx_scale. 못 한 것을 목록으로 돌려준다."""
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    notes = []
+    loc = unreal.Vector(it["x"] * 100.0, it["y"] * 100.0, (ground_m + it["z"]) * 100.0)
+    a = eas.spawn_actor_from_class(unreal.PointLight, loc, unreal.Rotator(0, 0, 0))
+    a.set_actor_label(label)
+    a.set_folder_path(folder)
+    a.root_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+    c = a.get_component_by_class(unreal.PointLightComponent)
+    col = it.get("color", [255, 170, 90])
+    c.set_editor_property("light_color", unreal.Color(int(col[2]), int(col[1]), int(col[0]), 255))
+    c.set_editor_property("intensity", float(it.get("intensity", 8.0)))
+    c.set_editor_property("attenuation_radius", float(it.get("radius_m", 12.0)) * 100.0)
+    c.set_editor_property("source_radius", float(it.get("source_cm", 8.0)))
+    c.set_editor_property("cast_shadows", bool(it.get("shadows", False)))
+    for k, v in it.get("props", {}).items():
+        try:
+            c.set_editor_property(k, v)
+        except Exception as ex:
+            notes.append(f"{it['label']}.{k}: {ex}")
+    if it.get("fx"):
+        ps = unreal.load_asset(it["fx"])
+        if ps is None:
+            notes.append(f"이펙트 없음: {it['fx']}")
+        else:
+            e = eas.spawn_actor_from_object(ps, loc, unreal.Rotator(0, 0, 0))
+            e.set_actor_label(label + "_Fx")
+            e.set_folder_path(folder)
+            s = float(it.get("fx_scale", 1.0))
+            e.set_actor_scale3d(unreal.Vector(s, s, s))
+    return notes
 
 
 def build(name, only=None):
@@ -329,33 +365,7 @@ def build(name, only=None):
 
     if want("lights"):
         for it in spec.get("lights", []):
-            loc = unreal.Vector(it["x"] * 100.0, it["y"] * 100.0, it["z"] * 100.0)
-            a = eas.spawn_actor_from_class(unreal.PointLight, loc, unreal.Rotator(0, 0, 0))
-            a.set_actor_label(_DG + it["label"])
-            a.set_folder_path("Dungeon/Lights")
-            a.root_component.set_mobility(unreal.ComponentMobility.MOVABLE)
-            c = a.get_component_by_class(unreal.PointLightComponent)
-            col = it.get("color", [255, 170, 90])
-            c.set_editor_property("light_color", unreal.Color(int(col[2]), int(col[1]), int(col[0]), 255))
-            c.set_editor_property("intensity", float(it.get("intensity", 8.0)))
-            c.set_editor_property("attenuation_radius", float(it.get("radius_m", 12.0)) * 100.0)
-            c.set_editor_property("source_radius", float(it.get("source_cm", 8.0)))
-            c.set_editor_property("cast_shadows", bool(it.get("shadows", False)))
-            for k, v in it.get("props", {}).items():
-                try:
-                    c.set_editor_property(k, v)
-                except Exception as ex:
-                    notes.append(f"{it['label']}.{k}: {ex}")
-            if it.get("fx"):
-                ps = unreal.load_asset(it["fx"])
-                if ps is None:
-                    notes.append(f"이펙트 없음: {it['fx']}")
-                else:
-                    e = eas.spawn_actor_from_object(ps, loc, unreal.Rotator(0, 0, 0))
-                    e.set_actor_label(_DG + it["label"] + "_Fx")
-                    e.set_folder_path("Dungeon/Lights")
-                    s = float(it.get("fx_scale", 1.0))
-                    e.set_actor_scale3d(unreal.Vector(s, s, s))
+            notes += spawn_fire(it, _DG + it["label"], "Dungeon/Lights")
         counts["lights"] = len(spec.get("lights", []))
 
     return {"removed": removed, "placed": counts, "notes": notes}

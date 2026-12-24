@@ -33,7 +33,9 @@ description: 맵(대륙·마을·던전 레벨)을 만들거나 고칠 때 사�
 4. 그 밖은 `world_step(name, step, args_json)`으로 합니다: `grass` → `material` → `apply_material`, `dress`(`NA_*`), `clear_dress`, `prop_import`·`prop_info`, `ws_*`(길가 데칼), `lighting`, `check_dress`, `show_colliders`, `near`, `probe`.
 5. 저장한 뒤 `nav-export` 스킬로 내보냅니다.
 
-- VARCO 소품은 긴 변 1m로 정규화돼 오고 앞면 방향이 제각각이므로 `probe`로 확인한 뒤 `yaw_off`를 정합니다.
+- VARCO 소품은 긴 변 1m로 정규화돼 오고 앞면은 대개 +Y지만 다를 수 있으므로 `probe`로 확인한 뒤 `yaw_off`를 정합니다.
+- 건물처럼 큰 소품은 그늘진 벽에 검은 얼룩이 생기면 `dress` 항목에 `df_ao: false`를 줍니다. 거리장이 거칠어 스스로 그늘지는 것입니다.
+- 야외 모닥불·화로의 불은 `dress`의 `kind: "fire"`(점광원 + 불 이펙트)로 놓습니다.
 
 ## 마커
 
