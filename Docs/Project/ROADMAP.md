@@ -157,7 +157,7 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 
 ### 시험·도구
 
-- **무리 호출 시험 간헐 실패**: `monster_ai.sh`의 `pack-called-someone`·`pack-call-inside`는 때리는 순간 동료가 배회로 호출 반경 밖에 나가면 서버가 아무도 부르지 않아 실패합니다. 시험 중 그 지점 늑대의 배회를 끈 데이터 사본(`WanderRadiusCm` 0)을 쓰거나, 서버 `Monster::CallPack`의 후보 거리를 Debug 로그로 남겨 그 값으로 판정합니다.
+- **몬스터 AI 시험 간헐 실패**: `monster_ai.sh`의 `aggro-switch-110`(어그로 교체)이 기록 83회 중 7회 실패했습니다. 원인은 확인하지 않았습니다. `pack-called-someone`은 때리는 순간 동료가 배회로 호출 반경 밖에 나가면 합류 0마리로 실패할 수 있습니다(서버는 정상).
 - **성장 회귀 Test2 사망 간헐 실패**: `growth_main`이 싸움이 붙은 몬스터를 마저 잡는 중 두 마리가 함께 붙으면 5레벨 Test2가 죽습니다. 처치 대상 주변에 다른 몬스터가 없는 자리를 고르거나, Test2 HP가 낮으면 물약을 쓰거나 물러나게 고칩니다.
 - **사망 중 상점 거부 시험**: 서버는 사망 중 상점 요청을 `ITEM_RESULT_DEAD`로 거부하지만(`RoomShop::CheckShopRequest`) 이를 확인하는 원시 소켓 시험이 없습니다.
 - **스킬 타이밍 내보내기 확인**: 에디터를 닫고 `ExportSkillTiming.bat`을 돌려 `SkillTable` 1001이 변경 없음으로 나오는지 확인합니다.

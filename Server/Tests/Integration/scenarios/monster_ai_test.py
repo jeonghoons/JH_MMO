@@ -45,6 +45,7 @@ class AiClient(mk.Client):
         self.damages = []        # (t, attacker, target, damage, remain)
         self.moves = {}          # id -> 마지막 이동 시각
         self.deaths = []         # (t, id)
+        self.track = {}          # id -> [(t, x, y)] 받은 위치 기록(호출에 응하지 않은 몬스터의 원인 확인용)
 
     def handle(self, pid, body):
         now = time.time()
@@ -67,6 +68,9 @@ class AiClient(mk.Client):
         elif pid == mk.SC_DEAD:
             self.deaths.append((now, mk.first(mk.decode(body), 1)))
         super().handle(pid, body)
+        for i, t in self.moves.items():
+            if t == now and i in self.objects:
+                self.track.setdefault(i, []).append((now, *self.objects[i][1:3]))
 
     def of_template(self, tid):
         return {i: o for i, o in self.monsters().items() if self.templates.get(i) == tid}
@@ -74,6 +78,35 @@ class AiClient(mk.Client):
     def dist_to(self, oid):
         o = self.objects.get(oid)
         return math.hypot(o[1] - self.x, o[2] - self.y) if o else 1e9
+
+
+def hp_left(c):
+    """내가 마지막으로 맞은 뒤 남은 HP. 맞은 적이 없으면 None."""
+    return next((d[4] for d in reversed(c.damages) if d[2] == c.id), None)
+
+
+def hit_time(c, victim):
+    """내가 victim을 마지막으로 맞힌 시각."""
+    return max(d[0] for d in c.damages if d[1] == c.id and d[2] == victim)
+
+
+def pos_at(c, oid, t):
+    """시각 t의 위치. 이동 패킷이 1~2초 간격으로 오기도 해서 마지막으로 받은 위치는 수 m 어긋난다 — 앞뒤 기록 사이를 잇는다."""
+    track = c.track.get(oid, [])
+    before = next((p for p in reversed(track) if p[0] <= t), None)
+    after = next((p for p in track if p[0] > t), None)
+    if before is None or after is None:
+        p = before or after
+        return (p[1], p[2]) if p else tuple(c.objects[oid][1:3])
+    k = (t - before[0]) / (after[0] - before[0])
+    return before[1] + (after[1] - before[1]) * k, before[2] + (after[2] - before[2]) * k
+
+
+def explain_missed(c, missed, t, vx, vy):
+    """반경 안인데 덤비지 않은 몬스터의 맞은 순간 앞뒤 거리를 남긴다."""
+    for i in sorted(missed):
+        log(f"미합류 {i} (맞은 뒤 초, 맞은 몬스터까지): " + " ".join(
+            f"({u - t:.1f},{math.hypot(x - vx, y - vy):.0f})" for u, x, y in c.track.get(i, []) if -3.0 <= u - t <= 4.0))
 
 
 def approach(c, oid, others=()):
@@ -223,12 +256,9 @@ def t_pack(port):
             break
         log(f"때리기 직전 {vid} 반경 안 동료 0 — 다른 대상 ({attempt + 1})")
         vid = max(c.of_template(1001), key=friends)
-    snap = {i: (x, y) for i, (_, x, y, _) in c.of_template(1001).items()}
     log(f"맞힐 몬스터 {vid}: 500 안 동료 {friends(vid)}, 거리 {c.dist_to(vid):.0f}")
-    vx, vy = snap[vid]
     t_hit = time.time()
     check("pack-hit", hit(c, vid), "")
-    vx, vy = c.objects[vid][1:3]
     snap = {i: (x, y) for i, (_, x, y, _) in c.of_template(1001).items()}
     c.pump(5.0)
     me = (c.x, c.y)
@@ -239,13 +269,15 @@ def t_pack(port):
         now = c.objects.get(i)
         attacked = any(a[1] == i and a[3] == c.id for a in c.attacks if a[0] >= t_hit)
         (engaged if attacked else idle).add(i)
-    dist_v = {i: math.hypot(x - vx, y - vy) for i, (x, y) in snap.items() if i != vid}
-    # 맞힌 뒤 받은 위치라 경계 ±EDGE는 판정하지 않음 — 배회 속도 400cm/s로 호출 순간과 수백 ms 어긋나면 위치가 백 cm 넘게 달라
-    # ±30일 때 560에 있던 같은 지점 몬스터가 호출 순간에는 600 밖이어서 실패했다(2026-12-14, 서버 조건은 코드로 확인)
+    t_call = hit_time(c, vid)
+    vx, vy = pos_at(c, vid, t_call)
+    dist_v = {i: math.hypot(p[0] - vx, p[1] - vy) for i in snap if i != vid for p in (pos_at(c, i, t_call),)}
+    # 앞뒤 기록을 이은 위치라 방향을 바꾼 순간에는 조금 어긋난다 — 경계 ±EDGE는 판정하지 않음
     EDGE = 150
     inside = {i for i, d in dist_v.items() if d <= CALL_RADIUS - EDGE}
     outside = {i for i, d in dist_v.items() if d >= CALL_RADIUS + EDGE}
     log("거리(맞은 몬스터 기준): " + ", ".join(f"{i}:{dist_v[i]:.0f}{'*' if i in engaged else ''}" for i in sorted(dist_v)))
+    explain_missed(c, inside - engaged, t_call, vx, vy)
     check("pack-call-inside", inside <= engaged, f"inside {sorted(inside)} engaged {sorted(engaged)}")
     check("pack-no-call-outside", not (outside & engaged), f"outside {sorted(outside)} engaged {sorted(engaged)}")
     check("pack-called-someone", len(engaged) >= 1 and all(dist_v[i] < CALL_RADIUS + EDGE for i in engaged), f"합류 {len(engaged)}마리")
@@ -333,15 +365,24 @@ def t_goblin(port):
           f"{[(c.templates.get(a[1]), a[2]) for a in first]}")
     if not first:
         c.close(); return
-    t, gid = first[0][0], first[0][1]
+    # 걸어가는 도중에 시작된 공격은 판정(0.72초 뒤) 전에 범위를 벗어나 빗나갈 수 있다 — 멈춰 선 뒤 시작된 첫 공격으로 본다
+    t_still = time.time()
+    still = lambda: [a for a in c.attacks if a[3] == c.id and a[2] == 9007 and a[0] > t_still]
+    c.pump_until(still, 5.0, "멈춰 선 뒤 고블린 공격")
+    t, gid = still()[0][0], still()[0][1]
+    log(f"걷는 중 시작된 공격 {len(first)}, 그 공격의 피해 {len([d for d in c.damages if d[2] == c.id and d[0] <= t])}")
     c.pump(1.2)
-    got = [d for d in c.damages if d[1] == gid and d[2] == c.id]
+    got = [d for d in c.damages if d[1] == gid and d[2] == c.id and d[0] > t + 0.3]
     check("goblin-hit-timing", bool(got) and 0.55 <= got[0][0] - t <= 0.95, f"시전 뒤 {got[0][0] - t:.2f}초" if got else "피해 없음")
     check("goblin-hit", hit(c, gid), "")
-    vx, vy = c.objects[gid][1:3]
-    near = {i for i, o in c.of_template(1007).items() if i != gid and math.hypot(o[1] - vx, o[2] - vy) <= CALL_RADIUS - 150}
+    others = [i for i in c.of_template(1007) if i != gid]
     c.pump(5.0)
+    t_call = hit_time(c, gid)
+    vx, vy = pos_at(c, gid, t_call)
+    near = {i for i in others for p in (pos_at(c, i, t_call),) if math.hypot(p[0] - vx, p[1] - vy) <= CALL_RADIUS - 150}
     joined = {a[1] for a in c.attacks if a[3] == c.id and c.templates.get(a[1]) == 1007}
+    explain_missed(c, near - joined, t_call, vx, vy)
+    log(f"Test1 남은 HP {hp_left(c)}")
     check("goblin-call", near <= joined, f"호출 반경 안 {sorted(near)} 덤빔 {sorted(joined)}")
     c.close(rst=False)
     c.pump(0.5)
@@ -369,6 +410,7 @@ def t_priest(port):
     check("priest-bolt-hits", any(in_window(a, 1.05, 1.17 + a[4] / 1200 + 0.4) for a in done(BOLT)), f"직선탄 {len(done(BOLT))}")
     check("priest-seeker-hits", all(in_window(a, 1.0, 1.15 + a[4] / 900 + 0.6) for a in done(SEEKER)), f"유도탄 {[(round(a[4]), [round(x[0] - a[0], 2) for x in dmg if 0 < x[0] - a[0] < 4]) for a in done(SEEKER)]}")
     check("priest-ritual-hits", any(in_window(a, 1.35, 1.75) for a in done(RITUAL)), f"장판 {len(done(RITUAL))}")
+    log(f"Test1 남은 HP {hp_left(c)}")
     # 장판 회피: 시전을 보면 바로 옆으로 5m(반지름 2.5m) 걷는다
     n0 = len(casts(RITUAL))
     c.pump_until(lambda: len(casts(RITUAL)) > n0, 30.0, "장판 시전")
@@ -381,6 +423,7 @@ def t_priest(port):
     late = [x for x in c.damages if x[1] == rid and x[2] == c.id and cast[0] + 1.35 <= x[0] <= cast[0] + 1.75]
     check("priest-ritual-dodge", not late, f"피해 {len(late)}")
     # 후퇴
+    log(f"Test1 남은 HP {hp_left(c)}")
     o = c.objects[rid]
     c.walk_to(o[1], o[2], stop_cm=200, limit_s=6.0)
     close_d, p0, best, end = c.dist_to(rid), c.objects[rid][1:3], 0.0, time.time() + 8.0
@@ -388,6 +431,7 @@ def t_priest(port):
         c.pump(0.2)
         o = c.objects[rid]
         best = max(best, math.hypot(o[1] - p0[0], o[2] - p0[1]))
+    check("priest-alive", not c.dead, f"남은 HP {hp_left(c)}")
     check("priest-retreat", best >= 150 and c.dist_to(rid) > close_d + 100, f"가까이 {close_d:.0f} → {c.dist_to(rid):.0f}, 이동 {best:.0f}")
     c.close(rst=False)
     c.pump(0.5)
