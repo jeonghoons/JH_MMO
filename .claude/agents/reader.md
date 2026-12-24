@@ -19,6 +19,6 @@ effort: medium
 
 ## 저장소 참고
 
-- 문서 위치와 읽는 순서는 루트 `AGENTS.md`, 하위 규칙은 영역별 `AGENTS.md`, 구현 상세는 `Docs/Server/`·`Docs/Client/`에 있습니다.
+- 문서 위치와 읽는 순서는 루트 `AGENTS.md`, 하위 규칙은 영역별 `AGENTS.md`, 구조와 그 이유는 `Docs/Server/`·`Docs/Client/`에 있습니다.
 - `Common/Protocol/GanPackets.bat`은 CP949입니다. 한글이 깨져 보이면 `iconv -f cp949 -t utf-8`로 읽습니다.
 - `.uasset` 등 바이너리 에셋 내용은 직접 읽을 수 없으므로 필요하면 "에디터 덤프 필요"라고 보고합니다.

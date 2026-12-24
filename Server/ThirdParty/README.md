@@ -6,4 +6,4 @@
 | `Recast/` | recastnavigation Recast | zlib (`Recast/LICENSE.txt`) | NavGenerator |
 | `Json/` | nlohmann/json 3.11.3 | MIT (`Json/LICENSE.MIT`) | GameServer·DummyClient·NavGenerator |
 
-protobuf(+ Abseil·utf8_range)는 여기 두지 않고 vcpkg가 `Server/vcpkg.json` 버전대로 받습니다(BSD-3·Apache-2.0 라이선스 파일은 `Server/vcpkg_installed/<트리플릿>/share/<포트>/copyright`, CC4e·CC4f·D-321).
+protobuf(+ Abseil·utf8_range)는 여기 두지 않고 vcpkg가 `Server/vcpkg.json` 버전대로 받습니다(protobuf는 BSD-3, Abseil은 Apache-2.0, utf8_range는 MIT이고 라이선스 파일은 `Server/vcpkg_installed/<트리플릿>/share/<포트>/copyright`).

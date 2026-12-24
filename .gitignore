@@ -80,7 +80,7 @@ UEClient/**/SourceArt/**/*.png
 UEClient/**/SourceArt/**/*.tga
 UEClient/**/SourceArt/**/*.fbx
 
-# Fab/Marketplace에서 받은 에셋 팩 (docs/ExternalAssets.md 참고)
+# Fab/Marketplace에서 받은 에셋 팩 (Docs/Art/ExternalAssets.md 참고)
 UEClient/JM/Content/KiteDemo/
 UEClient/JM/Content/Paragon*/
 # StarterAsset

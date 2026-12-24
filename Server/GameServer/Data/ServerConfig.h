@@ -41,7 +41,7 @@ struct ServerConfig
 	// [Database]
 	std::string dbConnectionString = "Driver={ODBC Driver 17 for SQL Server};Server=.\\SQLEXPRESS;Database=GameServer;Trusted_Connection=Yes;";
 	int dbConnections = 4;
-	int playerSaveIntervalSec = 60; // 진행 상황(레벨·경험치·HP·골드) 주기 저장 간격(A2.5). 값이 달라진 플레이어만 저장한다
+	int playerSaveIntervalSec = 60; // 진행 상황(레벨·경험치·HP) 주기 저장 간격(A2.5). 값이 달라진 플레이어만 저장한다
 	// 경매 혼잡 기준(D-235): 경매 종류의 DB 작업(등록·구매·취소·수령·수령함 읽기·만료 묶음)이 이 수를 넘게 진행 중이면
 	// 새 요청을 AUCTION_RESULT_TRY_LATER로 거부한다. 0이면 끔. 값은 PL1·A5.4 측정으로 조정한다
 	int auctionDbMaxInFlight = 16;
@@ -73,7 +73,7 @@ struct ServerConfig
 	bool viewAudit = false;         // 방마다 1초에 한 번 시야 목록을 실제 거리(WorldTable.ViewRadiusCm/ViewHysteresisCm)와 비교
 	// 포털 사용 요청의 거리 검사를 건너뛴다(DG3c 시험 — 원시 소켓 클라이언트가 사냥터 끝의 던전 입구까지 걷지 않고 요청). 그 밖의 검사는 그대로
 	bool portalNoRange = false;
-	bool devCommands = false;       // 개발 지급 명령(CS_DEV_GIVE)을 받는다(A3.3, D-152). 꺼져 있으면 NOT_ALLOWED
+	bool devCommands = false;       // 개발용 패킷(CS_DEV_GIVE·CS_DEV_MONSTER)을 받는다(A3.3, D-152). 꺼져 있으면 NOT_ALLOWED
 	int dbItemFailEvery = 0;        // 0보다 크면 아이템 트랜잭션을 이 횟수마다 한 번 일부러 롤백한다(DB 실패 시험, D-162)
 	// 더미 봇이 처음 들어가는 Room(DG3b): town(기본 — 실제 규칙) / field(사냥터 Room에 바로) / split(들어오는 순서대로 번갈아). 구역으로 나뉜 레벨에서만 뜻이 있다
 	std::string dummyRoom = "town";
@@ -85,7 +85,7 @@ struct ServerConfig
 	std::string botAccountPrefix;
 	// Room 이동의 잡 사이(서비스 → 떠나기, 떠나기 → 들어오기)를 이만큼 늦춘다 — 그 구간의 접속 해제·사망·중복 요청 시험용
 	int moveHandoffDelayMs = 0;
-	int dbSaveDelayMs = 0;          // 아이템 트랜잭션·진행 상황 저장을 실행하기 전에 이만큼 멈춘다(빠른 재접속·중복 접속 시험, A2.7). DB 작업 스레드를 막으므로 시험에만 쓴다
+	int dbSaveDelayMs = 0;          // 아이템 트랜잭션·저장(진행 상황·액티브 칸·퀘스트)·수령함 읽기를 실행하기 전에 이만큼 멈춘다(빠른 재접속·중복 접속 시험, A2.7). DB 작업 스레드를 막으므로 시험에만 쓴다
 
 	// 명령줄 --roll-drops <kills>: 0보다 크면 DataTable 로드 뒤 몬스터마다 그 횟수만큼 드랍을 굴려 빈도를 찍고 종료한다(DB·포트를 열지 않음)
 	int rollDropsKills = 0;

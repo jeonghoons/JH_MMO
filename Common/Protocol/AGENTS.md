@@ -4,18 +4,19 @@
 
 ## 생성 코드와 두 사본
 
-- **서버와 UE는 생성된 protobuf 소스를 각자 컴파일하고 공유 빌드 참조가 없으므로, `.proto`를 고친 뒤 `GanPackets.bat`으로 두 사본을 다시 만드는 것이 둘을 맞추는 유일한 방법입니다.** 두 사본은 `GanPackets.bat`이 복사하는 것으로만 맞추고 한쪽만 손으로 복사하지 않습니다.
+- **서버와 UE는 생성된 protobuf 소스를 각자 컴파일하고 공유 빌드 참조가 없으므로, `.proto`를 고친 뒤 `GanPackets.bat`으로 두 사본을 다시 만드는 것이 둘을 맞추는 유일한 방법입니다.** 빠지면 서버와 클라이언트 프로토콜이 조용히 어긋납니다. 두 사본은 `GanPackets.bat`이 복사하는 것으로만 맞추고 한쪽만 손으로 복사하지 않습니다.
 - 생성된 `.pb.h`/`.pb.cc`는 `Server/GameServer/Protocol/Generated/`와 `UEClient/JM/ThirdParty/JMProtocol/` 두 곳에 복사됩니다. 이 두 곳에만 두고, `Common/Protocol/`에는 원본 `.proto`만 둡니다.
 - **생성된 `.pb.h`·`.pb.cc`는 손으로 고치지 않습니다.** 다시 생성하면 사라지고 다른 사본과 어긋납니다.
-- UE 사본은 UE가 자동으로 컴파일하지 않는 `UEClient/JM/ThirdParty/JMProtocol/`에 두고, `Source/JM/Protocol/JMProtocol_*.cpp`가 경고·매크로 보호 안에서 컴파일합니다. 게임 코드는 래퍼 `Protocol/JMProtocol.h`만 include합니다.
+- UE 게임 코드는 래퍼 `Protocol/JMProtocol.h`만 include합니다. UE 사본을 감싸서 컴파일하는 구조는 [Docs/Client/Architecture.md](../../Docs/Client/Architecture.md#생성된-protobuf-코드)에 있습니다.
 - DummyClient는 생성 코드를 `Server/GameServer/Protocol/Generated/`에서 직접 컴파일하므로 `GanPackets.bat` 뒤에 봇 쪽으로 따로 복사할 것이 없습니다.
-- `GanPackets.bat`은 vcpkg가 받아 둔 protoc(`Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe`)를 씁니다. protoc와 런타임 버전은 `Server/vcpkg.json` 한 곳에서 정하며, 다른 protoc로 만들면 생성 코드가 런타임 버전 검사에 걸려 빌드가 깨집니다.
+- `GanPackets.bat`은 vcpkg가 받아 둔 protoc(`Server/vcpkg_installed/x64-windows/tools/protobuf/protoc.exe`)를 씁니다. 런타임과 버전이 같은 protoc이며([Architecture.md](../../Docs/Server/Architecture.md#빌드-구성)), 다른 protoc로 만들면 생성 코드가 런타임 버전 검사에 걸려 빌드가 깨집니다.
 
 ## 자동 검사
 
-- **pre-commit 훅**(`.githooks/pre-commit`)은 스테이징된 `.proto`와 서버·UE 생성 파일이 서로 맞지 않으면 커밋을 거부하므로 셋을 같은 커밋에 함께 add합니다. 훅은 클론마다 한 번 `git config core.hooksPath .githooks`를 실행해야 켜집니다.
-- **Stop 훅**: Claude(`.claude/settings.json`)와 Codex(`.codex/hooks.json`)의 Stop 훅은 응답을 끝낼 때 생성 코드가 `.proto`와 다르면 종료를 막고 재생성하라고 돌려줍니다. 응답 끝에만 검사하므로 여러 `.proto`를 차례로 고치는 도중에는 걸리지 않습니다.
-  - Claude Code Stop 훅은 응답을 끝낼 때 프로토콜 파일이 HEAD와 다르면 작업 폴더의 생성 코드를 검사하고, `.proto`와 어긋나 있으면 종료를 한 번 막고 재생성을 요청합니다. protoc가 없으면 검사하지 않습니다.
+- **pre-commit 훅**(`.githooks/pre-commit`)은 스테이징된 `.proto`와 서버·UE 생성 파일이 서로 맞지 않으면 커밋을 거부하므로 셋을 같은 커밋에 함께 add합니다.
+  - 훅은 클론마다 한 번 `git config core.hooksPath .githooks`를 실행해야 켜지고, python이나 protoc가 없으면 안내만 남기고 검사 없이 통과합니다.
+- **Stop 훅**: Claude(`.claude/settings.json`)와 Codex(`.codex/hooks.json`)의 Stop 훅은 프로토콜 파일이 HEAD와 다르고 protoc가 있을 때 작업 폴더의 생성 코드를 검사하고, `.proto`와 어긋나 있으면 종료를 한 번만 막고 재생성을 요청합니다.
+  - 응답 끝에만 검사하므로 여러 `.proto`를 차례로 고치는 도중에는 걸리지 않습니다.
 
 ## 파일 나누기
 
@@ -39,4 +40,4 @@
 ## 함정
 
 - `GanPackets.bat`은 CP949 파일이라 편집 도구로 고치지 않고 바이트 단위로 고칩니다. UTF-8로 저장되면 한글이 깨져 배치가 오동작합니다.
-- protobuf well-known types(`Timestamp`·`Any` 등 `google/protobuf/...` import)를 쓰게 되면 원본 `.proto`를 `Common/Protocol` 아래에 두고 `GanPackets.bat`에 `-I`를 추가합니다. 저장소에는 그 원본이 없어 그대로는 protoc가 실패합니다.
+- protobuf well-known types(`Timestamp`·`Any` 등 `google/protobuf/...` import)를 쓰게 되면 원본 `.proto`를 `Common/Protocol` 아래에 두고, `GanPackets.bat`과 `check_generated.py`가 모두 그 원본을 찾게 고칩니다. `check_generated.py`의 `PROTOS`는 C++를 생성해 비교하는 목록이라 가져오기만 하는 파일은 넣지 않고, 임시 폴더에 하위 경로째 복사하고 감시 목록에 넣는 처리를 따로 더합니다. 저장소에는 그 원본이 없어 그대로는 protoc가 실패합니다.

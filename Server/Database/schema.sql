@@ -8,7 +8,7 @@
 -- 2026-11-22: Player_Quest(받은 퀘스트의 상태·처치 진행) 추가 (migrations/0009_2026-11-22_q1_quest.sql)
 -- 2026-11-23: Auction_Listing 1개당 가격(UnitPrice)·처음 수량(InitialCount)·Count = 남은 수량, Price·BuyerId 삭제, Auction_Sale(판매 한 건) 추가 (migrations/0010_2026-11-23_au2_auction.sql)
 -- 2026-12-17: User_Account.LoginPassword(평문) 삭제, PasswordSalt·PasswordHash(16진)·PasswordIter(PBKDF2 반복) 추가 (migrations/0011_2026-12-17_sv1_password_hash.sql → 0012_*.py 일괄 해시 → 0012_2026-12-17_sv1_drop_plain.sql, SV1·D-372)
--- 이 파일은 새 DB 생성용이다. 기존 DB는 migrate.ps1로 올린다. 스키마를 바꾸면 마이그레이션 + 이 파일 + Server/DB/DbQueries.h의 DB_SCHEMA_VERSION을 함께 고친다.
+-- 이 파일은 새 DB 생성용이다. 기존 DB는 migrate.ps1로 올린다. 스키마를 바꾸면 마이그레이션 + 이 파일 + Server/GameServer/Db/DbQueries.h의 DB_SCHEMA_VERSION을 함께 고친다.
 USE [master]
 GO
 /****** 개체: Database [GameServer] 스크립트 날짜: 2026-09-25 오후 4:44:56 ******/

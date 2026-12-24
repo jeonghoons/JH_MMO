@@ -1,5 +1,5 @@
 # 서버 CI (SV2, D-367): 깨끗한 Windows 환경에서 Server.sln Release 빌드 + 단위 시험(ServerUnitTests.exe).
-# 회귀(Integration)·부하(Load) 시험은 DB와 시험 계정이 필요해 로컬에서만 돌린다(Server/Tests/README.md).
+# 회귀(Integration)·부하(Load) 시험은 DB와 시험 계정이 필요해 로컬에서만 돌린다(Docs/QA/Testing.md).
 # vcpkg 라이브러리(protobuf·Abseil·gtest)는 Server/vcpkg.json + vcpkg-configuration.json(기준선)대로 받고,
 # 빌드한 결과는 바이너리 캐시로 남겨 두 번째 실행부터는 다시 빌드하지 않는다(키 = 두 파일의 해시).
 name: server-ci

@@ -9,8 +9,8 @@ AI(Claude Code)와 혼자 만든 포트폴리오 MMORPG로, 자체 C++ IOCP 게�
 
 ## 설계 원칙
 
-- **서버 권위**: 위치·스탯·전투 결과·장비·아이템은 서버가 계산하고 클라이언트는 반영만 합니다.
-- **데이터 기반**: 스탯·장비·스킬·몬스터·드랍 수치는 `Common/DataTable/*.csv` 한 벌을 서버와 UE가 함께 읽습니다.
+- **서버 권위**: 위치·스탯·전투 결과·장비·아이템의 최종 권위는 서버입니다. 내 캐릭터의 이동과 시전 표시는 클라이언트가 먼저 보이고 서버가 검증·보정합니다.
+- **데이터 기반**: 스탯·장비·스킬·몬스터·드랍 수치는 `Common/DataTable/*.csv` 한 벌이 원본이고, 서버와 UE가 각자 필요한 표를 읽습니다.
 - **아이템 정합**: 아이템과 골드의 변경은 DB 트랜잭션에서 확정한 뒤에만 서버 메모리와 클라이언트에 반영해, 강제 종료에도 복제나 손실이 생기지 않습니다([`Server/AGENTS.md`](Server/AGENTS.md#아이템골드)).
 
 이 원칙을 지키는 작업 규칙은 [`AGENTS.md`](AGENTS.md)에, 되돌리기 어려운 큰 결정은 [`Docs/Project/Decisions.md`](Docs/Project/Decisions.md)에 있습니다.
@@ -22,7 +22,7 @@ AI(Claude Code)와 혼자 만든 포트폴리오 MMORPG로, 자체 C++ IOCP 게�
 | [`Server/`](Server/) | `ServerCore`(IOCP·세션·JobQueue), `GameServer`, `DummyClient`(부하 시험 봇), `NavGenerator`(Recast 내비메시) |
 | [`UEClient/JM/`](UEClient/JM/) | UE 5.8 클라이언트(`JM.uproject`) |
 | [`Common/Protocol/`](Common/Protocol/) | `.proto` 원본이며 생성 코드는 서버·클라이언트로 복사됩니다 |
-| [`Common/DataTable/`](Common/DataTable/) | 서버와 UE가 함께 읽는 CSV 데이터 |
+| [`Common/DataTable/`](Common/DataTable/) | 서버와 UE가 쓰는 데이터 표(CSV)의 원본 |
 | [`Docs/`](Docs/) | 로드맵·결정(Project), 기획(Design), 서버·클라이언트 구현(Server·Client), 아트(Art), 시험(QA) 문서 |
 | [`Tools/`](Tools/) | 밸런스 검사, 벤치마크 그래프, 봇 배포, 에셋·월드 제작 보조 스크립트 |
 
@@ -68,4 +68,4 @@ AI(Claude Code)와 혼자 만든 포트폴리오 MMORPG로, 자체 C++ IOCP 게�
 - [`AGENTS.md`](AGENTS.md)는 모든 AI 세션이, [`CLAUDE.md`](CLAUDE.md)는 Claude가 먼저 읽는 작업 규칙입니다(하위 폴더별 `AGENTS.md` 포함).
 - [`.agents/skills/`](.agents/skills/)는 빌드, 서버 실행, 패킷 생성, 부하 시험, 맵 제작 같은 반복 절차를 담습니다.
 - [`Docs/Project/ROADMAP.md`](Docs/Project/ROADMAP.md)는 한 번에 한 항목씩, 완료 기준과 함께 진행합니다.
-- [`.githooks/`](.githooks/)는 `.proto`를 고치고 생성 코드를 다시 만들지 않은 커밋을 막는 pre-commit 훅입니다. 클론마다 한 번 `git config core.hooksPath .githooks`로 켭니다.
+- [`.githooks/`](.githooks/)는 `.proto`를 고치고 생성 코드를 다시 만들지 않은 커밋을 막는 pre-commit 훅입니다. 켜는 방법은 [빌드와 실행](#빌드와-실행) 2번에 있습니다.
