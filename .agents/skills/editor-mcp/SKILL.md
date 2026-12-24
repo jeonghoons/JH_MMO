@@ -30,7 +30,7 @@ POST http://127.0.0.1:8000/mcp
 - 에디터 MCP 도구는 `list_toolsets` → `describe_toolset` → `call_tool` 순서로 찾아 부릅니다.
 - 툴셋의 전체 이름에는 모듈 경로가 붙습니다(`EditorToolset.EditorAppToolset`, `editor_toolset.toolsets.scene.SceneTools`, `jm_mcp.toolset.WorldTools`). `call_tool`의 `toolset_name`에는 전체 이름을 넣고, 스킬 문서에서는 `SceneTools.load_level`처럼 줄여 씁니다.
 - PIE는 `EditorAppToolset.StartPIE`/`StopPIE`, 블루프린트 그래프 편집은 `BlueprintTools.write_graph_dsl`, WBP는 `UMGToolSet`으로 합니다.
-- 프로젝트 툴셋은 `UEClient/JM/Content/Python/jm_mcp/toolset.py`에 있습니다. CSV를 고친 뒤 기존 DT는 `DataTableReimportTools.reimport_csv`로 다시 채우고, 새 DT는 `create_from_csv`로 만듭니다. 어느 표를 다시 채우고 새 표를 어떤 순서로 넣는지는 [UEClient/JM/AGENTS.md](../../../UEClient/JM/AGENTS.md#데이터-표)에 있습니다.
+- 프로젝트 툴셋은 `UEClient/JM/Content/Python/jm_mcp/toolset.py`에 있습니다. CSV를 고친 뒤 DT를 다시 채우거나 새로 만드는 방법은 [UEClient/JM/AGENTS.md](../../../UEClient/JM/AGENTS.md#데이터-표)에 있습니다.
 - `Content/Python/jm_kit`은 캐릭터·장비·맵·FX·리타깃·몬스터 에셋 도구입니다.
 - 에셋 제작 도구는 `Content/Python/<패키지>/`에 둡니다(에디터 Python 경로에 자동 포함).
 - 에디터 Python에는 PIL이 없으므로 이미지·GLB 처리는 에디터 밖 Python 스크립트(`Tools/Varco/`·`Tools/Gear/`·`Tools/World/`)로 합니다.

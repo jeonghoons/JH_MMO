@@ -44,7 +44,7 @@ Server/Binaries/Debug/NavGenerator.exe --query Server/Data/Map/<맵>/<맵>_Geo.n
 
 ## 함정
 
-- `MapExport.bat`이 줄이 깨져 실행되지 않으면(작업 사본의 줄바꿈이 CRLF가 아닐 때 생김, ROADMAP 백로그) 두 단계를 직접 실행합니다. 작업 폴더에 `NavMesh_Output.obj`·`NavMesh_Samples.csv`가 생기므로 `Server/Saved/` 아래 빈 폴더에서 실행하고 끝나면 지웁니다. 커맨드렛은 40초, NavGenerator는 20초쯤 걸립니다.
+- `MapExport.bat`이 줄이 깨져 실행되지 않으면(작업 사본의 줄바꿈이 CRLF가 아닐 때 생김, ROADMAP 백로그의 "`MapExport.bat` 줄바꿈") 두 단계를 직접 실행합니다. 작업 폴더에 `NavMesh_Output.obj`·`NavMesh_Samples.csv`가 생기므로 `Server/Saved/` 아래 빈 폴더에서 실행하고 끝나면 지웁니다. 커맨드렛은 40초, NavGenerator는 20초쯤 걸립니다.
 
   ```
   "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" <JM.uproject 전체 경로> -run=MapExport -Map=<맵> -unattended -nopause

@@ -14,7 +14,7 @@
 ### 통합 시험
 
 - `Server/Tests/Integration/`은 서버를 띄워 Python 원시 소켓으로 붙는 각본 시나리오입니다(Test1~4 계정, 검사마다 PASS/FAIL, DB 값 대조).
-- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`raw`·`net`·`login`과 정상 종료 `shutdown`입니다. 묶음별 기대 PASS 수는 `regress.sh`의 `WANT`가 정합니다.
+- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`raw`·`net`·`login`과 정상 종료 `shutdown`입니다. 앞 일곱 묶음의 기대 PASS 수는 `regress.sh`의 `WANT`가 정하고, `shutdown`은 네 묶음이 모두 통과했는지로 봅니다.
 - 회귀의 `auction_*`·`raw`·`net`·`login` 묶음은 개발 서버 기본 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고 차 있으면 그 묶음을 실패로 세며, 남의 서버는 끄지 않습니다.
 - `monster_ai.sh`는 몬스터 AI 시험입니다. Test 계정을 사냥터 지정 위치에 바로 넣고, 숲에는 1006만 두고 숲 우두머리 자리에 사제(1008)를 세운 데이터 사본을 씁니다.
 - `boss.sh`는 보스 전투 시험입니다. `DevCommands=true`와 숲 일반 몬스터를 뺀 데이터 사본으로, 숲 보스 자리를 1003과 1005로 바꿔 두 번 돌립니다.
