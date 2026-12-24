@@ -75,7 +75,7 @@ WorldService::Channel* WorldService::CreateChannel(bool allowBroken)
 		field = makeRoom(RoomKind::Field, AREA_FIELD);
 		if (field == nullptr)
 		{
-			// 같은 맵 파일을 방금 읽었으므로 여기서만 실패하는 일은 없어야 한다. 먼저 만든 마을 Room은 등록되지 않은 채 남는다(틱만 돈다).
+			// 같은 맵 파일을 방금 읽었으므로 여기서만 실패하는 일은 없어야 한다. 먼저 만든 마을 Room은 등록되지 않아 이 함수가 끝나면 사라진다(틱 예약은 약한 참조).
 			LOG_ERROR("World", "채널 {} 의 사냥터 Room을 만들지 못했습니다", channelId);
 			return nullptr;
 		}
@@ -506,7 +506,7 @@ void WorldService::OnPlayerMoved(int sessionId, shared_ptr<Room> room)
 		{
 			const Instance& instance = instIt->second;
 			allowed = instance.ownerPartyId != 0 ? (entry.partyId == instance.ownerPartyId)
-				: (instance.ownerSessionId == 0 || instance.ownerSessionId == sessionId);
+				: instance.ownerSessionId == sessionId;   // 주인이 없으면(들어오는 사이 탈퇴해 파티가 해산됨) 아무도 들어올 수 없다
 		}
 		if (!allowed)
 		{

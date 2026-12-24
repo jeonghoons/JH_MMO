@@ -429,9 +429,9 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 	int playerId = player->GetId();
 
 	// 입장 잡보다 퇴장 잡이 먼저 실행됐거나(입장 잡은 세션 끊김을 보고 취소됨) 중복 퇴장이면 정리할 것이 없다.
-	if (nullptr == Id2Player(playerId)) {
+	if (false == IsInRoom(player)) {
 		// Room 이동으로 이미 다른 Room에 넘어갔다면(퇴장 잡이 옛 Room 큐에 들어온 경우) 그 Room이 정리한다 — 이 플레이어의 필드는 소유 Room 잡에서만 만진다(DG3b).
-		// 도착 Room 큐에는 들어오기 잡이 먼저 들어 있어, 정리는 그 뒤에 그 Room 스레드 한 곳에서 일어난다.
+		// 정리는 그 Room 스레드 한 곳에서 일어난다.
 		const shared_ptr<Room> owner = player->GetCurrentRoom();
 		if (owner != nullptr && owner.get() != this)
 		{
@@ -448,6 +448,13 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 			GetSaves().RequestQuickSlotSave(player);
 			GetQuest().RequestQuestSave(player);
 			GetSaves().NotifyClosedIfDone(player);
+			return;
+		}
+		// 이 Room으로 옮겨 오는 중인데 들어오기 잡보다 먼저 왔다(소유 Room을 바꾼 뒤 그 잡을 넣기 전에 끊김). 여기서 정리 신호를 보내면
+		// 다음 로그인이 저장 전의 값을 읽으므로, 마지막 저장과 정리 신호는 곧 올 들어오기 잡(PlayerArriveRoom)에 맡긴다.
+		if (player->roomMove.transfer)
+		{
+			LOG_DEBUG("Room", "Player[{}] Leave: 들어오기 전에 끊김 → 들어오기 잡이 정리", playerId);
 			return;
 		}
 		LOG_DEBUG("Room", "Player[{}] Leave: 방에 없음(입장 취소·중복 퇴장)", playerId);
@@ -520,7 +527,7 @@ void Room::SetPlayerParty(shared_ptr<Player> player, int partyId, uint32_t seq)
 void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position, uint32_t correctionSeq)
 {
 	++_movesSinceTick;   // 받은 이동 작업 수(버리는 것 포함 — 큐를 차지한 작업 수를 본다, A5.4a)
-	if (nullptr == Id2Player(player->GetId()))
+	if (false == IsInRoom(player))
 		return;
 	// Room 이동 표시 중의 요청은 버린다(DG3b). 도착하면 SC_ROOM_CHANGE의 위치·보정 순번으로 다시 맞춰진다.
 	if (player->roomMove.transfer)
@@ -643,13 +650,7 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 	GetDrops().UpdateDropView(player);
 	GetNpcs().UpdateNpcView(player);
 
-	// 거래 중이면 상대와의 거리를 본다(A4.1): TradeRangeCm을 넘으면 취소. 거리 안 이동은 허용한다. 확정 중이면 DB 결과를 기다린다.
-	if (player->tradeId != 0)
-	{
-		const TradeSession* trade = GetTrade().FindTrade(player);
-		if (trade != nullptr && trade->phase != Protocol::TRADE_PHASE_CONFIRMING && !GetTrade().IsTradeRangeOk(*trade))
-			GetTrade().EndTrade(trade->id, Protocol::TRADE_RESULT_TOO_FAR);
-	}
+	GetTrade().CheckRangeAfterMove(player);
 }
 
 void Room::PlayerPing(shared_ptr<Player> player, long long clientTime)
@@ -773,7 +774,7 @@ void Room::FlushMoveBatch()
 void Room::PlayerChat(shared_ptr<Player> player, wstring msg)
 {
 	if (player == nullptr) return;
-	if (GetGameObject(player->GetId()) == nullptr) return;   // 이미 방을 나간 플레이어
+	if (false == IsInRoom(player)) return;   // 이미 방을 나간 플레이어
 
 	// 도배 방지: 간격 안에 다시 보낸 채팅은 버린다.
 	if (!player->chatCooldown.IsReady()) return;

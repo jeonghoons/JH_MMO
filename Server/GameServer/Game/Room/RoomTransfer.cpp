@@ -23,9 +23,6 @@
 #include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 
-// 시작 마커 z = 지면 + 100cm(캐릭터 중심 높이). 내비메시 보정은 지면 높이를 주므로 캐릭터를 세울 때 이만큼 올린다
-static constexpr float START_UP_CM = 100.f;
-
 // [Debug] DummySpawnZone 원 안에서 내비메시 위의 점을 고른다(핫존·시야 경계 시험). 구역이 없거나 다 찼거나 못 찾으면 false
 bool RoomTransfer::PickDummyZonePosition(Protocol::PositionInfo& out)
 {
@@ -125,7 +122,7 @@ void RoomTransfer::CountDummySpread(size_t index, size_t pointCount)
 
 void RoomTransfer::PlayerRevive(shared_ptr<Player> player)
 {
-	if (player == nullptr || _room.Id2Player(player->GetId()) == nullptr) return;
+	if (player == nullptr || !_room.IsInRoom(player)) return;
 	if (player->roomMove.Active()) return;   // 이미 이동 대기·이동 중(중복 부활 요청 포함 — DG3b)
 
 	const WorldData* world = _room._world;
@@ -213,7 +210,7 @@ PortalRoute RoomTransfer::ResolvePortalTarget(const PortalTriggerPoint& portal, 
 
 void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 {
-	if (player == nullptr || _room.Id2Player(player->GetId()) == nullptr) return;
+	if (player == nullptr || !_room.IsInRoom(player)) return;
 	if (player->roomMove.Active()) return;   // 이미 이동 대기·이동 중(같은 요청이 또 옴 — DG3b)
 
 	const WorldData* world = _room._world;
@@ -321,13 +318,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	_room.GetDrops().UpdateDropView(player);
 	_room.GetNpcs().UpdateNpcView(player);
 
-	// 거래 중이면 상대와의 거리를 본다(PlayerMove와 같음): TradeRangeCm을 넘으면 취소. 확정 중이면 DB 결과를 기다린다.
-	if (player->tradeId != 0)
-	{
-		const TradeSession* trade = _room.GetTrade().FindTrade(player);
-		if (trade != nullptr && trade->phase != Protocol::TRADE_PHASE_CONFIRMING && !_room.GetTrade().IsTradeRangeOk(*trade))
-			_room.GetTrade().EndTrade(trade->id, Protocol::TRADE_RESULT_TOO_FAR);
-	}
+	_room.GetTrade().CheckRangeAfterMove(player);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -365,7 +356,7 @@ Protocol::PositionInfo RoomTransfer::PickStartPosition()
 	pos.set_yaw(start.Pos.Yaw);
 	if (_room._info.area.empty()) return pos;   // 구역이 없는 Room(옛 맵): 마커 자리 그대로
 
-	// 마커 중심에서 반경 3m 안의 걷는 자리. 마커 z는 지면 + 100cm이고 내비메시 보정은 지면 높이를 주므로 같은 만큼 올린다.
+	// 마커 중심에서 반경 3m 안의 걷는 자리. 내비메시 보정은 지면 높이를 주므로 서기 높이만큼 올린다.
 	constexpr float START_SCATTER_CM = 300.f;
 	NavmeshManager* nav = _room.GetNavManager();
 	for (int i = 0; i < 8 && nav != nullptr; ++i)
@@ -381,7 +372,7 @@ Protocol::PositionInfo RoomTransfer::PickStartPosition()
 		if (dx * dx + dy * dy > (START_SCATTER_CM + 100.f) * (START_SCATTER_CM + 100.f)) continue;   // 보정이 멀리 끌고 갔다(장애물 옆)
 		pos.set_x(candidate.x());
 		pos.set_y(candidate.y());
-		pos.set_z(candidate.z() + START_UP_CM);
+		pos.set_z(candidate.z() + DataManager::GetMovementData(PLAYER_MOVEMENT_ID)->standUpCm);
 		break;
 	}
 	return pos;
@@ -617,6 +608,7 @@ void RoomTransfer::OnMoveResolved(shared_ptr<Player> player, MoveGrant grant)
 	LOG_DEBUG("RoomMove", "player={} Room {} -> Room {}", playerId, _room._info.roomId, grant.dest->GetRoomId());
 
 	// 소유 Room을 먼저 바꾸고 들어오기 잡을 넣는다(WorldService::EnterWorld와 같은 순서) — 이 뒤에 끊긴 세션의 퇴장 잡은 도착 Room으로 간다.
+	// 그 퇴장 잡이 들어오기 잡보다 먼저 들어가면 PlayerLeaveRoom이 roomMove.transfer를 보고 정리를 들어오기 잡에 맡긴다.
 	// 이 줄 뒤로 이 Room은 이 플레이어의 필드를 만지지 않는다.
 	player->SetOwnerRoom(grant.dest);
 	if (GServerConfig.moveHandoffDelayMs > 0)
@@ -647,8 +639,8 @@ Protocol::PositionInfo RoomTransfer::PickPositionNearPortal(const PortalTriggerP
 	pos.set_y(portal.Pos.Y);
 	pos.set_z(portal.Pos.Z);
 
-	// 반경 바로 밖의 고리(반경 + 50 ~ 250cm) 안에서 걷는 자리. 마커 z는 지면 + 100cm이고 내비메시 보정은 지면 높이를 주므로 같은 만큼 올린다.
-	constexpr float RING_MIN_CM = 50.f, RING_MAX_CM = 250.f, UP_CM = 100.f;
+	// 반경 바로 밖의 고리(반경 + 50 ~ 250cm) 안에서 걷는 자리. 내비메시 보정은 지면 높이를 주므로 서기 높이만큼 올린다.
+	constexpr float RING_MIN_CM = 50.f, RING_MAX_CM = 250.f;
 	NavmeshManager* nav = _room.GetNavManager();
 	for (int i = 0; i < 12 && nav != nullptr; ++i)
 	{
@@ -665,7 +657,7 @@ Protocol::PositionInfo RoomTransfer::PickPositionNearPortal(const PortalTriggerP
 		if (_room._gameMap.IsInOtherAreaZone(candidate.x(), candidate.y())) continue;   // 다른 구역 Room의 땅
 		pos.set_x(candidate.x());
 		pos.set_y(candidate.y());
-		pos.set_z(candidate.z() + UP_CM);
+		pos.set_z(candidate.z() + DataManager::GetMovementData(PLAYER_MOVEMENT_ID)->standUpCm);
 		break;
 	}
 	return pos;
@@ -684,7 +676,7 @@ void RoomTransfer::PlayerArriveRoom(shared_ptr<Player> player)
 	const Player::RoomMoveState move = player->roomMove;
 	player->roomMove = {};
 
-	// 떠난 뒤 이 잡 사이에 끊겼으면 들이지 않는다. 퇴장 잡이 먼저 왔든 뒤에 오든 정리 신호는 이 Room에서 한 번 나간다.
+	// 떠난 뒤 이 잡 사이에 끊겼으면 들이지 않는다. 퇴장 잡이 먼저 왔든 뒤에 오든 정리 신호는 이 저장 뒤에 한 번 나간다.
 	// 떠난 Room은 저장을 요청하지 않았으므로 여기서 마지막 진행 상황을 저장한다(값이 DB와 다를 때만 보낸다).
 	const shared_ptr<GameSession> session = player->GetSession();
 	if (session == nullptr || !session->IsConnected())

@@ -72,6 +72,13 @@ bool RoomTrade::IsTradeRangeOk(const TradeSession& trade) const
 	return dx * dx + dy * dy <= range * range;
 }
 
+void RoomTrade::CheckRangeAfterMove(const shared_ptr<Player>& player)
+{
+	const TradeSession* trade = FindTrade(player);
+	if (trade == nullptr || trade->phase == Protocol::TRADE_PHASE_CONFIRMING || IsTradeRangeOk(*trade)) return;
+	EndTrade(trade->id, Protocol::TRADE_RESULT_TOO_FAR);
+}
+
 void RoomTrade::SendTradeState(const TradeSession& trade)
 {
 	const shared_ptr<SendBuffer> buffer = PacketSerializer::MAKE_SC_TRADE_STATE(trade);
@@ -155,6 +162,7 @@ void RoomTrade::TradeRequest(shared_ptr<Player> player, int targetId)
 void RoomTrade::TradeRespond(shared_ptr<Player> player, bool accept)
 {
 	if (player == nullptr) return;
+	if (false == _room.IsInRoom(player)) { SendTradeReject(player, Protocol::CS_TRADE_RESPOND, Protocol::TRADE_RESULT_NOT_ALLOWED); return; }
 	TradeSession* trade = FindTrade(player);
 	// 받은 요청이 없거나(이미 취소·시간 초과), 내가 요청한 쪽이거나, 이미 수락한 거래다.
 	if (trade == nullptr || trade->phase != Protocol::TRADE_PHASE_REQUESTING || trade->sides[1].player != player)
@@ -173,6 +181,7 @@ void RoomTrade::TradeRespond(shared_ptr<Player> player, bool accept)
 void RoomTrade::TradeSetOffer(shared_ptr<Player> player, vector<TradeItem> items, int64_t gold, bool tooMany)
 {
 	if (player == nullptr) return;
+	if (false == _room.IsInRoom(player)) { SendTradeReject(player, Protocol::CS_TRADE_SET_OFFER, Protocol::TRADE_RESULT_NOT_ALLOWED); return; }
 	const Protocol::PacketId req = Protocol::CS_TRADE_SET_OFFER;
 	TradeSession* trade = FindTrade(player);
 	if (trade == nullptr || trade->phase != Protocol::TRADE_PHASE_OFFERING) { SendTradeReject(player, req, Protocol::TRADE_RESULT_NOT_ALLOWED); return; }
@@ -206,6 +215,7 @@ void RoomTrade::TradeSetOffer(shared_ptr<Player> player, vector<TradeItem> items
 void RoomTrade::TradeLock(shared_ptr<Player> player, bool locked)
 {
 	if (player == nullptr) return;
+	if (false == _room.IsInRoom(player)) { SendTradeReject(player, Protocol::CS_TRADE_LOCK, Protocol::TRADE_RESULT_NOT_ALLOWED); return; }
 	TradeSession* trade = FindTrade(player);
 	if (trade == nullptr || trade->phase != Protocol::TRADE_PHASE_OFFERING) { SendTradeReject(player, Protocol::CS_TRADE_LOCK, Protocol::TRADE_RESULT_NOT_ALLOWED); return; }
 
@@ -226,6 +236,7 @@ void RoomTrade::TradeLock(shared_ptr<Player> player, bool locked)
 void RoomTrade::TradeConfirm(shared_ptr<Player> player)
 {
 	if (player == nullptr) return;
+	if (false == _room.IsInRoom(player)) { SendTradeReject(player, Protocol::CS_TRADE_CONFIRM, Protocol::TRADE_RESULT_NOT_ALLOWED); return; }
 	TradeSession* trade = FindTrade(player);
 	// 양쪽이 모두 잠근 뒤에만 확정할 수 있다.
 	if (trade == nullptr || trade->phase != Protocol::TRADE_PHASE_OFFERING || !trade->sides[0].locked || !trade->sides[1].locked)
@@ -247,6 +258,7 @@ void RoomTrade::TradeConfirm(shared_ptr<Player> player)
 void RoomTrade::TradeCancel(shared_ptr<Player> player)
 {
 	if (player == nullptr) return;
+	if (false == _room.IsInRoom(player)) { SendTradeReject(player, Protocol::CS_TRADE_CANCEL, Protocol::TRADE_RESULT_NOT_ALLOWED); return; }
 	TradeSession* trade = FindTrade(player);
 	if (trade == nullptr) { SendTradeReject(player, Protocol::CS_TRADE_CANCEL, Protocol::TRADE_RESULT_NOT_ALLOWED); return; }
 	// 확정 중에는 DB 결과를 기다린다(되돌릴 수 없다).

@@ -10,8 +10,10 @@
 #   leave       던전 안에서 탈퇴 → 마을로, 2명에서 1명 탈퇴(해산) → 탈퇴한 사람만 마을로·남은 사람은 그대로, 파티장 접속 해제 → 남은 사람은 그대로
 #   cut_load    로딩 대기 중(CS_ENTER_ROOM 전) 접속 해제 → 곧바로 다시 로그인됨
 #   dup_load    로딩 대기 중 같은 계정으로 로그인 → 앞 접속이 끊기고 새 접속이 마을에 들어감
+#   leave_load  2인 파티장이 던전으로 옮겨 가는 중(로딩 대기)에 탈퇴 → 로딩이 끝나면 마을로 내보내짐
+#   party4      4인이 함께 입장해 서로 보임
 #   churn       혼자 입장·퇴장 15번, 파티 둘이 함께 들어갔다가 거의 동시에 나오고 곧바로 다시 요청 10번 → 매번 들어가지고 끊김 없음
-#   dead_follow 죽은 파티원도 파티장을 따라 들어가 던전 시작 지점에서 부활(같은 Room — SC_ROOM_CHANGE 없음)   (DummyRoom·DummySpawnZone 필요 없음: 던전 안 몬스터에게 죽는다)
+#   dead_follow 사냥터에서 죽은 파티원도 파티장을 따라 들어가 던전 시작 지점에서 부활(같은 Room — SC_ROOM_CHANGE 없음)
 #   cut_a/cut_b (MoveHandoffDelayMs 800) 입구 요청 0.4초 뒤(서비스가 인스턴스를 만들고 자리를 잡은 뒤, 떠나기 전) / 1.2초 뒤(떠난 뒤, 도착 전) 접속 해제
 #   party_cut   (MoveHandoffDelayMs 800) 파티장 입장 직후 따라가던 파티원이 접속 해제 → 파티장은 들어가고 정리 뒤 잔류 없음
 #   full        (MaxDungeonInstances 1) 두 번째 인스턴스는 DUNGEON_FULL, 앞 사람이 나가면 들어갈 수 있음
@@ -334,6 +336,76 @@ def t_dup_load():
     b.close()
 
 
+def t_leave_load():
+    a, b = cs = [Client("Test1").enter(), Client("Test2").enter()]
+    join(a, b, cs)
+    to_field(a, cs)   # b는 마을에 남는다 — 인스턴스에 자리가 있는 사람은 a뿐
+    cooldown()
+    a.auto_load = False
+    n = len(a.room_changes)
+    a.use_portal(ENTRANCE)
+    wait_all(cs, lambda: len(a.room_changes) > n and a.loading, 10.0, "던전 SC_ROOM_CHANGE")
+    a.leave()
+    wait_all(cs, lambda: a.states[-1] == (0, 0, []), 10.0, "탈퇴(해산)")
+    a.auto_load = True
+    n = len(a.room_changes)
+    a.load_done()
+    wait_all(cs, lambda: len(a.room_changes) > n and a.spawned, 8.0, "로딩 중 탈퇴한 사람이 마을로")
+    pump_all(cs, 0.5)
+    check("town", a.kind == mk.KIND_TOWN and a.level == WORLD_LEVEL, f"kind {a.kind} level {a.level}")
+    expect_ping(a, cs)
+    close_all(cs)
+
+
+def t_party4():
+    cs = [Client(f"Test{i}").enter() for i in range(1, 5)]
+    for c in cs[1:]:
+        join(cs[0], c, cs)
+    for c in cs:
+        to_field(c, cs)
+    cooldown()
+    ns = [len(c.room_changes) for c in cs]
+    enter_dungeon(cs[0], cs)
+    wait_all(cs, lambda: all(len(c.room_changes) > n and c.spawned for c, n in zip(cs, ns)), 10.0, "4인 동반 입장")
+    pump_all(cs, 1.0)
+    ids = {c.id for c in cs}
+    check("together", all(c.kind == KIND_DUNGEON and ids - {c.id} <= set(c.objects) for c in cs), f"서로 보이는 사람 {[len(ids & set(c.objects)) for c in cs]}")
+    close_all(cs)
+
+
+def t_dead_follow():
+    a, b = cs = [Client("Test1").enter(), Client("Test3").enter()]   # Test3 = 1레벨(HP 650)
+    join(a, b, cs)
+    to_field(a, cs)
+    pt.to_hunt(b, cs)
+    end = time.time() + 150.0
+    while not b.dead and time.time() < end:   # 늑대를 드문드문 때려 여러 마리가 붙게 둔다
+        mons = {i: o for i, o in b.monsters().items() if i not in b.dead_ids}
+        if mons:
+            _, mx, my, mz = min(mons.values(), key=lambda o: math.hypot(o[1] - b.x, o[2] - b.y))
+            if math.hypot(mx - b.x, my - b.y) > 170:
+                b.walk_to(mx, my, stop_cm=110, tz=mz, limit_s=5)
+                a.pump(0.05)
+                continue
+            b.attack(min(mons, key=lambda i: math.hypot(mons[i][1] - b.x, mons[i][2] - b.y)), mx, my)
+        pump_all(cs, 3.0)
+    check("died", b.dead, "사냥터에서 죽지 않음(전제)")
+    n = len(b.room_changes)
+    b.use_portal(ENTRANCE)   # 죽은 사람의 포털 요청은 받지 않는다
+    pump_all(cs, 1.0)
+    check("dead-portal", len(b.room_changes) == n and not b.move_results, f"죽은 채 포털을 씀(이동 결과 {b.move_results} — 사망이 아닌 이유로 거부됨)")
+    enter_dungeon(a, cs)
+    wait_all(cs, lambda: len(b.room_changes) > n and b.spawned and b.kind == KIND_DUNGEON, 10.0, "죽은 채 동반 입장")
+    pump_all(cs, b.revive_delay / 1000.0 + 0.5)
+    n, r = len(b.room_changes), b.revives
+    check("still-dead", b.dead, "들어오면서 부활함")
+    b.send(mk.CS_REVIVE)
+    wait_all(cs, lambda: b.revives > r, 10.0, "던전 부활")
+    d = math.hypot(b.x - DUNGEON_START[0], b.y - DUNGEON_START[1])
+    check("in-room", len(b.room_changes) == n and b.kind == KIND_DUNGEON and d <= 400.0, f"부활이 Room 이동이 됐거나 시작 지점에서 {d:.0f}cm")
+    close_all(cs)
+
+
 def t_churn():
     a, b = cs = [Client("Test1").enter(), Client("Test2").enter()]
     for c in cs:
@@ -534,6 +606,7 @@ def t_clear():
 
 
 CASES = {"solo": t_solo, "isolate": t_isolate, "party": t_party, "leave": t_leave, "cut_load": t_cut_load, "dup_load": t_dup_load,
+         "leave_load": t_leave_load, "party4": t_party4, "dead_follow": t_dead_follow,
          "churn": t_churn, "revive": t_revive, "cut_a": lambda: cut_case(0.4), "cut_b": lambda: cut_case(1.2),
          "party_cut": t_party_cut, "full": t_full, "load_timeout": t_load_timeout, "clear": t_clear}
 

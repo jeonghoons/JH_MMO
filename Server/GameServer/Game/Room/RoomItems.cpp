@@ -338,7 +338,7 @@ void RoomItems::PlayerUseItem(shared_ptr<Player> player, int64_t itemDbId, int i
 	if (cooldownIt != player->itemCooldownUntilMs.end() && nowMs < cooldownIt->second) { reject(Protocol::ITEM_RESULT_COOLDOWN); return; }
 
 	if (!player->itemOp.interval.IsReady()) { reject(Protocol::ITEM_RESULT_TOO_FREQUENT); return; }
-	if (player->itemOp.inFlight) { Metrics::ItemOpBusy.fetch_add(1); reject(Protocol::ITEM_RESULT_BUSY); return; }
+	if (player->itemOp.inFlight || player->roomMove.Active()) { Metrics::ItemOpBusy.fetch_add(1); reject(Protocol::ITEM_RESULT_BUSY); return; }   // Room 이동 중에는 DB 작업을 시작하지 않는다
 
 	DB_ItemOp op;
 	op.kind = ItemOpKind::Use;

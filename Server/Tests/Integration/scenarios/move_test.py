@@ -7,7 +7,8 @@
 #   timeout   (DbSaveDelayMs 7000) 지급 직후 포털: 5초 뒤 TIMEOUT, 마을에 남음, 지급은 반영, 그 뒤 포털은 정상
 #   cut_wait  (DbSaveDelayMs 1500) 지급 + 포털 뒤 대기 중에 접속을 끊음 → 곧바로 다시 로그인되고 골드 +1 반영
 #   cut_a     (MoveHandoffDelayMs 800) 포털 요청 0.3초 뒤(서비스 → 떠나기 사이) 접속을 끊음 → 곧바로 다시 로그인됨
-#   cut_b     (MoveHandoffDelayMs 800) 포털 요청 1.2초 뒤(떠나기 → 들어오기 사이) 접속을 끊음 → 곧바로 다시 로그인됨
+#   cut_b     (MoveHandoffDelayMs 800) Test2에 경험치를 주고 포털 요청 1.2초 뒤(떠나기 → 들어오기 사이) 접속을 끊음 → 곧바로 다시 로그인되고 경험치가 남아 있음
+#   use       (MoveHandoffDelayMs 800, PortalNoRange) 포털 요청 0.2초 뒤(이동 표시 중) HP 물약 사용 → BUSY, 이동은 그대로 끝남
 #   trade     Test1·Test2가 같은 포털 앞에서 거래를 연 뒤 Test1이 포털 → 양쪽 SC_TRADE_END(MOVED), Test2는 마을에 남음
 #   height    (SV8) Test1이 Test2 시야 안에서 50m 위 z로 한 걸음 → 통과하고 Test2가 그 자리에서 서기 높이로 봄, 제자리 패킷의 높이는 쌓이지 않음, 그 뒤 정상 이동도 보정 없이 통과
 #   revive    (DummyRoom=field, DummySpawnZone=보스 옆) 더미가 사냥터에서 죽은 뒤 부활 요청 → 마을 Room(SC_ROOM_CHANGE → 내 SC_ADD_OBJECT → SC_PORTAL_LIST → SC_REVIVE), 시작 지점 근처, 다시 포털로 나감
@@ -17,6 +18,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "lib")); sys.path.insert(0, HERE)   
 import movekit as mk
 
 STARTS = [(-14200, 0), (-9800, 0), (-14300, 5200), (-14700, -5000)]
+CS_USE_ITEM, HP_POTION = 1015, 8001
 RESULTS = []
 
 
@@ -169,6 +171,35 @@ def cut_case(delay_s, give):
     return 1 if give else 0
 
 
+def t_cut_b():
+    # 레벨 상한(30)인 Test1은 경험치를 받지 않는다 — 5레벨 Test2로 본다
+    c = mk.Client("Test2").enter()
+    exp0 = c.exp
+    pid = c.goto_portal()
+    c.give_exp(100)
+    c.pump(0.5)
+    c.use_portal(pid)
+    time.sleep(1.2)
+    c.close(rst=True)
+    c2, took = relogin_time("Test2")
+    check("relogin", took < 8.0, f"다시 로그인에 {took:.1f}초(정리 신호가 늦거나 빠짐)")
+    check("exp", c2.exp == exp0 + 100, f"경험치 {exp0} + 100 → 다시 로그인하니 {c2.exp}(마지막 저장보다 정리 신호가 먼저 나감)")
+    c2.close()
+
+
+def t_use():
+    # 고정 상태의 Test4는 HP가 덜 차 있어(650/1000) 물약을 바로 쓸 수 있다
+    c = mk.Client("Test4").enter()
+    c.use_portal(101)
+    c.pump(0.2)
+    c.send(CS_USE_ITEM, mk.rs.f_int(2, HP_POTION))
+    c.pump_until(lambda: c.room_changes, 8.0, "SC_ROOM_CHANGE")
+    c.pump(1.0)
+    got = [r for _, q, r in c.item_results if q == CS_USE_ITEM]
+    check("busy", got == [mk.ITEM_BUSY] and not c.inv_updates, f"이동 중 물약 사용의 응답 {got}, 인벤토리 갱신 {len(c.inv_updates)}번")
+    c.close()
+
+
 # 시작 지점 → 북문 포털 101까지의 꺾임점(cm). 직선으로 가면 가판대·상자에 막혀 서버가 이동을 보정한다.
 ROUTE_101 = [
     [],                                        # 광장: 북쪽으로 곧장
@@ -286,7 +317,7 @@ def t_height():
 
 CASES = {
     "basic": t_basic, "starts": t_starts, "notavail": t_notavail, "wait": t_wait, "timeout": t_timeout,
-    "cut_wait": lambda: cut_case(0.3, True), "cut_a": lambda: cut_case(0.3, False), "cut_b": lambda: cut_case(1.2, False),
+    "cut_wait": lambda: cut_case(0.3, True), "cut_a": lambda: cut_case(0.3, False), "cut_b": t_cut_b, "use": t_use,
     "trade": t_trade, "revive": t_revive, "height": t_height,
 }
 

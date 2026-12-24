@@ -55,19 +55,20 @@ public:
 	void CancelTradeOf(const shared_ptr<Player>& player, Protocol::TradeResult reason);
 	// 그 행을 진행 중인 거래에 올려 두었는가(일부만 올렸어도). 올린 행은 장착·버리기·사용을 거부한다(IN_TRADE).
 	bool IsItemInTrade(const shared_ptr<Player>& player, int64_t itemDbId) const;
-	// ---- 1:1 거래 내부(A4.1) ----
-	TradeSession* FindTrade(const shared_ptr<Player>& player);
-	const TradeSession* FindTrade(const shared_ptr<Player>& player) const;
-	// 거래를 끝낸다: 두 사람에게 SC_TRADE_END(result), tradeId 해제, 상태 삭제.
-	void EndTrade(int tradeId, Protocol::TradeResult result);
+	// 위치가 바뀐 뒤 부른다: 거래 상대와 TradeRangeCm을 넘게 떨어졌으면 취소한다. 확정 중이면 DB 결과를 기다린다.
+	void CheckRangeAfterMove(const shared_ptr<Player>& player);
 	// 거래 DB 결과(OnItemOpDone의 Trade 분기)
 	void OnTradeDone(const DB_ItemOp& op, const DB_ItemOpResult& result);
 	// 요청 응답 시간·전체 시간 초과를 본다(1초마다).
 	void UpdateTrades(long long nowMs);
-	bool IsTradeRangeOk(const TradeSession& trade) const;
 
 private:
 	Room& _room;
+	TradeSession* FindTrade(const shared_ptr<Player>& player);
+	const TradeSession* FindTrade(const shared_ptr<Player>& player) const;
+	// 거래를 끝낸다: 두 사람에게 SC_TRADE_END(result), tradeId 해제, 상태 삭제.
+	void EndTrade(int tradeId, Protocol::TradeResult result);
+	bool IsTradeRangeOk(const TradeSession& trade) const;
 	// 양쪽 확정 뒤의 재검증. 통과하면 CONFIRMING으로 바꾸고 DB 트랜잭션을 보낸다. 실패하면 양쪽 잠금·확정을 풀고 사유를 두 사람에게 알린다.
 	void TryExecuteTrade(TradeSession& trade);
 	void SendTradeState(const TradeSession& trade);

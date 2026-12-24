@@ -96,6 +96,7 @@ class Client:
         self.trade_requests = []
         self.trade_ends = []
         self.gold = None
+        self.exp = 0             # 입장할 때 받은 경험치(내 SC_ADD_OBJECT)
         self.dead = False
         self.revive_delay = 0
         self.revives = 0
@@ -119,6 +120,7 @@ class Client:
             oid, typ = first(info, 1), first(info, 2)
             x, y, z, yaw = pos_of(first(info, 4, b""))
             if oid == self.id:
+                self.exp = first(info, 14)
                 # 처음 한 번만 내 위치로 쓴다(Room 이동 뒤에는 SC_ROOM_CHANGE가 먼저 준다)
                 if not self.spawned:
                     self.x, self.y, self.z, self.yaw = x, y, z, yaw
@@ -304,6 +306,9 @@ class Client:
 
     def give_gold(self, amount=1):
         self.send(CS_DEV_GIVE, rs.f_int(1, 0) + rs.f_int(2, amount))
+
+    def give_exp(self, amount):
+        self.send(CS_DEV_GIVE, rs.f_int(3, amount))
 
     def close(self, rst=True):
         if self.closed:

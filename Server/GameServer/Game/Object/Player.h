@@ -204,7 +204,7 @@ public:
 	struct RoomMoveState
 	{
 		bool waiting = false;     // ② 끝나지 않은 일(DB 작업·저장)이 끝나기를 기다리는 중
-		bool transfer = false;    // ③ 이동 표시: 도착 Room을 물어본 뒤 떠나기까지. 이 동안 이 플레이어의 요청은 버린다
+		bool transfer = false;    // ③ 이동 표시: 도착 Room을 물어본 뒤 도착 Room의 들어오기 잡이 돌 때까지. 이 동안 이 플레이어의 요청은 버린다
 		MoveReason reason = MoveReason::None;
 		MoveRequest request;      // 목적지(구역 Room / 다른 레벨 포털 / 정해진 인스턴스 — DG3c)
 		bool hasDestPos = false;  // true = destPos에 도착(같은 레벨 포털의 도착 마커), false = 도착 Room이 자리를 고른다(부활·내보냄·다른 레벨)

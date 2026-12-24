@@ -15,7 +15,7 @@
 
 void RoomCombat::PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq)
 {
-	if (player == nullptr || _room.Id2Player(player->GetId()) == nullptr) return;
+	if (player == nullptr || !_room.IsInRoom(player)) return;
 	if (player->roomMove.transfer) return;   // Room 이동 표시 중(DG3b)
 
 	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
@@ -364,7 +364,7 @@ void RoomCombat::ExecuteTelegraphHit(int telegraphId)
 
 void RoomCombat::DevMonster(shared_ptr<Player> player, int monsterId, int hpPct, int nextPatternRow)
 {
-	if (player == nullptr || _room.Id2Player(player->GetId()) == nullptr) return;
+	if (player == nullptr || !_room.IsInRoom(player)) return;
 
 	auto reject = [&](Protocol::ItemResult result, const char* why) {
 		LOG_WARN("Dev", "몬스터 조작 거부 player={} monster={} hpPct={} row={} 이유={}", player->GetId(), monsterId, hpPct, nextPatternRow, why);
