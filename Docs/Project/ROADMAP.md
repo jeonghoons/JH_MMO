@@ -11,7 +11,7 @@
 
 ## 현재 위치
 
-- 마일스톤 3 — 서버 보강은 로그인 보안 사용자 PIE와 마감(README 갱신 → `main` 병합 + 태그 `ms3`)만 남았고, 클라이언트 보강은 레벨 마커 미리보기·보스 패턴 미리보기·몸 충돌·이름표의 사용자 확인을 기다리며, 지금은 규칙·문서·도구 재정비와 옛 방식 장비 교체를 진행합니다.
+- 마일스톤 3 — 서버 보강은 로그인 보안 사용자 PIE와 마감(README 갱신 → `main` 병합 + 태그 `ms3`)만 남았고, 클라이언트 보강은 레벨 마커 미리보기·보스 패턴 미리보기·몸 충돌·이름표의 사용자 확인을 기다리며, 지금은 규칙·문서·도구 재정비를 진행합니다. 옛 방식 장비 교체와 외형·동작 다시 다듬기는 끝났습니다.
 
 ## 마일스톤 3 — 정리 → 게임성 → 서버 보강 + 클라이언트 보강
 
@@ -32,21 +32,9 @@
 
 위에서부터 한 항목씩, 항목마다 커밋 1개로 합니다. 재적립 다섯 항목은 기존 규칙·스킬·기획 결정·메모리를 후보 목록으로 뽑아 검토 페이지에서 사용자 승인을 받고, 승인된 것만 Claude·Codex가 함께 읽는 구조(`AGENTS.md` 계층, `.agents/skills`)와 직군별 `Docs/`에 다시 적습니다. 판정은 규칙 중요도별로 모델을 나눕니다(최상은 Fable과 Astra가 따로 판정).
 
-- [완료] 재적립 1 — 공용 구조와 공통 규칙: 영역 규칙 파일을 `AGENTS.md`로 바꾸는 뼈대, `.agents/skills`·`.codex/` 구조, 기존 프로토콜 검사 훅을 새 구조로 옮김(Claude·Codex Stop 훅 + pre-commit), `Docs/Project/`(ROADMAP·Decisions), 검토 페이지, 후보 목록 뽑기와 판정, 루트 `AGENTS.md` 공통·협업 규칙, 전역 지침, 메모리 백업. 완료: 새 Claude 세션과 Codex가 규칙·스킬을 읽는 것을 확인(Claude 테스트), 공통 분야 검토(사용자 승인) [1fcadff]
-- [완료] 재적립 2 — 서버·프로토콜: `Server/AGENTS.md`, `Common/Protocol/AGENTS.md`, `Docs/Server/`(구조·기능별 구현·코딩 규칙). 완료: 최상 등급 규칙의 교차 판정 끝(Claude 테스트), 분야 검토(사용자 승인) [43b4b83]
-- [완료] 재적립 3 — 클라이언트·아트: `UEClient/JM/AGENTS.md`, `Docs/Client/`(구조·기능별 구현·애니메이션·코딩 규칙), `Docs/Art/`, 에디터 쪽 스킬(pie-check·editor-mcp·world-build·ue-build). 완료: 클라이언트 폴더 읽기 시험(Claude haiku·Codex sol 통과, Claude 테스트), 분야 검토(사용자 일괄 지시 "모두 제안대로"로 판정 제안을 따름, 두 판정이 갈린 VARCO 18줄은 규칙으로 자동 결정) [e8124fa]
-- [완료] 재적립 4 — 기획·시험: `Docs/Design/`(기획만, 표 열의 뜻 포함), `Docs/QA/`, 서버·시험 쪽 스킬(load-test·run-server·gen-packets·nav-export·codex-review). 완료: 저장소 최상위 읽기 시험(Claude haiku·Codex sol 통과, Claude 테스트), 분야 검토(사용자 일괄 지시 "모두 제안대로"로 판정 제안을 따름) [05ad53a]
 - [확인 대기] 재적립 5 — 일정·결정·스킬·마무리: `Docs/Project/ROADMAP.md` 새 형식(완료 작업은 `작업 이름 (완료) [커밋]` 한 줄), `Docs/Project/Decisions.md`(큰 결정만, 지난 결정도 소급), 스킬 재작성과 실행 확인, README, 메모리 비우기·끄기, 옛 원본 삭제와 누락 대조. 완료: 승인 없이 빠진 규칙 0건·끊긴 링크 0건, 스킬 실행 확인(서버 쪽 스킬 전부와 회귀·부하, 클라이언트 빌드·맵 내보내기·에디터 MCP·서버 PIE; world-build는 맵을 고치는 절차라 돌리지 않음)은 끝남(Claude 테스트), 최종 확인(사용자 승인) 남음. 재적립 3~5의 모든 줄은 사용자 일괄 지시 "모두 제안대로"에 따라 판정 제안을 따랐고, 원래 물을 결정은 추천안으로 정해 백로그에 "(자동 결정: …)"으로 남김
-- [진행] 지침·문서 중복·모순 정리: 에이전트가 읽는 모든 지침·문서를 코드·CSV·설정과 대조해 모순·낡은 서술·중복·잘못된 자리를 찾고, 승인된 것만 고칩니다. 원본은 한 곳에 두고 다른 곳에는 한 줄 요약과 링크만 둡니다. 작업 브랜치는 `문서정리`입니다. 완료: 중요 코드의 Fable·Astra 교차 판정, 끊긴 링크 0건, 승인 없이 빠진 규칙 0건(Claude 테스트), 발견 목록과 최종 결과(사용자 승인)
 - [예정] Tools 자동화 스크립트 정리: 개발 보조 스크립트를 `Tools/` 한 곳에 역할별 폴더로 모으고(`Server/Scripts`, git 밖 `UEClient/JM/Saved/World` 스크립트 편입), 폴더마다 용도를 한 줄로 적고, 일회성 스크립트를 지우고, 옮긴 스크립트와 그 경로를 부르는 스킬·문서를 한 번에 고칩니다. `Tools/Varco`·`Tools/Art`·`Tools/Gear`는 제외합니다. 완료: 스킬·문서의 스크립트 경로가 모두 맞고, 맵 내보내기·밸런스 표 생성·봇 패키지 만들기를 한 번씩 실행해 확인(Claude 테스트)
 - [예정] 훅으로 강제할 규칙 추가: 문서 검사 스크립트(끊긴 링크, 결정 문서 제목 링크, 스킬 짝, `AGENTS.md` 크기)와, 재적립 검토에서 "훅으로 강제할 수 있음"으로 표시된 규칙(예상: `git add -A` 차단, 남의 서버까지 한꺼번에 끄는 명령 차단)을 Claude·Codex 훅과 pre-commit에 넣습니다. 완료: 위반 예시를 일부러 만들어 막히는 것을 확인(Claude 테스트)
-
-### 옛 방식 장비 교체
-
-VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·이름·능력치·획득 경로는 바꾸지 않고, 고르기 전까지 `Jeonghoon`의 게임 경로와 표는 그대로 둡니다. 옛 에셋은 지우지 않습니다.
-
-- [완료] **강철 방어구 교체**: 투구·상의·하의·장갑·장화(남녀)를 [VarcoArmor.md](../Art/VarcoArmor.md)의 절차로 새 판금 디자인으로 만듭니다. 시험 브랜치는 `steel-armor`입니다. 완료: 수치 합격선, 탈착·혼합·무기 조합, 두 클라이언트 착용과 재접속, 보존 자료 확인(Claude 테스트), 한 벌 원화와 기존 강철과의 비교 화면(사용자 승인) [f39e0890]
-- [완료] **근위 무기·방패 교체**: 한손검·활·양손검·방패를 월계 근위대 디자인으로 만듭니다. 시험 브랜치는 `laurel-weapons`입니다. 완료: 길이·손잡이 원점 유지, 남녀 맨손·근위 장갑 파지와 등 부착, 두 클라이언트 착용, 보존 자료 확인, 패키징한 게임에서 재질·아이콘 확인(Claude 테스트), 원화와 발광 세기(사용자 승인)
 
 ### 마감
 
@@ -54,7 +42,7 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 
 ### 하지 않기로 한 것
 
-- **저장소 용량·이름 정리**: 명명 일괄 통일, `SourceArt` 축소, `Equipment/_Archive/OldPlate` 삭제, git 이력 정리는 하지 않습니다. `_ThirdParty`는 그대로 둡니다.
+- **저장소 용량·이름 정리**: 명명 일괄 통일, `SourceArt` 축소, `Equipment/_Archive/OldPlate` 삭제, git 이력 정리는 하지 않습니다. `_ThirdParty`는 그대로 둡니다. 새 디자인으로 바꾼 장비의 옛 에셋도 지우지 않습니다.
 - **상태이상과 사망 AnimBP 전환**: 넉백·기절 같은 상태이상과 사망 표현을 몽타주에서 AnimBP 상태로 바꾸는 일은 이번 마일스톤에서 하지 않습니다. 할 때는 사망·부활 이펙트(`P_Life_Death`·`P_Life_Resurrect`)와 원격 플레이어 머리 위 HP도 함께 봅니다.
 - **서버 보강에서 하지 않는 것**: 틱을 예정 시각 기준으로 예약하기(타이머 해상도 1ms는 이미 켬), 이동 보정 뒤 입력 재적용, 멀티 프로세스 설계 문서, DB 재연결(실행 중 끊긴 연결을 다시 열지 않음), 수신 버퍼 축소(지금 64KB), AcceptEx 여러 개 걸기, 송신 버퍼 풀.
 
@@ -67,11 +55,11 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 ### 서버
 
 - **콘솔 종료 확인**: 콘솔 창에서 띄운 서버를 Ctrl+C로 끌 때 종료 완료 로그 뒤 프로세스가 실제로 사라지는지 사용자가 확인합니다. 멈추면 표준 입력 읽기를 `ReadFile` + `CancelSynchronousIo`로 바꿉니다.
-- **중복 접속 킥 알림 도착 보장**: `AuthLobby`가 `SC_KICK`을 보낸 직후 `ForceClose`해 진행 중인 송신이 취소될 수 있습니다. 송신 완료를 기다린 뒤 끊을지 검토합니다.
+- **중복 접속 킥 알림 도착 보장**: `AuthLobby`가 `SC_KICK`을 보낸 직후 `ForceClose`해 진행 중인 송신이 취소될 수 있습니다. 송신 완료를 기다린 뒤 끊을지 검토하고, 정하면 `login_test.py`의 `old_kicked` 판정도 같은 기준으로 맞춥니다.
 - **다른 PC 사이 유휴 판정 확인**: 다른 PC 사이 실제 네트워크에서 유휴 세션이 `IdleTimeoutSec`과 검사 주기에 맞게 끊기는지 확인합니다. (자동 결정: 송신 큐에 바이트 상한이 없는 것과 유휴 검사 주기가 코드 상수인 것은 할 일로 두지 않음)
-- **Room 부품 캡슐화**: 부품 11개가 `Room`의 `_players`·`_objects`·`_gameMap`·`_info`를 friend로 직접 읽고 씁니다. 읽기 접근자로 좁힐지, `Room.cpp`의 `RoomTrade::FindTrade`·`IsTradeRangeOk`·`EndTrade` 호출을 `CheckRangeAfterMove` 하나로 묶을지 정합니다.
+- **Room 부품 캡슐화**: 부품 11개 가운데 9개(거래·상점 제외)가 `Room`의 `_players`·`_objects`·`_gameMap`·`_info`를 friend로 직접 읽고 씁니다. 읽기 접근자로 좁힐지, `Room.cpp`의 `RoomTrade::FindTrade`·`IsTradeRangeOk`·`EndTrade` 호출을 `CheckRangeAfterMove` 하나로 묶을지 정합니다.
 - **Room·채널 실패 경로 확인**: 입장 실패와 새 채널 생성 실패 뒤에 명부와 채널 인원이 정리되는지, `Room::InitRoom`이 끝나기 전에 첫 틱이 예약한 작업이 도는지 확인합니다. 던전에서는 4인 파티와 죽은 채 동반 입장을 확인합니다.
-- **Room 이동 중 끊김과 정리 신호 순서**: Room 이동에서 `RoomTransfer.cpp`의 `SetOwnerRoom`과 들어오기 잡 넣기 사이에 세션이 끊기면, 정리 신호 `NotifyClosedIfDone`이 마지막 진행 저장보다 먼저 나갈 수 있습니다. 바로 재접속하면 옛 진행 값을 읽을 여지가 있습니다. 코드에서 추론한 것이라 먼저 재현해 확인합니다.
+- **Room 이동 중 끊김과 정리 신호 순서**: Room 이동에서 `RoomTransfer.cpp`의 `SetOwnerRoom`과 들어오기 잡 넣기 사이에 세션이 끊기면, 정리 신호 `NotifyClosedIfDone`이 마지막 진행 저장보다 먼저 나갈 수 있습니다. 바로 재접속하면 옛 진행 값을 읽을 여지가 있습니다. 코드에서 추론한 것이라 먼저 재현해 확인합니다. 고친 뒤에는 끊긴 직후 다시 접속해도 마지막 저장값을 읽는지로 판정합니다.
 - **던전 입장 중 파티 탈퇴**: 2인 파티에서 던전으로 들어가는 중인 사람이 탈퇴하고 남은 사람이 인스턴스 안에 없으면 인스턴스 주인이 비어, 탈퇴자가 도착 뒤 던전에 남습니다. 탈퇴자의 인스턴스 자리를 기억해 도착 때 내보냅니다.
 - **이동 중 소비 아이템 사용 거부**: `RoomItems::PlayerUseItem`이 Room 이동 중인지 보지 않아 이동 표시 뒤 물약을 쓰면 이동이 취소됩니다. `CheckItemRequest`처럼 이동 중이면 `ITEM_RESULT_BUSY`로 거부합니다.
 - **아이템 작업 묶음 처리 검토**: 줍기·장착·물약이 모두 DB 왕복을 기다리므로 부하 측정에서 병목으로 나오면 그때 묶음 처리를 검토합니다.
@@ -79,7 +67,7 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 - **아이템 잠금 대기 주석**: `DbQueries.h` 주석의 `ITEM_LOCK_TIMEOUT_MS` 상수가 코드에 없고 5000이 쿼리 문자열에 직접 있습니다. 주석과 코드를 맞춥니다.
 - **경매 역순 구매 결과의 중간 응답**: 같은 경매 등록의 구매 결과가 커밋 순서와 다르게 도착해도 이미 판매된 수량이 예약량에서 이중으로 차감되지 않게 합니다. 회귀 시험에서는 중간 구매 응답의 남은 수량과 완판 표시도 확인합니다.
 - **경매 판매자 재조회의 종료 등록**: 판매자 목록을 다시 읽는 동안 종료된 등록이 검색 결과에 되살아나지 않게 합니다. 재조회 결과를 반영할 때 `_closed`의 종료 기록과 대조하는 방식을 검토합니다.
-- **DB 읽기 오류 구분**: `DbConnection::Fetch`의 결과를 행 있음, 정상 종료, 읽기 오류로 구분하고 모든 호출부에 반영합니다. 경매 잔량이나 등록 상태를 읽지 못한 경우에는 완판이나 등록 없음으로 확정하지 않습니다.
+- **DB 읽기 오류 구분**: `DbConnection::Fetch`의 결과를 행 있음, 정상 종료, 읽기 오류로 구분하고 모든 호출부에 반영합니다. 경매 잔량이나 등록 상태를 읽지 못한 경우에는 완판이나 등록 없음으로 확정하지 않습니다. 로그인에서 읽는 두 곳(`DatabaseWorker::LoadPlayer`의 캐릭터·아이템 조회, `DatabaseWorker::ReadPlayerQuests`)도 일부만 읽고 성공으로 넘어가지 않게 합니다.
 - **경매 switch의 default 제거**: `AuctionService`의 `switch (op.kind)` 두 곳(요청 검사, `OnOpDone`)에 `default`가 있어 새 경매 작업 종류의 분기를 빠뜨려도 컴파일이 통과합니다. 경매 종류만 case로 적고 나머지를 명시해 `default`를 없앨지 정합니다.
 - **경매 만료 검사 색인**: `AuctionService::CheckExpire`가 판매 중 목록 전체를 훑으므로 등록이 아주 많아지면 만료 시각 색인(`_all[REMAIN]`)을 앞에서부터 보게 바꿉니다.
 - **파티 초대 간격 데이터화**: 파티 초대 최소 간격 1초가 CSV가 아니라 `WorldService.cpp`의 코드 상수 `PARTY_INVITE_MIN_INTERVAL_MS`입니다. 수치를 `Common/DataTable`에서 읽는 규칙대로 표로 옮깁니다.
@@ -92,7 +80,14 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 - **포털 거부 안내**: 시전 중이거나 재사용 대기 중에 포털이 거부되면 응답과 안내가 없습니다. 사망 중 거부는 원시 소켓 시험으로 확인합니다.
 - **지연 환경의 근접 공격 거리 거부**: 지연 150ms·지터 30ms에서 한손검 정지 공격이 가끔 거리 초과로 거부됩니다. 같은 시전 순번의 서버 좌표와 이동 수락 시각을 로그로 대조해 원인을 확정합니다.
 - **Room 부품 분리 전 이름의 주석**: 소스 주석에 Room 부품 분리 전 이름(`Room::OnItemOpDone`은 `RoomItems`, `Room::NotifyClosedIfDone`은 `RoomSaves`, `Room::UpdateZones`는 `RoomCombat`)이 남아 있으니 다음 서버 코드 작업 때 고칩니다. `UI/InventoryWidget.h`의 "무기는 등에 멘 Idle" 주석은 실제로 손에 든 Idle입니다.
-- **낡은 주석(포털 도착지·세션 id)**: `Room.h`의 `Room::ResolvePortalTarget`은 실제로 `RoomTransfer::ResolvePortalTarget`이고, `WorldService.h`의 "세션 id는 다시 쓰이지 않는다"와 달리 세션 id는 `Listener::SESSION_ID_LAST`에서 1로 돌아갑니다. 주석을 고칩니다.
+- **낡은 주석(포털 도착지·세션 id)**: `Room.h`의 `Room::ResolvePortalTarget`은 실제로 `RoomTransfer::ResolvePortalTarget`이고, `WorldService.h`의 "세션 id는 다시 쓰이지 않는다"와 달리 세션 id는 `Listener::SESSION_ID_LAST`에서 1로 돌아갑니다. `AuthLobby.h`에도 같은 문구가 있습니다. 주석을 고칩니다.
+- **낡은 주석(서버·프로토콜·도구 묶음)**: `DatabaseWorker.cpp`의 아이템 작업 결과 주석은 실행 실패·행 없음도 롤백이라고 하지만 실제로는 결과 불명입니다. 이 주석을 믿으면 복제가 생길 수 있어 먼저 고칩니다. 그 밖에 `ServerData.h`(내비 허용치와 벽 두께), `WorldService.cpp`(초대 검증 순서), `RoomQuest.cpp`(퇴장 뒤 경험치), `Room.h`·`Room.cpp`("송신 묶기" 절 이름), `AuthLobby.h`, `Enum.proto`(없어진 `DESIGN_*` 문서 이름), `Protocol.proto`(`correction_seq`), `balance.py`(맡는 표 목록, `--diff`가 아무것도 쓰지 않는다는 설명)의 주석도 지금 코드와 문서에 맞춥니다.
+- **옛 Room에 온 DB 결과의 필드 쓰기**: 요청한 Room이 소유 Room이 아니어서 접속을 끊은 뒤에도 `RoomSaves`·`RoomQuest`·`RoomItems`의 결과 처리가 플레이어 값을 계속 고칩니다. 끊은 뒤에는 필드를 건드리지 않게 합니다.
+- **재실 검사 통일**: `Room.cpp`(이동), `RoomCombat.cpp` 두 곳, `RoomTransfer.cpp` 두 곳이 플레이어 id만 보고 같은 사람인지는 보지 않습니다. `Room::IsInRoom`으로 통일합니다.
+- **이동 패킷의 수직 속도 상한**: 서버는 `v_x`·`v_y`만 허용 속도로 자르고 `v_z`는 유한한 값인지만 봅니다. 원격 화면이 `v_z`를 그대로 쓰므로 상한을 둘지 정합니다.
+- **서기 높이 통일**: 문서는 내비메시 바닥에 `ServerStandUpCm`(96)을 더하라고 하는데, `RoomTransfer.cpp`에서 시작 지점과 포털 앞 자리를 정하는 코드는 100을 더합니다. 코드를 표 값으로 통일합니다.
+- **경매 총액 정렬의 부분 구매**: 총액으로 정렬한 목록을 넘겨 보는 동안 부분 구매로 총액이 바뀐 등록은 겹치거나 빠질 수 있습니다. 고칠지 정합니다.
+- **삭제한 패킷 번호 1039**: `Enum.proto`의 `reserved`에 1039가 없어 다시 쓰일 수 있습니다. `reserved`에 넣고 패킷을 재생성합니다.
 
 ### 클라이언트
 
@@ -106,7 +101,7 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 - **렌더 설정과 AFS 토큰 점검**: 하드웨어 레이 트레이싱(`r.RayTracing=True`)이 MMO 클라이언트에 필요한지 다시 보고, `DefaultEngine.ini`의 AndroidFileServer `SecurityToken`이 저장소에 그대로 있어도 되는지 확인합니다.
 - **같은 스킬 연속 시전의 투사체 멈춤**: (연출만) `SC_DAMAGE`만으로는 어느 돌이 맞았는지 구별할 수 없어, 클라이언트 투사체 수명과 서버 명중 수신 순서가 어긋나면 다른 돌을 멈출 수 있음. 재현되면 `SC_MONSTER_ATTACK`·`SC_DAMAGE`가 함께 쓰는 시전 순번 필드를 넣음(패킷 변경이라 위험 높음).
 - **투사체 멈춤 위치**: (연출만) 명중 패킷을 처리하는 순간 그 자리에서 멈추므로 지연·저프레임(왕복 150ms·10 FPS)에서 돌이 피격자를 최대 3.51m 지나서 멈춤(지연 없이 0.7~1.8m). 멈출 때 비행선 위 피격자에게 가장 가까운 점으로 되돌려 놓기(`UJMFxManager::OnHit`이 대상 액터를 앎).
-- **같은 무기 번호 재장착 알림**: (발생 미확인) 검이 등에 고정될 수 있음. `AJMPlayer::ApplyEquipChange`가 `ResetWeaponToBack`으로 `bCanSheathe`를 비우는데 `UEquipmentComponent::SetSlotItem`은 같은 번호면 바로 반환해 `SetSheatheData`가 다시 오지 않음. 같은 템플릿의 다른 무기 인스턴스로 바꿀 때 같은 `ItemId` 장착 알림이 오는지, 그 뒤 첫 공격에서 검이 등에서 오른손으로 가는지 확인.
+- **같은 무기 번호 재장착 알림**: (발생 미확인) 검이 등에 고정될 수 있음. `AJMPlayer::ApplyEquipChange`가 `ResetWeaponToBack`으로 `bCanSheathe`를 비우는데 `UEquipmentComponent::SetSlotItem`은 같은 번호면 바로 반환해 `SetSheatheData`가 다시 오지 않음. 같은 템플릿의 다른 무기 인스턴스로 바꿀 때 같은 `ItemId` 장착 알림이 오는지, 그 뒤 첫 공격에서 검이 등에서 오른손으로 가는지 확인. 같은 번호의 장착 알림을 방송하고 클라이언트가 갱신을 건너뛰는 경로가 있는 것은 코드로 확인했고, 화면 확인이 남음.
 - **보스 큰 원 피해 타이밍**: 보스 큰 원(9107)은 지연 150ms에서 피해가 몽타주 시작보다 22·82ms 먼저(2/2), 지연 0은 몽타주 시작 약 1초 뒤 피해로 정상. 경고 수신·`UJMObjectManager::HandleMonsterAttack`의 1.5초 타이머(TelegraphMs − HitDelayMs)·`PlayAttack`·실제 몽타주 시작을 나눠 로그로 확인(앞 돌진 몽타주가 시작을 막는다는 가설).
 - **돌진 경고 시작점 맞추기**: 서버는 시전 순간의 보스 위치로 판정하고 클라이언트는 지금 보이는 보스 위치에서 경고를 그려, 보간이 늦는 만큼 안전해 보이는 자리에서 맞을 수 있습니다. 패킷에 시작점을 넣거나 클라이언트가 마지막 서버 위치를 쓰도록 고칩니다.
 - **경고 시간 보정**: 서버는 경고를 보낼 때부터, 클라이언트는 받은 뒤부터 세어 화면의 남은 시간이 한쪽 지연만큼 깁니다. 지연 환경에서 반복해 문제가 될 때만 합니다.
@@ -122,11 +117,16 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 - **거래·상점 입력칸**: 거래 창과 상점 입력칸이 "금액은 세 자리마다 쉼표, 입력칸은 숫자만" 규칙([Client/UI.md](../Client/UI.md#스타일))을 덜 따릅니다. 숫자 외 글자를 지우는 입력칸은 경매뿐입니다.
 - **거래 완료 안내 방식**: 거래 완료 안내를 확인 창(`ShowSystemMessage`, `JMTradeManager.cpp`)으로 띄워 "확인이 필요 없는 안내는 `ShowNotice`" 규칙([UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md))과 어긋납니다. (자동 결정: 규칙대로 `ShowNotice`로 바꿈)
 - **거래 요청 화면 문구**: `TradeWidget.cpp`의 "님이 거래를 요청했습니다."에 '요청'이 들어 있습니다. [UI 문구 규칙](../Design/UI.md#문구-규칙)의 개발 용어에 드는지 확인합니다.
-- **보스 단계 알림 마침표**: `MonsterPhaseTable.csv`의 `NoticeText` "던전 군주가 분노합니다"에 마침표가 없어 [UI 문구 규칙](../Design/UI.md#문구-규칙)과 어긋납니다.
-- **퀘스트 문구의 몬스터 이름**: `QuestTable` 설명의 '숲의 우두머리'·'던전의 우두머리'·'돌을 던지는 짐승인'이 `MonsterTable` 이름(숲 우두머리·던전 우두머리·돌 던지는 짐승인)과 다릅니다. (자동 결정: 퀘스트 문구도 `DisplayName`을 그대로 쓴다는 [DataTables.md](../Design/DataTables.md#monstertable) 규칙대로 `QuestTable` 문구를 고침)
-- **경비대 의뢰의 무기 안내 되살리기**: 화면 문구를 다듬을 때 4번 의뢰(`QuestTable` 4) 설명에서 빠진 "받은 골드로 상점에서 활이나 양손검을 사 보세요."를 되살리고 `DT_QuestTable`을 다시 가져옵니다. 빠지면 1번 의뢰만 끝내도 무기를 바꿀 수 있다는 것을 놓칠 수 있습니다.
+- **보스 알림과 퀘스트 문구**: 아래 셋을 `Tools/Balance/balance.py`의 `MONSTER_PHASE_ROWS`·`QUESTS`에서 고치고 `--write`로 CSV를 만든 뒤 `DT_MonsterPhaseTable`과 `DT_QuestTable`을 다시 가져옵니다. CSV만 고치면 다음 `--write` 때 사라집니다.
+  - 보스 단계 알림 "던전 군주가 분노합니다"에 마침표가 없어 [UI 문구 규칙](../Design/UI.md#문구-규칙)과 어긋납니다.
+  - 퀘스트 설명의 '숲의 우두머리'·'던전의 우두머리'·'돌을 던지는 짐승인'이 `MonsterTable` 이름(숲 우두머리·던전 우두머리·돌 던지는 짐승인)과 다릅니다. (자동 결정: 퀘스트 문구도 `DisplayName`을 그대로 쓴다는 [DataTables.md](../Design/DataTables.md#monstertable) 규칙대로 고침)
+  - 화면 문구를 다듬을 때 4번 의뢰(`QuestTable` 4) 설명에서 빠진 "받은 골드로 상점에서 활이나 양손검을 사 보세요."를 되살립니다. 빠지면 1번 의뢰만 끝내도 무기를 바꿀 수 있다는 것을 놓칠 수 있습니다.
 - **몬스터 루트 모션**: 몬스터 AnimBP(`ABP_MonsterBase`·`ABP_Rampage`)는 `RootMotionMode`가 기본값(`RootMotionFromMontagesOnly`)이고 몬스터 시퀀스는 모두 `bEnableRootMotion`이 켜져 있어, 몽타주가 몬스터를 옮겨 서버 위치와 어긋날 수 있습니다. (자동 결정: 애니메이션은 캐릭터를 옮기지 않는다는 [Animation.md](../Client/Animation.md) 규칙대로 몬스터 AnimBP도 `RootMotionMode`를 `IgnoreRootMotion`으로 두고 화면으로 확인. 시퀀스의 `bEnableRootMotion`은 그대로 둠 — 끄면 돌진 동작에서 메시가 캡슐을 벗어났다가 튀어 돌아옴)
 - **낡은 주석(무기 종류 표·스킬 타이밍 내보내기)**: `WeaponTypeTableRow.h`의 "0이면 항상 손에 든다(지금 검)"와 달리 검은 지금 5초이고, `ExportSkillTiming.bat`의 주석·안내는 `HitDelayMs`만 말하지만 `AnimMs`·`MoveLockMs`도 쓰며, `SkillTimingExportCommandlet.cpp`의 "몽타주를 지정하지 않은 행(몬스터 기본 공격 등)"과 달리 지금은 몬스터 스킬 행에도 모두 `Montage`가 있습니다. 주석을 고칩니다.
+- **낡은 주석(클라이언트 매니저)**: `JMObjectManager.cpp`의 "파티 사본은 서버가 다시 보내지 않는다", `JMNetworkManager.h`의 전사·궁수, 포털 응답, 장착 인자 설명, `JMMyPlayer.h`의 콘솔 명령 소유자가 지금 코드와 다릅니다. 주석을 고칩니다.
+- **로그인 핸들러의 `NetworkId`**: 패킷 핸들러가 `NetworkId`를 직접 바꿉니다. "`Handle_*`는 담당 매니저의 `Handle*`만 부른다"는 규칙대로 매니저로 옮깁니다.
+- **UI 토큰 이름 상수화**: `ChatWidget.cpp`·`BarTrail.cpp`·`UIStyle.cpp`가 토큰 이름 일부(`FontSize_Chat`·`Chat_System`·`Bar_Trail` 등)를 문자열로 씁니다. `JMUIStyle::Token` 상수로 바꿉니다.
+- **내 범위 표시와 다른 캐릭터**: 내 스킬 범위 표시 안에 선 다른 캐릭터의 몸이 칠해지는지 PIE로 확인합니다. 칠해지면 데칼을 받지 않게 하는 범위를 넓힙니다.
 
 ### 아트·맵
 
@@ -139,16 +139,17 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 - **여성 헤어 단순화 검토**: 클라이언트 성능 측정에서 CoreC 여성 헤어(약 1.66만 삼각형)의 LOD0 부담이 크게 나오면 헤어만 줄입니다.
 - **`SK_03_Hair_M` 머티리얼 수**: `SK_03_Hair_M`만 머티리얼이 2개라 "아이템 하나는 머티리얼 1개"([ArtConcept.md](../Art/ArtConcept.md#머티리얼과-텍스처))의 예외입니다.
 - **이름 규칙 예외 에셋**: `Content/Dev`의 `SKM_VF_*`·`SKM_AF_Armor_F`·`SKM_SocketCarrier`(git이 추적하지 않는 작업 폴더)와 `OneHandSword/AM_Sword_Sheathe`가 [AssetNaming.md](../Art/AssetNaming.md) 이름 규칙과 다릅니다.
-- **외부 에셋 출처 누락**: 로그인 배경, `Environment/Common/Props`, `Village/Architecture`, 몬스터·NPC 메시, 매니퀸 템플릿 동작의 출처가 [ExternalAssets.md](../Art/ExternalAssets.md)에 없습니다.
+- **외부 에셋 출처 누락**: 늑대·짐승인·수호자 메시와 매니퀸 템플릿 동작의 출처가 [ExternalAssets.md](../Art/ExternalAssets.md)에 없습니다.
 - **숲·던전 적 외형**: 숲 원거리 짐승인·숲 군주·던전 군주 외형 변경(바꾸면 패턴·피격·사망 몽타주까지 다시 만듦). 던전 군주는 같은 뼈대의 `Rampage_Elemental` 스킨으로 색만 구분해 둔 상태입니다.
 - **서문·북쪽 길 지형 다듬기**: 서문 바위를 묶고 북쪽 나무로 길을 좁히는 일은 충돌이 바뀌므로 지형 내보내기와 내비메시 재생성이 함께 필요합니다.
 - **서·동 사냥터 대비 보강**: 대비가 부족하면 배회 반경·호출 반경을 구역별로 나눕니다. 나눌 때는 `SpawnTable`에 덮어쓰기 열을 두지 않고 늑대 템플릿을 `MonsterTable` 행으로 나눕니다(표 형식과 로더를 바꾸지 않아도 됨).
-- **맵·마을 남은 것**: 정거장 승강장 회색, 넓은 광장 비어 보임, 모닥불 불꽃 이펙트 없음, 닫힌 문에 포털 이펙트 없음(F 안내 글자로만), 벽 가까운 나무 꼭대기가 마을 안에서 보일 수 있음. 정거장 포털 110은 승강장 위라 걷는 영역에서 1.35m 떨어짐(트리거 반경 안). 얇은 나무 줄기(반지름 14~25cm)는 서버 이동 검증이 막지 못함.
+- **맵·마을 남은 것**: 정거장 승강장 회색, 넓은 광장 비어 보임, 모닥불에 더한 불꽃 이펙트의 화면 확인, 닫힌 문에 포털 이펙트 없음(F 안내 글자로만), 벽 가까운 나무 꼭대기가 마을 안에서 보일 수 있음. 정거장 포털 110은 승강장 위라 걷는 영역에서 1.35m 떨어짐(트리거 반경 안). 얇은 나무 줄기(반지름 14~25cm)는 서버 이동 검증이 막지 못함.
 - **북문 태양기 식별**: 북문 태양기가 문 밖 첫 화면에서 알아보기 어려움(경미).
 - **쓰지 않는 제목줄 텍스처**: `T_UI_TitleBar`를 아무 곳에서도 쓰지 않습니다(참조가 자기 자신뿐). (자동 결정: 부르는 곳이 없는 파일은 지운다는 규칙대로 지움)
 - **가죽 상의 남은 흠**: 여성이 활을 당길 때 옆구리에 작은 세로 틈이 보이고, 등판이 원화와 달리 가운데 징 줄이 없습니다.
 - **VARCO 미리보기 경로 문자열 확인**: 게임용 `T_00_*`·`T_03_*`·`SM_00/03_Head` 안의 `/Game/Equipment/_Preview` 문자열이 실제 참조인지 Reference Viewer로 확인합니다.
 - **천 세트 원본 누락**: 천 세트 원본·`_Preview/Cloth00`·`SourceArt/Cloth00/Shoulder_{F,M}.json`이 없어 `armor_inputs.py 00 --source Cloth00`이 14개 누락으로 실패합니다.
+- **`VarcoArmor.md` 제작 절차를 스킬로 옮김**: 실행 절차는 스킬에 둔다는 규칙과 달리 [VarcoArmor.md](../Art/VarcoArmor.md)에 명령·인자·순서가 많습니다. 양이 많아 조건이 빠지기 쉬우므로 외형 작업이 없을 때 따로 옮깁니다.
 
 ### 시험·도구
 
@@ -158,18 +159,20 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 - **사망 중 상점 거부 시험**: 서버는 사망 중 상점 요청을 `ITEM_RESULT_DEAD`로 거부하지만(`RoomShop::CheckShopRequest`) 이를 확인하는 원시 소켓 시험이 없습니다.
 - **스킬 타이밍 내보내기 확인**: 에디터를 닫고 `ExportSkillTiming.bat`을 돌려 `SkillTable` 1001이 변경 없음으로 나오는지 확인합니다.
 - **부하 봇 다듬기**: 사냥 봇이 남의 드랍을 주우려다 `NOT_OWNER`를 받는 것이 줍기 요청의 약 40%이고, 활 봇도 190cm까지 다가가 쏘며, 거래 상대가 취소한 직후의 제시·잠금이 `NOT_ALLOWED`로 거부됩니다.
-- **회귀 개수 표기**: `Server/Tests/README.md`는 67, `regress.sh` 머리 주석은 73, 묶음별 `WANT` 합은 74로 셋이 다릅니다. 개수는 `WANT`가 정하므로 README와 주석에서 개수를 빼거나 맞춥니다.
+- **잠금 폴더 공유**: 잠금 폴더(`Server/Tests/env.sh`의 `LOCK_DIR`)가 작업 트리마다 따로라 worktree에서 잡은 잠금이 메인 작업 폴더에 보이지 않습니다. 항상 메인 작업 폴더의 잠금을 쓰게 고치고, [AGENTS.md](../../AGENTS.md#공유-실행-자원)의 worktree 안내를 지웁니다.
+- **계정 복원 실패의 종료값**: `monster_ai.sh`·`boss.sh`·`quest.sh`·`pack_size.sh`는 끝난 뒤 시험 계정 복원에 실패해도 종료값에 넣지 않아 성공처럼 끝납니다. `regress.sh`처럼 실패로 끝내고 `load-test` 스킬의 안내를 고칩니다.
+- **봇 패키지 만들기**: `Tools/BotPack/make_botpack.ps1`이 지워진 `LAPTOP_TASK.md`를 복사하려다 멈춥니다. 복사 목록과 이 파일을 가리키는 안내 문구에서 빼고, 만든 zip으로 봇이 도는지 확인합니다.
+- **`balance.py`의 활 캐릭터 방패 HP**: 밸런스 계산기가 방패를 낄 수 없는 활 캐릭터에도 방패 HP를 더합니다. 고치면 수치가 바뀌므로 [Balance.md](../Design/Balance.md)의 기준과 함께 다시 계산합니다.
 - **`balance.py`의 동작 길이**: `balance.py`가 CSV가 아니라 `SKILLS`에 박힌 `AnimMs`로 계산해, 몽타주를 바꾼 뒤에는 옛 길이로 검사합니다. CSV의 `AnimMs`를 읽게 고칠지 정합니다.
 - **NavGenerator 실패 종료 코드**: 정점 수가 단일 타일 상한을 넘어 실패해도 `MapLoad.cpp`의 `main`이 종료 코드 0을 돌려 `MapExport.bat`이 성공처럼 끝나고 옛 `.nav`가 남습니다. 실패면 0이 아닌 종료 코드를 돌려줍니다.
-- **`MapExport.bat` 줄바꿈**: `Server/Scripts/MapExport.bat`의 줄바꿈이 LF·CRLF로 섞여 있고 지금 실행하면 줄이 깨져 인자도 읽지 못하고 실패합니다(`nav-export` 스킬의 두 단계 직접 실행으로 대신함). Tools 자동화 스크립트 정리 때 CRLF로 맞춥니다.
-- **회귀 실행기 머리 주석의 개수**: `Server/Tests/Integration/regress.sh` 머리 주석은 73개(raw 8)라고 적었지만 실제로는 74개(raw 9)가 돕니다. 개수를 지우거나 맞춥니다.
+- **`MapExport.bat` 줄바꿈**: 저장소 내용은 정상인데 메인 작업 폴더의 사본만 줄바꿈이 LF·CRLF로 섞여, 실행하면 줄이 깨져 실패합니다(`nav-export` 스킬의 두 단계 직접 실행으로 대신함). Tools 자동화 스크립트 정리 때 `.gitattributes`에 bat의 줄바꿈을 정하고 사본을 다시 체크아웃합니다. CP949인 `GanPackets.bat`도 이 규칙에 걸리므로 함께 확인합니다.
+- **회귀 실행기 머리 주석의 개수**: `Server/Tests/Integration/regress.sh` 머리 주석은 73개(raw 8)라고 적었지만 `shutdown`을 뺀 일곱 묶음은 실제로 74개(raw 9)입니다. 개수를 지우거나 맞춥니다.
 - **`skill_fx.py` 재질 식 지우기**: `jm_kit/skill_fx.py`가 `delete_all_material_expressions`를 한 번만 부릅니다. 다른 도구처럼 0이 될 때까지 반복합니다.
-- **낡은 주석(내비메시·커밋 훅)**: `RecastNavMesh.cpp`의 "계단 오르기 45cm"·"등반 각도 45도"는 실제 값이 50cm·50°이고, `.githooks/pre-commit`의 "세 사본"은 실제 두 사본입니다. 주석을 고칩니다.
+- **낡은 주석(내비메시)**: `RecastNavMesh.cpp`의 "계단 오르기 45cm"·"등반 각도 45도"는 실제 값이 50cm·50°입니다. 주석을 고칩니다.
 - **`ProtobufCore/Include`의 `.proto` 사본**: `UEClient/JM/Source/ProtobufCore/Include`에 git이 추적하지 않는 `.proto` 사본이 남아 있습니다. well-known types 함정([Common/Protocol/AGENTS.md](../../Common/Protocol/AGENTS.md))과 함께 정리할지 확인합니다.
 - **`toolset.py` 선택 목록 인자**: `jm_mcp/toolset.py`의 두 함수가 선택 목록 인자를 `list[str] | None`으로 받습니다. `editor-mcp` 스킬대로 이 형식은 값 변환에 실패하므로 쉼표로 구분한 문자열로 바꿉니다.
 - **`pie-check` 조준 다시 보기 줄 확인**: `pie-check` 스킬의 "`ApproachMonster` 뒤 조준 결과가 `target=0`이면 `pp_aim`" 줄은 `UMyInteractionComponent::TickDevApproach`가 도착 때 대상 쪽으로 돌게 바뀌어 낡았을 수 있습니다. PIE에서 확인하고 고칩니다.
 - **Codex 모델 상향 검토**: `codex-review` 스킬의 검토·구현 호출은 `gpt-6.2-astra`·`gpt-6.2-sol`이고 에셋 작업만 `gpt-6.3-astra`입니다. 검토·구현도 6.3으로 올릴지 검토합니다.
-- **정리 지표 설명 한 곳으로**: 정리 지표 설명이 `load-test` 스킬, [Testing.md](../QA/Testing.md#정리-지표), `Server/AGENTS.md` 세 곳에 있습니다. 한 곳에만 두고 나머지는 링크로 바꿉니다.
 
 ### 보류
 
@@ -188,8 +191,11 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 
 ### 마일스톤 3
 
+- 지침·문서 중복·모순 정리 (완료) [3ff0cd6f]
 - 무기 파지 교정 (완료) [b93af996]
 - 늑대·짐승인 재제작 (완료) [5c0202cf]
+- 근위 무기·방패 교체 (완료) [3842e5f2]
+- 강철 방어구 교체 (완료) [f39e0890]
 - 던전 꾸미기 (완료) [b5cdfd5e]
 - 사냥터 꾸미기 (완료) [b4c44afb]
 - 마을 꾸미기 (완료) [b5cdfd5e]
@@ -199,6 +205,10 @@ VARCO 포인트 상한은 두 항목을 합쳐 10,000입니다. 아이템 ID·�
 - 가죽 방어구를 두 지침으로 만들어 비교, 보완 지침 확정 (완료) [f2f70923]
 - 기본 천 방어구 5종과 아이콘 교체 (완료) [3140deb]
 - 방어구 공용 보정·검증 도구와 제작 문서 정비 (완료) [5447405]
+- 재적립 4 — 기획·시험 (완료) [05ad53a]
+- 재적립 3 — 클라이언트·아트 (완료) [e8124fa]
+- 재적립 2 — 서버·프로토콜 (완료) [43b4b83]
+- 재적립 1 — 공용 구조와 공통 규칙 (완료) [1fcadff]
 - 스킬·문서 정리 (완료) [12d0b2b]
 - id 시작값 분리와 시험 실행기 종료값 (완료) [a9a4044]
 - 이동 높이 서버 결정 (완료) [8a88eca]
