@@ -108,7 +108,7 @@
 - 다른 플레이어 이름표에 들어가는 값(레벨·이름·파티 여부)이 바뀌는 경로를 추가하면 `UJMObjectManager::RefreshPlayerNameplate`(매니저 밖에서는 `RefreshPlayerNameplates`)를 부릅니다. 빠지면 이름표에 옛 값이 남습니다.
 - 숫자 입력칸은 글자가 바뀔 때 `JMNumberInput::KeepDigits`로 고치고 값은 `JMNumberInput::Parse`로 읽습니다. `Atoi64`로 바로 읽으면 "10,000"이 10이 됩니다.
 - UI 토큰을 추가할 때는 `UIStyleTable.csv` 행, `JMUIStyle::Token` 상수, 읽는 코드를 함께 넣고 쓰지 않는 토큰 행은 두지 않습니다.
-- 새 인게임 창은 `AIngameGameModeBase`에서 `UJMUIManager::RegisterWidget`으로 등록하고, ZOrder는 창 칸 120~129 중 비어 있는 번호를 씁니다. 크로스헤어 100 위, 부활 150·시스템 메시지 200 아래여야 클릭이 막히지 않습니다.
+- 새 인게임 창은 `AIngameGameModeBase`에서 `UJMUIManager::RegisterWidget`으로 등록하고, ZOrder는 창 칸 120~129 중 비어 있는 번호를 씁니다. 남의 신청·초대에 답하는 창(거래·파티)은 다른 창보다 위에 둡니다. 크로스헤어 100 위, 부활 150·시스템 메시지 200 아래여야 클릭이 막히지 않습니다.
   - 단축키로 여는 창을 추가하면 HUD 메뉴 버튼과 `AJMMyPlayer::Toggle*Window` 래퍼도 넣습니다.
 - `UJMUIManager`에 창으로 등록하는 위젯은 틱을 끄지(Never) 않습니다. 매니저가 창을 열 때마다 `PlayOpenFade`(0.1초)를 부르고 `NativeTick`이 투명도를 올리므로, 틱이 꺼지면 창이 투명한 채 남습니다. 시스템 메시지 창은 이 열림 효과를 쓰지 않습니다.
 - 확인이 필요 없는 안내는 `ShowNotice`, `ShowSystemMessage`는 거부·오류와 가입 결과(확인 버튼 있음), 입장·레벨 이동 대기(확인 버튼 없음, 코드에서 닫음)에만 씁니다. 안내마다 확인 창을 띄우면 흐름이 끊깁니다.

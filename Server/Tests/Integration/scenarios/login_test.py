@@ -71,12 +71,16 @@ def login_once(account, pw):
         s.close()
 
 
-def signup_once(account, pw, sock=None):
+def signup_once(account, pw, sock=None, taken=False):
+    """가입 결과(result). taken=True면 (result, id_taken)을 돌려준다."""
     s = sock or connect()
     try:
         s.sendall(rs.packet(CS_SIGNUP, rs.f_str(1, account) + rs.f_str(2, pw) + rs.f_int(3, 1)))
         body = rs.Reader(s).wait_for(SC_SIGNUP, 10.0)
-        return None if body is None else bool(fields(body).get(1, 0))
+        if body is None:
+            return None
+        got = fields(body)
+        return (bool(got.get(1, 0)), bool(got.get(2, 0))) if taken else bool(got.get(1, 0))
     finally:
         if sock is None:
             s.close()
@@ -208,9 +212,9 @@ def t_signup():
     print(f"  signup {PROBE[0]}: 가입 전 {before}, 첫 가입 {first}")
     expect("login_after_signup", login_once(*PROBE), "SUCCESS", f)
     time.sleep(1.0)
-    expect("dup_signup", signup_once(*PROBE), False, f)
+    expect("dup_signup", signup_once(*PROBE, taken=True), (False, True), f)
     expect("login_again", login_once(*PROBE), "SUCCESS", f)
-    expect("signup_bad_id", signup_once("ab", "1234"), False, f)
+    expect("signup_bad_id", signup_once("ab", "1234", taken=True), (False, False), f)
     expect("signup_bad_pw", signup_once("SignupProbe2", "12"), False, f)
     expect("bad_not_created", login_once("SignupProbe2", "1234"), "NO_ACCOUNT", f)
     return f

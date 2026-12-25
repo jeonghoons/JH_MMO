@@ -526,11 +526,12 @@ void AuthLobby::OnLoginFailed(shared_ptr<GameSession> session, Protocol::LoginRe
 	session->Send(PacketSerializer::MakeSendBuffer(pkt, Protocol::SC_LOGIN));
 }
 
-void AuthLobby::OnSignUpResult(shared_ptr<GameSession> session, bool success)
+void AuthLobby::OnSignUpResult(shared_ptr<GameSession> session, bool success, bool idTaken)
 {
 	if (session->IsConnected() == false) return;
 
 	Protocol::SC_SIGNUP_PACKET pkt;
 	pkt.set_result(success);
+	pkt.set_id_taken(idTaken);
 	session->Send(PacketSerializer::MakeSendBuffer(pkt, Protocol::SC_SIGNUP));
 }

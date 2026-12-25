@@ -55,6 +55,7 @@ public:
 	void SendChangeEquip(int32 Part, int64 ItemDbId);
 	// 개발 지급 명령(A3.3). ItemId 0 = 골드. 서버 [Debug] DevCommands가 켜져 있을 때만 받는다
 	void SendDevGive(int32 ItemId, int64 Count);
+	void SendDevMonster(int32 ObjectId, int32 HpPct, int32 PatternRow);
 	// 인벤토리 칸 옮기기(A6.1). 대상 칸에 아이템이 있으면 서버가 맞바꾼다. 결과는 SC_INVENTORY_UPDATE.
 	void SendMoveItem(int64 ItemDbId, int32 ToSlot);
 	// A6.2: 바닥 드랍 줍기(ObjectId = 드랍 오브젝트 id), 인벤토리 아이템 버리기(스택 통째). 검증은 서버가 한다

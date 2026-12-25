@@ -349,6 +349,15 @@ void UJMNetworkManager::SendDevGive(int32 ItemId, int64 Count)
 	SendProtocol(*this, pkt, Protocol::CS_DEV_GIVE);
 }
 
+void UJMNetworkManager::SendDevMonster(int32 ObjectId, int32 HpPct, int32 PatternRow)
+{
+	Protocol::CS_DEV_MONSTER_PACKET pkt;
+	pkt.set_object_id(ObjectId);
+	pkt.set_hp_pct(HpPct);
+	pkt.set_next_pattern_row(PatternRow);
+	SendProtocol(*this, pkt, Protocol::CS_DEV_MONSTER);
+}
+
 void UJMNetworkManager::SendMoveItem(int64 ItemDbId, int32 ToSlot)
 {
 	Protocol::CS_MOVE_ITEM_PACKET pkt;

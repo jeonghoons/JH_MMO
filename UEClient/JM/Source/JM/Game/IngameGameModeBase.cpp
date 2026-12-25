@@ -26,16 +26,16 @@ void AIngameGameModeBase::BeginPlay()
 			UIManager->RegisterWidget(PC, WidgetNames::Revive, ReviveWidgetClass, true, 150, false);
 			// 인벤토리·장비창(A6.1): 숨겨 두었다가 I 키(AJMMyPlayer::OnInventoryInput)로 여닫는다. 크로스헤어(100) 위, 부활 창(150) 아래.
 			if (InventoryWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Inventory, InventoryWidgetClass, true, 120, false);
-			// 거래 창(A6.3a): 숨겨 두었다가 거래 상태가 오면 UJMTradeManager가 띄운다. 인벤토리(120)와 나란히 쓰므로 같은 층 바로 위.
-			if (TradeWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Trade, TradeWidgetClass, true, 125, false);
-			// 상점 창(L4): 숨겨 두었다가 SC_SHOP_OPEN이 오면 UJMShopManager가 띄운다. 거래 창과 같은 자리·같은 층(거래 중에는 상점을 쓸 수 없어 함께 뜨지 않는다).
-			if (ShopWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Shop, ShopWidgetClass, true, 126, false);
-			// 파티 창(DG2): 숨겨 두었다가 P 키(AJMMyPlayer::OnPartyInput)로 여닫고, 초대를 받으면 UJMPartyManager가 띄운다. 인벤토리(120)와 거래(125) 사이.
-			if (PartyWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Party, PartyWidgetClass, true, 124, false);
+			// 거래 창(A6.3a): 숨겨 두었다가 거래 상태가 오면 UJMTradeManager가 띄운다. 남의 신청에 답해야 하는 창이라 경매·퀘스트 창보다 위(밑에 깔리면 수락 버튼이 안 보인 채 시간이 끝난다).
+			if (TradeWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Trade, TradeWidgetClass, true, 128, false);
+			// 상점 창(L4): 숨겨 두었다가 SC_SHOP_OPEN이 오면 UJMShopManager가 띄운다. 거래 창과 같은 자리다(거래 중에는 상점을 쓸 수 없어 함께 뜨지 않는다).
+			if (ShopWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Shop, ShopWidgetClass, true, 124, false);
+			// 파티 창(DG2): 숨겨 두었다가 P 키(AJMMyPlayer::OnPartyInput)로 여닫고, 초대를 받으면 UJMPartyManager가 띄운다. 답해야 하는 창이라 거래 창 바로 아래.
+			if (PartyWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Party, PartyWidgetClass, true, 127, false);
 			// 경매 창(A6.3b): 숨겨 두었다가 K 키(조회)나 경매 NPC 앞 F 키로 UJMAuctionManager가 띄운다. 상점과 함께 뜨지 않으므로 그 바로 위 층.
-			if (AuctionWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Auction, AuctionWidgetClass, true, 127, false);
+			if (AuctionWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Auction, AuctionWidgetClass, true, 125, false);
 			// 퀘스트 창(Q1): 숨겨 두었다가 퀘스트 NPC 앞 F 키(대화)나 L 키(목록)로 UJMQuestManager가 띄운다. 인벤토리를 쓰지 않아 다른 창과 함께 떠도 된다.
-			if (QuestWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Quest, QuestWidgetClass, true, 128, false);
+			if (QuestWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::Quest, QuestWidgetClass, true, 126, false);
 			// 플레이어 메뉴(UI6, D-274): 커서 모드에서 다른 플레이어를 우클릭하면 AJMMyPlayer가 띄운다. 다른 창 위에 뜨는 작은 메뉴라 그 위 층.
 			if (PlayerMenuWidgetClass) UIManager->RegisterWidget(PC, WidgetNames::PlayerMenu, PlayerMenuWidgetClass, true, 129, false);
 

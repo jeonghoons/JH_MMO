@@ -199,7 +199,7 @@ FString ULoginWidget::CheckSignUpRules(const FString& AccountId, const FString& 
 	}
 	if (!bIdOk)
 	{
-		return FString::Printf(TEXT("아이디는 영문, 숫자, 밑줄로 %d~%d자입니다."), Rules->IdMinLen, Rules->IdMaxLen);
+		return FString::Printf(TEXT("아이디는 영문, 숫자, 밑줄로\n%d~%d자입니다."), Rules->IdMinLen, Rules->IdMaxLen);
 	}
 	bool bPwOk = AccountPw.Len() >= Rules->PwMinLen && AccountPw.Len() <= Rules->PwMaxLen;
 	for (const TCHAR C : AccountPw)
@@ -208,7 +208,7 @@ FString ULoginWidget::CheckSignUpRules(const FString& AccountId, const FString& 
 	}
 	if (!bPwOk)
 	{
-		return FString::Printf(TEXT("비밀번호는 영문, 숫자, 기호, 공백으로 %d~%d자입니다."), Rules->PwMinLen, Rules->PwMaxLen);
+		return FString::Printf(TEXT("비밀번호는 영문, 숫자, 기호, 공백으로\n%d~%d자입니다."), Rules->PwMinLen, Rules->PwMaxLen);
 	}
 	return FString();
 }

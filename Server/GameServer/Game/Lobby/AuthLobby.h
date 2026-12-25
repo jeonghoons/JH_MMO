@@ -38,7 +38,7 @@ public:
 	// 캐릭터 조회 실패. 판정은 OnLoginSuccess와 같다(유효한 조회의 실패만 SERVER_ERROR로 응답).
 	void OnLoadFailed(shared_ptr<GameSession> session, int64_t accountUID, uint64_t loadId, long long readStartUs);
 	void OnLoginFailed(shared_ptr<GameSession> session, Protocol::LoginResult result);
-	void OnSignUpResult(shared_ptr<GameSession> session, bool success);
+	void OnSignUpResult(shared_ptr<GameSession> session, bool success, bool idTaken);
 
 	// 끊긴 플레이어의 퇴장 처리와 진행 중이던 DB 작업이 모두 끝났다(A2.7). 접속 목록에서 빼고, 기다리던 로그인이 있으면 DB 조회부터 다시 한다.
 	// sessionId가 목록 항목과 같을 때만 뺀다 — 신호가 두 번 오거나 늦게 와도 새 접속의 항목을 지우지 않는다.

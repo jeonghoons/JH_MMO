@@ -117,7 +117,7 @@ python Tools/Editor/perf.py <라벨> <x_m> <y_m> <z_m> <pitch> <yaw> [대기초]
 
 ### 개발 명령
 
-- `Give`는 서버 `ServerConfig.ini`의 `[Debug] DevCommands=true`가 필요합니다. 꺼진 채 보내면 거부돼 시험이 막힙니다.
+- `Give`와 `DevMonster <오브젝트 id> <HP%> [패턴 행]`(보스 단계 전환·다음 패턴 지정)은 서버 `ServerConfig.ini`의 `[Debug] DevCommands=true`가 필요합니다. 꺼진 채 보내면 거부돼 시험이 막힙니다.
 - `Portal`은 서버가 거리를 검사하므로 포털 반경 안에서 씁니다.
 - 아이템 요청은 서버 최소 간격(`EconomyTable.ItemMinIntervalMs`)보다 띄워 보냅니다. 앞 요청이 끝나야 하는 요청은 응답까지 기다립니다. 이르면 `TOO_FREQUENT`, 앞 작업이 진행 중이면 `BUSY`로 거부됩니다.
   - 장착은 따로 `MovementTable.ServerEquipMinIntervalMs`를 봅니다.

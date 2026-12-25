@@ -31,6 +31,11 @@ public:
     UFUNCTION(Exec)
     void Give(int32 ItemId, int32 Count = 1);
 
+    // 개발용: "DevMonster <오브젝트 id> <HP%> [패턴 행]" = CS_DEV_MONSTER. HP를 최대치의 이 %로(단계 전환 포함, 0 = 그대로), 다음에 쓸 MonsterSkillTable 행을 정한다.
+    // 서버가 [Debug] DevCommands=true일 때만 된다. 보스 단계 알림·패턴을 전투 없이 확인할 때 쓴다.
+    UFUNCTION(Exec)
+    void DevMonster(int32 ObjectId, int32 HpPct, int32 PatternRow = 0);
+
     // Dev console commands (A7.4 demo auto-play, D-311): the same requests as key/mouse input, so Claude can play without a mouse.
     //   "Interact"                    = F key (pick up the nearest drop, talk to an NPC, use a portal prompt).
     //   "QuickSlotSet <slot 1~5> <itemId>" = dropping an item on HUD slot N (slots that hold a skill are rejected by the server).
@@ -154,6 +159,7 @@ public:
     UFUNCTION(Exec)
     void ApproachMonster(int32 ObjectId, float DistCm, int32 Slot = -1);
     // 등록된 창을 열고 닫는다(WidgetNames — Inventory·Party·Quest …). UI 확인용(D-270, 키 입력 없이 PIE 확인)
+    // 경매·퀘스트는 K·L 키와 같다. 상점은 NPC가 있어야 하므로 ShopOpen을 쓴다.
     UFUNCTION(Exec)
     void UIToggle(const FString& WidgetName);
 

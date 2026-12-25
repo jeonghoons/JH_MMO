@@ -240,6 +240,7 @@ message SC_LOGIN_INFO_PACKET {
 
 message SC_SIGNUP_PACKET {
 	bool result = 1;   // false: 중복 ID, 잘못된 체형(MALE/FEMALE 외), 이미 로그인한 연결 등
+	bool id_taken = 2; // result가 false일 때만: 이미 있는 ID라서 거부됨
 }
 
 message SC_ADD_OBJECT_PACKET {

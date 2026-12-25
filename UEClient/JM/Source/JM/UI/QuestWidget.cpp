@@ -4,6 +4,7 @@
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Data/ItemTableRow.h"
+#include "Data/MonsterTableRow.h"
 #include "Data/QuestTableRow.h"
 #include "Managers/JMDataManager.h"
 #include "Managers/JMObjectManager.h"
@@ -128,9 +129,10 @@ FString UQuestWidget::BuildDetailText(int32 QuestId) const
 
 	const Protocol::QuestState State = Quest->GetState(QuestId);
 
+	const FMonsterTableRow* Monster = Row->Kind == EQuestKind::Collect ? nullptr : DataManager->FindMonster(Row->TargetId);
 	const FString Goal = Row->Kind == EQuestKind::Collect
 		? FString::Printf(TEXT("%s 모으기"), *ItemName(DataManager, Row->TargetId))
-		: FString(TEXT("몬스터 처치"));
+		: FString::Printf(TEXT("%s 처치"), Monster ? *Monster->DisplayName : TEXT("몬스터"));
 	FString Progress;
 	if (State != Protocol::QUEST_STATE_NONE) Progress = FString::Printf(TEXT("  %d / %d"), Quest->GetProgress(QuestId), Row->Count);
 	else if (Row->Kind == EQuestKind::Collect) Progress = FString::Printf(TEXT("  %d개"), Row->Count);

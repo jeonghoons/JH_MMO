@@ -150,4 +150,4 @@
   - 에이전트마다 규칙 파일을 따로 두기: 같은 규칙을 두 벌 고쳐야 해 어긋납니다.
   - 스킬을 `.claude/skills/`에만 두기: Codex가 읽지 못합니다.
   - 자동 메모리 유지: 규칙이 메모리와 문서 두 곳에 생깁니다.
-- 영향받는 문서: [AGENTS.md](../../AGENTS.md), [CLAUDE.md](../../CLAUDE.md), [README.md](../../README.md), [ROADMAP.md](ROADMAP.md#규칙문서도구-재정비)
+- 영향받는 문서: [AGENTS.md](../../AGENTS.md), [CLAUDE.md](../../CLAUDE.md), [README.md](../../README.md), [ROADMAP.md](ROADMAP.md)

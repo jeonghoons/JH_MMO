@@ -38,6 +38,7 @@ namespace JMUIStyle
 		JM_API extern const FName TextShadowStrong;	// Text_ShadowStrong — 게임 화면 위에 바로 놓인 글자 그림자(HUD·채팅·이름표)
 		JM_API extern const FName ShadowOffset;		// ShadowOffset — 그림자 거리(px)
 		JM_API extern const FName ButtonPrimaryText;	// ButtonPrimaryText — 주 버튼(밝은 금) 위 글자색
+		JM_API extern const FName TextInput;		// Text_Input — 밝은 입력칸(EditableTextBox) 글자색
 		JM_API extern const FName TextWarning;		// Text_Warning — 경고 글자(골드 부족 등, U6)
 		JM_API extern const FName NamePlayer;		// Name_Player — 다른 플레이어 이름표(UI12, D-379)
 		JM_API extern const FName NameParty;		// Name_Party — 파티원 이름표

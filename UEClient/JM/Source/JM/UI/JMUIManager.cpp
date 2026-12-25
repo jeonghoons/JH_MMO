@@ -31,7 +31,7 @@ UUserWidget* UJMUIManager::RegisterWidget(APlayerController* PC, FName WidgetNam
     {
         NewWidget->AddToViewport(ZOrder);
         // Shown widgets use SelfHitTestInvisible: the full-screen widget itself must not take clicks,
-        // or a window on a higher ZOrder (trade 125) blocks the one below it (inventory 120). Children stay clickable. (A6.3a)
+        // or a window on a higher ZOrder (trade 128) blocks the one below it (inventory 120). Children stay clickable. (A6.3a)
         NewWidget->SetVisibility(bStartVisible ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
         if (bStartVisible && bIsWindow)
         {

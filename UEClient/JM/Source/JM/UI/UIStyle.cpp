@@ -47,6 +47,7 @@ namespace JMUIStyle
 		const FName TextShadowStrong(TEXT("Text_ShadowStrong"));
 		const FName ShadowOffset(TEXT("ShadowOffset"));
 		const FName ButtonPrimaryText(TEXT("ButtonPrimaryText"));
+		const FName TextInput(TEXT("Text_Input"));
 		const FName TextWarning(TEXT("Text_Warning"));
 		const FName NamePlayer(TEXT("Name_Player"));
 		const FName NameParty(TEXT("Name_Party"));
@@ -239,7 +240,14 @@ namespace JMUIStyle
 		{
 			Label->SetColorAndOpacity(FSlateColor(bPrimary ? Color(WorldContext, Token::ButtonPrimaryText, FLinearColor(0.08f, 0.06f, 0.03f))
 				: Color(WorldContext, Token::ButtonText, FLinearColor(0.87f, 0.78f, 0.55f))));
-			if (bPrimary) Label->SetShadowColorAndOpacity(FLinearColor::Transparent);	// 밝은 바탕 위 어두운 글자는 그림자를 빼야 또렷함
+			if (bPrimary)
+			{
+				// 밝은 바탕 위 어두운 글자는 그림자와 검은 윤곽선을 빼야 획이 뭉개지지 않는다
+				Label->SetShadowColorAndOpacity(FLinearColor::Transparent);
+				FSlateFontInfo LabelFont = Label->GetFont();
+				LabelFont.OutlineSettings.OutlineSize = 0;
+				Label->SetFont(LabelFont);
+			}
 		}
 	}
 
@@ -352,6 +360,12 @@ namespace JMUIStyle
 			{
 				FEditableTextBoxStyle Style = Box->GetWidgetStyle();
 				ApplyFont(Widget, Style.TextStyle.Font, Key);
+				// 입력칸 바탕은 밝으므로 글자색을 WBP마다 두지 않고 토큰 하나로 정한다(안내 글자는 Slate가 이 색을 흐리게 그림)
+				const FSlateColor InputColor(Color(Widget, Token::TextInput, FLinearColor(0.02f, 0.015f, 0.01f)));
+				Style.SetForegroundColor(InputColor);
+				Style.SetFocusedForegroundColor(InputColor);
+				Style.SetReadOnlyForegroundColor(InputColor);
+				Style.TextStyle.SetColorAndOpacity(FSlateColor::UseForeground());
 				Box->SetWidgetStyle(Style);
 			}
 			else if (UBorder* Border = Cast<UBorder>(Child))

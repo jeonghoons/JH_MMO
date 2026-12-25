@@ -130,7 +130,7 @@ namespace
 		case Protocol::LOGIN_RESULT_ALREADY_LOGGED_IN:	return FText::FromString(TEXT("이미 접속 중인 계정입니다."));
 		case Protocol::LOGIN_RESULT_SERVER_ERROR:		return FText::FromString(TEXT("로그인하지 못했습니다. 잠시 후 다시 시도해 주세요."));
 		case Protocol::LOGIN_RESULT_BUSY:				return FText::FromString(TEXT("잠시 후 다시 로그인해 주세요."));		// 이전 접속 정리 중 또는 같은 계정 로그인 확인 중(SV1)
-		case Protocol::LOGIN_RESULT_LOCKED:				return FText::FromString(TEXT("비밀번호를 여러 번 틀렸습니다. 잠시 후 다시 시도해 주세요."));
+		case Protocol::LOGIN_RESULT_LOCKED:				return FText::FromString(TEXT("비밀번호를 여러 번 틀렸습니다.\n잠시 후 다시 시도해 주세요."));
 		case Protocol::LOGIN_RESULT_INVALID_INPUT:		return FText::FromString(TEXT("아이디 또는 비밀번호 형식이 맞지 않습니다."));
 		default:										return FText::FromString(TEXT("로그인에 실패했습니다."));
 		}
@@ -209,10 +209,10 @@ void FPacketHandler::Handle_SC_LOGIN(TSharedPtr<FNetworkSession>& session, Proto
 
 void FPacketHandler::Handle_SC_SIGNUP(TSharedPtr<FNetworkSession>& session, Protocol::SC_SIGNUP_PACKET& pkt)
 {
-	UE_LOG(LogJMNet, Log, TEXT("SignUp Result: %d"), pkt.result());
+	UE_LOG(LogJMNet, Log, TEXT("SignUp Result: %d idTaken=%d"), pkt.result(), pkt.id_taken());
 	ShowSystemMessage(session, pkt.result()
 		? FText::FromString(TEXT("계정을 만들었습니다. 로그인해 주세요."))
-		: FText::FromString(TEXT("계정을 만들지 못했습니다.")));
+		: FText::FromString(pkt.id_taken() ? TEXT("이미 사용 중인 아이디입니다.") : TEXT("계정을 만들지 못했습니다.")));
 
 	// 가입 창 → 로그인 창으로 돌아가 아이디를 채운다(UI7)
 	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;

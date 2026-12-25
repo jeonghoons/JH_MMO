@@ -377,7 +377,7 @@ void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, s
 	if (false == PasswordHash::Make(recvPw, record))
 	{
 		LOG_ERROR("DB", "비밀번호 해시를 만들지 못해 가입을 거부합니다 (ID {})", recvId);
-		GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false);
+		GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false, false);
 		return;
 	}
 	const wstring saltHex = Utils::UTF8ToWString(PasswordHash::ToHex(record.salt.data(), record.salt.size()));
@@ -414,10 +414,10 @@ void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, s
 	SQLLEN hpLen = 0;
 	dbConn->BindParam(8, &startHp, &hpLen);
 
-	// 커밋 뒤의 상태 행(1)을 읽어야 성공이다(BuildSignUp 주석).
-	int32_t ok = 0;
-	SQLLEN okLen = 0;
-	dbConn->BindCol(1, &ok, &okLen);
+	// 커밋 뒤의 상태 행(1)을 읽어야 성공이고, 2면 이미 있는 ID다(BuildSignUp 주석).
+	int32_t state = 0;
+	SQLLEN stateLen = 0;
+	dbConn->BindCol(1, &state, &stateLen);
 
 	// 기본 장비(ItemTable.Starter)를 같은 트랜잭션에서 지급한다.
 	vector<pair<int, int>> starterItems;
@@ -425,16 +425,18 @@ void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, s
 		starterItems.emplace_back(static_cast<int>(item->slot), item->itemId);
 	const wstring query = DbQueries::BuildSignUp(starterItems);
 
-	const bool success = dbConn->Execute(query.c_str()) && dbConn->Fetch() == FetchResult::Row && ok == 1;
+	const bool read = dbConn->Execute(query.c_str()) && dbConn->Fetch() == FetchResult::Row;
+	const bool success = read && state == 1;
+	const bool idTaken = read && state == 2;
 	if (success)
 	{
 		LOG_DEBUG("DB", "회원가입 및 캐릭터 자동생성 성공 - ID : {}", recvId);
 	}
 	else
 	{
-		LOG_DEBUG("DB", "중복 아이디 또는 가입 오류 - ID : {}", recvId);
+		LOG_DEBUG("DB", "{} - ID : {}", idTaken ? "중복 아이디" : "가입 오류", recvId);
 	}
-	GLobby->PushJob(&AuthLobby::OnSignUpResult, session, success);
+	GLobby->PushJob(&AuthLobby::OnSignUpResult, session, success, idTaken);
 
 	dbConn->Unbind();
 	_dbConnectionPool->Push(dbConn);

@@ -232,13 +232,13 @@ void PacketHandler::Handle_CS_SIGNUP(shared_ptr<GameSession> session, Protocol::
     if (type != Protocol::PLAYER_TYPE_MALE && type != Protocol::PLAYER_TYPE_FEMALE)
     {
         LOG_WARN("Packet", "Invalid PlayerType on signup : {}", type);
-        GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false);
+        GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false, false);
         return;
     }
     // 이미 로그인한 연결에서는 가입하지 않는다.
     if (session->GetPlayer() != nullptr)
     {
-        GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false);
+        GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false, false);
         return;
     }
     // 입력 규칙(SV1, AccountTable). 클라이언트가 같은 표로 먼저 거르므로 여기 걸리는 것은 조작된 패킷이다.
@@ -247,7 +247,7 @@ void PacketHandler::Handle_CS_SIGNUP(shared_ptr<GameSession> session, Protocol::
         false == AccountRules::IsValidPassword(pw, rules.pwMinLen, rules.pwMaxLen))
     {
         LOG_WARN("Packet", "가입 입력 규칙 위반 (ID {}바이트, 비밀번호 {}바이트)", id.size(), pw.size());
-        GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false);
+        GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false, false);
         return;
     }
 

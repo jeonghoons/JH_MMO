@@ -60,7 +60,8 @@ namespace DbQueries
 
 	// 가입: 계정 + 계정 정보 + 캐릭터 + 기본 장비를 한 트랜잭션으로.
 	// 파라미터: 1 LoginId, 2 PasswordSalt, 3 PasswordHash(둘 다 16진, SV1), 4 PasswordIter, 5 Name, 6 PlayerType, 7 Level, 8 Hp
-	// 결과: 커밋한 뒤 상태 행 1개(1) — 이 행을 읽어야 성공(Execute는 배치 첫 문장의 성공만 알려 줌, 중복 ID는 배치가 멈춰 행이 없음).
+	// 결과: 상태 행 1개. 1 = 커밋함 — 이 행을 읽어야 성공(Execute는 배치 첫 문장의 성공만 알려 줌), 2 = 이미 있는 ID.
+	// 확인과 INSERT 사이에 같은 ID가 끼어들면 고유 인덱스가 배치를 멈춰 행이 없다(가입 오류로 답함).
 	// starterItems = (EquipSlot, ItemId). 로더가 검증한 정수(ItemTable.Starter)라 쿼리에 그대로 넣는다. 기본 장비는 장착한 채(Location 2)로 준다.
 	inline std::wstring BuildSignUp(const std::vector<std::pair<int, int>>& starterItems)
 	{
@@ -73,9 +74,11 @@ namespace DbQueries
 
 		return std::wstring(L" \
         SET NOCOUNT ON; SET XACT_ABORT ON; \
+        DECLARE @LoginId VARCHAR(50) = ?; \
+        IF EXISTS (SELECT 1 FROM [User_Account] WHERE LoginId = @LoginId) BEGIN SELECT 2; RETURN; END; \
         BEGIN TRAN; \
         DECLARE @AccID BIGINT, @PlayerID BIGINT; \
-        INSERT INTO [User_Account] (LoginId, PasswordSalt, PasswordHash, PasswordIter) VALUES (?, ?, ?, ?); \
+        INSERT INTO [User_Account] (LoginId, PasswordSalt, PasswordHash, PasswordIter) VALUES (@LoginId, ?, ?, ?); \
         SET @AccID = SCOPE_IDENTITY(); \
         INSERT INTO [User_Info] (AccountId) VALUES (@AccID); \
         INSERT INTO [Player_Info] (AccountId, Name, PlayerType, [Level], Exp, Hp, Gold) \

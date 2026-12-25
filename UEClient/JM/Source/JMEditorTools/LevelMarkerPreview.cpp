@@ -96,7 +96,7 @@ namespace
 		switch (Type)
 		{
 		case EMarkerType::PlayerStart:   return FColor(90, 220, 120);
-		case EMarkerType::MonsterSpawn:  return FColor(240, 100, 70);
+		case EMarkerType::MonsterSpawn:  return FColor(255, 190, 150);   // 경고 이름표의 빨강과 헷갈리지 않는 옅은 살구색
 		case EMarkerType::Npc:           return FColor(255, 210, 80);
 		case EMarkerType::PortalTrigger: return FColor(170, 120, 255);
 		case EMarkerType::SafeZone:      return FColor(80, 200, 255);

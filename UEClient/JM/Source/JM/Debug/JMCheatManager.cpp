@@ -396,6 +396,15 @@ void UJMCheatManager::Give(int32 ItemId, int32 Count)
 	}
 }
 
+void UJMCheatManager::DevMonster(int32 ObjectId, int32 HpPct, int32 PatternRow)
+{
+	if (UJMNetworkManager* NetManager = GetGI() ? GetGI()->GetSubsystem<UJMNetworkManager>() : nullptr)
+	{
+		UE_LOG(LogJMCheat, Log, TEXT("DevMonster: id=%d hp=%d%% row=%d"), ObjectId, HpPct, PatternRow);
+		NetManager->SendDevMonster(ObjectId, HpPct, PatternRow);
+	}
+}
+
 void UJMCheatManager::NetMoveStats(int32 Reset)
 {
 	// 원격 플레이어 이동 표시 측정 결과(MC4.1b). 로그로만 남긴다.
@@ -588,9 +597,27 @@ void UJMCheatManager::ApproachMonster(int32 ObjectId, float DistCm, int32 Slot)
 
 void UJMCheatManager::UIToggle(const FString& WidgetName)
 {
+	// 경매·퀘스트 창은 열림 상태를 매니저가 갖는다. 위젯만 켜면 거래·상점이 열려도 닫히지 않으므로 K·L 키와 같은 길로 여닫는다.
+	const FName Name(*WidgetName);
+	UJMAuctionManager* Auction = GetGI() ? GetGI()->GetSubsystem<UJMAuctionManager>() : nullptr;
+	UJMQuestManager* Quest = GetGI() ? GetGI()->GetSubsystem<UJMQuestManager>() : nullptr;
+	if (Name == WidgetNames::Auction && Auction)
+	{
+		if (Auction->IsOpen()) Auction->Close();
+		else Auction->Open(0);
+		UE_LOG(LogJMCheat, Log, TEXT("UIToggle: %s open=%d"), *WidgetName, Auction->IsOpen() ? 1 : 0);
+		return;
+	}
+	if (Name == WidgetNames::Quest && Quest)
+	{
+		if (Quest->IsOpen()) Quest->Close();
+		else Quest->OpenLog();
+		UE_LOG(LogJMCheat, Log, TEXT("UIToggle: %s open=%d"), *WidgetName, Quest->IsOpen() ? 1 : 0);
+		return;
+	}
 	if (UJMUIManager* UIManager = GetGI() ? GetGI()->GetSubsystem<UJMUIManager>() : nullptr)
 	{
-		UIManager->ToggleWidget(FName(*WidgetName));
+		UIManager->ToggleWidget(Name);
 		UE_LOG(LogJMCheat, Log, TEXT("UIToggle: %s"), *WidgetName);
 	}
 }
