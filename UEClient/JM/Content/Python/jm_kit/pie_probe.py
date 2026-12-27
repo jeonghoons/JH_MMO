@@ -196,7 +196,7 @@ _REC = "_jm_pie_rec"
 
 
 def _fx_comps(world, me, mons):
-    """이번 점검에서 볼 파티클: WorldSettings(SpawnEmitterAtLocation), 내 캐릭터(궤적), 몬스터, 화살 연출 액터."""
+    """이번 점검에서 볼 파티클: WorldSettings(SpawnEmitterAtLocation), 내 캐릭터(궤적), 다른 플레이어, 몬스터, 화살 연출 액터."""
     owners = [unreal.GameplayStatics.get_actor_of_class(world, unreal.WorldSettings), me]
     for m in mons:
         try:
@@ -205,6 +205,8 @@ def _fx_comps(world, me, mons):
                 owners.append(m)
         except Exception:
             pass
+    owners += [a for a in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.Character)
+               if a.get_class().get_name() == "BP_Player_C"]
     pcls = unreal.load_class(None, "/Script/JM.ProjectileFx")
     if pcls:
         owners += list(unreal.GameplayStatics.get_all_actors_of_class(world, pcls))

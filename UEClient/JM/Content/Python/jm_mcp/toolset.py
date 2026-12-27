@@ -214,7 +214,7 @@ class KitTools(unreal.ToolsetDefinition):
 
         Args:
             category: 분류 하나(Trail/Hit/Proj/Cast/AoE/Buff/Life). 비우면 전부.
-            keys: 에셋 이름 또는 경로를 쉼표로(예 "P_Hit_Slash,P_AoE_Smash"). 비우면 분류 전부.
+            keys: 에셋 이름 또는 경로를 쉼표로(예 "P_Hit_Slash,P_AoE_ArrowRain"). 비우면 분류 전부.
             times: 촬영 시점(초)을 쉼표로(기본 "0.3,1.0").
 
         Returns:
@@ -251,7 +251,7 @@ class KitTools(unreal.ToolsetDefinition):
         """Content/FX 파티클의 구조 요약(jm_kit.fx_fix.inspect): 이미터별 이름·LOD 활성·TypeData·모듈·본 이름(매니퀸에 없는 본은 bones_missing)·메시·머티리얼·지연.
 
         Args:
-            keys: 에셋 이름 또는 경로를 쉼표로(예 "P_Life_Death,P_Debuff_Burn"). 비우면 category 또는 전부.
+            keys: 에셋 이름 또는 경로를 쉼표로(예 "P_Hit_Slash,P_AoE_ArrowRain"). 비우면 category 또는 전부.
             category: 분류 하나(Trail/Hit/Proj/Cast/AoE/Buff/Life).
 
         Returns:
@@ -267,7 +267,7 @@ class KitTools(unreal.ToolsetDefinition):
         delete_emitter·disable_emitter·rename_bones(map)·drop_bones(names)·set_bone_source(bones)·set_mesh(mesh). emitter는 이름 또는 "#인덱스".
 
         Args:
-            ops_json: JSON 배열 문자열. 예 [{"asset":"P_Debuff_Burn","op":"rename_bones","map":{"chest_playe":"spine_03"}}].
+            ops_json: JSON 배열 문자열. 예 [{"asset":"P_Hit_Slash","op":"rename_bones","map":{"chest_playe":"spine_03"}}].
             save: 저장 여부(기본 True).
 
         Returns:

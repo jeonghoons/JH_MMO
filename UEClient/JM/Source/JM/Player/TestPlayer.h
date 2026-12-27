@@ -28,7 +28,7 @@ public:
 	UFUNCTION(Exec)
 	void TestEquip(int32 Part, int32 ItemId);
 
-	// 콘솔: TestFx <이펙트 이름> — /Game/FX/<분류>/ 의 파티클을 몸 메시에 붙여 재생한다(본 이미터 확인용, 예: TestFx P_Life_Death). Hit 분류는 게임처럼 몸 가운데에서 재생한다.
+	// 콘솔: TestFx <이펙트 이름> — /Game/FX/<분류>/ 의 파티클을 몸 메시에 붙여 재생한다(본 이미터 확인용, 예: TestFx P_Hit_Slash). Hit 분류는 게임처럼 몸 가운데에서 재생한다.
 	// TestFx stop = 이 명령으로 띄운 이펙트를 모두 끈다(반복 이펙트용)
 	UFUNCTION(Exec)
 	void TestFx(const FString& Name);

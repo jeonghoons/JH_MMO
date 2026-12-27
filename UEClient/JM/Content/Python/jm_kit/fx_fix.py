@@ -3,7 +3,7 @@
 - inspect(): 이미터별 이름·LOD 활성·TypeData·모듈 종류·본/소켓 이름(LocationBoneSocket·SkelVertSurface)·메시·머티리얼·지연.
   시트에서 비어 보인 이미터가 Paragon 본에 묶였는지, 지울 이미터(침·별자리·거품·Water)가 어느 것인지 여기서 확정한다.
 - apply(ops): 편집 목록을 순서대로 적용하고 저장한다. 한 에셋이 실패해도 다음으로 가며 결과에 적는다.
-    {"asset": "P_Life_Death", "op": "rename_bones", "map": {"Paragon본": "매니퀸본"}}        # LocationBoneSocket·SkelVertSurface 본 이름 교체
+    {"asset": "P_Hit_Slash", "op": "rename_bones", "map": {"Paragon본": "매니퀸본"}}        # LocationBoneSocket·SkelVertSurface 본 이름 교체
     {"asset": ..., "op": "drop_bones", "names": [...]}                                       # 매니퀸에 없는 본 항목만 제거(이미터는 유지)
     {"asset": ..., "op": "delete_emitter", "emitter": "이름"}                                 # 이미터 삭제(Paragon 머티리얼 의존도 함께 끊김)
     {"asset": ..., "op": "disable_emitter", "emitter": "이름"}                                # 모든 LOD에서 끔(되돌리기 쉬움), enable_emitter는 반대
