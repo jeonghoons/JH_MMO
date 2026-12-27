@@ -46,6 +46,7 @@ POST http://127.0.0.1:8000/mcp
 Get-Process -Name UnrealEditor, CrashReportClientEditor -ErrorAction SilentlyContinue
 Select-String -Path UEClient\JM\Saved\Logs\JM.log -Pattern 'Fatal|Critical error' | Select-Object -Last 5
 ```
+- 에디터를 `taskkill`로 끈 뒤 다시 켜면 `Restore Packages`(자동 저장본 복구) 창이 떠 포트만 열리고 MCP 호출은 모두 시간 초과될 수 있습니다. `UEClient/JM/Saved/Autosaves/PackageRestoreData.json`에서 복구 대상을 보고, 버려도 되는 것뿐이면 에디터를 켜기 전에 그 파일을 치웁니다.
 
 ## 레벨
 

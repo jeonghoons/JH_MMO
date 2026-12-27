@@ -4,6 +4,7 @@
 #include "Engine/DataTable.h"
 #include "Engine/StreamableManager.h"
 #include "Game/JMGameInstance.h"
+#include "Managers/JMFxManager.h"
 
 const FUIStyleTableRow* UJMDataManager::FindUIStyle(FName Key) const
 {
@@ -468,6 +469,8 @@ void UJMDataManager::PreloadGameAssets(FSimpleDelegate OnDone)
 			AddPath(Row->ProjMesh.ToSoftObjectPath());
 		}
 	}
+	for (uint8 Kind = 0; Kind < static_cast<uint8>(EJMLifeFx::Count); ++Kind)
+		AddPath(UJMFxManager::GetLifeFxPath(static_cast<EJMLifeFx>(Kind)));
 
 	if (GameInst == nullptr || AssetsToLoad.Num() == 0)
 	{

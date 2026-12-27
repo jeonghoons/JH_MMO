@@ -13,6 +13,16 @@ struct FSkillTableRow;
 struct FMonsterTelegraphInfo;
 class ATelegraphDecal;
 
+// 전투 스킬과 상관없이 캐릭터 몸 둘레에 한 번 나는 이펙트. 사망에는 내지 않는다(Docs/Art/ArtConcept.md)
+enum class EJMLifeFx : uint8
+{
+	LevelUp,
+	Revive,
+	HealHp,
+	HealMp,
+	Count
+};
+
 // 관통 투사체의 발사 상태(GP7): 타격 시점 타이머의 발사 람다와 UJMFxManager의 명중 세기가 함께 본다.
 struct FProjectileLaunchGate
 {
@@ -35,6 +45,10 @@ public:
 	// 피격 알림(SC_DAMAGE): 피해를 낸 스킬(SkillId, D-359 — 0이면 공격자의 마지막 시전)의 피격 이펙트를 재생하고,
 	// 그 공격자의 같은 스킬 투사체 중 가장 먼저 쏜 것의 남은 명중 수를 줄여 다 채우면 멈춘다(아직 발사 전이면 발사하지 않게 표시).
 	void OnHit(int32 AttackerId, int32 SkillId, AJMCharacterBase* Target);
+	// 레벨업·부활·물약: 캐릭터 발밑에 붙여 한 번 재생한다. 서버 알림을 받은 UJMObjectManager가 부른다.
+	void PlayLifeFx(EJMLifeFx Kind, AJMCharacterBase* Character);
+	// 그 이펙트의 경로. 첫 재생 때 끊기지 않게 UJMDataManager가 미리 로드한다
+	static FSoftObjectPath GetLifeFxPath(EJMLifeFx Kind);
 	// Room이 바뀌거나 오브젝트를 모두 비울 때 옛 공격자의 기록과 경고 표시를 버린다(UJMObjectManager::ClearObjects·HandleRoomChange가 부른다).
 	void Clear();
 	// 몬스터 경고 패턴(보스 전투, D-338): 경고 칸을 바닥에 그린다. 원은 지점마다, 돌진은 서버가 마지막으로 보낸 시전자 위치에서 끝점까지. 바닥 높이는 지점마다 아래로 찾는다

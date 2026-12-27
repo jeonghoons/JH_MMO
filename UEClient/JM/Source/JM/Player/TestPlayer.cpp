@@ -363,6 +363,7 @@ void ATestPlayer::TestFx(const FString& Name)
 
 	// Attach to the body mesh so bone/socket emitters read the mannequin bones (attach-parent fallback).
 	// 피격 이펙트는 게임(UJMFxManager::SpawnHitFx)처럼 몸 가운데에서 재생한다
+	UJMFxManager::StopCharactersReceivingDecals(GetWorld());
 	UFXSystemComponent* Comp = bHitFx ? JMFx::SpawnAtLocation(GetWorld(), Template, GetActorLocation(), GetActorRotation())
 		: JMFx::SpawnAttached(Template, GetMesh(), EAttachLocation::SnapToTarget, true);
 	if (Comp) TestFxComponents.Add(Comp);

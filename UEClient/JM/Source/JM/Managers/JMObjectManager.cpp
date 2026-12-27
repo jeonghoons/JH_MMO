@@ -602,6 +602,10 @@ void UJMObjectManager::HandleUseItem(int32 ObjectId, int32 ItemId, int32 Hp, int
 	if (FoundActor == nullptr || *FoundActor == nullptr) return;
 
 	(*FoundActor)->SetServerHp(Hp);
+	const UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	const FItemTableRow* Item = DataManager ? DataManager->FindItemById(ItemId) : nullptr;
+	if (UJMFxManager* Fx = GetFxManager(); Fx && Item && Item->UseEffect != EItemUseEffect::None)
+		Fx->PlayLifeFx(Item->UseEffect == EItemUseEffect::HealMp ? EJMLifeFx::HealMp : EJMLifeFx::HealHp, *FoundActor);
 	if (*FoundActor == MyPlayer)
 	{
 		OnMyStatsChanged.Broadcast(FJMMyStats().WithHp(Hp, MyPlayer->GetObjectInfo().stat().max_hp()));
@@ -645,6 +649,7 @@ void UJMObjectManager::HandleLevelUp(int32 ObjectId, int32 Level, const Protocol
 	if (FoundActor == nullptr || *FoundActor == nullptr) return;
 
 	(*FoundActor)->ApplyServerLevel(Level, Stat);
+	if (UJMFxManager* Fx = GetFxManager()) Fx->PlayLifeFx(EJMLifeFx::LevelUp, *FoundActor);
 	RefreshPlayerNameplate(*FoundActor);
 	UE_LOG(LogJMGame, Log, TEXT("[Growth] level up object=%d level=%d hp=%d/%d mp=%d/%d atk=%d"), ObjectId, Level,
 		Stat.hp(), Stat.max_hp(), Stat.mp(), Stat.max_mp(), Stat.attack_damage());
@@ -875,13 +880,16 @@ void UJMObjectManager::HandleRevive(int32 CharacterId, const Protocol::PositionI
 	TObjectPtr<AJMCharacterBase>* FoundActor = Objects.Find(CharacterId);
 	if (FoundActor == nullptr || *FoundActor == nullptr) return;
 
+	UJMFxManager* Fx = GetFxManager();
 	if (*FoundActor != MyPlayer)
 	{
 		(*FoundActor)->OnRevive(Pos, Hp);
+		if (Fx) Fx->PlayLifeFx(EJMLifeFx::Revive, *FoundActor);
 		return;
 	}
 
 	MyPlayer->OnMyRevive(Pos, Hp, CorrectionSeq);
+	if (Fx) Fx->PlayLifeFx(EJMLifeFx::Revive, MyPlayer);
 	MyReviveReadySec = 0.0;
 	OnMyStatsChanged.Broadcast(FJMMyStats().WithHp(Hp, MyPlayer->GetObjectInfo().stat().max_hp()));
 	if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())

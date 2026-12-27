@@ -328,6 +328,28 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 	}
 }
 
+FSoftObjectPath UJMFxManager::GetLifeFxPath(EJMLifeFx Kind)
+{
+	switch (Kind)
+	{
+	case EJMLifeFx::LevelUp: return FSoftObjectPath(TEXT("/Game/FX/Life/NS_Life_LevelUp.NS_Life_LevelUp"));
+	case EJMLifeFx::Revive:  return FSoftObjectPath(TEXT("/Game/FX/Life/NS_Life_Revive.NS_Life_Revive"));
+	case EJMLifeFx::HealHp:  return FSoftObjectPath(TEXT("/Game/FX/Life/NS_Life_Heal.NS_Life_Heal"));
+	case EJMLifeFx::HealMp:  return FSoftObjectPath(TEXT("/Game/FX/Life/NS_Life_Mana.NS_Life_Mana"));
+	default:                 return FSoftObjectPath();
+	}
+}
+
+void UJMFxManager::PlayLifeFx(EJMLifeFx Kind, AJMCharacterBase* Character)
+{
+	if (Character == nullptr) return;
+	UFXSystemAsset* Fx = Cast<UFXSystemAsset>(GetLifeFxPath(Kind).TryLoad());   // 미리 로드됨(UJMDataManager) — 보통 바로 돌아온다
+	if (Fx == nullptr) return;
+	// 발밑 고리가 데칼이라 몸에 칠해지지 않게 한다
+	StopCharactersReceivingDecals(GetWorld());
+	JMFx::SpawnAttached(Fx, Character->GetMesh(), EAttachLocation::SnapToTarget, /*bAutoDestroy*/ true);
+}
+
 void UJMFxManager::SpawnHitFx(int32 AttackerId, int32 SkillId, AJMCharacterBase* Target)
 {
 	if (Target == nullptr) return;
