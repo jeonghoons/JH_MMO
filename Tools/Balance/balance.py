@@ -123,7 +123,6 @@ MONSTER_HIT_STUN_MS = {False: 800, True: 0}      # MonsterTable.HitStunMs — �
 MONSTER_SKILL_IDS = (9001, 9002, 9003, 9004, 9005)   # 동작이 1초인 근접 몬스터의 기본 공격 스킬(모두 BaseDamage = MONSTER_BASE_DAMAGE)
 # --write가 SkillTable의 클라이언트 전용 외형 칸을 채우는 값(D-254). 칸이 비어 있을 때만 쓴다 — 이미 다른 값이 있으면 그대로 둔다.
 _MON = "/Game/Character/Monster/"
-_ICE = "/Game/ParagonRampage/FX/Particles/Rampage_v001_IceBlue/FX/"
 SKILL_ASSET_FILL = {
     1001: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},     # 맨손: 피격자 위치 1회
     2001: {"HitFx": "/Game/FX/Hit/P_Hit_Slash.P_Hit_Slash"},     # 검 기본 공격
@@ -136,7 +135,7 @@ SKILL_ASSET_FILL = {
     4002: {"Fx": "/Game/FX/AoE/P_AoE_Slam_Fire.P_AoE_Slam_Fire",          # 양손 무기 강타(1~2초) — Spin_Loop는 5.8초라 회전 뒤에 남아 탈락
            # FxBaseRadius 400(원본 범위 800 / 2)은 칸이 0이라 빈 칸 채우기가 안 되므로 CSV에 직접 씀
            "HitFx": "/Game/FX/Hit/P_Hit_Slash_Heavy.P_Hit_Slash_Heavy"},
-    # 몬스터 AI 유형(D-334, 임시 — PIE에서 교체 요청 받음): 1006 돌 던지기 = 연기 꼬리 + 바위 메시, 유도 마법 = 팩의 얼음 바위(1006의 푸른 색에 맞춤)
+    # 몬스터 AI 유형(D-334, 임시 — PIE에서 교체 요청 받음): 1006 돌 던지기 = 연기 꼬리 + 바위 메시, 유도 마법 = 빛나는 돌 파편
     9006: {"Montage": "/Game/Character/Rampage/AM_Rampage_RockToss.AM_Rampage_RockToss",
            "Fx": "/Game/FX/Proj/P_Proj_Rock.P_Proj_Rock",
            "ProjMesh": "/Game/ParagonRampage/Characters/Heroes/Rampage/Meshes/Rocks/SM_Rock_To_Hold.SM_Rock_To_Hold",
@@ -147,19 +146,20 @@ SKILL_ASSET_FILL = {
     9003: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt_Crit.P_Hit_Blunt_Crit"},    # 숲 군주 기본 공격
     9004: {"HitFx": "/Game/FX/Hit/P_Hit_Slash_Heavy.P_Hit_Slash_Heavy"},  # 수비병 양손검
     9005: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt_Crit.P_Hit_Blunt_Crit"},    # 던전 군주 기본 공격
-    9103: {"HitFx": "/Game/FX/Hit/P_Hit_Rock.P_Hit_Rock"},                # 보스 장판
-    9104: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},              # 보스 돌진
-    9107: {"HitFx": "/Game/FX/Hit/P_Hit_Rock.P_Hit_Rock"},                # 던전 군주 큰 원
+    # 원형 패턴의 FxBaseRadius(= 이펙트를 만든 반지름)는 칸이 0이라 빈 칸 채우기가 안 되므로 CSV에 직접 씀
+    9103: {"Fx": "/Game/FX/AoE/NS_AoE_Boss_Slam.NS_AoE_Boss_Slam", "HitFx": "/Game/FX/Hit/NS_Hit_Rock.NS_Hit_Rock"},   # 보스 장판
+    9104: {"Fx": "/Game/FX/AoE/NS_AoE_Boss_Dash.NS_AoE_Boss_Dash", "HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},   # 보스 돌진
+    9107: {"Fx": "/Game/FX/AoE/NS_AoE_Boss_BigSlam.NS_AoE_Boss_BigSlam", "HitFx": "/Game/FX/Hit/NS_Hit_Rock.NS_Hit_Rock"},   # 던전 군주 큰 원
     9106: {"Montage": "/Game/Character/Rampage/AM_Rampage_Cast.AM_Rampage_Cast",
-           "Fx": "/Game/ParagonRampage/FX/Particles/Rampage_v001_IceBlue/FX/P_Rampage_Ice_Rock_Flying.P_Rampage_Ice_Rock_Flying",
+           "Fx": "/Game/FX/Proj/NS_Proj_Beast_Seeker.NS_Proj_Beast_Seeker",
            "HitFx": "/Game/FX/Hit/P_Hit_Arrow_Light.P_Hit_Arrow_Light"},
     9007: {"Montage": _MON + "Goblin/Anims/AM_Goblin_Attack.AM_Goblin_Attack", "HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},   # 고블린 몽둥이
     # 사제: 지팡이 수정에 맞춘 청록 계열
-    9008: {"Montage": _MON + "Priest/Anims/AM_Priest_Attack.AM_Priest_Attack", "Fx": _ICE + "P_Rampage_Ice_Rock_Flying.P_Rampage_Ice_Rock_Flying",
+    9008: {"Montage": _MON + "Priest/Anims/AM_Priest_Attack.AM_Priest_Attack", "Fx": "/Game/FX/Proj/NS_Proj_Priest_Bolt.NS_Proj_Priest_Bolt",
            "HitFx": "/Game/FX/Hit/P_Hit_Ice.P_Hit_Ice"},
-    9108: {"Montage": _MON + "Priest/Anims/AM_Priest_Seeker.AM_Priest_Seeker", "Fx": _ICE + "P_Rampage_Ice_Rock_Flying.P_Rampage_Ice_Rock_Flying",
+    9108: {"Montage": _MON + "Priest/Anims/AM_Priest_Seeker.AM_Priest_Seeker", "Fx": "/Game/FX/Proj/NS_Proj_Priest_Seeker.NS_Proj_Priest_Seeker",
            "HitFx": "/Game/FX/Hit/P_Hit_Ice.P_Hit_Ice"},
-    9109: {"Montage": _MON + "Priest/Anims/AM_Priest_Ritual.AM_Priest_Ritual", "HitFx": "/Game/FX/Hit/P_Hit_Ice.P_Hit_Ice"},
+    9109: {"Montage": _MON + "Priest/Anims/AM_Priest_Ritual.AM_Priest_Ritual", "Fx": "/Game/FX/AoE/NS_AoE_Priest_Frost.NS_AoE_Priest_Frost", "HitFx": "/Game/FX/Hit/P_Hit_Ice.P_Hit_Ice"},
 }
 MONSTERS = {
     # id: (이름, 표시 레벨, 경험치, 기준 레벨, 기준 등급, 처치 시간 기준(초), 맞아 죽는 시간 기준(초), 우두머리)

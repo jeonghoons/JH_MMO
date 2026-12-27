@@ -27,7 +27,7 @@ WorldTools.world_step(name="continent01", step="pie_chars", args_json='{"world":
 ## 서버 없는 확인 (TestLevel)
 
 - 애니메이션·외형·이펙트는 서버 없이 `TestLevel` + `BP_TestPlayer`로 확인합니다. 서버 없는 시험 명령은 그 부모 `ATestPlayer`에 있습니다: `TestEquip`, `TestFx <이름>`(피격 이펙트는 몸 가운데, 나머지는 몸 메시에 붙여 재생), `TestSkill <칸> [이펙트 경로] [투사체 메시 경로]`(스킬을 이펙트까지 재생), `TestMonster <종류|0> <동작> [값]`, `TestDeath <attack 초|dead|revive>`.
-- 몬스터 외형·동작은 서버 없이 TestLevel에서 `TestMonster`로 확인합니다. `TestMonster`는 가짜 `ObjectInfo`로 서버 스폰과 같은 외형 경로를 타므로 서버 없이 본 외형이 게임과 같습니다. 동작 이름은 `TestPlayer.cpp`를 봅니다.
+- 몬스터 외형·동작은 서버 없이 TestLevel에서 `TestMonster`로 확인합니다. `TestMonster`는 가짜 `ObjectInfo`로 서버 스폰과 같은 외형 경로를 타므로 서버 없이 본 외형이 게임과 같습니다. 동작 이름은 `TestPlayer.cpp`를 봅니다. 투사체도 보이지만 대상이 없어 유도탄은 곧게 날아갑니다.
 - `TestDeath`는 실제 `OnDead`·`OnRevive`를 불러 사망·부활 연출을 게임과 같은 경로로 봅니다.
 
 ### 자동 재생 (`TestAuto.txt`)

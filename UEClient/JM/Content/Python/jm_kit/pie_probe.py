@@ -246,7 +246,7 @@ def _side_cam_clear(st):
     st["cam"] = None
 
 
-_REC_CMDS = ("autoattack", "attackstats", "equip", "highresshot", "testskill", "testfx")
+_REC_CMDS = ("autoattack", "attackstats", "equip", "highresshot", "testskill", "testfx", "testmonster")
 
 
 def _allowed(cmd):

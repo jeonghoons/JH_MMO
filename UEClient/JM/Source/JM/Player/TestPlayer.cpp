@@ -463,7 +463,7 @@ void ATestPlayer::TestMonster(int32 TemplateId, const FString& Action, float Val
 		if (Action.Equals(TEXT("attack"), ESearchCase::IgnoreCase))
 		{
 			const FMonsterTableRow* Row = DataManager->FindMonster(Id);
-			Npc->OnAttack(Row ? DataManager->FindSkillById(Row->SkillId) : nullptr);
+			PlayPreviewAttack(Npc, Row ? DataManager->FindSkillById(Row->SkillId) : nullptr);
 		}
 		else if (Action.Equals(TEXT("hit"), ESearchCase::IgnoreCase))
 		{
@@ -612,6 +612,14 @@ void ATestPlayer::PlayPatternRow(ANpcCharacter* Npc, int32 RowId, int32 RepeatLe
 	}
 }
 
+void ATestPlayer::PlayPreviewAttack(ANpcCharacter* Npc, const FSkillTableRow* Skill)
+{
+	Npc->OnAttack(Skill);
+	// 시험 폰은 오브젝트 목록에 없어 유도 투사체도 대상 없이 몸이 향한 쪽으로 곧게 날아간다
+	UJMFxManager* Fx = GetGameInstance()->GetSubsystem<UJMFxManager>();
+	if (Skill && Fx) Fx->SpawnSkillFx(Npc, *Skill, 0, Npc->GetActorRotation().Yaw, 0.f, 0.f);
+}
+
 float ATestPlayer::PlayPatternSkill(ANpcCharacter* Npc, int32 SkillId, EMonsterSkillAim Aim, int32 TargetCount, int32 Epoch, const FString& Label)
 {
 	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
@@ -635,8 +643,7 @@ float ATestPlayer::PlayPatternSkill(ANpcCharacter* Npc, int32 SkillId, EMonsterS
 
 	if (Skill->TelegraphMs <= 0)
 	{
-		// 경고 없는 행(1006 돌 던지기 등)은 일반 공격처럼 몽타주만 — 투사체 연출은 대상 오브젝트가 있어야 해서 서버 PIE에서 본다
-		Npc->OnAttack(Skill);
+		PlayPreviewAttack(Npc, Skill);
 		UE_LOG(LogJMPlayer, Log, TEXT("BossPreview: %s  no telegraph  lock %.2fs"), *Label, LockSec);
 		return LockSec;
 	}

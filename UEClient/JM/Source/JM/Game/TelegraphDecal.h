@@ -52,6 +52,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Mids;
 	double FillStart = 0.0;
 	double FillEnd = 0.0;
+	float HoldSec = 0.15f;   // 판정 순간 꽉 찬 모습을 보여 주는 시간
 
 	UPROPERTY() TObjectPtr<UFXSystemAsset> ImpactFx;   // 없거나 이미 재생했으면 null
 	TArray<FTransform> ImpactPoints;

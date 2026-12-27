@@ -131,6 +131,8 @@ protected:
 
 	// 행 하나를 재생하고 RepeatLeft가 남으면 서버 CastPatternRow처럼 행동 잠금 + RepeatGapMs 뒤 다시 겨눠 쓴다
 	void PlayPatternRow(class ANpcCharacter* Npc, int32 RowId, int32 RepeatLeft, int32 Epoch);
+	// 경고 없는 공격 한 번: 몽타주와 스킬 이펙트(투사체)를 게임과 같은 함수로 재생한다
+	void PlayPreviewAttack(class ANpcCharacter* Npc, const struct FSkillTableRow* Skill);
 	// 스킬 한 번(경고 칸·돌진·몽타주 지연). 서버 행동 잠금(초)을 돌려준다(Character::BeginCast 규칙), 실패하면 0
 	float PlayPatternSkill(class ANpcCharacter* Npc, int32 SkillId, EMonsterSkillAim Aim, int32 TargetCount, int32 Epoch, const FString& Label);
 	// 서버 RoomCombat::BuildTelegraph + Monster::BuildPatternPoints 규칙으로 경고 칸을 만든다(대상 = 나)

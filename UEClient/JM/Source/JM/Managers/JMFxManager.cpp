@@ -309,6 +309,8 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 	auto Play = [WeakAttacker, WeakFx, AimYaw, FxScale, FeetZOffset]()
 		{
 			if (!WeakAttacker.IsValid() || !WeakFx.IsValid()) return;
+			// 바닥 층(균열·먼지)이 데칼이라 범위 안 캐릭터 몸에도 칠해진다. 남의 시전은 범위 표시를 거치지 않으므로 여기서 끈다
+			StopCharactersReceivingDecals(WeakAttacker->GetWorld());
 			const FVector Location = WeakAttacker->GetActorLocation() + FVector(0.f, 0.f, FeetZOffset);
 			JMFx::SpawnAtLocation(WeakAttacker->GetWorld(), WeakFx.Get(), Location, FRotator(0.f, AimYaw, 0.f), FxScale);
 		};

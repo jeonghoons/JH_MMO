@@ -74,11 +74,16 @@ void ATelegraphDecal::PlayImpactFx()
 		AActor* DashOwner = ImpactDashOwner.Get();
 		UFXSystemComponent* FxComp = DashOwner ? JMFx::SpawnAttached(Fx, DashOwner->GetRootComponent(), EAttachLocation::KeepRelativeOffset, /*bAutoDestroy*/ true) : nullptr;
 		if (FxComp == nullptr) return;
-		FxComp->SetRelativeLocation(FVector(0.f, 0.f, -DashOwner->GetSimpleCollisionHalfHeight()));
+		// 보스 배율이 이펙트 크기와 발밑 높이에 겹쳐 곱해지지 않게 배율은 1, 위치는 월드 좌표로 둔다
+		FxComp->SetUsingAbsoluteScale(true);
+		FxComp->SetWorldScale3D(FVector::OneVector);
+		FxComp->SetWorldLocation(DashOwner->GetActorLocation() - FVector(0.f, 0.f, DashOwner->GetSimpleCollisionHalfHeight()));
 		FTimerHandle Handle;
 		World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(FxComp, [FxComp]() { FxComp->Deactivate(); }), ImpactDashSec, false);
 		return;
 	}
+	// 바닥 층이 덮은 뒤에도 빨간 경고가 남으면 갈라진 틈으로 비쳐 핏자국처럼 보인다
+	HoldSec = 0.04f;
 	for (const FTransform& Point : ImpactPoints)
 		JMFx::SpawnAtLocation(World, Fx, Point.GetLocation(), Point.Rotator(), ImpactScale);
 }
@@ -91,5 +96,5 @@ void ATelegraphDecal::Tick(float DeltaTime)
 	for (UMaterialInstanceDynamic* Mid : Mids)
 		if (Mid) Mid->SetScalarParameterValue(TEXT("Fill"), FMath::Clamp(Alpha, 0.001f, 1.f));
 	if (ImpactFx && Now >= FillEnd) PlayImpactFx();
-	if (Now > FillEnd + 0.15) Destroy();   // 판정 순간 꽉 찬 모습을 잠깐 보여 주고 끈다
+	if (Now > FillEnd + HoldSec) Destroy();
 }

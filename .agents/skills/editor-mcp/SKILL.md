@@ -123,7 +123,7 @@ Mixamo 동작은 에디터를 켜고 PIE·Simulate를 끈 채 아래 순서로 �
 
 - 새 속성(`Particles.Scale`·`DecalSize`·`LightRadius` 등)을 쓰는 렌더러를 붙인 뒤에는 입력 식을 한 번 바꿔 다시 컴파일하게 합니다. 렌더러보다 먼저 컴파일된 속성은 안 쓰는 것으로 잘려, 오류 없이 기본값(크기 1배, 흰색)으로 그려집니다. 렌더러 데이터의 `bBindingExistsOnSource`가 false면 이 상태입니다.
 - CPU 이미터의 HLSL 식에는 `smoothstep`을 쓸 수 없고, 변수 이름 바로 뒤에 `%`를 붙이면 이름으로 읽혀 실패합니다. `saturate`와 `fmod`로 씁니다.
-- 데칼 렌더러의 `DecalSize`는 X가 투영 깊이입니다.
+- 데칼 렌더러의 `DecalSize`는 X가 투영 깊이입니다. 데칼 머티리얼은 `ParticleColor`·`DynamicParameter`를 받지 못하므로 진행률 같은 값은 `DecalColor`(= `Particles.Color`)의 채널로 넘깁니다.
 - `HighResShot`으로 연속 촬영하면 기록이 게임 시간보다 훨씬 오래 걸립니다. `pp_rec_read`의 `running`이 false가 되고 `pp_probe`의 `time_s`가 앞 이펙트 수명만큼 지난 뒤 다음을 찍습니다. 빠지면 앞 이펙트가 다음 화면에 섞입니다.
 
 ### Cascade
