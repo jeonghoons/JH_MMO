@@ -26,7 +26,7 @@ WorldTools.world_step(name="continent01", step="pie_chars", args_json='{"world":
 
 ## 서버 없는 확인 (TestLevel)
 
-- 애니메이션·외형·이펙트는 서버 없이 `TestLevel` + `BP_TestPlayer`로 확인합니다. 서버 없는 시험 명령은 그 부모 `ATestPlayer`에 있습니다: `TestEquip`, `TestFx`, `TestMonster <종류|0> <동작> [값]`, `TestDeath <attack 초|dead|revive>`.
+- 애니메이션·외형·이펙트는 서버 없이 `TestLevel` + `BP_TestPlayer`로 확인합니다. 서버 없는 시험 명령은 그 부모 `ATestPlayer`에 있습니다: `TestEquip`, `TestFx`, `TestSkill <칸> [이펙트 경로] [투사체 메시 경로]`(스킬을 이펙트까지 재생), `TestMonster <종류|0> <동작> [값]`, `TestDeath <attack 초|dead|revive>`.
 - 몬스터 외형·동작은 서버 없이 TestLevel에서 `TestMonster`로 확인합니다. `TestMonster`는 가짜 `ObjectInfo`로 서버 스폰과 같은 외형 경로를 타므로 서버 없이 본 외형이 게임과 같습니다. 동작 이름은 `TestPlayer.cpp`를 봅니다.
 - `TestDeath`는 실제 `OnDead`·`OnRevive`를 불러 사망·부활 연출을 게임과 같은 경로로 봅니다.
 
@@ -112,6 +112,10 @@ python Tools/Editor/shot.py <out.png> editor
 ```text
 python Tools/Editor/perf.py <라벨> <x_m> <y_m> <z_m> <pitch> <yaw> [대기초] [측정초]
 ```
+
+- 합격 판정은 에디터 밖에서 `UnrealEditor.exe <JM.uproject 전체 경로> -game -windowed -ResX=1920 -ResY=1080 -NoVSync -csvCaptureFrames=<프레임 수>`로 띄워 잽니다. 측정 파일은 `python Tools/Editor/perf.py`의 `analyze`나 엔진의 `PerfreportTool.exe -reportType Default60fps`로 봅니다.
+  - Git Bash에서 맵 이름(`/Game/...`)을 인자로 주지 않습니다. 윈도우 경로로 바뀌어 맵을 못 찾고 확인 창에서 멈춥니다. 빼면 로그인 맵으로 시작합니다.
+  - 측정 파일은 `%LOCALAPPDATA%/UnrealEngine/5.8/Saved/Profiling/CSV`에 저장되고, 자동 로그인 파일 `TestLogin.txt`도 `%LOCALAPPDATA%/UnrealEngine/5.8/Saved`에 둬야 읽습니다. 끝나면 지웁니다.
 
 ## 함정
 

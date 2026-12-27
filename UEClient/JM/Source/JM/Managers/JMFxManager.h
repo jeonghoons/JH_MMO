@@ -6,7 +6,7 @@
 
 class AJMCharacterBase;
 class AActor;
-class UParticleSystemComponent;
+class UFXSystemComponent;
 class UJMObjectManager;
 class UWorld;
 struct FSkillTableRow;
@@ -52,7 +52,7 @@ public:
 	// LaunchGate(관통 투사체): 타격 시점에 bSkip이면 이미 다 맞은 것이라 발사하지 않고, 발사하면 bLaunched를 세운다(GP7).
 	// 내 시전(UMyCastComponent)은 입력 때 이 함수를 바로 부른다(CP1).
 	void SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY,
-		TWeakObjectPtr<UParticleSystemComponent>* OutComp = nullptr, FTimerHandle* OutTimer = nullptr,
+		TWeakObjectPtr<UFXSystemComponent>* OutComp = nullptr, FTimerHandle* OutTimer = nullptr,
 		TSharedPtr<TWeakObjectPtr<AActor>> OutProjectile = nullptr, TSharedPtr<FProjectileLaunchGate> LaunchGate = nullptr);
 
 private:

@@ -35,8 +35,10 @@ def analyze(path, label):
         print("ERROR 헤더에 FrameTime 없음:", lines[0][:300])
         return
     rows = []
-    for ln in lines:
+    for number, ln in enumerate(lines):
         cells = ln.split(",")
+        if number > 0 and "FrameTime" in cells:
+            break   # 끝쪽 헤더 뒤는 프레임이 아니라 정보 줄이다. 읽으면 없는 멈춤이 생긴다
         # 열은 기록 중에 늘어난다(헤더가 끝에 있는 이유) — 앞쪽 행은 칸 수가 적으므로 FrameTime 칸만 있으면 받는다
         if cells == header or len(cells) <= header.index("FrameTime"):
             continue
@@ -68,7 +70,11 @@ def analyze(path, label):
     low1 = sum(worst1) / len(worst1)
     res = {"label": label, "frames": len(ft), "sec": round(sum(ft) / 1000.0, 1),
            "fps_avg": round(1000.0 / avg, 1), "frame_ms_avg": round(avg, 2),
-           "fps_1pct_low": round(1000.0 / low1, 1), "frame_ms_p99": round(pct(s, 0.99), 2), "frame_ms_max": round(s[-1], 2)}
+           "fps_1pct_low": round(1000.0 / low1, 1), "frame_ms_p99": round(pct(s, 0.99), 2), "frame_ms_max": round(s[-1], 2),
+           # 합격선(Docs/QA/Testing.md)의 세 값: 60fps에 모자란 비율, 60ms 넘는 멈춤의 분당 횟수와 시간 비율
+           "mvp60_pct": round(max(0.0, 100.0 * (1.0 - 1000.0 / avg / 60.0)), 2),
+           "hitches_per_min": round(sum(x > 60.0 for x in ft) / (sum(ft) / 60000.0), 2),
+           "hitch_time_pct": round(100.0 * sum(x for x in ft if x > 60.0) / sum(ft), 2)}
     for key, name in (("game_ms", "GameThreadTime"), ("render_ms", "RenderThreadTime"), ("gpu_ms", "GPUTime"), ("rhi_ms", "RHIThreadTime"),
                       ("draw_calls", "RHI/DrawCalls"), ("prims", "RHI/PrimitivesDrawn")):
         v = col(name)

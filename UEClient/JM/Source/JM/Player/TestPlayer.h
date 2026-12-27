@@ -33,6 +33,11 @@ public:
 	UFUNCTION(Exec)
 	void TestFx(const FString& Name);
 
+	// 콘솔: TestSkill <칸 1~5> [이펙트 경로|-] [투사체 메시 경로|-] — 든 무기의 스킬을 몽타주와 이펙트까지 실제 게임과 같은 경로(UJMFxManager::SpawnSkillFx)로 재생한다.
+	// 경로를 주면 표 값 대신 그 에셋을 배율 1로 쓴다(표를 바꾸지 않고 새 이펙트 확인, Cascade·나이아가라 모두). 이펙트만 바꾸면 표의 투사체 메시는 빼고, "-"는 비움이다.
+	UFUNCTION(Exec)
+	void TestSkill(int32 Slot, const FString& FxPath = TEXT(""), const FString& MeshPath = TEXT(""));
+
 	// 콘솔: TestMonster <몬스터 종류 1001~> <동작> [값] — 서버 없이 몬스터 외형·동작을 본다(GP1 몬스터 외형, 2026-12-15).
 	// 가짜 ObjectInfo로 BP_Npc를 만들어 실제 게임과 같은 경로(SetPlayerData → ApplyMonsterAppearance)를 탄다.
 	// 동작: spawn [배율](내 앞 3m부터 앞으로 2.5m씩 한 줄, 배율 0 = 표 값) / attack(MonsterTable.SkillId의 몽타주) / hit / dead / move <cm/s>(앞으로 외삽 이동) / stop / scale <배율>(크기 비교용) / clear.
@@ -109,7 +114,7 @@ protected:
 	TObjectPtr<UCameraComponent> FollowCamera;
 
 	// TestFx로 띄운 이펙트(stop 때 끔)
-	TArray<TWeakObjectPtr<class UParticleSystemComponent>> TestFxComponents;
+	TArray<TWeakObjectPtr<class UFXSystemComponent>> TestFxComponents;
 	// TestMonster로 만든 몬스터
 	TArray<TWeakObjectPtr<class ANpcCharacter>> TestMonsters;
 	// 가짜 ObjectInfo id가 겹치지 않게 늘기만 하는 번호

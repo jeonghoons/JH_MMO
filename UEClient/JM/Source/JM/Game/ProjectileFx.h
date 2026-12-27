@@ -4,8 +4,8 @@
 #include "GameFramework/Actor.h"
 #include "ProjectileFx.generated.h"
 
-class UParticleSystem;
-class UParticleSystemComponent;
+class UFXSystemAsset;
+class UFXSystemComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 class AJMCharacterBase;
@@ -23,7 +23,7 @@ public:
 
 	// Attacker의 왼손 무기 소켓(활 — 없으면 몸 가운데)에서 Fx를 붙인 연출을 만든다.
 	// Target이 없으면 AimYaw 방향으로 MaxRange까지 날아간다. Speed = SkillTable.ProjSpeed(cm/s, 서버와 같은 값).
-	static AProjectileFx* Launch(AJMCharacterBase* Attacker, AJMCharacterBase* Target, UParticleSystem* Fx, float AimYaw, float Speed, float MaxRange, float StartFwdCm = 0.f);
+	static AProjectileFx* Launch(AJMCharacterBase* Attacker, AJMCharacterBase* Target, UFXSystemAsset* Fx, float AimYaw, float Speed, float MaxRange, float StartFwdCm = 0.f);
 
 	// 메시를 함께 싣는다(SK2 3003 빛의 화살, D-278): 진행 방향으로 눕혀 붙이고 GrowSec 동안 StartScale → EndScale로 키운다.
 	// WidthCm > 0이면 굵기(Y·Z)를 판정 폭에 맞추고(길이와 따로), 메시 앞끝(+X)이 액터 위치(= 판정점)에 오게 뒤로 붙인다(FP1 D-288).
@@ -44,7 +44,7 @@ private:
 	void Finish();
 
 	UPROPERTY()
-	TObjectPtr<UParticleSystemComponent> FxComp;
+	TObjectPtr<UFXSystemComponent> FxComp;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> MeshComp;
 	float MeshStartScale = 1.f;

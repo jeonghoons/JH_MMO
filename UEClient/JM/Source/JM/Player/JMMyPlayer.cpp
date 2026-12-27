@@ -32,7 +32,6 @@
 #include "UI/PlayerMenuWidget.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
-#include "Particles/ParticleSystemComponent.h"
 #include "TimerManager.h"
 #include "Components/DecalComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"

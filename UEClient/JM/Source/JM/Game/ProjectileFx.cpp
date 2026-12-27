@@ -1,9 +1,8 @@
 ﻿#include "Game/ProjectileFx.h"
 #include "Character/JMCharacterBase.h"
+#include "Game/FxSpawn.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Kismet/GameplayStatics.h"
-#include "Particles/ParticleSystem.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -32,7 +31,7 @@ AProjectileFx::AProjectileFx()
 	SetCanBeDamaged(false);
 }
 
-AProjectileFx* AProjectileFx::Launch(AJMCharacterBase* Attacker, AJMCharacterBase* Target, UParticleSystem* Fx, float AimYaw, float Speed, float MaxRange, float StartFwdCm)
+AProjectileFx* AProjectileFx::Launch(AJMCharacterBase* Attacker, AJMCharacterBase* Target, UFXSystemAsset* Fx, float AimYaw, float Speed, float MaxRange, float StartFwdCm)
 {
 	if (Attacker == nullptr || Speed <= 0.f) return nullptr;
 	UWorld* World = Attacker->GetWorld();
@@ -78,11 +77,7 @@ AProjectileFx* AProjectileFx::Launch(AJMCharacterBase* Attacker, AJMCharacterBas
 		FVector2D End;
 		if (Attacker->ConsumePierceEnd(End)) Proj->SetEndPoint(End);
 	}
-	if (Fx)
-	{
-		Proj->FxComp = UGameplayStatics::SpawnEmitterAttached(Fx, Proj->GetRootComponent(), NAME_None, FVector::ZeroVector, FRotator::ZeroRotator,
-			EAttachLocation::KeepRelativeOffset, /*bAutoDestroy*/ false);
-	}
+	Proj->FxComp = JMFx::SpawnAttached(Fx, Proj->GetRootComponent(), EAttachLocation::KeepRelativeOffset, /*bAutoDestroy*/ false);
 	return Proj;
 }
 
@@ -184,7 +179,7 @@ void AProjectileFx::Finish()
 	if (bFinished) return;
 	bFinished = true;
 	SetActorTickEnabled(false);
-	if (FxComp) FxComp->DeactivateSystem();
+	if (FxComp) FxComp->Deactivate();
 	if (MeshComp) MeshComp->SetVisibility(false);
 	SetLifeSpan(FadeOutSec);
 }

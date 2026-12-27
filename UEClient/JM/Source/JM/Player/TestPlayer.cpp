@@ -14,6 +14,8 @@
 #include "Data/SkillTableRow.h"
 #include "Kismet/GameplayStatics.h"
 #include "Particles/ParticleSystem.h"
+#include "Engine/StaticMesh.h"
+#include "Game/FxSpawn.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Misc/PackageName.h"
 #include "Misc/FileHelper.h"
@@ -335,19 +337,19 @@ void ATestPlayer::TestFx(const FString& Name)
 {
 	if (Name.Equals(TEXT("stop"), ESearchCase::IgnoreCase))
 	{
-		for (const TWeakObjectPtr<UParticleSystemComponent>& Comp : TestFxComponents)
+		for (const TWeakObjectPtr<UFXSystemComponent>& Comp : TestFxComponents)
 			if (Comp.IsValid()) Comp->DestroyComponent();
 		TestFxComponents.Reset();
 		return;
 	}
 
 	static const TCHAR* Categories[] = { TEXT("Life"), TEXT("Buff"), TEXT("Cast"), TEXT("Hit"), TEXT("AoE"), TEXT("Trail"), TEXT("Proj") };
-	UParticleSystem* Template = nullptr;
+	UFXSystemAsset* Template = nullptr;
 	for (const TCHAR* Category : Categories)
 	{
 		const FString PackagePath = FString::Printf(TEXT("/Game/FX/%s/%s"), Category, *Name);
 		if (!FPackageName::DoesPackageExist(PackagePath)) continue;
-		Template = LoadObject<UParticleSystem>(nullptr, *FString::Printf(TEXT("%s.%s"), *PackagePath, *Name));
+		Template = LoadObject<UFXSystemAsset>(nullptr, *FString::Printf(TEXT("%s.%s"), *PackagePath, *Name));
 		if (Template) break;
 	}
 	if (Template == nullptr)
@@ -358,10 +360,37 @@ void ATestPlayer::TestFx(const FString& Name)
 	}
 
 	// Attach to the body mesh so bone/socket emitters read the mannequin bones (attach-parent fallback).
-	UParticleSystemComponent* Comp = UGameplayStatics::SpawnEmitterAttached(Template, GetMesh(), NAME_None,
-		FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
+	UFXSystemComponent* Comp = JMFx::SpawnAttached(Template, GetMesh(), EAttachLocation::SnapToTarget, true);
 	if (Comp) TestFxComponents.Add(Comp);
 	UE_LOG(LogJMPlayer, Log, TEXT("TestFx: %s %s"), *Name, Comp ? TEXT("spawned") : TEXT("spawn failed"));
+}
+
+void ATestPlayer::TestSkill(int32 Slot, const FString& FxPath, const FString& MeshPath)
+{
+	UGameInstance* GameInst = GetGameInstance();
+	UJMDataManager* DataManager = GameInst ? GameInst->GetSubsystem<UJMDataManager>() : nullptr;
+	UJMFxManager* FxManager = GameInst ? GameInst->GetSubsystem<UJMFxManager>() : nullptr;
+	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillBySlot(GetWeaponType(), Slot) : nullptr;
+	if (FxManager == nullptr || Skill == nullptr)
+	{
+		UE_LOG(LogJMPlayer, Warning, TEXT("TestSkill: no skill for weapon type %d slot %d"), static_cast<int32>(GetWeaponType()), Slot);
+		return;
+	}
+
+	FSkillTableRow Row = *Skill;
+	if (!FxPath.IsEmpty())
+	{
+		Row.Fx = TSoftObjectPtr<UFXSystemAsset>(FSoftObjectPath(FxPath == TEXT("-") ? FString() : FxPath));
+		Row.FxBaseRadius = 0.f;   // 배율 1
+		Row.ProjMesh.Reset();
+	}
+	if (!MeshPath.IsEmpty()) Row.ProjMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(MeshPath == TEXT("-") ? FString() : MeshPath));
+
+	PlaySkillSlot(Slot);
+	const float AimYaw = GetController() ? GetController()->GetControlRotation().Yaw : GetActorRotation().Yaw;
+	const FVector AimPoint = GetActorLocation() + FRotator(0.f, AimYaw, 0.f).Vector() * Row.CastRange;
+	FxManager->SpawnSkillFx(this, Row, 0, AimYaw, AimPoint.X, AimPoint.Y);
+	UE_LOG(LogJMPlayer, Log, TEXT("TestSkill: slot %d fx=%s mesh=%s"), Slot, *Row.Fx.ToString(), *Row.ProjMesh.ToString());
 }
 
 void ATestPlayer::TestMonster(int32 TemplateId, const FString& Action, float Value)

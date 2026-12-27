@@ -98,17 +98,16 @@ SKILL_SHAPE = {
     3002: dict(AimMaxMs=10000, Icon="/Game/UI/Icons/Skill/T_Icon_Skill_3002.T_Icon_Skill_3002"),
     3003: dict(TargetingType="NonTargeted", HitShape="Pierce", CastRange=0, Radius=0, Angle=0, Range=2500, Width=150,
                ProjSpeed=1000, AimMaxMs=10000, AimMoveSpeedMul="0.4", HitFx="/Game/FX/Hit/P_Hit_Arrow.P_Hit_Arrow",
-               # 빛의 화살(VARCO, jm_kit.skill_fx si_arrow_import — 길이 3m·굵기 80cm): 나갈 때 0.27배(약 80cm, 일반 화살) → 0.2초에 1배
-               # FP1(D-288): 판정 폭 80 → 150(화면의 몸 폭에 맞춤 — 메시 굵기는 클라이언트가 Width에 맞춤), 나갈 때 0.6배, 출발 = 시전자 중심 + 앞 40cm(서버·클라 공용)
-               ProjMesh="/Game/FX/Proj/LightArrow/SM_Proj_LightArrow.SM_Proj_LightArrow", ProjMeshScale="1.0", ProjStartScale="0.6", ProjGrowMs=200, ProjStartFwdCm=40,
-               Fx="/Game/FX/Proj/P_Proj_Arrow_Charged.P_Proj_Arrow_Charged",
+               # 빛의 화살: 모양 전체가 나이아가라 안에 있어 ProjMesh를 쓰지 않는다. 폭은 판정(Width 150)에 맞춰 만들었다. 출발 = 시전자 중심 + 앞 40cm(서버·클라 공용)
+               ProjMesh="", ProjMeshScale="1.0", ProjStartScale="1.0", ProjGrowMs=0, ProjStartFwdCm=40,
+               Fx="/Game/FX/Proj/NS_Proj_LightArrow.NS_Proj_LightArrow",
                Montage=_ANIM + "Bow/AM_Bow_Skill1.AM_Bow_Skill1", Icon="/Game/UI/Icons/Skill/T_Icon_Skill_3003.T_Icon_Skill_3003"),
     4001: dict(TargetingType="Targeted", HitShape="Sector", CastRange=350, Radius=230, Angle=180),
     4002: dict(TargetingType="NonTargeted", HitShape="Sector", CastRange=0, Radius=350, Angle=270, AimMaxMs=0,
                Fx="/Game/FX/AoE/P_AoE_Burst_Fire.P_AoE_Burst_Fire", FxBaseRadius=220, Icon="/Game/UI/Icons/Skill/T_Icon_Skill_4002.T_Icon_Skill_4002"),   # SK2 FX 후보 시트 B(사용자 선택)
     4003: dict(TargetingType="NonTargeted", HitShape="Sector", CastRange=0, Radius=450, Angle=360, AimMaxMs=0,
                Montage=_ANIM + "TwoHandSword/AM_TwoHandSword_Skill2.AM_TwoHandSword_Skill2",
-               Fx="/Game/FX/AoE/P_AoE_Slam_Earth.P_AoE_Slam_Earth", FxBaseRadius=300,   # SK2 FX 후보 시트 C(사용자 선택) — bb 600 / 2
+               Fx="/Game/FX/AoE/NS_AoE_Slam_Earth.NS_AoE_Slam_Earth", FxBaseRadius=450,   # 고리·균열 끝이 450cm(판정 반지름)에서 멈추게 만든 이펙트
                HitFx="/Game/FX/Hit/P_Hit_Slash_Heavy.P_Hit_Slash_Heavy", Icon="/Game/UI/Icons/Skill/T_Icon_Skill_4003.T_Icon_Skill_4003"),
 }
 # 새 행·동작이 바뀐 행의 판정 시각 임시값(HitDelayMs, MoveLockMs) — 몽타주를 만든 뒤 ExportSkillTiming이 덮는다(그때 이 값을 지움)

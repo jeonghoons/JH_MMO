@@ -49,4 +49,4 @@ Mixamo 동작의 출처와 다운로드 설정은 [ExternalAssets.md](ExternalAs
 
 ## 이펙트
 
-- 이펙트 이름은 `Content/FX/<분류>/P_<역할>_<이름>`입니다.
+- 이펙트 이름은 Cascade면 `Content/FX/<분류>/P_<역할>_<이름>`, 나이아가라면 `Content/FX/<분류>/NS_<역할>_<이름>`입니다.

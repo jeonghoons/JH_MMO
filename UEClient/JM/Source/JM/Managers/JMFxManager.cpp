@@ -4,12 +4,12 @@
 #include "Managers/JMDataManager.h"
 #include "Data/SkillTableRow.h"
 #include "Character/JMCharacterBase.h"
+#include "Game/FxSpawn.h"
 #include "Game/ProjectileFx.h"
 #include "Components/CapsuleComponent.h"
 #include "Particles/ParticleSystem.h"
 #include "Particles/ParticleSystemComponent.h"
 #include "Engine/StaticMesh.h"
-#include "Kismet/GameplayStatics.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
@@ -183,12 +183,12 @@ void UJMFxManager::OnHit(int32 AttackerId, int32 SkillId, AJMCharacterBase* Targ
 }
 
 void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow& Skill, int32 TargetId, float AimYaw, float AimX, float AimY,
-	TWeakObjectPtr<UParticleSystemComponent>* OutComp, FTimerHandle* OutTimer, TSharedPtr<TWeakObjectPtr<AActor>> OutProjectile, TSharedPtr<FProjectileLaunchGate> LaunchGate)
+	TWeakObjectPtr<UFXSystemComponent>* OutComp, FTimerHandle* OutTimer, TSharedPtr<TWeakObjectPtr<AActor>> OutProjectile, TSharedPtr<FProjectileLaunchGate> LaunchGate)
 {
 	UWorld* World = GetWorld();
 	if (World == nullptr || Attacker == nullptr) return;
 
-	UParticleSystem* Fx = Skill.Fx.IsNull() ? nullptr : Skill.Fx.LoadSynchronous();
+	UFXSystemAsset* Fx = Skill.Fx.IsNull() ? nullptr : Skill.Fx.LoadSynchronous();
 	if (Fx == nullptr && !Skill.Fx.IsNull())
 	{
 		UE_LOG(LogJMGame, Warning, TEXT("SpawnSkillFx: Fx load failed (%s)"), *Skill.Fx.ToString());
@@ -204,7 +204,7 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 		const FVector Center(AimX, AimY, Attacker->GetActorLocation().Z + FeetZOffset);
 		const float DurationSec = Skill.DurationMs / 1000.f;
 
-		UParticleSystemComponent* FxComp = Fx ? UGameplayStatics::SpawnEmitterAtLocation(World, Fx, Center, FRotator::ZeroRotator, FVector(FxScale)) : nullptr;
+		UFXSystemComponent* FxComp = JMFx::SpawnAtLocation(World, Fx, Center, FRotator::ZeroRotator, FxScale);
 		if (FxComp)
 		{
 			// 반복 재생 이펙트도 지속시간이 끝나면 멈춘다. 비활성화 후 남은 파티클이 사라지면 자동 삭제된다.
@@ -232,7 +232,7 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 		}
 
 		TWeakObjectPtr<AJMCharacterBase> WeakAttacker = Attacker;
-		TWeakObjectPtr<UParticleSystem> WeakFx = Fx;
+		TWeakObjectPtr<UFXSystemAsset> WeakFx = Fx;
 		TWeakObjectPtr<UStaticMesh> WeakMesh = Mesh;
 		const float Speed = Skill.ProjSpeed;
 		const float MaxRange = Skill.Range;
@@ -270,7 +270,7 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 		{
 			if (const UJMObjectManager* ObjectManager = GetObjectManager()) WeakTarget = ObjectManager->FindObject(TargetId);
 		}
-		TWeakObjectPtr<UParticleSystem> WeakFx = Fx;
+		TWeakObjectPtr<UFXSystemAsset> WeakFx = Fx;
 		const float Speed = Skill.ProjSpeed;
 		const float MaxRange = FMath::Max(Skill.Range, Skill.CastRange) * 1.2f + 100.f;
 		auto Launch = [WeakAttacker, WeakTarget, WeakFx, AimYaw, Speed, MaxRange, OutProjectile]()
@@ -297,12 +297,12 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 	if (Fx == nullptr || (Skill.HitShape != ESkillHitShape::Sector && Skill.HitShape != ESkillHitShape::Line)) return;
 
 	TWeakObjectPtr<AJMCharacterBase> WeakAttacker = Attacker;
-	TWeakObjectPtr<UParticleSystem> WeakFx = Fx;
+	TWeakObjectPtr<UFXSystemAsset> WeakFx = Fx;
 	auto Play = [WeakAttacker, WeakFx, AimYaw, FxScale, FeetZOffset]()
 		{
 			if (!WeakAttacker.IsValid() || !WeakFx.IsValid()) return;
 			const FVector Location = WeakAttacker->GetActorLocation() + FVector(0.f, 0.f, FeetZOffset);
-			UGameplayStatics::SpawnEmitterAtLocation(WeakAttacker->GetWorld(), WeakFx.Get(), Location, FRotator(0.f, AimYaw, 0.f), FVector(FxScale));
+			JMFx::SpawnAtLocation(WeakAttacker->GetWorld(), WeakFx.Get(), Location, FRotator(0.f, AimYaw, 0.f), FxScale);
 		};
 
 	if (Skill.HitDelayMs > 0)
@@ -333,7 +333,7 @@ void UJMFxManager::SpawnHitFx(int32 AttackerId, int32 SkillId, AJMCharacterBase*
 	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
 	if (Skill == nullptr || Skill->HitFx.IsNull()) return;
 
-	UParticleSystem* HitFx = Skill->HitFx.LoadSynchronous();   // 미리 로드됨(UJMDataManager) — 보통 바로 돌아온다
+	UFXSystemAsset* HitFx = Skill->HitFx.LoadSynchronous();   // 미리 로드됨(UJMDataManager) — 보통 바로 돌아온다
 	if (HitFx == nullptr) return;
 
 	// 몸 가운데(캡슐 중심)에서 공격자 쪽을 보게 재생한다.
@@ -343,5 +343,5 @@ void UJMFxManager::SpawnHitFx(int32 AttackerId, int32 SkillId, AJMCharacterBase*
 	{
 		Facing = (Attacker->GetActorLocation() - Target->GetActorLocation()).GetSafeNormal2D().Rotation();
 	}
-	UGameplayStatics::SpawnEmitterAtLocation(Target->GetWorld(), HitFx, Target->GetActorLocation(), Facing);
+	JMFx::SpawnAtLocation(Target->GetWorld(), HitFx, Target->GetActorLocation(), Facing);
 }

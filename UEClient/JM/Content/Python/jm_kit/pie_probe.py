@@ -62,7 +62,7 @@ def _particles(world, center, radius_cm):
     """살아 있는(활성) 파티클 컴포넌트 — 템플릿 이름·위치·중심까지 거리. SpawnEmitterAtLocation은 WorldSettings가 주인이다."""
     out = []
     for a in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.Actor):
-        comps = a.get_components_by_class(unreal.ParticleSystemComponent)
+        comps = a.get_components_by_class(unreal.FXSystemComponent)
         for c in comps:
             if not c.is_active():
                 continue
@@ -70,7 +70,7 @@ def _particles(world, center, radius_cm):
             d = (loc - center).length()
             if d > radius_cm:
                 continue
-            out.append({"fx": _name(c.template), "owner": a.get_class().get_name(), "at": _m(loc), "dist_m": round(d / 100.0, 2)})
+            out.append({"fx": _name(c.get_fx_system_asset()), "owner": a.get_class().get_name(), "at": _m(loc), "dist_m": round(d / 100.0, 2)})
     return out
 
 
@@ -212,7 +212,7 @@ def _fx_comps(world, me, mons):
     for a in owners:
         if a is None:
             continue
-        for c in a.get_components_by_class(unreal.ParticleSystemComponent):
+        for c in a.get_components_by_class(unreal.FXSystemComponent):
             if c.is_active():
                 out.append((a, c))
     return out
@@ -246,7 +246,7 @@ def _side_cam_clear(st):
     st["cam"] = None
 
 
-_REC_CMDS = ("autoattack", "attackstats", "equip", "highresshot")
+_REC_CMDS = ("autoattack", "attackstats", "equip", "highresshot", "testskill")
 
 
 def _allowed(cmd):
@@ -338,7 +338,7 @@ def rec_start(args):
                     continue
                 st["seen_fx"].add(cid)
                 loc = c.get_world_location()
-                ev("fx", fx=_name(c.template), owner=owner.get_class().get_name(), at=_m(loc),
+                ev("fx", fx=_name(c.get_fx_system_asset()), owner=owner.get_class().get_name(), at=_m(loc),
                    from_me_m=round((loc - st["me"].get_actor_location()).length() / 100.0, 2),
                    attach=str(c.get_attach_socket_name()))
             if t >= st["dur"] and not st["todo"]:

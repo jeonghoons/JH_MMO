@@ -119,7 +119,7 @@ private:
 		double PrevLocalActionUntil = 0.0;
 		double PrevMoveLockUntil = 0.0;
 		TWeakObjectPtr<class UAnimMontage> Montage;                  // 먼저 재생한 몽타주
-		TWeakObjectPtr<class UParticleSystemComponent> FxComp;       // 먼저 만든 장판 이펙트
+		TWeakObjectPtr<class UFXSystemComponent> FxComp;       // 먼저 만든 장판 이펙트
 		FTimerHandle FxTimer;                                        // 장판 끄기 또는 타격 시점 이펙트 대기
 		TSharedPtr<TWeakObjectPtr<class AActor>> Projectile;          // 타격 시점에 날린 투사체 연출(거부 때 지움 — SK2)
 	};

@@ -63,14 +63,14 @@ struct FSkillTableRow : public FTableRowBase
 	// 클라이언트 전용(서버 로더는 읽지 않음). 시전 몽타주. 비어 있으면 캐릭터의 기본 공격 몽타주(`AJMCharacterBase::CurrentAttackMontage`)를 쓴다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UAnimMontage> Montage;
 
-	// 클라이언트 전용(서버 로더는 읽지 않음). 스킬 이펙트. 장판은 조준 지점, 부채꼴·직선은 시전자 발밑에서 재생한다.
+	// 클라이언트 전용(서버 로더는 읽지 않음). 스킬 이펙트(Cascade·나이아가라 모두 가능). 장판은 조준 지점, 부채꼴·직선은 시전자 발밑에서 재생한다.
 	// 비어 있으면 장판만 디버그 원으로 표시한다.
-	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UParticleSystem> Fx;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UFXSystemAsset> Fx;
 	// 이펙트가 배율 1일 때 덮는 반지름. 재생 배율 = Radius / FxBaseRadius 이므로 조준 인디케이터(Radius)와 크기가 같아진다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float FxBaseRadius = 0.f;
 	// 클라이언트 전용(서버 로더는 읽지 않음, D-254). 맞은 대상 위치에 한 번 재생하는 피격 이펙트. 비어 있으면 재생하지 않는다.
 	// SC_DAMAGE.skill_id로 찾는다(D-359, 0이면 공격자의 마지막 SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 스킬). 투사체(HitShape Projectile)의 Fx는 날아가는 화살 몸체다.
-	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UParticleSystem> HitFx;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UFXSystemAsset> HitFx;
 
 	// 클라이언트 전용(서버 로더는 읽지 않음). 전투 HUD 스킬 슬롯 아이콘. 비어 있으면 키 글자만 표시한다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UTexture2D> Icon;

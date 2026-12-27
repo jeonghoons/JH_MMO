@@ -442,7 +442,7 @@ bool UMyCastComponent::ConfirmCast(uint32 Seq, int32 SkillId, float AimX, float 
 	}
 
 	// 서버가 장판 지점을 다르게 보정했으면 이펙트를 그 자리로 옮긴다.
-	if (UParticleSystemComponent* FxComp = PendingCast.FxComp.Get())
+	if (UFXSystemComponent* FxComp = PendingCast.FxComp.Get())
 	{
 		const FVector Loc = FxComp->GetComponentLocation();
 		if (FVector2D::DistSquared(FVector2D(Loc), FVector2D(AimX, AimY)) > FMath::Square(10.f))
@@ -470,7 +470,7 @@ void UMyCastComponent::UndoPendingCast()
 
 	// 이펙트
 	if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(PendingCast.FxTimer);
-	if (UParticleSystemComponent* FxComp = PendingCast.FxComp.Get()) FxComp->DestroyComponent();
+	if (UFXSystemComponent* FxComp = PendingCast.FxComp.Get()) FxComp->DestroyComponent();
 	if (PendingCast.Projectile.IsValid())
 		if (AActor* Proj = PendingCast.Projectile->Get()) Proj->Destroy();
 
