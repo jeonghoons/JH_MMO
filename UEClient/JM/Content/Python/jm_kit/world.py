@@ -2086,7 +2086,7 @@ _PIE_EXEC_PREFIX = ("t.", "r.", "sg.", "grass.", "foliage.", "jm.")
 
 # ── 범용 진입점(MCP world_step): 새 단계를 추가해도 툴셋(= 에디터 재시작)을 고치지 않는다 ──
 def run_step(name, step, args=None):
-    """step: weights / grass / material / apply_material / ground(grass → material → apply_material) / audit / probe / dress / clear_dress / check_dress / show_colliders / colliders / near / pie_pawn / pie_chars / prop_import / prop_info / lighting / pie_exec / pie_view / pie_walk / pie_revive. pie_* 단계는 args.world로 PIE 창 번호(0부터)를 고른다."""
+    """step: weights / grass / material / apply_material / ground(grass → material → apply_material) / audit / probe / dress / clear_dress / fire_fx / check_dress / show_colliders / colliders / near / pie_pawn / pie_chars / prop_import / prop_info / lighting / pie_exec / pie_view / pie_walk / pie_revive. pie_* 단계는 args.world로 PIE 창 번호(0부터)를 고른다."""
     args = args or {}
     if step.startswith("pp_"):
         # PIE 상태 읽기(2026-11-22 무기별 사전 점검 — 캡처 전 1차 판정): jm_kit.pie_probe
@@ -2177,6 +2177,12 @@ def run_step(name, step, args=None):
         return probe(name, args.get("items"))
     if step == "dress":
         return dress(name, bool(args.get("list_rocks")))
+    if step == "fire_fx":
+        # 불 이펙트만 정의대로 다시 놓기(점광원·소품은 그대로)
+        import importlib
+        from jm_kit import dungeon
+        importlib.reload(dungeon)
+        return dungeon.replace_fire_fx(name)
     if step == "clear_dress":
         return {"removed": clear_dress()}
     if step in ("prop_import", "prop_info"):

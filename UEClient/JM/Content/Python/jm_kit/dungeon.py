@@ -197,7 +197,7 @@ def clear_build(prefix=_DG):
 
 def spawn_fire(it, label, folder, ground_m=0.0):
     """점광원 하나와 (fx가 있으면) 그 자리의 불 이펙트를 놓는다. 야외 맵의 불(world.dress의 kind "fire")도 이 함수를 쓴다.
-    it: x·y·z(m, z는 ground_m 위), intensity, radius_m, color, source_cm, shadows, props(컴포넌트 프로퍼티), fx, fx_scale. 못 한 것을 목록으로 돌려준다."""
+    it: x·y·z(m, z는 ground_m 위), intensity, radius_m, color, source_cm, shadows, props(컴포넌트 프로퍼티), fx, fx_at, fx_scale. 못 한 것을 목록으로 돌려준다."""
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     notes = []
     loc = unreal.Vector(it["x"] * 100.0, it["y"] * 100.0, (ground_m + it["z"]) * 100.0)
@@ -217,17 +217,49 @@ def spawn_fire(it, label, folder, ground_m=0.0):
             c.set_editor_property(k, v)
         except Exception as ex:
             notes.append(f"{it['label']}.{k}: {ex}")
-    if it.get("fx"):
-        ps = unreal.load_asset(it["fx"])
-        if ps is None:
-            notes.append(f"이펙트 없음: {it['fx']}")
-        else:
-            e = eas.spawn_actor_from_object(ps, loc, unreal.Rotator(0, 0, 0))
-            e.set_actor_label(label + "_Fx")
-            e.set_folder_path(folder)
-            s = float(it.get("fx_scale", 1.0))
-            e.set_actor_scale3d(unreal.Vector(s, s, s))
-    return notes
+    return notes + _spawn_fire_fx(it, label, folder, ground_m)
+
+
+def _spawn_fire_fx(it, label, folder, ground_m):
+    """불 이펙트를 fx_at([x, y, z] m — 땔감 윗면, z는 ground_m 위)에 놓는다. 없으면 점광원 자리."""
+    if not it.get("fx"):
+        return []
+    asset = unreal.load_asset(it["fx"])
+    if asset is None:
+        return [f"이펙트 없음: {it['fx']}"]
+    x, y, z = it.get("fx_at") or (it["x"], it["y"], it["z"])
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    e = eas.spawn_actor_from_object(asset, unreal.Vector(x * 100.0, y * 100.0, (ground_m + z) * 100.0), unreal.Rotator(0, 0, 0))
+    e.set_actor_label(label + "_Fx")
+    e.set_folder_path(folder)
+    s = float(it.get("fx_scale", 1.0))
+    e.set_actor_scale3d(unreal.Vector(s, s, s))
+    return []
+
+
+def replace_fire_fx(name):
+    """정의의 불(던전 lights, 야외 dress의 kind "fire") 이펙트만 지우고 다시 놓는다. 점광원과 소품은 건드리지 않는다.
+    지면 높이는 이미 놓인 점광원에서 거꾸로 구한다."""
+    from jm_kit import world
+    d = world.load_def(name)
+    fires = {_DG + it["label"]: it for it in d.get("dungeon", {}).get("lights", []) if it.get("fx")}
+    fires.update({world._NA + it["label"]: it for it in d.get("dress", {}).get("items", []) if it.get("kind") == "fire" and it.get("fx")})
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    actors = {a.get_actor_label(): a for a in eas.get_all_level_actors()}
+    placed, removed, notes = 0, 0, []
+    for label, it in fires.items():
+        light = actors.get(label)
+        if light is None:
+            notes.append(f"점광원 없음: {label}")
+            continue
+        old = actors.get(label + "_Fx")
+        if old:
+            eas.destroy_actor(old)
+            removed += 1
+        failed = _spawn_fire_fx(it, label, light.get_folder_path(), light.get_actor_location().z / 100.0 - it["z"])
+        notes += failed
+        placed += not failed
+    return {"removed": removed, "placed": placed, "notes": notes}
 
 
 def build(name, only=None):
@@ -237,7 +269,8 @@ def build(name, only=None):
               — 메시의 긴 가로축을 선 방향에 맞추고 그 길이(+ gap_m) 간격으로 놓는다. 끝에서 남는 길이는 간격을 고르게 벌려 맞춘다.
     props:    메시 하나 {"label", "mesh", "x", "y", "z", "yaw", "pitch", "roll", "scale" / "width_m" / "height_m", "center"(기본 true),
               "col": {"size": [x, y, z], "shape", "off": [x, y], "z"}} — col이 있으면 숨긴 충돌 도형(윗면이 바닥 위 1m 이상이어야 함)
-    lights:   점광원 {"label", "x", "y", "z", "color": [r, g, b](0~255), "intensity", "radius_m", "shadows"(기본 false), "source_cm", "fx": 파티클 경로, "fx_scale"}"""
+    lights:   점광원 {"label", "x", "y", "z", "color": [r, g, b](0~255), "intensity", "radius_m", "shadows"(기본 false), "source_cm",
+              "fx": 이펙트 경로, "fx_at": [x, y, z](불꽃이 시작하는 자리, 없으면 점광원 자리), "fx_scale"}"""
     from jm_kit import world
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     d = world.load_def(name)

@@ -24,7 +24,10 @@ class _PropRoot(str):
 
 P = _PropRoot()
 WALL_H = 8.0
-FIRE_FX = "/Game/FX/Buff/P_Aura_Embers_Linger"   # 계속 타는 불 파티클이 없어 보유 잔불 이펙트를 쓴다(DG4d)
+FX = "/Game/FX/Env/NS_Env_Fire_"
+# 불꽃이 시작하는 자리(땔감 윗면) — 소품 바닥 가운데 기준. 횃불은 앞으로 나온 거리도 있다
+CAMPFIRE_TOP, BRAZIER_TOP = 0.382, 0.9     # 모닥불은 너비 1m, 화로는 높이 1m일 때의 높이(m)
+TORCH_HEAD = (0.137, -0.0085, 0.955)       # 높이 1m일 때 (벽에서 앞으로, 앞을 보고 왼쪽으로, 위로)
 CELL = 0.5
 
 # 걷는 사각형 (x0, x1, y0, y1)
@@ -53,15 +56,15 @@ TORCH_FRONT, STATUE_FRONT, RACK_FRONT = 90.0, 90.0, 90.0
 INWARD_YAW = {"N": 180.0, "S": 0.0, "E": -90.0, "W": 90.0}   # 방의 면에서 안쪽을 보는 방향
 
 
-def torch(props, lights, label, x, y, yaw_in, depth, fx=False):
+def torch(props, lights, label, x, y, yaw_in, depth):
     """벽걸이 횃불 + 불빛. (x, y) = 벽 가운데선 위의 점, yaw_in = 벽에서 안쪽을 보는 방향, depth = 가운데선에서 횃불 중심까지."""
     import math
     c, sn = math.cos(math.radians(yaw_in)), math.sin(math.radians(yaw_in))
     props.append({"label": "T" + label, "mesh": P + "WallTorch/SM_WallTorch", "x": x + c * depth, "y": y + sn * depth, "z": 2.1, "height_m": 1.2,
                   "yaw": yaw_in - TORCH_FRONT})
     L = {"label": "Torch_" + label, "x": x + c * (depth + 0.45), "y": y + sn * (depth + 0.45), "z": 3.45, "intensity": 30, "radius_m": 13, "color": [255, 196, 140]}
-    if fx:
-        L["fx"] = FIRE_FX
+    out, left, up = (v * 1.2 for v in TORCH_HEAD)
+    L.update(fx=FX + "Torch", fx_at=[round(x + c * (depth + out) - sn * left, 3), round(y + sn * (depth + out) + c * left, 3), round(2.1 + up, 3)], fx_scale=1.5)   # 밝은 벽 앞이라 1배는 게임 거리에서 안 보인다
     lights.append(L)
 
 
@@ -184,7 +187,7 @@ def build():
             has_door = any(r == room and s == side for r, s, c, w in DOORS)
             for frac in ((0.2, 0.8) if has_door else (0.3, 0.7)):
                 x, y = pt(side, fixed, a0 + (a1 - a0) * frac)
-                torch(props, lights, f"{room}{side}{int(frac * 10)}", x, y, INWARD_YAW[side], 0.95, fx=True)   # 석판(벽 앞 0.2m) 바깥
+                torch(props, lights, f"{room}{side}{int(frac * 10)}", x, y, INWARD_YAW[side], 0.95)   # 석판(벽 앞 0.2m) 바깥
 
     # 통로: 약 10m마다 양쪽 벽에 번갈아 기둥(벽에 반쯤 묻음)과 불빛
     for name, (x0, x1, y0, y1) in CORRIDORS.items():
@@ -215,7 +218,8 @@ def build():
         props.append({"label": f"BossBase{i}", "mesh": R + "Jungle_DiamondBase_DecoB", "x": bx + dx, "y": by + dy, "z": 0.0,
                       "col": {"size": [2.3, 2.3, 1.2]}})
         props.append({"label": f"BossBrazier{i}", "mesh": P + "Brazier/SM_Brazier", "x": bx + dx, "y": by + dy, "z": 0.75, "height_m": 1.3})
-        lights.append({"label": f"Brazier_boss{i}", "x": bx + dx, "y": by + dy, "z": 2.5, "intensity": 60, "radius_m": 18, "color": [255, 170, 100], "shadows": True, "fx": FIRE_FX})
+        lights.append({"label": f"Brazier_boss{i}", "x": bx + dx, "y": by + dy, "z": 2.5, "intensity": 60, "radius_m": 18, "color": [255, 170, 100], "shadows": True,
+                       "fx": FX + "Brazier", "fx_at": [bx + dx, by + dy, round(0.75 + 1.3 * BRAZIER_TOP, 3)]})
     props.append({"label": "BossRubble0", "mesh": R + "JungleRubblePile_A", "x": bx + 11.5, "y": by - 3.0, "z": -0.15, "yaw": 40, "col": {"size": [4.2, 3.6, 1.4], "yaw": 0}})
     props.append({"label": "BossAlcove", "mesh": R + "Aclove_Wall_Broken", "x": bx + 12.6, "y": by + 7.0, "z": 0.0, "yaw": 200, "col": {"size": [3.2, 3.2, 2.4]}})
 
@@ -241,7 +245,8 @@ def build():
 
     def brazier(label, x, y):
         props.append({"label": label, "mesh": P + "Brazier/SM_Brazier", "x": x, "y": y, "z": 0.0, "height_m": 1.3, "col": {"size": [1.1, 1.1, 1.3], "shape": "Cylinder"}})
-        lights.append({"label": "Fire_" + label, "x": x, "y": y, "z": 1.75, "intensity": 50, "radius_m": 16, "color": [255, 170, 100], "shadows": True, "fx": FIRE_FX})
+        lights.append({"label": "Fire_" + label, "x": x, "y": y, "z": 1.75, "intensity": 50, "radius_m": 16, "color": [255, 170, 100], "shadows": True,
+                       "fx": FX + "Brazier", "fx_at": [x, y, round(1.3 * BRAZIER_TOP, 3)]})
 
     def statue(label, x, y, face):
         props.append({"label": label, "mesh": P + "GuardianStatue/SM_GuardianStatue", "x": x, "y": y, "z": 0.0, "height_m": 4.6, "yaw": face - STATUE_FRONT,
@@ -310,7 +315,8 @@ def build():
     bones("BossAltarBones1", bx + 2.7, by - 11.6, 170.0)
     lights.append({"label": "BossAltar", "x": bx, "y": by - 10.4, "z": 2.0, "intensity": 25, "radius_m": 7, "color": [255, 120, 80]})
 
-    lights.append({"label": "Fire_start", "x": sx + 2.0, "y": sy + 4.5, "z": 1.0, "intensity": 45, "radius_m": 14, "color": [255, 160, 90], "shadows": True, "fx": FIRE_FX})
+    lights.append({"label": "Fire_start", "x": sx + 2.0, "y": sy + 4.5, "z": 1.0, "intensity": 45, "radius_m": 14, "color": [255, 160, 90], "shadows": True,
+                   "fx": FX + "Camp", "fx_at": [sx + 2.0, sy + 4.5, round(1.6 * CAMPFIRE_TOP, 3)]})
     return surfaces, runs, props, lights
 
 

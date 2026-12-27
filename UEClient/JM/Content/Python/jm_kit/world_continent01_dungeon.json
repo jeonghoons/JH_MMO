@@ -3408,7 +3408,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -33.614,
+     -30.19,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_startN8",
@@ -3422,7 +3428,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -33.614,
+     -21.79,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_startS3",
@@ -3436,7 +3448,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -46.386,
+     -28.81,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_startS7",
@@ -3450,7 +3468,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -46.386,
+     -23.21,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_startE3",
@@ -3464,7 +3488,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -42.81,
+     -19.614,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_startE7",
@@ -3478,7 +3508,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -37.21,
+     -19.614,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_startW3",
@@ -3492,7 +3528,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -42.79,
+     -32.386,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_startW7",
@@ -3506,7 +3548,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -37.19,
+     -32.386,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room1N3",
@@ -3520,7 +3568,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -4.614,
+     -29.99,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room1N7",
@@ -3534,7 +3588,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -4.614,
+     -21.99,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room1S2",
@@ -3548,7 +3608,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -23.386,
+     -32.01,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room1S8",
@@ -3562,7 +3628,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -23.386,
+     -20.01,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room1E2",
@@ -3576,7 +3648,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -20.01,
+     -16.614,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room1E8",
@@ -3590,7 +3668,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -8.01,
+     -16.614,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room1W3",
@@ -3604,7 +3688,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -17.99,
+     -35.386,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room1W7",
@@ -3618,7 +3708,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -9.99,
+     -35.386,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room2N2",
@@ -3632,7 +3728,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     15.386,
+     20.01,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room2N8",
@@ -3646,7 +3748,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     15.386,
+     32.01,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room2S2",
@@ -3660,7 +3768,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -3.386,
+     19.99,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room2S8",
@@ -3674,7 +3788,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -3.386,
+     31.99,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room2E3",
@@ -3688,7 +3808,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     1.99,
+     35.386,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room2E7",
@@ -3702,7 +3828,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     9.99,
+     35.386,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room2W3",
@@ -3716,7 +3848,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     2.01,
+     16.614,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_room2W7",
@@ -3730,7 +3868,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     10.01,
+     16.614,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_bossN3",
@@ -3744,7 +3888,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     47.386,
+     -29.99,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_bossN7",
@@ -3758,7 +3908,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     47.386,
+     -17.99,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_bossS3",
@@ -3772,7 +3928,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     18.614,
+     -30.01,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_bossS7",
@@ -3786,7 +3948,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     18.614,
+     -18.01,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_bossE2",
@@ -3800,7 +3968,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     23.99,
+     -9.614,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_bossE8",
@@ -3814,7 +3988,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     41.99,
+     -9.614,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_bossW3",
@@ -3828,7 +4008,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     27.01,
+     -38.386,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_bossW7",
@@ -3842,7 +4028,13 @@
      196,
      140
     ],
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     39.01,
+     -38.386,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_c10",
@@ -3855,7 +4047,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -28.49,
+     -29.086,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_a_east0",
@@ -3868,7 +4067,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -17.086,
+     -9.06,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_a_east1",
@@ -3881,7 +4087,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -10.914,
+     0.06,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_a_east2",
@@ -3894,7 +4107,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -17.086,
+     9.14,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_a_east3",
@@ -3907,7 +4127,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -10.914,
+     18.26,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_a_east4",
@@ -3920,7 +4147,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -17.086,
+     27.34,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_a_north0",
@@ -3933,7 +4167,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     -7.24,
+     22.914,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_b_north0",
@@ -3946,7 +4187,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     23.535,
+     22.914,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_b_north1",
@@ -3959,7 +4207,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     33.765,
+     29.086,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_b_west0",
@@ -3972,7 +4227,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     29.914,
+     -1.36,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_b_west1",
@@ -3985,7 +4247,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     36.086,
+     9.16,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Torch_b_west2",
@@ -3998,7 +4267,14 @@
      255,
      196,
      140
-    ]
+    ],
+    "fx": "/Game/FX/Env/NS_Env_Fire_Torch",
+    "fx_at": [
+     29.914,
+     19.64,
+     3.246
+    ],
+    "fx_scale": 1.5
    },
    {
     "label": "Brazier_boss0",
@@ -4013,7 +4289,12 @@
      100
     ],
     "shadows": true,
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Brazier",
+    "fx_at": [
+     23.5,
+     -33.5,
+     1.92
+    ]
    },
    {
     "label": "Brazier_boss1",
@@ -4028,7 +4309,12 @@
      100
     ],
     "shadows": true,
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Brazier",
+    "fx_at": [
+     23.5,
+     -14.5,
+     1.92
+    ]
    },
    {
     "label": "Brazier_boss2",
@@ -4043,7 +4329,12 @@
      100
     ],
     "shadows": true,
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Brazier",
+    "fx_at": [
+     42.5,
+     -33.5,
+     1.92
+    ]
    },
    {
     "label": "Brazier_boss3",
@@ -4058,7 +4349,12 @@
      100
     ],
     "shadows": true,
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Brazier",
+    "fx_at": [
+     42.5,
+     -14.5,
+     1.92
+    ]
    },
    {
     "label": "Fire_R1_Brazier",
@@ -4073,7 +4369,12 @@
      100
     ],
     "shadows": true,
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Brazier",
+    "fx_at": [
+     -6.5,
+     -18.5,
+     1.17
+    ]
    },
    {
     "label": "Fire_R2_Brazier",
@@ -4088,7 +4389,12 @@
      100
     ],
     "shadows": true,
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Brazier",
+    "fx_at": [
+     -1.4000000000000004,
+     33.5,
+     1.17
+    ]
    },
    {
     "label": "Lamp_start",
@@ -4155,7 +4461,12 @@
      90
     ],
     "shadows": true,
-    "fx": "/Game/FX/Buff/P_Aura_Embers_Linger"
+    "fx": "/Game/FX/Env/NS_Env_Fire_Camp",
+    "fx_at": [
+     -38.0,
+     -21.5,
+     0.611
+    ]
    }
   ]
  },
@@ -4193,8 +4504,16 @@
     "radius_cm": 250,
     "max_count": 2,
     "points": [
-     {"id": 1, "x": -15.189793100042287, "y": -28.692808136895245},
-     {"id": 2, "x": -17.33963275685865, "y": -21.86166565227287}
+     {
+      "id": 1,
+      "x": -15.189793100042287,
+      "y": -28.692808136895245
+     },
+     {
+      "id": 2,
+      "x": -17.33963275685865,
+      "y": -21.86166565227287
+     }
     ]
    },
    {
@@ -4252,7 +4571,11 @@
     "radius_cm": 200,
     "max_count": 1,
     "points": [
-     {"id": 6, "x": 32.53855183933738, "y": -23.803775677362946}
+     {
+      "id": 6,
+      "x": 32.53855183933738,
+      "y": -23.803775677362946
+     }
     ]
    }
   ]
