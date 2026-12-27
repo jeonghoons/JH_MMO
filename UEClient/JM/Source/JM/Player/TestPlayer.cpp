@@ -345,11 +345,13 @@ void ATestPlayer::TestFx(const FString& Name)
 
 	static const TCHAR* Categories[] = { TEXT("Life"), TEXT("Buff"), TEXT("Cast"), TEXT("Hit"), TEXT("AoE"), TEXT("Trail"), TEXT("Proj") };
 	UFXSystemAsset* Template = nullptr;
+	bool bHitFx = false;
 	for (const TCHAR* Category : Categories)
 	{
 		const FString PackagePath = FString::Printf(TEXT("/Game/FX/%s/%s"), Category, *Name);
 		if (!FPackageName::DoesPackageExist(PackagePath)) continue;
 		Template = LoadObject<UFXSystemAsset>(nullptr, *FString::Printf(TEXT("%s.%s"), *PackagePath, *Name));
+		bHitFx = FCString::Strcmp(Category, TEXT("Hit")) == 0;
 		if (Template) break;
 	}
 	if (Template == nullptr)
@@ -360,7 +362,9 @@ void ATestPlayer::TestFx(const FString& Name)
 	}
 
 	// Attach to the body mesh so bone/socket emitters read the mannequin bones (attach-parent fallback).
-	UFXSystemComponent* Comp = JMFx::SpawnAttached(Template, GetMesh(), EAttachLocation::SnapToTarget, true);
+	// 피격 이펙트는 게임(UJMFxManager::SpawnHitFx)처럼 몸 가운데에서 재생한다
+	UFXSystemComponent* Comp = bHitFx ? JMFx::SpawnAtLocation(GetWorld(), Template, GetActorLocation(), GetActorRotation())
+		: JMFx::SpawnAttached(Template, GetMesh(), EAttachLocation::SnapToTarget, true);
 	if (Comp) TestFxComponents.Add(Comp);
 	UE_LOG(LogJMPlayer, Log, TEXT("TestFx: %s %s"), *Name, Comp ? TEXT("spawned") : TEXT("spawn failed"));
 }
@@ -641,7 +645,7 @@ float ATestPlayer::PlayPatternSkill(ANpcCharacter* Npc, int32 SkillId, EMonsterS
 	if (!BuildPreviewTelegraph(Npc, *Skill, Aim, TargetCount, AimYaw, Telegraph)) return 0.f;
 
 	// ↓ UJMObjectManager::HandleMonsterAttack(경고 패턴 분기)과 같은 함수·순서다 — 그쪽을 고치면 여기도 맞춘다
-	if (UJMFxManager* Fx = GetGameInstance()->GetSubsystem<UJMFxManager>()) Fx->ShowTelegraph(Id, Npc, Telegraph);
+	if (UJMFxManager* Fx = GetGameInstance()->GetSubsystem<UJMFxManager>()) Fx->ShowTelegraph(Id, Npc, Telegraph, Skill);
 	const TWeakObjectPtr<ANpcCharacter> Weak(Npc);
 	const float TelegraphSec = Telegraph.TelegraphMs / 1000.f;
 	if (Telegraph.bRect && Telegraph.DashMs > 0)

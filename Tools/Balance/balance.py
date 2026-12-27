@@ -88,11 +88,11 @@ SKILL_SHAPE = {
     2001: dict(TargetingType="Targeted", HitShape="Sector", CastRange=250, Radius=190, Angle=180),
     2002: dict(TargetingType="NonTargeted", HitShape="Sector", CastRange=0, Radius=250, Angle=180, AimMaxMs=0,
                Montage=_ANIM + "OneHandSword/AM_OneHandSword_Skill1.AM_OneHandSword_Skill1", Icon="/Game/UI/Icons/Skill/T_Icon_Skill_2002.T_Icon_Skill_2002",
-               Fx="/Game/FX/AoE/P_AoE_Burst_Fire.P_AoE_Burst_Fire", FxBaseRadius=220),   # SK2 FX 후보 시트 B(사용자 선택) — bb 440 / 2
+               Fx="/Game/FX/AoE/NS_AoE_Slash_Sword.NS_AoE_Slash_Sword", FxBaseRadius=250),   # 베기 끝이 250cm(판정 반지름)·앞 180도에서 멈추게 만든 이펙트
     2003: dict(TargetingType="NonTargeted", HitShape="Sector", CastRange=0, Radius=300, Angle=360, AimMaxMs=0,
                Montage=_ANIM + "OneHandSword/AM_OneHandSword_Skill2.AM_OneHandSword_Skill2",
                # 옛 2002(도약 내려찍기)의 외형을 그대로 가져옴
-               Fx="/Game/FX/AoE/P_AoE_Rock_Land.P_AoE_Rock_Land", FxBaseRadius=650,   # SK2 FX 후보 시트 B(사용자 선택) — bb 1300 / 2
+               Fx="/Game/FX/AoE/NS_AoE_Slam_Sword.NS_AoE_Slam_Sword", FxBaseRadius=300,   # 고리 끝이 300cm(판정 반지름)에서 멈추게 만든 이펙트
                HitFx="/Game/FX/Hit/P_Hit_Slash_Heavy.P_Hit_Slash_Heavy",
                Icon="/Game/UI/Icons/Skill/T_Icon_Skill_2003.T_Icon_Skill_2003"),
     3002: dict(AimMaxMs=10000, Icon="/Game/UI/Icons/Skill/T_Icon_Skill_3002.T_Icon_Skill_3002"),
@@ -104,7 +104,7 @@ SKILL_SHAPE = {
                Montage=_ANIM + "Bow/AM_Bow_Skill1.AM_Bow_Skill1", Icon="/Game/UI/Icons/Skill/T_Icon_Skill_3003.T_Icon_Skill_3003"),
     4001: dict(TargetingType="Targeted", HitShape="Sector", CastRange=350, Radius=230, Angle=180),
     4002: dict(TargetingType="NonTargeted", HitShape="Sector", CastRange=0, Radius=350, Angle=270, AimMaxMs=0,
-               Fx="/Game/FX/AoE/P_AoE_Burst_Fire.P_AoE_Burst_Fire", FxBaseRadius=220, Icon="/Game/UI/Icons/Skill/T_Icon_Skill_4002.T_Icon_Skill_4002"),   # SK2 FX 후보 시트 B(사용자 선택)
+               Fx="/Game/FX/AoE/NS_AoE_Slash_GreatSword.NS_AoE_Slash_GreatSword", FxBaseRadius=350, Icon="/Game/UI/Icons/Skill/T_Icon_Skill_4002.T_Icon_Skill_4002"),   # 베기 끝이 350cm(판정 반지름)·270도에서 멈추게 만든 이펙트
     4003: dict(TargetingType="NonTargeted", HitShape="Sector", CastRange=0, Radius=450, Angle=360, AimMaxMs=0,
                Montage=_ANIM + "TwoHandSword/AM_TwoHandSword_Skill2.AM_TwoHandSword_Skill2",
                Fx="/Game/FX/AoE/NS_AoE_Slam_Earth.NS_AoE_Slam_Earth", FxBaseRadius=450,   # 고리·균열 끝이 450cm(판정 반지름)에서 멈추게 만든 이펙트
@@ -128,7 +128,8 @@ SKILL_ASSET_FILL = {
     1001: {"HitFx": "/Game/FX/Hit/P_Hit_Blunt.P_Hit_Blunt"},     # 맨손: 피격자 위치 1회
     2001: {"HitFx": "/Game/FX/Hit/P_Hit_Slash.P_Hit_Slash"},     # 검 기본 공격
     3001: {"HitFx": "/Game/FX/Hit/P_Hit_Arrow.P_Hit_Arrow",      # 활 기본 공격: 맞은 자리
-           "Fx": "/Game/FX/Proj/P_Proj_Arrow.P_Proj_Arrow"},     # 화살 액터
+           "Fx": "/Game/FX/Proj/P_Proj_Arrow.P_Proj_Arrow",      # 화살의 빛과 꼬리
+           "ProjMesh": "/Game/Equipment/_Shared/SM_Arrow.SM_Arrow"},     # 화살 몸체
     # D-268(2026-11-22 무기별 사전 점검): 스킬1 피격·광역 이펙트 — FX_CATALOG 채택분 중 뜻·구분·재생 길이 기준으로 고름
     2002: {"HitFx": "/Game/FX/Hit/P_Hit_Slash_Heavy.P_Hit_Slash_Heavy"},   # 검 강타격 — 스킬 피격(FX_REVIEW 12)
     3002: {"HitFx": "/Game/FX/Hit/P_Hit_Arrow_Light.P_Hit_Arrow_Light"},   # 화살 명중 경량 — 장판 틱

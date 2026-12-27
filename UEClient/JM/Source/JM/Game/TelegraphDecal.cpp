@@ -1,7 +1,10 @@
 ﻿#include "Game/TelegraphDecal.h"
+#include "Game/FxSpawn.h"
 #include "Components/DecalComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/World.h"
+#include "Particles/ParticleSystemComponent.h"
+#include "TimerManager.h"
 
 ATelegraphDecal::ATelegraphDecal()
 {
@@ -43,11 +46,41 @@ void ATelegraphDecal::Init(UMaterialInterface* Material, const TArray<FTelegraph
 		Mid->SetScalarParameterValue(TEXT("Fill"), 0.001f);
 		Decals.Add(Decal);
 		Mids.Add(Mid);
+		ImpactPoints.Emplace(FRotator(0.f, S.bRect ? S.Yaw : 0.f, 0.f), S.Center);
 	}
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	FillStart = Now;
 	FillEnd = Now + FMath::Max(FillSec, 0.05f);
 	if (Decals.Num() == 0) Destroy();
+}
+
+void ATelegraphDecal::SetImpactFx(UFXSystemAsset* Fx, float Scale, AActor* DashOwner, float DashSec)
+{
+	ImpactFx = Fx;
+	ImpactScale = Scale;
+	ImpactDashOwner = DashOwner;
+	ImpactDashSec = DashSec;
+}
+
+void ATelegraphDecal::PlayImpactFx()
+{
+	UFXSystemAsset* Fx = ImpactFx;
+	ImpactFx = nullptr;
+	UWorld* World = GetWorld();
+	if (Fx == nullptr || World == nullptr) return;
+
+	if (ImpactDashSec > 0.f)
+	{
+		AActor* DashOwner = ImpactDashOwner.Get();
+		UFXSystemComponent* FxComp = DashOwner ? JMFx::SpawnAttached(Fx, DashOwner->GetRootComponent(), EAttachLocation::KeepRelativeOffset, /*bAutoDestroy*/ true) : nullptr;
+		if (FxComp == nullptr) return;
+		FxComp->SetRelativeLocation(FVector(0.f, 0.f, -DashOwner->GetSimpleCollisionHalfHeight()));
+		FTimerHandle Handle;
+		World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(FxComp, [FxComp]() { FxComp->Deactivate(); }), ImpactDashSec, false);
+		return;
+	}
+	for (const FTransform& Point : ImpactPoints)
+		JMFx::SpawnAtLocation(World, Fx, Point.GetLocation(), Point.Rotator(), ImpactScale);
 }
 
 void ATelegraphDecal::Tick(float DeltaTime)
@@ -57,5 +90,6 @@ void ATelegraphDecal::Tick(float DeltaTime)
 	const float Alpha = static_cast<float>((Now - FillStart) / FMath::Max(FillEnd - FillStart, 0.01));
 	for (UMaterialInstanceDynamic* Mid : Mids)
 		if (Mid) Mid->SetScalarParameterValue(TEXT("Fill"), FMath::Clamp(Alpha, 0.001f, 1.f));
+	if (ImpactFx && Now >= FillEnd) PlayImpactFx();
 	if (Now > FillEnd + 0.15) Destroy();   // 판정 순간 꽉 찬 모습을 잠깐 보여 주고 끈다
 }

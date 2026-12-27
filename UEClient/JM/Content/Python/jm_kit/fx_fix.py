@@ -16,7 +16,7 @@
 Emitters·LODLevels·Modules는 EditAnywhere가 아니라 Python get_editor_property로 읽을 수 없다(2026-11-12 확인: "protected and cannot be read",
 Cascade 클래스는 unreal 모듈에 타입도 없음). 구조 읽기·이미터 삭제·켬/끔·모듈 꺼내기는 C++ UFxEditLibrary(JMEditorTools)가 하고,
 메시(TypeDataMesh.mesh)는 여기서 set_editor_property로 고치지만, 본 모듈 프로퍼티는 Python 래퍼가 못 찾아 C++ EditBones로 한다.
-- set_trail_notify(): 몽타주에 AnimNotifyState_Trail(FX_Weapon_Bottom→Top)을 달아 TRAIL 계열을 실제 공격 동작으로 확인한다(C++ SetTrailNotify).
+- set_trail_notify(): 몽타주에 나이아가라 검 궤적(AnimNotifyState_WeaponTrail, FX_Weapon_Bottom→Top)을 단다(C++ SetTrailNotify).
 편집 뒤 `jm_kit.fx_sheet`로 다시 찍어 확인한다.
 """
 import json
@@ -82,6 +82,8 @@ def _flatten_emitter(e, bones_ok):
     out["duration"] = round(req.get("duration", 0.0), 3)
     out["loops"] = req.get("loops")
     out["modules"] = [m["class"] for m in l0["modules"] if m["class"] != l0.get("type_data")]
+    # 모듈 값은 ObjectTools가 "<에셋 경로>.<에셋 이름>:<모듈 이름>"으로 읽고 고친다
+    out["module_objects"] = [[m["object"] for m in l["modules"]] for l in lods]
     disabled = [m["class"] for m in l0["modules"] if not m.get("enabled", True)]
     if disabled:
         out["modules_disabled"] = disabled
@@ -230,9 +232,9 @@ def weapon_socket_points(item_key="00_OneHandSword", body="M", fracs=(0.22, 1.0)
 
 
 def set_trail_notify(montage_path, key, start_sec=0.0, duration_sec=0.0, remove=False):
-    """몽타주의 Trail 노티파이를 모두 지우고 key 파티클로 하나 단다(remove=True면 지우기만). duration 0이면 몽타주 끝까지."""
-    ps = None if remove else unreal.load_asset(_resolve(key))
-    if not remove and ps is None:
+    """몽타주의 검 궤적 노티파이를 모두 지우고 key 나이아가라로 하나 단다(remove=True면 지우기만). duration 0이면 몽타주 끝까지."""
+    system = None if remove else unreal.load_asset(_resolve(key))
+    if not remove and system is None:
         raise RuntimeError(f"FX 로드 실패: {key}")
     dur = float(duration_sec) if duration_sec and duration_sec > 0 else 1e6
-    return str(_lib().set_trail_notify(montage_path, ps, float(start_sec), dur, unreal.Name(TRAIL_SOCKETS[0]), unreal.Name(TRAIL_SOCKETS[1]), bool(remove)))
+    return str(_lib().set_trail_notify(montage_path, system, float(start_sec), dur, unreal.Name(TRAIL_SOCKETS[0]), unreal.Name(TRAIL_SOCKETS[1]), bool(remove)))

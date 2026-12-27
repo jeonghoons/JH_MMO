@@ -126,6 +126,10 @@ Mixamo 동작은 에디터를 켜고 PIE·Simulate를 끈 채 아래 순서로 �
 - 데칼 렌더러의 `DecalSize`는 X가 투영 깊이입니다.
 - `HighResShot`으로 연속 촬영하면 기록이 게임 시간보다 훨씬 오래 걸립니다. `pp_rec_read`의 `running`이 false가 되고 `pp_probe`의 `time_s`가 앞 이펙트 수명만큼 지난 뒤 다음을 찍습니다. 빠지면 앞 이펙트가 다음 화면에 섞입니다.
 
+### Cascade
+
+- 모듈 값은 `KitTools.fx_inspect`의 `module_objects`로 모듈 이름을 찾아 `ObjectTools.set_properties`로 고칩니다. 분포 객체(`constant`·`min`·`max`)만 고치면 미리 구운 표가 그대로라 옛 값으로 재생되므로, 모듈의 `table` 값도 함께 고칩니다.
+
 ### UE Python
 
 - Python `unreal.Rotator`의 위치 인자 순서는 (roll, pitch, yaw)이므로 이름으로 넘깁니다.

@@ -4,6 +4,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "FxEditLibrary.generated.h"
 
+class UNiagaraSystem;
 class UParticleSystem;
 
 // FX 라이브러리 손질용 Cascade 편집 도우미(에디터 전용).
@@ -44,9 +45,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "JM|FxEdit")
 	static FString EditBones(UParticleSystem* System, const FString& Emitter, const FString& Mode, const TArray<FString>& Names, const TArray<FString>& NewNames);
 
-	// 몽타주의 AnimNotifyState_Trail을 전부 지우고(bRemoveOnly면 여기까지) StartSec~+DurationSec에 하나 단다(PSTemplate·소켓 2개). 저장까지. 결과 문구.
+	// 몽타주의 검 궤적 노티파이(WeaponTrail, 옛 Cascade Trail)를 전부 지우고(bRemoveOnly면 여기까지) StartSec~+DurationSec에 WeaponTrail을 하나 단다. 저장까지. 결과 문구.
 	UFUNCTION(BlueprintCallable, Category = "JM|FxEdit")
-	static FString SetTrailNotify(const FString& MontagePath, UParticleSystem* Template, float StartSec, float DurationSec, FName FirstSocket, FName SecondSocket, bool bRemoveOnly);
+	static FString SetTrailNotify(const FString& MontagePath, UNiagaraSystem* System, float StartSec, float DurationSec, FName BottomSocket, FName TopSocket, bool bRemoveOnly);
 
 private:
 	static int32 FindEmitter(UParticleSystem* System, const FString& Emitter, FString& OutError);

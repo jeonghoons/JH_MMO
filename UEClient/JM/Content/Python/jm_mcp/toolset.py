@@ -296,14 +296,14 @@ class KitTools(unreal.ToolsetDefinition):
     @staticmethod
     def fx_trail_notify(montage_path: str, fx_key: str | None = None, start_sec: float | None = None, duration_sec: float | None = None,
                         remove: bool | None = None) -> str:
-        """몽타주의 AnimNotifyState_Trail을 모두 지우고 fx_key 파티클로 하나 단다(jm_kit.fx_fix.set_trail_notify, 소켓 FX_Weapon_Bottom→Top). TRAIL 확인용.
+        """몽타주의 검 궤적 노티파이를 모두 지우고 fx_key 나이아가라로 하나 단다(jm_kit.fx_fix.set_trail_notify, 소켓 FX_Weapon_Bottom→Top, 칼끝 위치는 User.BladeTip으로 넘어감).
 
         Args:
             montage_path: 몽타주 경로(예 /Game/Character/Mannequin/Anims/OneHandSword/AM_OneHandSword_Attack).
-            fx_key: FX 이름 또는 경로(예 P_Trail_Sword_Basic). remove면 생략.
+            fx_key: 나이아가라 이름 또는 경로(예 /Game/FX/Trail/NS_Trail_Sword). remove면 생략.
             start_sec: 시작 초(기본 0).
             duration_sec: 길이 초(기본 0 = 끝까지).
-            remove: True면 Trail 노티파이 제거만.
+            remove: True면 궤적 노티파이 제거만.
 
         Returns:
             결과 문구.

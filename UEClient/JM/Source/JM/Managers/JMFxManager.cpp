@@ -33,7 +33,7 @@ void UJMFxManager::Clear()
 	Telegraphs.Empty();
 }
 
-void UJMFxManager::ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attacker, const FMonsterTelegraphInfo& Telegraph)
+void UJMFxManager::ShowTelegraph(int32 AttackerId, AJMCharacterBase* Attacker, const FMonsterTelegraphInfo& Telegraph, const FSkillTableRow* Skill)
 {
 	UWorld* World = GetWorld();
 	if (World == nullptr || Telegraph.TelegraphMs <= 0) return;
@@ -98,6 +98,11 @@ void UJMFxManager::ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attac
 	ATelegraphDecal* Decal = World->SpawnActor<ATelegraphDecal>(ATelegraphDecal::StaticClass(), FTransform(Shapes[0].Center), Params);
 	if (Decal == nullptr) return;
 	Decal->Init(TelegraphMaterial, Shapes, Telegraph.TelegraphMs / 1000.f);
+	if (UFXSystemAsset* ImpactFx = Skill && !Skill->Fx.IsNull() ? Skill->Fx.LoadSynchronous() : nullptr)
+	{
+		const float Scale = !Telegraph.bRect && Skill->FxBaseRadius > 0.f ? Telegraph.Radius / Skill->FxBaseRadius : 1.f;
+		Decal->SetImpactFx(ImpactFx, Scale, Attacker, Telegraph.bRect ? Telegraph.DashMs / 1000.f : 0.f);
+	}
 	TArray<TWeakObjectPtr<ATelegraphDecal>>& List = Telegraphs.FindOrAdd(AttackerId);
 	List.RemoveAll([](const TWeakObjectPtr<ATelegraphDecal>& D) { return !D.IsValid(); });
 	List.Add(Decal);
@@ -271,12 +276,15 @@ void UJMFxManager::SpawnSkillFx(AJMCharacterBase* Attacker, const FSkillTableRow
 			if (const UJMObjectManager* ObjectManager = GetObjectManager()) WeakTarget = ObjectManager->FindObject(TargetId);
 		}
 		TWeakObjectPtr<UFXSystemAsset> WeakFx = Fx;
+		TWeakObjectPtr<UStaticMesh> WeakMesh = Skill.ProjMesh.IsNull() ? nullptr : Skill.ProjMesh.LoadSynchronous();
+		const float MeshScale = Skill.ProjMeshScale;
 		const float Speed = Skill.ProjSpeed;
 		const float MaxRange = FMath::Max(Skill.Range, Skill.CastRange) * 1.2f + 100.f;
-		auto Launch = [WeakAttacker, WeakTarget, WeakFx, AimYaw, Speed, MaxRange, OutProjectile]()
+		auto Launch = [WeakAttacker, WeakTarget, WeakFx, WeakMesh, MeshScale, AimYaw, Speed, MaxRange, OutProjectile]()
 			{
 				if (!WeakAttacker.IsValid() || !WeakFx.IsValid()) return;
 				AProjectileFx* Proj = AProjectileFx::Launch(WeakAttacker.Get(), WeakTarget.Get(), WeakFx.Get(), AimYaw, Speed, MaxRange);
+				if (Proj && WeakMesh.IsValid()) Proj->AttachMesh(WeakMesh.Get(), MeshScale, MeshScale, /*GrowSec*/ 0.f, /*WidthCm*/ 0.f);
 				if (Proj && OutProjectile.IsValid()) *OutProjectile = Proj;
 			};
 

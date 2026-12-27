@@ -52,6 +52,7 @@ private:
 	float MeshGrowSec = 0.f;
 	float MeshWidthMul = 1.f;     // 굵기 배율 ÷ 길이 배율(판정 폭 ÷ (메시 폭 × 최종 배율))
 	float MeshFrontX = 0.f;       // 메시 로컬 앞끝 X(배율 1)
+	bool bMeshAlongZ = false;       // 화살처럼 길이가 Z축이고 촉이 -Z인 메시(눕혀서 싣는다)
 	void ApplyMeshScale(float LenScale);
 	float Age = 0.f;
 

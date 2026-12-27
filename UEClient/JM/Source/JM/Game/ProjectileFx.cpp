@@ -22,6 +22,8 @@ namespace
 	constexpr float GroundFollowInterpSpeed = 12.f;
 	constexpr float GroundTraceUpCm = 300.f;
 	constexpr float GroundTraceDownCm = 2000.f;
+	// 높이가 앞뒤 길이의 이 배를 넘으면 세워 만든 긴 메시(화살)로 본다. 바위처럼 둥근 메시는 돌리지 않는다
+	constexpr float LongMeshRatio = 4.f;
 }
 
 AProjectileFx::AProjectileFx()
@@ -94,7 +96,9 @@ void AProjectileFx::AttachMesh(UStaticMesh* Mesh, float StartScale, float EndSca
 	MeshEndScale = EndScale;
 	MeshGrowSec = FMath::Max(0.f, GrowSec);
 	const FBoxSphereBounds Bounds = Mesh->GetBounds();
-	MeshFrontX = Bounds.Origin.X + Bounds.BoxExtent.X;
+	bMeshAlongZ = Bounds.BoxExtent.Z > Bounds.BoxExtent.X * LongMeshRatio;
+	if (bMeshAlongZ) MeshComp->SetRelativeRotation(FRotator(90.f, 0.f, 0.f));   // -Z(촉)가 진행 방향(+X)을 보게
+	MeshFrontX = bMeshAlongZ ? Bounds.BoxExtent.Z - Bounds.Origin.Z : Bounds.Origin.X + Bounds.BoxExtent.X;
 	const float MeshWidth = Bounds.BoxExtent.Y * 2.f;
 	MeshWidthMul = (WidthCm > 0.f && MeshWidth > 0.f && MeshEndScale > 0.f) ? WidthCm / (MeshWidth * MeshEndScale) : 1.f;
 	ApplyMeshScale(MeshGrowSec > 0.f ? MeshStartScale : MeshEndScale);
@@ -104,7 +108,7 @@ void AProjectileFx::ApplyMeshScale(float LenScale)
 {
 	if (MeshComp == nullptr) return;
 	const float Thick = LenScale * MeshWidthMul;
-	MeshComp->SetRelativeScale3D(FVector(LenScale, Thick, Thick));
+	MeshComp->SetRelativeScale3D(bMeshAlongZ ? FVector(Thick, Thick, LenScale) : FVector(LenScale, Thick, Thick));
 	// 화살 앞끝 = 액터 위치(서버 판정점). 원점이 가운데인 메시는 길이의 반(150cm)만큼 앞서 보였다(FP1 D-288)
 	MeshComp->SetRelativeLocation(FVector(-MeshFrontX * LenScale, 0.f, 0.f));
 }

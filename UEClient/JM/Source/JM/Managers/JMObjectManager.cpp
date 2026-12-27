@@ -516,7 +516,9 @@ void UJMObjectManager::HandleMonsterAttack(int32 AttackerId, int32 SkillId, int3
 	// 경고 패턴(보스 전투, D-338): 판정은 경고가 끝나는 순간(서버). 경고 칸은 바로 그리고 시전 방향으로 돌린다
 	TObjectPtr<AJMCharacterBase>* FoundActor = Objects.Find(AttackerId);
 	AJMCharacterBase* Attacker = FoundActor ? FoundActor->Get() : nullptr;
-	if (UJMFxManager* Fx = GetFxManager()) Fx->ShowTelegraph(AttackerId, Attacker, Telegraph);
+	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	const FSkillTableRow* Row = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
+	if (UJMFxManager* Fx = GetFxManager()) Fx->ShowTelegraph(AttackerId, Attacker, Telegraph, Row);
 	if (Attacker)
 	{
 		Attacker->FaceYaw(AimYaw);
@@ -525,8 +527,6 @@ void UJMObjectManager::HandleMonsterAttack(int32 AttackerId, int32 SkillId, int3
 	}
 
 	// 몽타주의 타격 순간(HitDelayMs)이 경고 끝에 오게 늦춰 건다. 그 사이 시전자가 사라지면 PlayAttack이 아무것도 하지 않는다
-	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
-	const FSkillTableRow* Row = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
 	const float DelaySec = Row ? FMath::Max(0, Telegraph.TelegraphMs - Row->HitDelayMs) / 1000.f : 0.f;
 	if (DelaySec <= 0.f || GetWorld() == nullptr)
 	{

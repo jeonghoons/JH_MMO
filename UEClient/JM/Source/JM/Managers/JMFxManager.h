@@ -38,14 +38,15 @@ public:
 	// Room이 바뀌거나 오브젝트를 모두 비울 때 옛 공격자의 기록과 경고 표시를 버린다(UJMObjectManager::ClearObjects·HandleRoomChange가 부른다).
 	void Clear();
 	// 몬스터 경고 패턴(보스 전투, D-338): 경고 칸을 바닥에 그린다. 원은 지점마다, 돌진은 서버가 마지막으로 보낸 시전자 위치에서 끝점까지. 바닥 높이는 지점마다 아래로 찾는다
-	void ShowTelegraph(int32 AttackerId, const AJMCharacterBase* Attacker, const FMonsterTelegraphInfo& Telegraph);
+	// Skill에 이펙트가 있으면 경고가 끝나는 순간 함께 재생한다(null이면 경고만).
+	void ShowTelegraph(int32 AttackerId, AJMCharacterBase* Attacker, const FMonsterTelegraphInfo& Telegraph, const FSkillTableRow* Skill);
 	// 시전자가 죽거나 시야에서 사라지면 그 경고를 지운다(서버도 판정하지 않음)
 	void CancelTelegraphs(int32 AttackerId);
 	// 바닥 표시 데칼(몬스터 경고·내 범위 표시)이 캐릭터 몸에 칠해지지 않게 한다. 장비 메시는 장착 때, 새 캐릭터는 스폰 때 생기므로 표시할 때마다 부른다
 	static void StopCharactersReceivingDecals(UWorld* World);
 
 	// SkillTable의 Fx를 HitShape에 맞춰 재생한다. 장판은 조준 지점에 DurationMs 동안, 부채꼴·직선은 타격 시점에 시전자 발밑에서 1회,
-	// 투사체는 타격 시점(HitDelayMs = 시위를 놓는 순간)에 화살 연출(AProjectileFx)을 TargetId 쪽으로 ProjSpeed로 날린다(D-254 — 판정은 서버).
+	// 투사체는 타격 시점(HitDelayMs = 시위를 놓는 순간)에 화살 연출(AProjectileFx)을 TargetId 쪽으로 ProjSpeed로 날린다(D-254 — 판정은 서버). ProjMesh가 있으면 함께 싣는다.
 	// OutComp·OutTimer(CP1): 내 캐릭터가 먼저 시작한 이펙트를 거부 때 지울 수 있게 장판 컴포넌트와 타이머(장판 끄기 또는 타격 시점 대기)를 돌려준다.
 	// 느린 관통 투사체(Pierce, SK2 D-278)는 대상 없이 AimYaw 방향으로 Range까지 날리고 ProjMesh가 있으면 함께 싣는다.
 	// OutProjectile: 타격 시점에 만든 투사체 연출 액터를 담는다(거부 때 지움 — 타이머가 이미 돈 뒤의 거부 대비).

@@ -75,7 +75,7 @@ struct FSkillTableRow : public FTableRowBase
 	// 클라이언트 전용(서버 로더는 읽지 않음). 전투 HUD 스킬 슬롯 아이콘. 비어 있으면 키 글자만 표시한다.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UTexture2D> Icon;
 
-	// 클라이언트 전용(SK2, D-278). 투사체 연출(AProjectileFx)에 싣는 메시(예: 3003 빛의 화살). 비어 있으면 Fx 파티클만 날아간다.
+	// 클라이언트 전용(SK2, D-278). 투사체 연출(AProjectileFx)에 싣는 메시(예: 3001 화살, 9006 바위). 비어 있으면 Fx 파티클만 날아간다.
 	// 크기: 활에서 나갈 때 ProjStartScale에서 ProjGrowMs 동안 ProjMeshScale까지 커진다(일반 화살 크기 → 판정 폭에 맞는 크기).
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UStaticMesh> ProjMesh;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ProjMeshScale = 1.f;

@@ -2,10 +2,12 @@
 
 #include "Animation/AnimMontage.h"
 #include "Animation/AnimNotifies/AnimNotifyState_Trail.h"
+#include "../JM/Animation/AnimNotifyState_WeaponTrail.h"
 #include "Dom/JsonObject.h"
 #include "EditorAssetLibrary.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
+#include "NiagaraSystem.h"
 #include "Particles/Location/ParticleModuleLocationBoneSocket.h"
 #include "Particles/Location/ParticleModuleLocationSkelVertSurface.h"
 #include "Particles/Material/ParticleModuleMeshMaterial.h"
@@ -407,23 +409,24 @@ FString UFxEditLibrary::EditBones(UParticleSystem* System, const FString& Emitte
 	return Out;
 }
 
-FString UFxEditLibrary::SetTrailNotify(const FString& MontagePath, UParticleSystem* Template, float StartSec, float DurationSec, FName FirstSocket, FName SecondSocket, bool bRemoveOnly)
+FString UFxEditLibrary::SetTrailNotify(const FString& MontagePath, UNiagaraSystem* System, float StartSec, float DurationSec, FName BottomSocket, FName TopSocket, bool bRemoveOnly)
 {
 	UAnimMontage* Montage = LoadObject<UAnimMontage>(nullptr, *MontagePath);
 	if (!Montage) return TEXT("실패: 몽타주 없음 ") + MontagePath;
-	if (!bRemoveOnly && !Template) return TEXT("실패: Template(ParticleSystem)이 없음");
+	if (!bRemoveOnly && !System) return TEXT("실패: 나이아가라 시스템이 없음");
 
 	Montage->Modify();
 	int32 Removed = 0;
 	for (int32 i = Montage->Notifies.Num() - 1; i >= 0; --i)
 	{
-		if (Montage->Notifies[i].NotifyStateClass && Montage->Notifies[i].NotifyStateClass->IsA<UAnimNotifyState_Trail>())
+		const UAnimNotifyState* State = Montage->Notifies[i].NotifyStateClass;
+		if (State && (State->IsA<UAnimNotifyState_WeaponTrail>() || State->IsA<UAnimNotifyState_Trail>()))
 		{
 			Montage->Notifies.RemoveAt(i);
 			++Removed;
 		}
 	}
-	FString Out = FString::Printf(TEXT("기존 Trail 노티파이 %d개 제거"), Removed);
+	FString Out = FString::Printf(TEXT("기존 궤적 노티파이 %d개 제거"), Removed);
 	if (!bRemoveOnly)
 	{
 		const float Length = Montage->GetPlayLength();
@@ -432,10 +435,10 @@ FString UFxEditLibrary::SetTrailNotify(const FString& MontagePath, UParticleSyst
 		if (Montage->AnimNotifyTracks.Num() == 0) Montage->AnimNotifyTracks.AddDefaulted();
 		const int32 Index = Montage->Notifies.AddDefaulted();
 		FAnimNotifyEvent& Event = Montage->Notifies[Index];
-		UAnimNotifyState_Trail* Trail = NewObject<UAnimNotifyState_Trail>(Montage, UAnimNotifyState_Trail::StaticClass(), NAME_None, RF_Transactional);
-		Trail->PSTemplate = Template;
-		Trail->FirstSocketName = FirstSocket;
-		Trail->SecondSocketName = SecondSocket;
+		UAnimNotifyState_WeaponTrail* Trail = NewObject<UAnimNotifyState_WeaponTrail>(Montage, UAnimNotifyState_WeaponTrail::StaticClass(), NAME_None, RF_Transactional);
+		Trail->System = System;
+		Trail->BottomSocket = BottomSocket;
+		Trail->TopSocket = TopSocket;
 		Event.NotifyStateClass = Trail;
 		Event.NotifyName = FName(*Trail->GetNotifyName());
 		Event.Guid = FGuid::NewGuid();
@@ -444,7 +447,7 @@ FString UFxEditLibrary::SetTrailNotify(const FString& MontagePath, UParticleSyst
 		Event.SetDuration(Duration);
 		Event.EndTriggerTimeOffset = GetTriggerTimeOffsetForType(Montage->CalculateOffsetForNotify(Start + Duration));
 		Event.TrackIndex = 0;
-		Out += FString::Printf(TEXT(", Trail %.2f~%.2f초(%s, %s→%s) 추가"), Start, Start + Duration, *Template->GetName(), *FirstSocket.ToString(), *SecondSocket.ToString());
+		Out += FString::Printf(TEXT(", WeaponTrail %.2f~%.2f초(%s, %s→%s) 추가"), Start, Start + Duration, *System->GetName(), *BottomSocket.ToString(), *TopSocket.ToString());
 	}
 	Montage->RefreshCacheData();
 	Montage->PostEditChange();

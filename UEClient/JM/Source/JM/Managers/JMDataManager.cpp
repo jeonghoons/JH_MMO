@@ -465,6 +465,7 @@ void UJMDataManager::PreloadGameAssets(FSimpleDelegate OnDone)
 			AddPath(Row->Fx.ToSoftObjectPath());
 			AddPath(Row->HitFx.ToSoftObjectPath());
 			AddPath(Row->Icon.ToSoftObjectPath());
+			AddPath(Row->ProjMesh.ToSoftObjectPath());
 		}
 	}
 

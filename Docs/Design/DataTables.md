@@ -182,6 +182,7 @@
 - `Montage`가 있는 행의 `AnimMs`(몽타주 1회 길이)·`HitDelayMs`(Skill Hit 노티파이 시각)·`MoveLockMs`(Swing End 노티파이 시각)는 `Common/DataTable/ExportSkillTiming.bat`이 몽타주에서 뽑아 덮어씁니다. 노티파이가 없으면 기존 값을 유지합니다. 실행 절차는 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#애니메이션)에 있습니다.
 - `Montage`가 빈 행은 시각 열을 직접 관리합니다. 지금은 모든 행에 `Montage`가 있습니다.
 - 클라이언트 전용 열: `Fx`·`FxBaseRadius`·`HitFx`·`Montage`·`Icon`·`ProjMesh`·`ProjMeshScale`·`ProjStartScale`·`ProjGrowMs`. 서버 로더는 읽지 않습니다.
+- `FxBaseRadius`: 배율 1에서 이펙트가 퍼지는 반지름(cm)입니다. 클라이언트가 `Radius` ÷ `FxBaseRadius`로 키워 이펙트 끝을 판정 범위에 맞추고, 0이면 키우지 않습니다. 이펙트를 바꾸면 이 값도 새 이펙트에서 재서 고칩니다.
 
 ## MonsterTable
 

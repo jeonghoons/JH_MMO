@@ -22,6 +22,9 @@ public class JMEditorTools : ModuleRules
 		// LandscapeBuildLibrary(L2a): 높이 배열로 Landscape 생성
 		PrivateDependencyModuleNames.Add("Landscape");
 
+		// FxEditLibrary: 몽타주에 나이아가라 검 궤적 노티파이를 단다
+		PrivateDependencyModuleNames.Add("Niagara");
+
 		// LevelMarkerPreview(ED1): 이름표 글꼴(FSlateFontInfo)
 		PrivateDependencyModuleNames.Add("SlateCore");
 	}

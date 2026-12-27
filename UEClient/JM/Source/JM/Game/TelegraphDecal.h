@@ -7,6 +7,7 @@
 class UDecalComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+class UFXSystemAsset;
 
 // SC_MONSTER_ATTACK의 경고 칸(보스 전투, D-338). telegraph_ms가 0이면 경고 없는 일반 공격이다.
 struct FMonsterTelegraphInfo
@@ -39,11 +40,22 @@ class JM_API ATelegraphDecal : public AActor
 public:
 	ATelegraphDecal();
 	void Init(UMaterialInterface* Material, const TArray<FTelegraphShape>& Shapes, float FillSec);
+	// 경고가 끝나는 순간(서버 판정 순간) 재생할 이펙트. 원은 지점마다 바닥에, 돌진은 DashSec 동안 DashOwner 발밑에 붙여 재생한다.
+	// 시전자가 죽어 이 액터가 먼저 지워지면 재생하지 않는다.
+	void SetImpactFx(UFXSystemAsset* Fx, float Scale, AActor* DashOwner, float DashSec);
 	virtual void Tick(float DeltaTime) override;
 
 private:
+	void PlayImpactFx();
+
 	UPROPERTY() TArray<TObjectPtr<UDecalComponent>> Decals;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Mids;
 	double FillStart = 0.0;
 	double FillEnd = 0.0;
+
+	UPROPERTY() TObjectPtr<UFXSystemAsset> ImpactFx;   // 없거나 이미 재생했으면 null
+	TArray<FTransform> ImpactPoints;
+	TWeakObjectPtr<AActor> ImpactDashOwner;
+	float ImpactScale = 1.f;
+	float ImpactDashSec = 0.f;
 };
