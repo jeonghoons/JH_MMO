@@ -2159,6 +2159,12 @@ def run_step(name, step, args=None):
         from jm_kit import grip_view
         importlib.reload(grip_view)
         return grip_view.run(step, args)
+    if step.startswith("sg_"):
+        # 공격 동작에서 검날과 방패의 간격 재기: jm_kit.shield_gap
+        import importlib
+        from jm_kit import shield_gap
+        importlib.reload(shield_gap)
+        return shield_gap.run(step, args)
     if step.startswith("at_"):
         # 캐릭터 메시에 단단한 부착물을 합쳐 에셋 하나로 만들기: jm_kit.npc_attach
         import importlib
