@@ -83,6 +83,25 @@ void UNameplateWidget::SetupLine(const FString& Line, const FLinearColor& Color)
 	RefreshMarker();
 }
 
+void UNameplateWidget::SetNameShown(bool bShow)
+{
+	if (TxtName == nullptr) return;
+	const ESlateVisibility Want = bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden;
+	if (TxtName->GetVisibility() != Want) TxtName->SetVisibility(Want);
+}
+
+FVector2D UNameplateWidget::GetNameSize()
+{
+	if (TxtName == nullptr) return FVector2D::ZeroVector;
+	if (TxtName->GetDesiredSize().IsNearlyZero()) ForceLayoutPrepass();
+	return TxtName->GetDesiredSize();
+}
+
+FString UNameplateWidget::GetNameText() const
+{
+	return TxtName ? TxtName->GetText().ToString() : FString();
+}
+
 void UNameplateWidget::RefreshMarker()
 {
 	if (TxtMarker == nullptr) return;

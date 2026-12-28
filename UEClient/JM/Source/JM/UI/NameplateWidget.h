@@ -19,6 +19,12 @@ public:
 	// 플레이어·몬스터 이름표(UI12, D-379): 표식 줄 없이 한 줄(`Lv.12 이름`)과 그 색
 	void SetupLine(const FString& Line, const FLinearColor& Color);
 
+	// 이름 줄만 숨기거나 보인다(이름끼리 겹칠 때). 표식 줄은 그대로 두고, 자리는 남겨 표식이 움직이지 않게 한다.
+	void SetNameShown(bool bShow);
+	// 이름 줄의 크기(화면 px, DPI 배율 전). 아직 배치되지 않았으면 먼저 잰다
+	FVector2D GetNameSize();
+	FString GetNameText() const;
+
 protected:
 	// 위젯 컴포넌트가 만든 위젯은 플레이어 정보(PlayerContext)가 없어 NativeOnInitialized가 불리지 않으므로 Initialize에서 트리를 만든다.
 	virtual bool Initialize() override;

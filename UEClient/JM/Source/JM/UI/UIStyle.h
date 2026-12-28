@@ -43,6 +43,8 @@ namespace JMUIStyle
 		JM_API extern const FName NamePlayer;		// Name_Player — 다른 플레이어 이름표(UI12, D-379)
 		JM_API extern const FName NameParty;		// Name_Party — 파티원 이름표
 		JM_API extern const FName NameMonster;		// Name_Monster — 몬스터 이름표
+		JM_API extern const FName NameOverlapGapPx;			// Name_OverlapGapPx — 겹쳐서 숨은 이름이 다시 보이는 데 필요한 틈(px)
+		JM_API extern const FName NameOverlapSwitchRatio;	// Name_OverlapSwitchRatio — 숨은 이름이 보이는 이름을 밀어내는 데 필요한 거리 차이 비율
 		JM_API extern const FName BarTrail;				// Bar_Trail — HP 지연 바 색
 		JM_API extern const FName BarTrailHoldSec;		// Bar_TrailHoldSec — HP가 준 뒤 지연 바가 멈춰 있는 시간(초)
 		JM_API extern const FName BarTrailDrainPerSec;	// Bar_TrailDrainPerSec — 지연 바가 1초에 줄어드는 비율(1 = 바 전체)

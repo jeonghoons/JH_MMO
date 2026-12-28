@@ -55,3 +55,5 @@ Text_Warning,,None,"(R=224,G=106,B=90,A=255)",,0,0
 Name_Player,,None,"(R=241,G=236,B=226,A=255)",,0,0
 Name_Party,,None,"(R=120,G=220,B=120,A=255)",,0,0
 Name_Monster,,None,"(R=232,G=150,B=110,A=255)",,0,0
+Name_OverlapGapPx,,None,"(R=255,G=255,B=255,A=255)",,0,4
+Name_OverlapSwitchRatio,,None,"(R=255,G=255,B=255,A=255)",,0,0.1

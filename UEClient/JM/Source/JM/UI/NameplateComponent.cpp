@@ -1,5 +1,7 @@
 ﻿#include "UI/NameplateComponent.h"
+#include "UI/NameplateOverlapSubsystem.h"
 #include "UI/NameplateWidget.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Engine/World.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -17,6 +19,18 @@ UNameplateComponent::UNameplateComponent()
 	CanCharacterStepUpOn = ECB_No;
 }
 
+void UNameplateComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	if (UNameplateOverlapSubsystem* Overlap = UWorld::GetSubsystem<UNameplateOverlapSubsystem>(GetWorld())) Overlap->Register(this);
+}
+
+void UNameplateComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UNameplateOverlapSubsystem* Overlap = UWorld::GetSubsystem<UNameplateOverlapSubsystem>(GetWorld())) Overlap->Unregister(this);
+	Super::EndPlay(EndPlayReason);
+}
+
 UNameplateWidget* UNameplateComponent::GetPlate() const
 {
 	return Cast<UNameplateWidget>(GetUserWidgetObject());
@@ -30,6 +44,29 @@ void UNameplateComponent::SetWanted(bool bInWanted)
 		OcclusionTimer = OcclusionIntervalSec;
 	}
 	bWanted = bInWanted;
+}
+
+void UNameplateComponent::SetOverlapped(bool bInOverlapped)
+{
+	bOverlapped = bInOverlapped;
+	if (UNameplateWidget* Plate = GetPlate()) Plate->SetNameShown(!bOverlapped);
+}
+
+bool UNameplateComponent::GetNameRect(APlayerController* Viewer, FBox2D& OutRect) const
+{
+	UNameplateWidget* Plate = GetPlate();
+	FVector2D Anchor;
+	if (Plate == nullptr || !UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Viewer, GetComponentLocation(), Anchor, false)) return false;
+
+	const FVector2D NameSize = Plate->GetNameSize();
+	const FVector2D PlateSize = Plate->GetDesiredSize();
+	if (NameSize.X <= 0.0 || NameSize.Y <= 0.0) return false;
+
+	// 이름은 이름표의 맨 아랫줄, 가로는 가운데다. 이름표는 피벗이 머리 위 점에 오게 놓인다
+	const double CenterX = Anchor.X + (0.5 - GetPivot().X) * PlateSize.X;
+	const double Bottom = Anchor.Y + (1.0 - GetPivot().Y) * PlateSize.Y;
+	OutRect = FBox2D(FVector2D(CenterX - NameSize.X * 0.5, Bottom - NameSize.Y), FVector2D(CenterX + NameSize.X * 0.5, Bottom));
+	return true;
 }
 
 void UNameplateComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -50,7 +87,7 @@ void UNameplateComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	// 위젯은 컴포넌트 등록 뒤에 생기므로 생길 때까지 매 Tick 맞춘다
 	if (UUserWidget* Plate = GetUserWidgetObject())
 	{
-		const ESlateVisibility Want = (bWanted && !bOccluded) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+		const ESlateVisibility Want = IsPlateShown() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
 		if (Plate->GetVisibility() != Want) Plate->SetVisibility(Want);
 	}
 }

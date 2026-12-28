@@ -52,6 +52,8 @@ namespace JMUIStyle
 		const FName NamePlayer(TEXT("Name_Player"));
 		const FName NameParty(TEXT("Name_Party"));
 		const FName NameMonster(TEXT("Name_Monster"));
+		const FName NameOverlapGapPx(TEXT("Name_OverlapGapPx"));
+		const FName NameOverlapSwitchRatio(TEXT("Name_OverlapSwitchRatio"));
 		const FName BarTrail(TEXT("Bar_Trail"));
 		const FName BarTrailHoldSec(TEXT("Bar_TrailHoldSec"));
 		const FName BarTrailDrainPerSec(TEXT("Bar_TrailDrainPerSec"));

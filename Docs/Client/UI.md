@@ -47,6 +47,7 @@ UI 공통 구조(스타일 토큰, 창 틀, 새 창 추가 순서, HUD와 이름
 - 쿨타임 원형은 머티리얼 없이 8×8 아틀라스(`T_UI_CooldownAtlas`, 64칸 = 남은 비율 1에서 0)를 UV 영역으로 고릅니다. 아틀라스를 만드는 스크립트는 [ExternalAssets.md](../Art/ExternalAssets.md#직접-그린-이미지)에 있습니다.
 - 이름표 가림 검사는 0.2초마다 카메라에서 이름표까지 `WorldStatic`만 봅니다(캐릭터·몬스터 몸은 가리지 않음).
   - 몬스터 HP 바도 같은 결과(`IsOccluded`)로 숨습니다.
+- 이름 겹침은 화면의 모든 이름표를 함께 봐야 하므로 이름표 컴포넌트가 아니라 `UNameplateOverlapSubsystem`이 매 프레임 정합니다. 몇 프레임에 한 번만 보면 새로 나타난 이름이 잠깐 겹쳐 보입니다.
 - 이름표 값이 바뀌는 경로를 추가할 때의 규칙은 [UEClient/JM/AGENTS.md](../../UEClient/JM/AGENTS.md#ui)에 있습니다.
 
 ## 상호작용 안내와 마을 NPC
