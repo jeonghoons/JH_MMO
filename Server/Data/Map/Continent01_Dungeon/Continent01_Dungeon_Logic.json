@@ -1,0 +1,129 @@
+{
+	"mapName": "Continent01_Dungeon",
+	"version": 1,
+	"markers": [
+		{
+			"pointId": 0,
+			"type": "PlayerStart",
+			"area": "dungeon",
+			"position":
+			{
+				"x": -4000,
+				"y": -2600,
+				"z": 100,
+				"yaw": 0
+			}
+		},
+		{
+			"pointId": 1,
+			"type": "MonsterSpawn",
+			"area": "dungeon",
+			"position":
+			{
+				"x": -1518.9793100042286,
+				"y": -2869.2808136895246,
+				"z": 100,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1004,
+			"spawnRadius": 250,
+			"maxCount": 2,
+			"zoneName": "room1"
+		},
+		{
+			"pointId": 2,
+			"type": "MonsterSpawn",
+			"area": "dungeon",
+			"position":
+			{
+				"x": -1733.9632756858648,
+				"y": -2186.1665652272868,
+				"z": 100,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1004,
+			"spawnRadius": 250,
+			"maxCount": 2,
+			"zoneName": "room1"
+		},
+		{
+			"pointId": 3,
+			"type": "MonsterSpawn",
+			"area": "dungeon",
+			"position":
+			{
+				"x": 739.42679845788371,
+				"y": 2125.0107552226668,
+				"z": 100,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1004,
+			"spawnRadius": 250,
+			"maxCount": 2,
+			"zoneName": "room2"
+		},
+		{
+			"pointId": 4,
+			"type": "MonsterSpawn",
+			"area": "dungeon",
+			"position":
+			{
+				"x": 836.47121416401239,
+				"y": 2776.6994874229113,
+				"z": 100,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1008,
+			"spawnRadius": 250,
+			"maxCount": 1,
+			"zoneName": "room2_priest"
+		},
+		{
+			"pointId": 5,
+			"type": "MonsterSpawn",
+			"area": "dungeon",
+			"position":
+			{
+				"x": 126.53596968386367,
+				"y": 2298.8376506866484,
+				"z": 100,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1004,
+			"spawnRadius": 250,
+			"maxCount": 2,
+			"zoneName": "room2"
+		},
+		{
+			"pointId": 6,
+			"type": "MonsterSpawn",
+			"area": "dungeon",
+			"position":
+			{
+				"x": 3253.8551839337379,
+				"y": -2380.3775677362946,
+				"z": 100,
+				"yaw": 0
+			},
+			"monsterTemplateId": 1005,
+			"spawnRadius": 200,
+			"maxCount": 1,
+			"zoneName": "boss"
+		},
+		{
+			"pointId": 900,
+			"type": "PortalTrigger",
+			"area": "dungeon",
+			"position":
+			{
+				"x": -4500,
+				"y": -2600,
+				"z": 100,
+				"yaw": 0
+			},
+			"triggerRadius": 200,
+			"targetMap": "Continent01",
+			"targetPointId": 100
+		}
+	]
+}
