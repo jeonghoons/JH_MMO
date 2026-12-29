@@ -6,10 +6,14 @@ import csv, os, re, statistics, sys
 run, bots = sys.argv[1], int(sys.argv[2])
 compare = sys.argv[3] if len(sys.argv) > 3 else None
 out = []
+failed = False
 
 
 def read(path):
-    rows = [r for r in csv.DictReader(open(path, encoding="utf-8")) if int(float(r["players"])) >= bots]
+    with open(path, encoding="utf-8") as source:
+        rows = [r for r in csv.DictReader(source) if int(float(r["players"])) >= bots]
+    if not rows:
+        raise ValueError(f"목표 {bots}명 이상인 서버 표본 없음")
     late = [float(r["tick_late_p99_ms"]) for r in rows]
     body = [float(r["tick_body_p99_ms"]) for r in rows]
     wait = [float(r["job_wait_p99_ms"]) for r in rows]
@@ -19,17 +23,25 @@ def read(path):
 for label, folder in (("이번", run), ("비교", compare)):
     if not folder:
         continue
+    args = os.path.join(folder, "args.txt")
+    if os.path.exists(args):
+        with open(args, encoding="utf-8", errors="replace") as source:
+            if re.search(r"^load(?:test)? exit [1-9]", source.read(), re.M):
+                out.append(f"{label} 실행 실패 · 아래 수치는 원인 확인용")
+                failed = True
     try:
         n, late_med, late_max, body_med, body_max, wait_max = read(os.path.join(folder, "server_metrics.csv"))
         out.append(f"{label} {folder}: 표본 {n}행(players >= {bots}), 틱 지연 p99 중앙값 {late_med:.1f}ms(최대 {late_max:.1f}), "
                    f"틱 본문 p99 중앙값 {body_med:.2f}ms(최대 {body_max:.2f}), 잡 대기 p99 최대 {wait_max:.0f}ms")
     except Exception as e:
         out.append(f"{label} {folder}: 읽지 못함 ({e})")
-        continue
+        failed = True
     console = os.path.join(folder, "loadtest_console.txt")
     if os.path.exists(console):
         text = open(console, encoding="utf-8", errors="replace").read()
-        for key in ("attempts=", "login   p50", "ping    p50", "moveCorrected=", "room:"):
+        if "[summary] result=FAIL" in text:
+            failed = True
+        for key in ("target=", "server_pid=", "result=", "attempts=", "login   p50", "ping   p50", "moveCorrected=", "room:"):
             m = re.search(r"\[summary\] [^\n]*" + re.escape(key) + r"[^\n]*", text)
             if m:
                 out.append(f"  {label} {m.group(0)}")
@@ -49,3 +61,4 @@ pick = re.findall(r"sessions=\d+|players=\d+|itemOp\([^)]*\)=\S+ \S+|login\(tota
 out.append("이번 마지막 [metrics]: " + " ".join(pick))
 print("\n".join(out))
 open(os.path.join(run, "summary.txt"), "w", encoding="utf-8").write("\n".join(out) + "\n")
+sys.exit(1 if failed else 0)

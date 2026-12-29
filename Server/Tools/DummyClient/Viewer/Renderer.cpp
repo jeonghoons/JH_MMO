@@ -239,7 +239,7 @@ void Renderer::DrawHud(const vector<BotView>& bots, const vector<MonsterView>& m
 	PrintText(x, y, "packets  sent %.0f/s  recv %.0f/s", stats.sentPerSec, stats.recvPerSec);
 	y -= line;
 	if (stats.serverFound) PrintText(x, y, "server  cpu %.0f%%  mem %.0f MB", stats.serverCpuPct, stats.serverMemMb);
-	else PrintText(x, y, "server  (%s not found on this PC)", GConfig.serverProc.c_str());
+	else PrintText(x, y, "server  (CPU and memory unavailable)");
 	y -= line;
 	PrintText(x, y, "monsters seen %zu (dead %d) | kills %lld  move corrected %lld", monsters.size(), deadMonsters,
 		GStat.monsterDead.load(), GStat.moveCorrected.load());

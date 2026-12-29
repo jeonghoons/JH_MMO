@@ -55,7 +55,6 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		SendPacket(b, Protocol::CS_ENTER_ROOM, enter);
 
 		b.state = BotState::InGame;
-		GStat.inGame.fetch_add(1);
 		const long long now = NowUs();
 		// 봇들이 같은 순간에 몰리지 않도록 첫 전송 시각을 분산한다.
 		b.nextMoveUs = now + (rand() % max(1, GConfig.moveIntervalMs)) * 1000LL;
@@ -160,9 +159,10 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 				static_cast<int>(pkt.object_info().object_type()), static_cast<int>(pkt.object_info().player_type()), pkt.object_info().template_id(),
 				pkt.object_info().position().x(), pkt.object_info().position().y());
 		// 로그인 응답의 위치는 0이고 실제 시작 위치는 입장 후 내 SC_ADD_OBJECT로 온다.
-		if (pkt.object_info().id() == b.objectId && !b.spawnKnown)
+		if (b.state == BotState::InGame && pkt.object_info().id() == b.objectId && !b.spawnKnown)
 		{
 			b.spawnKnown = true;
+			GStat.inGame.fetch_add(1);
 			b.lastMoveSentUs = NowUs();
 			if (b.firstConnectUs != 0)
 			{

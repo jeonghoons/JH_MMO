@@ -13,7 +13,7 @@ void CloseBot(Bot& b, bool unexpected)
 	if (b.state == BotState::LoggingIn || b.state == BotState::InGame)
 	{
 		GStat.connected.fetch_sub(1);
-		if (b.state == BotState::InGame) GStat.inGame.fetch_sub(1);
+		if (b.spawnKnown) GStat.inGame.fetch_sub(1);
 	}
 	if (unexpected && !GShuttingDown.load()) GStat.unexpectedClose.fetch_add(1);
 	b.state = BotState::Closed;

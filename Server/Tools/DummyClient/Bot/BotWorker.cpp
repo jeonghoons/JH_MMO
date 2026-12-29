@@ -11,7 +11,9 @@ void PublishSnapshot(const vector<Bot>& bots, SnapshotBuffer& out)
 	for (const Bot& b : bots)
 	{
 		if (b.state == BotState::Idle) continue;
-		out.bots.push_back({ b.index, b.state, b.x, b.y });
+		// 화면에서도 자기 캐릭터가 보일 때까지는 입장 대기로 표시한다.
+		const BotState state = b.state == BotState::InGame && !b.spawnKnown ? BotState::LoggingIn : b.state;
+		out.bots.push_back({ b.index, state, b.x, b.y });
 		for (const auto& [id, pos] : b.monsters)
 			out.monsters.push_back({ id, pos.first, pos.second, b.deadMonsters.count(id) > 0 });
 	}

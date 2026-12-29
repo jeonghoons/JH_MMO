@@ -96,10 +96,10 @@ int RunView()
 
 	BotEngine::Start();
 	ServerProcSampler proc;
-	proc.Open(GConfig.serverProc);
+	proc.Open();
 
 	HudStats stats;
-	stats.serverFound = proc.IsOpen();
+	stats.serverFound = false;
 	long long lastStatUs = BotEngine::NowUs();
 	long long lastSent = 0, lastRecv = 0;
 
@@ -133,7 +133,7 @@ int RunView()
 			stats.sentPerSec = (sent - lastSent) / dt;
 			stats.recvPerSec = (recv - lastRecv) / dt;
 			lastSent = sent; lastRecv = recv;
-			proc.Sample(stats.serverCpuPct, stats.serverMemMb);
+			stats.serverFound = proc.Sample(stats.serverCpuPct, stats.serverMemMb);
 			lastStatUs = now;
 
 			if (GRenderer.IsAutoFit()) GRenderer.FitToContent(GBots, GMonsters);

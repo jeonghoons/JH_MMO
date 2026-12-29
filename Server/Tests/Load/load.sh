@@ -31,11 +31,20 @@ fi
 cd "$SERVER_CWD"
 if [ -n "${DATA:-}" ]; then export JH_DATA_DIR="$(cygpath -w "$DATA")"; else unset JH_DATA_DIR; fi
 CTL="$RUN/server_ctl.txt"; : > "$CTL"
-tail -f "$CTL" | "${SERVER_EXE:-$SERVER_EXE_RELEASE}" --config "$(cygpath -w "$RUN/ServerConfig.ini")" > "$RUN/server_console.txt" 2>&1 &
+CONFIG_PATH="$(cygpath -w "$RUN/ServerConfig.ini")"
+tail -f "$CTL" | "${SERVER_EXE:-$SERVER_EXE_RELEASE}" --config "$CONFIG_PATH" > "$RUN/server_console.txt" 2>&1 &
 SPID=$!
-sleep 1
-WPID="$(server_pid_for "$(basename "$OUT")*$NAME*")"
-wait_port $PORT
+if ! wait_port $PORT; then
+  echo "FAIL 서버 포트 열기 실패"
+  stop_own_server "" "$CONFIG_PATH" "$CTL" "$SPID"
+  exit 1
+fi
+WPID="$(server_pid_for "$CONFIG_PATH")"
+if ! [[ "$WPID" =~ ^[0-9]+$ ]]; then
+  echo "FAIL 서버 PID 확인 실패"
+  stop_own_server "" "$CONFIG_PATH" "$CTL" "$SPID"
+  exit 1
+fi
 sleep 3
 
 powershell -NoProfile -Command "\$p = Get-Process -Id $WPID -ErrorAction SilentlyContinue; if (\$p) { 'epoch_ms,user_ms,kernel_ms'; while (-not \$p.HasExited) { '{0},{1},{2}' -f [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(), [int64]\$p.UserProcessorTime.TotalMilliseconds, [int64]\$p.PrivilegedProcessorTime.TotalMilliseconds; Start-Sleep -Milliseconds 1000; \$p.Refresh() } }" > "$RUN/server_cpu.csv" 2>/dev/null &
@@ -50,7 +59,7 @@ echo "loadtest exit $BOT_RC" >> "$RUN/args.txt"
 sleep 2
 # 정상 종료(CC3, D-330): quit → 걸린 시간을 남긴다(상한을 넘겨 강제로 끄면 shutdown forced)
 T_QUIT=$(date +%s%N)
-if stop_own_server "$WPID" "$(basename "$OUT")*$NAME*" "$CTL" "$SPID"; then echo "shutdown ok $(( ($(date +%s%N) - T_QUIT) / 1000000 ))ms" >> "$RUN/args.txt"; else echo "shutdown forced" >> "$RUN/args.txt"; STOP_FAIL=1; fi
+if stop_own_server "$WPID" "$CONFIG_PATH" "$CTL" "$SPID"; then echo "shutdown ok $(( ($(date +%s%N) - T_QUIT) / 1000000 ))ms" >> "$RUN/args.txt"; else echo "shutdown forced" >> "$RUN/args.txt"; STOP_FAIL=1; fi
 wait
 
 # 이 실행의 metrics.csv 행만 server_metrics.csv로 뽑아 둔다(run_id = 로그 파일 이름의 시작 시각)
@@ -68,4 +77,6 @@ RC=0
 # 프로세스가 사라진 것만으로는 정상 종료가 아니다(먼저 죽었을 수 있음) — 서버 로그의 "종료 완료"까지 본다
 grep -qh "종료 완료" "$RUN"/logs/*.log 2>/dev/null || { echo "FAIL 서버 로그에 종료 완료 없음(비정상 종료)"; RC=1; }
 [ "$BOT_RC" = "0" ] || { echo "FAIL 봇 종료값 $BOT_RC: $(grep -h "^\[summary\] result=" "$RUN/loadtest_console.txt" | tail -1)"; RC=1; }
+grep -qF "[summary] server_pid=$WPID complete=1 " "$RUN/loadtest_console.txt" || { echo "FAIL 서버 PID 불일치 또는 자원 계측 누락 (대상 $WPID)"; RC=1; }
+echo "load exit $RC" >> "$RUN/args.txt"
 exit $RC

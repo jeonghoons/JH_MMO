@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <ctime>
 #include <fstream>
+#include <format>
 #include <string>
 #include <thread>
 #include <vector>
@@ -88,20 +89,21 @@ int RunHeadless()
 		GConfig.host.c_str(), GConfig.port, GConfig.bots, GConfig.rampRate, GConfig.durationSec,
 		GConfig.threads, GConfig.mixText.c_str(), GConfig.accountLogin ? "account" : "dummy", GConfig.body.c_str(), GConfig.chaos ? 1 : 0, GConfig.outFile.c_str());
 
-	BotEngine::Start();
-
 	ServerProcSampler proc;
-	if (!proc.Open(GConfig.serverProc)) printf("[loadtest] server process '%s' not found; server CPU/memory columns will be 0\n", GConfig.serverProc.c_str());
+	if (!proc.Open()) printf("[loadtest] local server unavailable, CPU/memory will be blank\n");
+	const DWORD cores = max(1UL, GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
+	int active = 0;
 
 	ofstream csv(GConfig.outFile);
 	csv << "t_sec,connected,in_game,connect_fail,unexpected_close,login_p50_ms,login_p95_ms,ping_p50_ms,ping_p95_ms,ping_p99_ms,ping_max_ms,"
 		"sent_ps,recv_ps,recv_kbps,move_corrected,server_cpu_pct,server_mem_mb,max_bot_recv_KBps,bot_cpu_pct,room_change,move_rejected,"
 		"connect_attempts,connect_ok,login_ok,login_fail,login_retry,login_give_up,login_timeout,login_p99_ms,bot_mem_mb,"
-		"enter_p50_ms,enter_p95_ms,enter_p99_ms,enter_n\n";
+		"enter_p50_ms,enter_p95_ms,enter_p99_ms,enter_n,server_pid,server_cpu_total_pct\n";
 
 	vector<uint32_t> allPing, allLogin, allEnter;
 	RunStat serverCpuStat, serverMemStat, botCpuStat, botMemStat;   // 요약 CSV(A5.3)
 	double peakBotKBps = 0.0;   // 구간별 봇 1명 최대 수신량 중 가장 큰 값
+	BotEngine::Start();
 	const long long startUs = NowUs();
 	long long lastReportUs = startUs;
 	long long lastSent = 0, lastRecv = 0, lastBytes = 0, lastCorrected = 0, lastRoomChange = 0, lastMoveRejected = 0;
@@ -114,10 +116,10 @@ int RunHeadless()
 		const long long now = NowUs();
 		const double elapsed = BotEngine::ElapsedSec();
 
-		BotEngine::UpdateRamp();
-
 		const bool finished = elapsed >= GConfig.durationSec;
+		if (!finished) BotEngine::UpdateRamp();
 		if (now < nextReportUs && !finished) continue;
+		active = GStat.inGame.load();
 
 		// 구간 샘플 수집
 		vector<uint32_t> ping, login;
@@ -135,11 +137,16 @@ int RunHeadless()
 		const double dt = max(0.001, (now - lastReportUs) / 1e6);
 		long long sent = GStat.pktSent.load(), recv = GStat.pktRecv.load(), bytes = GStat.bytesRecv.load(), corrected = GStat.moveCorrected.load();
 		const long long roomChange = GStat.roomChange.load(), moveRejected = GStat.moveRejected.load();
-		double cpu, mem;
-		proc.Sample(cpu, mem);
+		double cpu = 0, mem = 0;
+		const bool measured = proc.Sample(cpu, mem);
+		if (measured)
+		{
+			serverCpuStat.Add(cpu);
+			serverMemStat.Add(mem);
+		}
 		const double botCpu = SelfCpuPct();
 		const double botMem = SelfMemMb();
-		serverCpuStat.Add(cpu); serverMemStat.Add(mem); botCpuStat.Add(botCpu); botMemStat.Add(botMem);
+		botCpuStat.Add(botCpu); botMemStat.Add(botMem);
 		// 이번 구간에 가장 많이 받은 봇 한 명의 수신량(KB/s). 읽고 나서 구간을 넘긴다.
 		const double maxBotKBps = GStat.maxBotBytesWindow.exchange(0) / dt / 1024.0;
 		GStat.windowEpoch.fetch_add(1);
@@ -147,13 +154,14 @@ int RunHeadless()
 
 		char line[1024];
 		const int len = snprintf(line, sizeof(line),
-			"%.0f,%d,%d,%lld,%lld,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.0f,%.0f,%.0f,%lld,%.0f,%.0f,%.1f,%.0f,%lld,%lld",
-			elapsed, GStat.connected.load(), GStat.inGame.load(), GStat.connectFail.load(), GStat.unexpectedClose.load(),
+			"%.0f,%d,%d,%lld,%lld,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.0f,%.0f,%.0f,%lld,%s,%.1f,%.0f,%lld,%lld",
+			elapsed, GStat.connected.load(), active, GStat.connectFail.load(), GStat.unexpectedClose.load(),
 			Percentile(login, 0.50) / 1000.0, Percentile(login, 0.95) / 1000.0,
 			Percentile(ping, 0.50) / 1000.0, Percentile(ping, 0.95) / 1000.0, Percentile(ping, 0.99) / 1000.0,
 			(ping.empty() ? 0.0 : ping.back() / 1000.0),
 			(sent - lastSent) / dt, (recv - lastRecv) / dt, (bytes - lastBytes) / dt / 1024.0 * 8.0,
-			corrected - lastCorrected, cpu, mem, maxBotKBps, botCpu, roomChange - lastRoomChange, moveRejected - lastMoveRejected);
+			corrected - lastCorrected, measured ? format("{:.2f},{:.2f}", cpu, mem).c_str() : ",",
+			maxBotKBps, botCpu, roomChange - lastRoomChange, moveRejected - lastMoveRejected);
 		// A5.3: 접속·로그인 누적 수, 구간 로그인 p99, 봇 메모리
 		const int len2 = snprintf(line + len, sizeof(line) - len, ",%lld,%lld,%lld,%lld,%lld,%lld,%lld,%.1f,%.0f",
 			GStat.connectAttempts.load(), GStat.connectOk.load(), GStat.loginOk.load(), GStat.loginFail.load(),
@@ -161,13 +169,15 @@ int RunHeadless()
 			Percentile(login, 0.99) / 1000.0, botMem);
 		snprintf(line + len + len2, sizeof(line) - len - len2, ",%.1f,%.1f,%.1f,%zu",
 			Percentile(enter, 0.50) / 1000.0, Percentile(enter, 0.95) / 1000.0, Percentile(enter, 0.99) / 1000.0, enter.size());
-		csv << line << "\n";
+		csv << line << "," << (measured ? format("{},{:.2f}", proc.GetPid(), cpu / cores) : ",") << "\n";
 		csv.flush();
 
-		printf("[t=%3.0fs] connected=%d inGame=%d connFail=%lld closed=%lld | ping p50/p95/p99/max=%.1f/%.1f/%.1f/%.1f ms | sent/s=%.0f recv/s=%.0f | server cpu=%.0f%% mem=%.0fMB | maxBot=%.1fKB/s botCpu=%.0f%%\n",
-			elapsed, GStat.connected.load(), GStat.inGame.load(), GStat.connectFail.load(), GStat.unexpectedClose.load(),
+		printf("[t=%3.0fs] connected=%d inGame=%d connFail=%lld closed=%lld | ping p50/p95/p99/max=%.1f/%.1f/%.1f/%.1f ms | sent/s=%.0f recv/s=%.0f | server %s | maxBot=%.1fKB/s botCpu=%.0f%%\n",
+			elapsed, GStat.connected.load(), active, GStat.connectFail.load(), GStat.unexpectedClose.load(),
 			Percentile(ping, 0.50) / 1000.0, Percentile(ping, 0.95) / 1000.0, Percentile(ping, 0.99) / 1000.0,
-			(ping.empty() ? 0.0 : ping.back() / 1000.0), (sent - lastSent) / dt, (recv - lastRecv) / dt, cpu, mem, maxBotKBps, botCpu);
+			(ping.empty() ? 0.0 : ping.back() / 1000.0), (sent - lastSent) / dt, (recv - lastRecv) / dt,
+			measured ? format("pid={} cpuTotal={:.2f}% mem={:.1f}MiB", proc.GetPid(), cpu / cores, mem).c_str() : "N/A",
+			maxBotKBps, botCpu);
 
 		lastReportUs = now; lastSent = sent; lastRecv = recv; lastBytes = bytes; lastCorrected = corrected;
 		lastRoomChange = roomChange; lastMoveRejected = moveRejected;
@@ -180,12 +190,22 @@ int RunHeadless()
 
 	sort(allPing.begin(), allPing.end());
 	sort(allLogin.begin(), allLogin.end());
-	{
-		vector<uint32_t> rest;   // 마지막 구간 뒤에 들어온 표본
-		BotEngine::TakeEnterSamples(rest);
-		allEnter.insert(allEnter.end(), rest.begin(), rest.end());
-	}
 	sort(allEnter.begin(), allEnter.end());
+
+	// 종료 정리 중 뒤늦게 온 입장은 제외한다. 오류 시험은 입장 후 의도한 끊김을 허용한다.
+	string failWhy;
+	if (allEnter.size() != static_cast<size_t>(GConfig.bots)) failWhy += format(" entered={}/{}", allEnter.size(), GConfig.bots);
+	if (!GConfig.chaos && active != GConfig.bots) failWhy += format(" active={}/{}", active, GConfig.bots);
+	if (GStat.connectFail.load() > 0) failWhy += " connectFail=" + to_string(GStat.connectFail.load());
+	if (GStat.loginGiveUp.load() > 0) failWhy += " loginGiveUp=" + to_string(GStat.loginGiveUp.load());
+	if (GStat.protocolError.load() > 0) failWhy += " protocolError=" + to_string(GStat.protocolError.load());
+	if (GStat.sendDropped.load() > 0) failWhy += " sendDropped=" + to_string(GStat.sendDropped.load());
+	if (!GConfig.chaos && GStat.unexpectedClose.load() > 0) failWhy += " unexpectedClose=" + to_string(GStat.unexpectedClose.load());
+	if (!csv) failWhy += " csvWriteFailed";
+	const bool complete = serverCpuStat.n > 0 && serverCpuStat.n == botCpuStat.n;
+	printf("[summary] target=%d entered=%zu active=%d\n", GConfig.bots, allEnter.size(), active);
+	printf("[summary] server_pid=%lu complete=%d samples=%d/%d logical_cpus=%lu\n",
+		proc.GetPid(), complete, serverCpuStat.n, botCpuStat.n, cores);
 
 	// A5.3: 실행 전체 요약 한 줄(단계별 비교·보고서용). 구간 CSV 이름에 .summary를 붙인다(SummaryPath).
 	{
@@ -195,12 +215,13 @@ int RunHeadless()
 		sum << "bots,duration_s,connect_attempts,connect_ok,connect_fail,login_ok,login_fail,login_retry,login_give_up,login_timeout,unexpected_close,"
 			"login_p50_ms,login_p95_ms,login_p99_ms,login_max_ms,login_n,ping_p50_ms,ping_p95_ms,ping_p99_ms,ping_max_ms,ping_n,"
 			"sent_ps_avg,recv_ps_avg,server_cpu_avg_pct,server_cpu_max_pct,server_mem_max_mb,bot_cpu_avg_pct,bot_cpu_max_pct,bot_mem_max_mb,"
-			"enter_p50_ms,enter_p95_ms,enter_p99_ms,enter_max_ms,enter_n\n";
+			"enter_p50_ms,enter_p95_ms,enter_p99_ms,enter_max_ms,enter_n,active_end,server_pid,server_samples,report_count,"
+			"server_cpu_total_avg_pct,server_cpu_total_max_pct,result,fail_reason\n";
 		char row[1024];
 		snprintf(row, sizeof(row),
 			"%d,%.0f,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,"
 			"%.1f,%.1f,%.1f,%.1f,%zu,%.1f,%.1f,%.1f,%.1f,%zu,"
-			"%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f",
+			"%.0f,%.0f,%s,%.0f,%.0f,%.0f",
 			GConfig.bots, runSec, GStat.connectAttempts.load(), GStat.connectOk.load(), GStat.connectFail.load(),
 			GStat.loginOk.load(), GStat.loginFail.load(), GStat.loginRetry.load(), GStat.loginGiveUp.load(), GStat.loginTimeout.load(),
 			GStat.unexpectedClose.load(),
@@ -209,12 +230,18 @@ int RunHeadless()
 			Percentile(allPing, 0.50) / 1000.0, Percentile(allPing, 0.95) / 1000.0, Percentile(allPing, 0.99) / 1000.0,
 			(allPing.empty() ? 0.0 : allPing.back() / 1000.0), allPing.size(),
 			GStat.pktSent.load() / runSec, GStat.pktRecv.load() / runSec,
-			serverCpuStat.Avg(), serverCpuStat.maxV, serverMemStat.maxV, botCpuStat.Avg(), botCpuStat.maxV, botMemStat.maxV);
+			complete ? format("{:.2f},{:.2f},{:.2f}", serverCpuStat.Avg(), serverCpuStat.maxV, serverMemStat.maxV).c_str() : ",,",
+			botCpuStat.Avg(), botCpuStat.maxV, botMemStat.maxV);
 		char enterCols[160];
 		snprintf(enterCols, sizeof(enterCols), ",%.1f,%.1f,%.1f,%.1f,%zu",
 			Percentile(allEnter, 0.50) / 1000.0, Percentile(allEnter, 0.95) / 1000.0, Percentile(allEnter, 0.99) / 1000.0,
 			(allEnter.empty() ? 0.0 : allEnter.back() / 1000.0), allEnter.size());
-		sum << row << enterCols << "\n";
+		sum << row << enterCols << "," << active << "," << (proc.GetPid() ? to_string(proc.GetPid()) : "")
+			<< "," << serverCpuStat.n << "," << botCpuStat.n << ","
+			<< (complete ? format("{:.2f},{:.2f}", serverCpuStat.Avg() / cores, serverCpuStat.maxV / cores) : ",")
+			<< "," << (failWhy.empty() ? "PASS" : "FAIL") << "," << failWhy << "\n";
+		sum.close();
+		if (!sum) failWhy += " summaryWriteFailed";
 		printf("[loadtest] summary csv: %s\n", sumPath.c_str());
 	}
 
@@ -351,14 +378,6 @@ int RunHeadless()
 		printf("\n");
 	}
 
-	// 실행 결과(SV6): load.sh가 이 종료값으로 실패를 알린다. 재시도로 회복되는 로그인 실패(BUSY 등)는 보지 않는다.
-	// --chaos는 잘못된 요청으로 서버가 끊는 것이 정상이라 예상 밖 끊김을 빼고 본다.
-	string failWhy;
-	if (GStat.connectFail.load() > 0) failWhy += " connectFail=" + to_string(GStat.connectFail.load());
-	if (GStat.loginGiveUp.load() > 0) failWhy += " loginGiveUp=" + to_string(GStat.loginGiveUp.load());
-	if (GStat.protocolError.load() > 0) failWhy += " protocolError=" + to_string(GStat.protocolError.load());
-	if (!GConfig.chaos && GStat.unexpectedClose.load() > 0) failWhy += " unexpectedClose=" + to_string(GStat.unexpectedClose.load());
-	if (GStat.loginOk.load() == 0) failWhy += " loginOk=0";
 	printf("[summary] result=%s%s\n", failWhy.empty() ? "PASS" : "FAIL", failWhy.c_str());
 	return failWhy.empty() ? 0 : 2;
 }
