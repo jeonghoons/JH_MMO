@@ -599,7 +599,9 @@ DB_ItemOpResult DatabaseWorker::RunItemOp(DB_ItemOp& op)
 		break;
 	}
 
+	const long long startUs = Metrics::NowUs();
 	DB_ItemOpResult result = RunItemQuery(dbConn, query, kindName, playerUID, op.forceFail);
+	Metrics::ItemOpExecUsByKind[static_cast<int>(op.kind)].Add(Metrics::NowUs() - startUs);
 	_dbConnectionPool->Push(dbConn);
 	return result;
 }

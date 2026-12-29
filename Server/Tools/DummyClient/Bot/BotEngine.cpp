@@ -11,6 +11,7 @@ using BotEngine::NowUs;
 BotConfig GConfig;
 BotCounters GStat;
 vector<pair<float, float>> GMonsterSpawns;
+vector<int> GMonsterSpawnLevels;
 vector<pair<float, float>> GDungeonSpawns;
 vector<TownZone> GTownZones;
 
@@ -25,7 +26,11 @@ float GAuctionNpcX = 0.f, GAuctionNpcY = 0.f;
 mutex GTradeIdsLock;
 unordered_set<int> GTradeObjectIds;
 
-const char* const PROFILE_NAMES[static_cast<int>(BotProfile::Count)] = { "idle", "move", "turn", "chat", "hunt", "loot", "trade", "auction" };
+const char* const PROFILE_NAMES[static_cast<int>(BotProfile::Count)] = { "idle", "move", "turn", "chat", "hunt", "loot", "trade", "auction", "solo", "party", "dungeon", "town", "shop" };
+static const char* const ITEM_ACT_NAMES[BotCounters::ITEM_ACTS] = { "none", "pickup", "drop", "potion", "buy", "sell", "slotMove", "equip", "quest" };
+vector<int> GProfileOrdinals;
+vector<int> GProfileMembers[static_cast<int>(BotProfile::Count)];
+NpcSpot GShopSpot, GQuestSpot;
 atomic<bool> GShuttingDown{ false };
 atomic<int> GAllowed{ 0 };   // 램프업으로 지금까지 접속이 허용된 봇 수
 long long GStartUs = 0;
@@ -40,12 +45,18 @@ vector<unique_ptr<SnapshotBuffer>> GSnapshots;
 
 // 봇 번호 → 오브젝트 id(로그인 응답으로 받은 값, 0 = 아직 모름). 파티 초대 대상을 찾는 데 쓴다(워커 스레드 사이 공유).
 unique_ptr<atomic<int>[]> GBotObjectIds;
+unique_ptr<atomic<int>[]> GBotHuntSpots;
 }
 
 const char* BotEngine::ProfileName(BotProfile p)
 {
 	const int i = static_cast<int>(p);
 	return (i >= 0 && i < static_cast<int>(BotProfile::Count)) ? PROFILE_NAMES[i] : "?";
+}
+
+const char* BotEngine::ItemActName(BotItemAct act)
+{
+	return ITEM_ACT_NAMES[static_cast<int>(act)];
 }
 
 long long BotEngine::NowUs()
@@ -64,9 +75,9 @@ uint32_t BotEngine::Percentile(const vector<uint32_t>& sorted, double p)
 void BotEngine::Usage(const char* program)
 {
 	printf("%s --bots N --ramp-rate R --duration S [--host H] [--port P] [--threads T]\n"
-		"         [--move-interval ms] [--ping-interval ms] [--profile idle|move|turn|chat|hunt|loot|trade|auction] [--mix idle=25,move=15,...] [--body male|female] [--chaos] [--equip-interval ms] [--give-gear] [--give-interval ms] [--slot-interval ms] [--shop-interval ms] [--portal-interval ms] [--party-size N] [--party-churn-sec S] [--dungeon] [--dungeon-stay-sec S] [--dungeon-map logic.json] [--aim] [--map logic.json] [--nav-dir dir] [--town-wander] [--out file.csv] [--server-proc name.exe]\n"
+		"         [--move-interval ms] [--ping-interval ms] [--profile idle|move|turn|chat|hunt|loot|trade|auction|solo|party|dungeon|town|shop] [--mix idle=25,move=15,...] [--body male|female] [--chaos] [--equip-interval ms] [--give-gear] [--give-interval ms] [--slot-interval ms] [--shop-interval ms] [--portal-interval ms] [--party-size N] [--party-churn-sec S] [--dungeon] [--dungeon-stay-sec S] [--dungeon-map logic.json] [--aim] [--map logic.json] [--nav-dir dir] [--town-wander] [--out file.csv] [--server-proc name.exe]\n"
 		"         [--zone x,y,r]   (hotspot: bots walk to (x,y) and stay within radius r cm)\n"
-		"         [--login dummy|account] [--account-start N] [--login-retries N] [--login-timeout ms] [--data-dir dir] [--chat-interval ms] [--trade-interval ms] [--auction-interval ms]\n"
+		"         [--login dummy|account] [--account-start N] [--login-retries N] [--login-timeout ms] [--data-dir dir] [--chat-interval ms] [--trade-interval ms] [--auction-interval ms] [--trip-interval-sec S] [--desk-interval ms]\n"
 		"         (account = bot_<index+start>/1234 normal login, accounts made by Server/Tests/Load/make_bot_accounts.py)\n"
 		"         [--view]   (window: top-down view of bots/monsters for demos; default = headless load run with CSV --out)\n",
 		program);
@@ -133,7 +144,7 @@ bool BotEngine::ParseArgs(int argc, char** argv)
 			GConfig.mix[k] = 100;
 			GConfig.mixText = v;
 		}
-		else if (a == "--mix") { if (!(v = next("--mix"))) return false; if (!ParseMix(v)) { printf("--mix must be profile=pct,... summing to 100 (profiles: idle move turn chat hunt loot trade auction)\n"); return false; } }
+		else if (a == "--mix") { if (!(v = next("--mix"))) return false; if (!ParseMix(v)) { printf("--mix must be profile=pct,... summing to 100 (profiles: idle move turn chat hunt loot trade auction solo party dungeon town shop)\n"); return false; } }
 		else if (a == "--login")
 		{
 			if (!(v = next("--login"))) return false;
@@ -147,6 +158,8 @@ bool BotEngine::ParseArgs(int argc, char** argv)
 		else if (a == "--data-dir") { if (!(v = next("--data-dir"))) return false; GConfig.dataDir = v; }
 		else if (a == "--chat-interval") { if (!(v = next("--chat-interval"))) return false; GConfig.chatIntervalMs = max(600, atoi(v)); }
 		else if (a == "--trade-interval") { if (!(v = next("--trade-interval"))) return false; GConfig.tradeIntervalMs = max(1000, atoi(v)); }
+		else if (a == "--trip-interval-sec") { if (!(v = next("--trip-interval-sec"))) return false; GConfig.tripIntervalSec = max(10, atoi(v)); }
+		else if (a == "--desk-interval") { if (!(v = next("--desk-interval"))) return false; GConfig.deskIntervalMs = max(500, atoi(v)); }
 		else if (a == "--auction-interval") { if (!(v = next("--auction-interval"))) return false; GConfig.auctionIntervalMs = max(1200, atoi(v)); }
 		else if (a == "--body") { if (!(v = next("--body"))) return false; GConfig.body = v; if (GConfig.body != "male" && GConfig.body != "female") { printf("--body must be male or female\n"); return false; } }
 		else if (a == "--chaos") { GConfig.chaos = true; }
@@ -190,10 +203,17 @@ bool BotEngine::ParseArgs(int argc, char** argv)
 	if (GConfig.threads > GConfig.bots) GConfig.threads = GConfig.bots;
 	// 이 실행에 있는 프로필(시작·요약 출력과 맵 로드 판단용). 봇마다의 행동은 Bot::profile
 	const int* m = GConfig.mix;
-	GConfig.hunt = m[static_cast<int>(BotProfile::Hunt)] > 0 || m[static_cast<int>(BotProfile::Loot)] > 0;
+	GConfig.hunt = m[static_cast<int>(BotProfile::Hunt)] > 0 || m[static_cast<int>(BotProfile::Loot)] > 0
+		|| m[static_cast<int>(BotProfile::Solo)] > 0 || m[static_cast<int>(BotProfile::Party)] > 0 || m[static_cast<int>(BotProfile::Dungeon)] > 0;
 	GConfig.turn = m[static_cast<int>(BotProfile::Turn)] > 0;
 	GConfig.move = m[static_cast<int>(BotProfile::Idle)] < 100;
 	return true;
+}
+
+static void KeepNpcSpot(NpcSpot& spot, const nlohmann::json& marker, int npcTemplate)
+{
+	if (spot.known || npcTemplate == 0 || marker.value("npcTemplateId", 0) != npcTemplate) return;
+	spot = { true, marker.at("position").at("x").get<float>(), marker.at("position").at("y").get<float>() };
 }
 
 // 맵 로직 JSON에서 몬스터 스폰 위치를 읽는다.
@@ -218,8 +238,16 @@ static void LoadMonsterSpawns()
 			for (const auto& marker : root.at("markers"))
 			{
 				const string type = marker.at("type").get<string>();
+				if (type == "Npc")
+				{
+					KeepNpcSpot(GShopSpot, marker, BotData::ShopNpcTemplate());
+					KeepNpcSpot(GQuestSpot, marker, BotData::QuestNpcTemplate());
+				}
 				if (type == "MonsterSpawn")
+				{
 					GMonsterSpawns.push_back({ marker.at("position").at("x").get<float>(), marker.at("position").at("y").get<float>() });
+					GMonsterSpawnLevels.push_back(BotData::ZoneMonsterLevel(filesystem::path(path).parent_path().filename().string(), marker.value("zoneName", string())));
+				}
 				else if (type == "SafeZone" && marker.value("area", string()) == "town")
 					GTownZones.push_back({ marker.at("position").at("x").get<float>(), marker.at("position").at("y").get<float>(), marker.value("radius", 0.f) });
 				else if (type == "Npc" && BotData::AuctionNpcTemplate() != 0 && marker.value("npcTemplateId", 0) == BotData::AuctionNpcTemplate() && !GAuctionNpcKnown)
@@ -236,7 +264,9 @@ static void LoadMonsterSpawns()
 	}
 	else printf("[bot] map logic json not found; hunt bots will wander randomly (use --map <path>)\n");
 
-	// 던전 레벨의 스폰(--dungeon-map)
+	// 던전 레벨의 스폰(--dungeon-map). Dungeon 봇이 있으면 안 줘도 기본 던전을 읽는다
+	if (GConfig.dungeonMapLogic.empty() && GConfig.mix[static_cast<int>(BotProfile::Dungeon)] > 0)
+		GConfig.dungeonMapLogic = BotPaths::ServerRoot() + "/Data/Map/Continent01_Dungeon/Continent01_Dungeon_Logic.json";
 	if (!GConfig.dungeonMapLogic.empty())
 	{
 		ifstream dungeonFile(GConfig.dungeonMapLogic);
@@ -264,12 +294,14 @@ void BotEngine::Start()
 	srand(static_cast<unsigned>(time(nullptr)));
 
 	BotData::Load(GConfig.dataDir);
-	const bool townProfiles = GConfig.mix[static_cast<int>(BotProfile::Trade)] > 0 || GConfig.mix[static_cast<int>(BotProfile::Auction)] > 0;
+	const bool townProfiles = GConfig.mix[static_cast<int>(BotProfile::Trade)] > 0 || GConfig.mix[static_cast<int>(BotProfile::Auction)] > 0
+		|| GConfig.mix[static_cast<int>(BotProfile::Town)] > 0 || GConfig.mix[static_cast<int>(BotProfile::Shop)] > 0;
 	if (GConfig.hunt || GConfig.trackWorld || GConfig.townWander || townProfiles)
 		LoadMonsterSpawns();
 
 	// 봇 번호 → 프로필(A5.2, D-298): 번호 순서대로 비율에 가장 모자란 프로필을 준다(어느 시점에 세어도 비율이 맞고, 램프 중에도 고르게 섞임)
 	GBotProfiles.assign(max(1, GConfig.bots), BotProfile::Move);
+	GProfileOrdinals.assign(max(1, GConfig.bots), 0);
 	{
 		int given[static_cast<int>(BotProfile::Count)] = {};
 		for (int i = 0; i < GConfig.bots; ++i)
@@ -283,7 +315,8 @@ void BotEngine::Start()
 				if (lack > bestLack) { bestLack = lack; pick = k; }
 			}
 			if (pick < 0) pick = static_cast<int>(BotProfile::Move);
-			++given[pick];
+			GProfileOrdinals[i] = given[pick]++;
+			GProfileMembers[pick].push_back(i);
 			GBotProfiles[i] = static_cast<BotProfile>(pick);
 			GStat.profileBots[pick].fetch_add(1);
 		}
@@ -292,6 +325,8 @@ void BotEngine::Start()
 
 	GBotObjectIds = make_unique<atomic<int>[]>(max(1, GConfig.bots));
 	for (int i = 0; i < GConfig.bots; ++i) GBotObjectIds[i].store(0);
+	GBotHuntSpots = make_unique<atomic<int>[]>(max(1, GConfig.bots));
+	for (int i = 0; i < GConfig.bots; ++i) GBotHuntSpots[i].store(-1);
 	for (int i = 0; i < GConfig.threads; ++i) GSamples.push_back(make_unique<SampleBuffer>());
 	for (int i = 0; i < GConfig.threads; ++i) GSnapshots.push_back(make_unique<SnapshotBuffer>());
 
@@ -329,6 +364,19 @@ void BotEngine::TakeEnterSamples(vector<uint32_t>& enterUs)
 		lock_guard<mutex> lock(sb->m);
 		enterUs.insert(enterUs.end(), sb->enterUs.begin(), sb->enterUs.end());
 		sb->enterUs.clear();
+	}
+}
+
+void BotEngine::TakeItemSamples(vector<uint32_t>(&itemUs)[BotCounters::ITEM_ACTS])
+{
+	for (auto& sb : GSamples)
+	{
+		lock_guard<mutex> lock(sb->m);
+		for (int k = 0; k < BotCounters::ITEM_ACTS; ++k)
+		{
+			itemUs[k].insert(itemUs[k].end(), sb->itemUs[k].begin(), sb->itemUs[k].end());
+			sb->itemUs[k].clear();
+		}
 	}
 }
 

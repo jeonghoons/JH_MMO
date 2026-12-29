@@ -3,6 +3,14 @@
 
 namespace BotDetail
 {
+static void ApplyStat(Bot& b, const Protocol::StatInfo& stat)
+{
+	b.maxHp = stat.max_hp(); b.hp = stat.hp();
+	b.maxMp = stat.max_mp(); b.mp = stat.mp();
+	if (stat.move_speed() > 0.f) b.moveSpeed = stat.move_speed();
+	if (stat.attack_speed() > 0.f) b.attackSpeed = stat.attack_speed();
+}
+
 void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* payload, int len)
 {
 	switch (id)
@@ -29,6 +37,8 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		b.z = pkt.object_info().position().z();
 		b.moveSpeed = pkt.object_info().stat().move_speed();
 		b.attackSpeed = pkt.object_info().stat().attack_speed() > 0.f ? pkt.object_info().stat().attack_speed() : 1.f;
+		b.level = max(1, pkt.object_info().level());
+		ApplyStat(b, pkt.object_info().stat());
 		b.retryCount = 0;
 		GStat.loginOk.fetch_add(1);
 		if (b.profile == BotProfile::Trade)
@@ -139,6 +149,7 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 			// 서버가 벽 통과를 막으므로 직선으로 못 가는 스폰이 있다. 같은 목표로 여러 번 막히면 다른 스폰을 고른다.
 			if (++b.blockedCount >= 6 && !HuntSpawns(b).empty())
 			{
+				LeaveHuntSpot(b);
 				b.spawnTarget = rand() % static_cast<int>(HuntSpawns(b).size());
 				b.blockedCount = 0;
 			}
@@ -182,18 +193,22 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 				b.auctionNpcX = pkt.object_info().position().x();
 				b.auctionNpcY = pkt.object_info().position().y();
 			}
+			else if (tmpl != 0 && tmpl == BotData::QuestNpcTemplate())
+				b.questNpcId = pkt.object_info().id();
 			else if (BotData::ShopNpcTemplate() == 0 || tmpl == BotData::ShopNpcTemplate())
 				b.shopNpcId = pkt.object_info().id();
 		}
-		if (pkt.object_info().object_type() == Protocol::OBJECT_TYPE_ITEM && b.profile == BotProfile::Loot)
+		if (pkt.object_info().object_type() == Protocol::OBJECT_TYPE_ITEM && PicksUpDrops(b))
 		{
 			GStat.dropSeen.fetch_add(1);
 			const float dxp = pkt.object_info().position().x(), dyp = pkt.object_info().position().y();
 			b.drops[pkt.object_info().id()] = { dxp, dyp, static_cast<float>(pkt.object_info().template_id()) };
 			const long long now = NowUs();
 			bool mine = false;
+			long long killUs = 0;
 			for (const Bot::Kill& k : b.recentKills)
-				if (now - k.us < 3000000LL && (k.x - dxp) * (k.x - dxp) + (k.y - dyp) * (k.y - dyp) <= 400.f * 400.f) { mine = true; break; }
+				if (now - k.us < 3000000LL && (k.x - dxp) * (k.x - dxp) + (k.y - dyp) * (k.y - dyp) <= 400.f * 400.f) { mine = true; killUs = k.us; break; }
+			if (mine && IsAdventurer(b)) b.dropNeedsExpUs[pkt.object_info().id()] = killUs - 500 * 1000LL;   // 경험치가 사망보다 조금 먼저 올 수 있다
 			b.dropFreeAtUs[pkt.object_info().id()] = mine ? now : now + (BotData::DropOwnerSec() + 1) * 1000000LL;
 		}
 		if (pkt.object_info().object_type() == Protocol::OBJECT_TYPE_PLAYER && b.profile == BotProfile::Trade && pkt.object_info().id() != b.objectId)
@@ -212,10 +227,12 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		if (b.monsters.erase(pkt.object_id()) > 0) GStat.monsterRemoved.fetch_add(1);
 		if (pkt.object_id() == b.shopNpcId) b.shopNpcId = 0;
 		if (pkt.object_id() == b.auctionNpcId) b.auctionNpcId = 0;
+		if (pkt.object_id() == b.questNpcId) b.questNpcId = 0;
 		b.deadMonsters.erase(pkt.object_id());
 		b.drops.erase(pkt.object_id());
 		b.skipDrops.erase(pkt.object_id());
 		b.dropFreeAtUs.erase(pkt.object_id());
+		b.dropNeedsExpUs.erase(pkt.object_id());
 		b.players.erase(pkt.object_id());
 		if (pkt.object_id() == b.pickupTarget) b.pickupTarget = 0;
 		if (pkt.object_id() == b.tradeTargetId) b.tradeTargetId = 0;
@@ -229,7 +246,7 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		{
 			GStat.monsterDead.fetch_add(1);
 			b.deadMonsters.insert(pkt.object_id());
-			if (b.profile == BotProfile::Loot && pkt.object_id() == b.lastTargetId)
+			if (PicksUpDrops(b) && pkt.object_id() == b.lastTargetId)
 			{
 				const auto& pos = b.monsters[pkt.object_id()];
 				if (b.recentKills.size() >= 4) b.recentKills.erase(b.recentKills.begin());
@@ -240,6 +257,7 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		{
 			// 내가 죽었다. 대기 시간 + 여유 200ms 뒤에 부활을 요청한다(서버 시계 기준이라 조금 늦게 보낸다).
 			b.dead = true;
+			b.hp = 0;
 			b.aiming = false;
 			b.reviveAtUs = NowUs() + (pkt.revive_delay_ms() + 200) * 1000LL;
 			GStat.selfDead.fetch_add(1);
@@ -253,6 +271,8 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
 		if (pkt.object_id() != b.objectId) break;
 		b.dead = false;
+		b.hp = pkt.hp();
+		LeaveHuntSpot(b);
 		b.x = pkt.pos_info().x();
 		b.y = pkt.pos_info().y();
 		b.z = pkt.pos_info().z();
@@ -298,7 +318,10 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 			if (isDungeon)
 			{
 				GStat.dungeonEntered.fetch_add(1);
-				const int stayMs = GConfig.dungeonStaySec * 1000;
+				b.trip = TripStage::None;   // 마을로 가던 중에 파티장을 따라 들어왔다 — 나온 뒤 다시 간다
+				// Dungeon 봇은 클리어하면 서버가 내보내고, 못 깨면 8분 뒤 걸어 나온다
+				constexpr int DUNGEON_GIVE_UP_SEC = 480;
+				const int stayMs = (GConfig.dungeonStaySec == 0 && b.profile == BotProfile::Dungeon ? DUNGEON_GIVE_UP_SEC : GConfig.dungeonStaySec) * 1000;
 				b.dungeonExitAtUs = stayMs > 0 ? NowUs() + (stayMs * 3 / 4 + rand() % (stayMs / 2 + 1)) * 1000LL : 0;
 			}
 			else
@@ -312,9 +335,12 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		b.portals.clear();
 		b.shopNpcId = 0;
 		b.auctionNpcId = 0;
+		b.questNpcId = 0;
+		LeaveHuntSpot(b);
 		b.drops.clear();
 		b.skipDrops.clear();
 		b.dropFreeAtUs.clear();
+		b.dropNeedsExpUs.clear();
 		b.recentKills.clear();
 		b.pickupTarget = 0;
 		b.players.clear();
@@ -403,8 +429,62 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		break;
 	}
 	case Protocol::SC_DAMAGE:
+	{
 		GStat.damageRecv.fetch_add(1);
+		if (!IsAdventurer(b)) break;   // 물약을 쓰는 봇만 내 HP를 따라간다
+		Protocol::SC_DAMAGE_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		if (pkt.target_id() == b.objectId) b.hp = pkt.remain_hp();
 		break;
+	}
+	case Protocol::SC_CHANGE_HP:
+	{
+		if (!IsAdventurer(b)) break;
+		Protocol::SC_CHANGE_HP_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		if (pkt.object_id() == b.objectId) b.hp = pkt.hp();
+		break;
+	}
+	case Protocol::SC_USE_ITEM:
+	{
+		if (!IsAdventurer(b)) break;
+		Protocol::SC_USE_ITEM_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		if (pkt.object_id() == b.objectId) b.hp = pkt.hp();
+		break;
+	}
+	// 받은 퀘스트(처음 입장 직후 전부, 그 뒤 바뀔 때마다)
+	case Protocol::SC_QUEST_LIST:
+	{
+		Protocol::SC_QUEST_LIST_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		b.quests.clear();
+		for (const Protocol::QuestInfo& quest : pkt.quests())
+			b.quests[quest.quest_id()] = { static_cast<int>(quest.state()), quest.progress() };
+		break;
+	}
+	case Protocol::SC_QUEST_UPDATE:
+	{
+		Protocol::SC_QUEST_UPDATE_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		const Protocol::QuestInfo& quest = pkt.quest();
+		const bool completed = quest.state() == Protocol::QUEST_STATE_COMPLETED;
+		const bool accepted = !completed && b.quests.count(quest.quest_id()) == 0;
+		b.quests[quest.quest_id()] = { static_cast<int>(quest.state()), quest.progress() };
+		if (accepted) GStat.questAccepted.fetch_add(1);
+		if (completed) GStat.questCompleted.fetch_add(1);
+		if ((accepted || completed) && b.itemAct == BotItemAct::Quest && quest.quest_id() == b.pendingQuestId) EndItemAct(b, samples, true);
+		break;
+	}
+	case Protocol::SC_QUEST_RESULT:
+	{
+		Protocol::SC_QUEST_RESULT_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		const int code = static_cast<int>(pkt.result());
+		if (code >= 0 && code < 24) GStat.questRejectedBy[code].fetch_add(1);
+		if (b.itemAct == BotItemAct::Quest) EndItemAct(b, samples, false);
+		break;
+	}
 	case Protocol::SC_MONSTER_ATTACK:
 	{
 		GStat.monsterAttackRecv.fetch_add(1);
@@ -456,7 +536,12 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 	{
 		Protocol::SC_CHANGE_EQUIP_PACKET pkt;
 		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
-		if (pkt.object_id() == b.objectId) GStat.equipOk.fetch_add(1);
+		if (pkt.object_id() == b.objectId)
+		{
+			GStat.equipOk.fetch_add(1);
+			ApplyStat(b, pkt.stat());
+			if (b.itemAct == BotItemAct::Equip) EndItemAct(b, samples, true);
+		}
 		break;
 	}
 	case Protocol::SC_CHANGE_EQUIP_RESULT:
@@ -466,6 +551,7 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
 		const int code = static_cast<int>(pkt.result());
 		if (code >= 0 && code < 16) GStat.equipRejectedBy[code].fetch_add(1);
+		if (b.itemAct == BotItemAct::Equip) EndItemAct(b, samples, false);
 		break;
 	}
 	case Protocol::SC_INVENTORY:
@@ -492,14 +578,13 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		for (const long long removed : pkt.removed())
 			b.items.erase(removed);
 		b.gold = pkt.gold();
-		if (b.itemOpPending)
+		// 서버는 아이템 작업을 1건씩 처리하므로 기다리던 요청의 결과다. 장착·퀘스트는 전용 응답으로 끝낸다
+		if (b.itemOpPending && b.itemAct != BotItemAct::Equip && b.itemAct != BotItemAct::Quest)
 		{
-			// 줍기·버리기 결과(서버는 아이템 작업을 1건씩 처리한다)
-			b.itemOpPending = false;
 			// 드랍은 SC_REMOVE_OBJECT가 먼저 와서 pickupTarget이 지워져 있을 수 있다 — 요청 종류로 센다
-			if (b.itemOpKind == 1) GStat.pickupOk.fetch_add(1);
+			if (b.itemAct == BotItemAct::Pickup) GStat.pickupOk.fetch_add(1);
 			b.pickupTarget = 0;
-			b.itemOpKind = 0;
+			EndItemAct(b, samples, true);
 		}
 		break;
 	}
@@ -510,10 +595,12 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		GStat.itemRejected.fetch_add(1);
 		const int code = static_cast<int>(pkt.result());
 		if (code >= 0 && code < 24) GStat.itemRejectedBy[code].fetch_add(1);
-		if (b.itemOpPending && (pkt.request() == Protocol::CS_PICKUP_ITEM || pkt.request() == Protocol::CS_DROP_ITEM))
+		if (b.itemOpPending)
 		{
-			b.itemOpPending = false;
-			b.itemOpKind = 0;
+			EndItemAct(b, samples, false);
+			// 파티원이 줍는 중이면 잠시 뒤에 다시 본다(그사이 대개 사라진다)
+			if (IsAdventurer(b) && pkt.request() == Protocol::CS_PICKUP_ITEM && pkt.result() == Protocol::ITEM_RESULT_BUSY && b.pickupTarget != 0)
+				b.dropFreeAtUs[b.pickupTarget] = NowUs() + 1000 * 1000LL;
 			// 남의 드랍·이미 사라짐·가득 참이면 그 드랍은 다시 줍지 않는다. 거리·간격·작업 중(BUSY)은 다시 시도
 			if (pkt.request() == Protocol::CS_PICKUP_ITEM && b.pickupTarget != 0 && pkt.result() != Protocol::ITEM_RESULT_TOO_FAR
 				&& pkt.result() != Protocol::ITEM_RESULT_TOO_FREQUENT && pkt.result() != Protocol::ITEM_RESULT_BUSY)
@@ -712,14 +799,29 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		GStat.mailNoticeRecv.fetch_add(1);
 		b.myKnown = false;   // 새 우편 — 다음 차례에 내 목록을 받는다
 		break;
-	// 성장·MP(A2.3b): 봇은 값을 쓰지 않고 수만 센다(더미 봇은 경험치를 받지 않는다 — 드랍 소유권과 같은 규칙)
+	// 성장·MP(A2.3b): 더미 봇은 경험치를 받지 않는다(드랍 소유권과 같은 규칙)
 	case Protocol::SC_CHANGE_MP:
+	{
 		GStat.mpChangeRecv.fetch_add(1);
+		if (!IsAdventurer(b)) break;
+		Protocol::SC_CHANGE_MP_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		b.mp = pkt.mp();
 		break;
+	}
 	case Protocol::SC_GAIN_EXP:
-	case Protocol::SC_LEVEL_UP:
 		GStat.expRecv.fetch_add(1);
+		b.lastExpUs = NowUs();
 		break;
+	case Protocol::SC_LEVEL_UP:
+	{
+		GStat.expRecv.fetch_add(1);
+		if (!IsAdventurer(b)) break;
+		Protocol::SC_LEVEL_UP_PACKET pkt;
+		if (!pkt.ParseFromArray(payload, len)) { GStat.protocolError.fetch_add(1); return; }
+		if (pkt.object_id() == b.objectId) { b.level = pkt.level(); ApplyStat(b, pkt.stat()); }
+		break;
+	}
 	default:
 		break;
 	}

@@ -76,6 +76,10 @@
     <ClCompile Include="Bot\BotEngine.cpp" />
     <ClCompile Include="Bot\BotWorker.cpp" />
     <ClCompile Include="Bot\BotMovement.cpp" />
+    <ClCompile Include="Bot\BotHuntSpot.cpp" />
+    <ClCompile Include="Bot\BotTownTrip.cpp" />
+    <ClCompile Include="Bot\BotItemActs.cpp" />
+    <ClCompile Include="Bot\BotParty.cpp" />
     <ClCompile Include="Network\BotConnection.cpp" />
     <ClCompile Include="Packet\BotPacketHandler.cpp" />
     <ClCompile Include="Data\BotData.cpp" />

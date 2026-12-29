@@ -105,6 +105,12 @@ void WorkerMain(int workerIndex, int workerCount)
 					}
 				}
 				const bool canAct = !b.dead || GConfig.chaos;
+				ExpireItemAct(b, now);
+				UpdateTownTrip(b, now);
+				UpdateHuntSpot(b, now);
+				UsePotionIfNeeded(b, now);
+				UseShopDesk(b, now);
+				const bool traveling = IsTraveling(b);
 				// 처음 배치된 곳: 입장 직후 포털 목록이 오면 정한다(마을 쪽 문 포털이 있으면 마을)
 				if (b.home == 0 && !b.portals.empty()) b.home = InTownRoom(b) ? 1 : 2;
 
@@ -117,22 +123,24 @@ void WorkerMain(int workerIndex, int workerCount)
 				}
 				const bool idleWalking = b.profile == BotProfile::Idle && now < b.idleWalkUntilUs;
 				// 줍기(A5.2): 15m 안의 가장 가까운 드랍(주울 수 없다고 판정된 것 제외)을 목표로 삼는다
-				if (b.profile == BotProfile::Loot && b.pickupTarget == 0 && !b.itemOpPending)
+				if (PicksUpDrops(b) && !traveling && b.pickupTarget == 0 && !b.itemOpPending)
 				{
 					float best = 1500.f * 1500.f;
 					for (const auto& [id, d] : b.drops)
 					{
-						if (b.skipDrops.count(id)) continue;
+						if (b.skipDrops.count(id) || !IsMyShareOfDrop(b, id)) continue;
+						if (const auto kill = b.dropNeedsExpUs.find(id); kill != b.dropNeedsExpUs.end() && b.lastExpUs < kill->second) continue;   // 남이 잡은 것
 						if (auto fit = b.dropFreeAtUs.find(id); fit != b.dropFreeAtUs.end() && now < fit->second) continue;   // 아직 남의 소유
 						const float dx = d[0] - b.x, dy = d[1] - b.y;
 						if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; b.pickupTarget = id; }
 					}
 				}
-				const bool looting = b.profile == BotProfile::Loot && b.pickupTarget != 0 && b.drops.count(b.pickupTarget) > 0;
+				const bool looting = PicksUpDrops(b) && !traveling && b.pickupTarget != 0 && b.drops.count(b.pickupTarget) > 0;
 				const bool wantsMove = (MovesFreely(b) || idleWalking || b.profile == BotProfile::Auction) && !(b.profile == BotProfile::Trade && b.tradeActive);
 
+				float targetX = 0.f, targetY = 0.f;
 				// hunt 프로필은 주변에 알려진 몬스터가 없을 때(또는 주울 드랍이 있을 때)만 걸어서 몬스터를 찾는다.
-				if (canAct && wantsMove && now >= b.nextMoveUs && (!IsHunter(b) || looting || b.monsters.size() <= b.deadMonsters.size() || (GConfig.dungeon && b.roomKind != static_cast<int>(Protocol::ROOM_KIND_DUNGEON))))
+				if (canAct && wantsMove && now >= b.nextMoveUs && (!IsHunter(b) || looting || traveling || (GoesDungeon(b) && !InDungeonRoom(b)) || NearestTarget(b, targetX, targetY) == 0))
 				{
 					b.nextMoveUs = now + GConfig.moveIntervalMs * 1000LL;
 					const float step = min(300.f, MaxStep(b, now));
@@ -143,6 +151,7 @@ void WorkerMain(int workerIndex, int workerCount)
 					// 경매 NPC 위치: 시야에서 본 NPC, 없으면 맵 로직 JSON의 마커
 					const bool npcKnown = b.auctionNpcId != 0 || GAuctionNpcKnown;
 					const float npcX = b.auctionNpcId != 0 ? b.auctionNpcX : GAuctionNpcX, npcY = b.auctionNpcId != 0 ? b.auctionNpcY : GAuctionNpcY;
+					float goalX = 0.f, goalY = 0.f, goalStop = 0.f;   // 모험가·Shop 봇이 걸어갈 곳
 					const auto partner = b.tradeTargetId != 0 ? b.players.find(b.tradeTargetId) : b.players.end();
 					if (const array<float, 3>* tp = DoorPortalGoal(b); tp && b.moveFailures < 3)
 						{
@@ -153,6 +162,13 @@ void WorkerMain(int workerIndex, int workerCount)
 							yaw = atan2f(dy, dx) * 180.f / 3.14159265f;
 							if (dist > PORTAL_STOP_CM)
 								StepToward(b, (*tp)[0], (*tp)[1], min({ 500.f, dist - PORTAL_STOP_CM, MaxStep(b, now) }), nx, ny, yaw);
+						}
+						else if (b.moveFailures < 3 && TravelGoal(b, goalX, goalY, goalStop))
+						{
+							const float dx = goalX - b.x, dy = goalY - b.y;
+							const float dist = sqrtf(dx * dx + dy * dy);
+							if (dist > goalStop) StepToward(b, goalX, goalY, min({ 500.f, dist - goalStop * 0.5f, MaxStep(b, now) }), nx, ny, yaw);
+							else stay = true;
 						}
 						else if (looting)
 						{
@@ -290,20 +306,15 @@ void WorkerMain(int workerIndex, int workerCount)
 							}
 						}
 					}
-					if (canAct && IsHunter(b) && !looting && now >= b.nextAttackUs && b.monsters.size() > b.deadMonsters.size() && !(GConfig.dungeon && b.roomKind != static_cast<int>(Protocol::ROOM_KIND_DUNGEON)))   // --dungeon: outside the dungeon, do not attack (the portal request is dropped while casting)
+					if (canAct && IsHunter(b) && !looting && !traveling && now >= b.nextAttackUs && !(GoesDungeon(b) && !InDungeonRoom(b)) && NearestTarget(b, targetX, targetY) != 0)   // --dungeon: outside the dungeon, do not attack (the portal request is dropped while casting)
 				{
 					// 다음 공격 시각은 내 SC_PLAYER_ATTACK(받아들여진 시전)이 스킬 동작 시간으로 다시 정한다(A5.2). 응답이 없을 때의 기본값
 					b.nextAttackUs = now + (BotData::Loaded() ? 1500 : 700) * 1000LL;
 
 					// 시야 안에서 가장 가까운 몬스터를 고른다. 서버가 허용하는 속도만큼 몬스터 앞으로 다가간 뒤 그 방향을 보고 공격한다.
-					int targetId = -1; float tx = 0, ty = 0, best = 1e30f;
-					for (const auto& [id, pos] : b.monsters)
-					{
-						if (b.deadMonsters.count(id)) continue;
-						const float dx = pos.first - b.x, dy = pos.second - b.y;
-						const float d = dx * dx + dy * dy;
-						if (d < best) { best = d; targetId = id; tx = pos.first; ty = pos.second; }
-					}
+					float tx = 0.f, ty = 0.f;
+					const int targetId = NearestTarget(b, tx, ty);
+					b.lastHuntTargetUs = now;
 
 					const float dx = tx - b.x, dy = ty - b.y;
 					const float dist = sqrtf(dx * dx + dy * dy);
@@ -530,18 +541,20 @@ void WorkerMain(int workerIndex, int workerCount)
 				}
 				// 파티(--party-size, DG2): 묶음(번호 / N)의 첫 봇, 또는 지금 파티장인 봇이 묶음에서 아직 파티에 없는 봇을 2초마다 한 명씩 초대한다.
 				// 탈퇴(--party-churn-sec)로 파티장이 바뀌면 묶음 첫 봇의 초대는 TARGET_IN_PARTY로 거부된다(거부 경로 부하 — 정상).
-				if (GConfig.partySize > 1 && b.spawnKnown && now >= b.nextPartyInviteUs)
+				const int partySize = PartySizeOf(b);
+				if (partySize > 1 && b.spawnKnown && now >= b.nextPartyInviteUs)
 				{
-					b.nextPartyInviteUs = now + 2000 * 1000LL + (rand() % 500) * 1000LL;
-					const int base = b.index - b.index % GConfig.partySize;
+					// 접속한 지 1분이 넘었으면 다른 채널에 있는 등으로 못 모은 것이므로 드물게 부른다
+					const bool settled = IsAdventurer(b) && now - b.loginSentUs > 60 * 1000000LL;
+					b.nextPartyInviteUs = now + (settled ? 15000 : 2000) * 1000LL + (rand() % 500) * 1000LL;
 					const bool leaderNow = b.partyLeaderId == b.objectId;
-					const bool mayInvite = leaderNow || (b.partyLeaderId == 0 && b.index == base);
-					if (mayInvite && static_cast<int>(b.partyMembers.size()) < GConfig.partySize)
+					const bool mayInvite = leaderNow || (b.partyLeaderId == 0 && b.index == PartyMateIndex(b, 0));
+					if (mayInvite && static_cast<int>(b.partyMembers.size()) < partySize)
 					{
-						for (int tries = 0; tries < GConfig.partySize; ++tries)
+						for (int tries = 0; tries < partySize; ++tries)
 						{
-							const int idx = base + (b.partyInviteCursor++ % GConfig.partySize);
-							if (idx == b.index || idx >= GConfig.bots) continue;
+							const int idx = PartyMateIndex(b, b.partyInviteCursor++ % partySize);
+							if (idx == b.index || idx < 0) continue;
 							const int targetId = GBotObjectIds ? GBotObjectIds[idx].load() : 0;
 							if (targetId <= 0 || b.partyMembers.count(targetId) > 0) continue;
 							Protocol::CS_PARTY_INVITE_PACKET invite;
@@ -569,11 +582,14 @@ void WorkerMain(int workerIndex, int workerCount)
 				}
 				// 던전(--dungeon, DG3c): 사냥터에서 입구를 요청한다. 파티를 맺는 중(--party-size)이면 묶음이 다 모였거나 입장 뒤 15초가 지난 파티장만
 				// (파티원은 파티장을 따라 들어가고, 뒤늦게 온 파티원은 인스턴스가 있을 때 스스로 요청해 합류한다 — NOT_LEADER 거부는 정상).
-				if (GConfig.dungeon && b.spawnKnown && !b.dead && now >= b.nextDungeonEnterUs)
+				if (GoesDungeon(b) && !OnTownTrip(b) && b.spawnKnown && !b.dead && now >= b.nextDungeonEnterUs)
 				{
 					if (b.roomKind == static_cast<int>(Protocol::ROOM_KIND_DUNGEON))
 					{
-						if (b.dungeonExitAtUs != 0 && now >= b.dungeonExitAtUs && HasPortal(b, DUNGEON_EXIT_PORTAL))
+						// Dungeon 봇은 걸어가서 요청하므로 포털 앞에 왔을 때만 보낸다(--dungeon은 서버 PortalNoRange로 어디서나)
+						const array<float, 3>* exit = FindPortal(b, DUNGEON_EXIT_PORTAL);
+						if (b.dungeonExitAtUs != 0 && now >= b.dungeonExitAtUs && exit != nullptr
+							&& (b.profile != BotProfile::Dungeon || IsNear(b, (*exit)[0], (*exit)[1], PORTAL_STOP_CM)))
 						{
 							b.nextDungeonEnterUs = now + 2000 * 1000LL;
 							Protocol::CS_PORTAL_PACKET portal;
@@ -582,13 +598,14 @@ void WorkerMain(int workerIndex, int workerCount)
 							GStat.dungeonExitSent.fetch_add(1);
 						}
 					}
-					else if (HasPortal(b, DUNGEON_ENTRANCE_PORTAL))
+					else if (const array<float, 3>* entrance = FindPortal(b, DUNGEON_ENTRANCE_PORTAL); entrance != nullptr
+						&& (b.profile != BotProfile::Dungeon || IsNear(b, (*entrance)[0], (*entrance)[1], PORTAL_SEND_CM)))
 					{
 						b.nextDungeonEnterUs = now + 2000 * 1000LL + (rand() % 1000) * 1000LL;
 						bool request = true;
-						if (GConfig.partySize > 1)
+						if (partySize > 1)
 						{
-							const bool full = static_cast<int>(b.partyMembers.size()) >= GConfig.partySize;
+							const bool full = static_cast<int>(b.partyMembers.size()) >= partySize;
 							const bool waited = now - b.loginSentUs > 15 * 1000000LL;
 							if (b.partyLeaderId == 0) request = waited;                       // 파티가 안 맺어지면 혼자 들어간다
 							else if (b.partyLeaderId == b.objectId) request = full || waited;
@@ -624,7 +641,7 @@ void WorkerMain(int workerIndex, int workerCount)
 				}
 				// ---- A5.2 프로필 행동
 				// 채팅(Chat): 짧은 문장 하나. 서버 최소 간격(500ms)보다 훨씬 길게
-				if (b.profile == BotProfile::Chat && canAct && now >= b.nextChatUs)
+				if (ChatsOften(b) && canAct && now >= b.nextChatUs)
 				{
 					static const char* const kChat[] = { "hi", "anyone party?", "selling potions", "lfg dungeon", "where is the auction npc", "gg", "brb", "nice drop!", "wts plate armor", "ok" };
 					const int half = GConfig.chatIntervalMs / 2;
@@ -638,15 +655,9 @@ void WorkerMain(int workerIndex, int workerCount)
 						GStat.chatSent.fetch_add(1);
 					}
 				}
-				// 줍기(Loot): 드랍이 300cm 안이면 줍기 요청(응답이 올 때까지 다음 아이템 요청 없음, 3초 넘으면 포기), 인벤토리가 거의 차면 버리기
-				if (b.profile == BotProfile::Loot && b.inventoryKnown)
+				// 줍기(Loot): 드랍이 300cm 안이면 줍기 요청(응답이 올 때까지 다음 아이템 요청 없음), 인벤토리가 거의 차면 버리기
+				if (PicksUpDrops(b) && b.inventoryKnown)
 				{
-					if (b.itemOpPending && now - b.itemOpSentUs > 3000 * 1000LL)
-					{
-						b.itemOpPending = false;
-						if (b.pickupTarget != 0) b.skipDrops.insert(b.pickupTarget);
-						b.pickupTarget = 0;
-					}
 					if (!b.itemOpPending && canAct && !b.dead && looting && now >= b.nextPickupUs)
 					{
 						const array<float, 3>& d = b.drops[b.pickupTarget];
@@ -655,17 +666,13 @@ void WorkerMain(int workerIndex, int workerCount)
 						{
 							Protocol::CS_PICKUP_ITEM_PACKET pick;
 							pick.set_object_id((GConfig.chaos && rand() % 20 == 0) ? 99999999 : b.pickupTarget);
-							SendPacket(b, Protocol::CS_PICKUP_ITEM, pick);
+							SendItemAct(b, now, BotItemAct::Pickup, Protocol::CS_PICKUP_ITEM, pick);
 							GStat.pickupSent.fetch_add(1);
-							b.itemOpPending = true;
-							b.itemOpKind = 1;
-							b.itemOpSentUs = now;
 							b.nextPickupUs = now + 300 * 1000LL;
 						}
 					}
-					int bagRows = 0;
-					for (const auto& [id, item] : b.items) if (item.equip == 0) ++bagRows;
-					if (!b.itemOpPending && !b.dead && bagRows >= b.maxSlots - 10 && now >= b.nextDropItemUs)
+					// 모험가 봇은 가방이 차면 버리지 않고 마을에 가서 판다
+					if (!IsAdventurer(b) && !b.itemOpPending && !b.dead && BagRows(b) >= b.maxSlots - 10 && now >= b.nextDropItemUs)
 					{
 						long long dbId = 0;
 						int seen = 0;
@@ -675,11 +682,8 @@ void WorkerMain(int workerIndex, int workerCount)
 						{
 							Protocol::CS_DROP_ITEM_PACKET drop;
 							drop.set_item_db_id(dbId);
-							SendPacket(b, Protocol::CS_DROP_ITEM, drop);
+							SendItemAct(b, now, BotItemAct::Drop, Protocol::CS_DROP_ITEM, drop);
 							GStat.dropItemSent.fetch_add(1);
-							b.itemOpPending = true;
-							b.itemOpKind = 2;
-							b.itemOpSentUs = now;
 							b.pickupTarget = 0;
 							b.nextDropItemUs = now + 2000 * 1000LL;
 						}

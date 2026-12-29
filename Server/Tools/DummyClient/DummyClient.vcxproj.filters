@@ -37,6 +37,18 @@
     <ClCompile Include="Bot\BotMovement.cpp">
       <Filter>Bot</Filter>
     </ClCompile>
+    <ClCompile Include="Bot\BotHuntSpot.cpp">
+      <Filter>Bot</Filter>
+    </ClCompile>
+    <ClCompile Include="Bot\BotTownTrip.cpp">
+      <Filter>Bot</Filter>
+    </ClCompile>
+    <ClCompile Include="Bot\BotItemActs.cpp">
+      <Filter>Bot</Filter>
+    </ClCompile>
+    <ClCompile Include="Bot\BotParty.cpp">
+      <Filter>Bot</Filter>
+    </ClCompile>
     <ClCompile Include="Network\BotConnection.cpp">
       <Filter>Network</Filter>
     </ClCompile>

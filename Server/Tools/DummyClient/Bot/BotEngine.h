@@ -11,7 +11,12 @@
 // 봇마다 하나. --profile X는 모두 같게, --mix idle=25,move=15,...는 번호 순서대로 비율에 맞게 섞는다.
 // Idle = 잠수(제자리, 30~90초마다 몇 m), Move = 무작위 이동, Turn = 90° 꺾기(MC4.1b), Chat = 이동 + 채팅, Hunt = 사냥,
 // Loot = 사냥 + 드랍 줍기·버리기, Trade = 마을에서 다른 거래 봇과 1:1 거래, Auction = 경매 NPC 앞에서 검색·등록·구매·수령·취소
-enum class BotProfile : int { Idle = 0, Move, Turn, Chat, Hunt, Loot, Trade, Auction, Count };
+// 실제 플레이에 가깝게 섞는 부하 시험용(모험가 = Solo·Party·Dungeon: 레벨에 맞는 곳에서 사냥·줍기·물약, 이따금 마을에 돌아와 퀘스트·상점):
+// Solo = 혼자 사냥, Party = 파티를 맺고 같은 사냥터에서 사냥, Dungeon = 파티로 던전을 되풀이, Town = 마을을 걸으며 채팅, Shop = 상점 앞에서 사고팔기·가방 정리·장비 교체
+enum class BotProfile : int { Idle = 0, Move, Turn, Chat, Hunt, Loot, Trade, Auction, Solo, Party, Dungeon, Town, Shop, Count };
+
+// 봇이 보내고 응답을 기다리는 아이템 요청의 종류(서버가 DB에 바로 저장하는 일). 종류별 성공 수와 응답 시간을 잰다
+enum class BotItemAct : int { None = 0, Pickup, Drop, Potion, Buy, Sell, SlotMove, Equip, Quest, Count };
 
 // ---------------------------------------------------------------- 설정
 struct BotConfig
@@ -62,6 +67,8 @@ struct BotConfig
 	std::string dataDir;       // --data-dir: Common/DataTable 폴더(SkillTable·NpcTable). 비면 작업 폴더 기준 후보
 	int chatIntervalMs = 15000;    // Chat 봇의 채팅 간격(±50%)
 	int tradeIntervalMs = 20000;   // Trade 봇이 다음 거래를 시작하기까지(±50%)
+	int tripIntervalSec = 720;     // 모험가 봇이 마을에 들르는 간격(±50%). 물약이 떨어지거나 가방이 차면 그 전에도 간다
+	int deskIntervalMs = 4000;     // Shop 봇의 상점·가방 요청 사이 간격(±50%)
 	int auctionIntervalMs = 3000;  // Auction 봇의 요청 사이 간격(±50%, 서버 간격 AuctionActionIntervalMs 1초보다 길게)
 	bool zone = false;         // 핫존: 봇이 (zoneX, zoneY)로 걸어가 반경 zoneR 안에서만 움직인다 (--zone x,y,r)
 	float zoneX = 0, zoneY = 0, zoneR = 0;
@@ -115,6 +122,11 @@ struct BotCounters
 	std::atomic<long long> tradeRejectReq[8]{};                           // SC_TRADE_RESULT 를 거부된 요청별로(0 REQUEST 1 RESPOND 2 SET_OFFER 3 LOCK 4 CONFIRM 5 CANCEL)
 	// 경매: 요청별 송신(0 검색 1 등록 2 구매 3 취소 4 내 목록 5 수령) / SC_AUCTION_RESULT를 AuctionResult 값별로
 	std::atomic<long long> auctionSent[6]{}, auctionOk[6]{}, auctionResultBy[32]{};
+	// 아이템 요청 종류별: 보냄 / 성공 / 거부 / 응답 없이 포기
+	static constexpr int ITEM_ACTS = static_cast<int>(BotItemAct::Count);
+	std::atomic<long long> itemActSent[ITEM_ACTS]{}, itemActOk[ITEM_ACTS]{}, itemActRejected[ITEM_ACTS]{}, itemActTimeout[ITEM_ACTS]{};
+	std::atomic<long long> questAccepted{ 0 }, questCompleted{ 0 }, questRejectedBy[24]{};
+	std::atomic<long long> tripStarted{ 0 }, tripDone{ 0 }, tripAborted{ 0 };   // 모험가 봇의 마을 방문
 	std::atomic<long long> auctionListRecv{ 0 }, auctionMyRecv{ 0 }, mailNoticeRecv{ 0 };
 	std::atomic<int> connected{ 0 }, inGame{ 0 };
 	// 구간(리포트 간격) 동안 봇 한 명이 받은 최대 바이트. 리포터가 읽으며 0으로 되돌리고 windowEpoch를 올린다.
@@ -143,6 +155,7 @@ extern BotConfig GConfig;
 extern BotCounters GStat;
 extern std::vector<std::pair<float, float>> GDungeonSpawns;   // --dungeon-map 의 몬스터 스폰 위치
 extern std::vector<std::pair<float, float>> GMonsterSpawns;   // 맵 로직 JSON에서 읽은 몬스터 스폰 위치
+extern std::vector<int> GMonsterSpawnLevels;                  // 위와 같은 순서, 그 스폰에서 나오는 몬스터의 가장 높은 레벨(0 = 모름)
 struct TownZone { float x = 0, y = 0, r = 0; };
 extern std::vector<TownZone> GTownZones;   // 맵 로직 JSON의 마을(area town) 안전 구역 — --town-wander 봇이 걷는 곳
 
@@ -165,6 +178,9 @@ namespace BotEngine
 	void TakeSamples(std::vector<uint32_t>& pingUs, std::vector<uint32_t>& loginUs);
 	// 마지막 호출 이후 쌓인 접속 시간 표본(첫 연결 시작 → 방 입장, 마이크로초, A5.4b). 부르지 않는 프런트엔드는 쌓이기만 한다.
 	void TakeEnterSamples(std::vector<uint32_t>& enterUs);
+	const char* ItemActName(BotItemAct act);
+	// 마지막 호출 이후 쌓인 아이템 요청 응답 시간(종류별, 마이크로초)을 가져간다.
+	void TakeItemSamples(std::vector<uint32_t>(&itemUs)[BotCounters::ITEM_ACTS]);
 	// 워커들이 마지막으로 공개한 봇·몬스터 상태를 모은다(몬스터는 id로 중복 제거). 워커는 50ms마다 공개한다.
 	void GetSnapshot(std::vector<BotView>& bots, std::vector<MonsterView>& monsters);
 	// 워커를 멈추고 소켓을 닫는다.

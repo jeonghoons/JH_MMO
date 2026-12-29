@@ -493,6 +493,7 @@ void RoomItems::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_It
 
 	const long long totalUs = Metrics::NowUs() - op.requestUs;
 	Metrics::ItemOpTotalUs.Add(totalUs);
+	Metrics::ItemOpTotalUsByKind[static_cast<int>(op.kind)].Add(totalUs);
 	if (!result.success && result.auctionResult == 0)   // 경매의 사유 있는 거부(서비스·DB가 판단, 바뀐 것 없음)는 DB 실패로 세지 않는다
 		Metrics::ItemOpFailed.fetch_add(1);
 

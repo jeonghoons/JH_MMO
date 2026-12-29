@@ -80,7 +80,7 @@ Server/Binaries/<구성>/GameServer.exe --roll-drops <횟수>
 ## `[Debug]` 시험 키
 
 - `AllowDummyLogin=true`는 봇(`is_dummy`) 로그인에 필요하므로 새 시험 스크립트의 설정 사본에도 넣습니다.
-- `BotAccountPrefix=bot_`는 계정 봇(`bot_0`~`bot_4999`)용이고, 계정은 `Server/Tests/Load/make_bot_accounts.py`로 만듭니다.
+- `BotAccountPrefix=bot_`는 계정 봇(`bot_0`~`bot_4999`)용이고, 계정은 `Server/Tests/Load/make_bot_accounts.py`로 만듭니다. 세 번째 인자로 봇의 `--mix` 값을 주면 1~30레벨 계정이 되고, 봇에도 같은 `--mix`를 줘야 레벨과 행동이 맞습니다.
 - `DummyRoom=town|field|split|spread`와 `DummySpawnZone=x,y,r[,n];...`는 봇 첫 배치를 정합니다.
 - `ViewAudit=true`는 시야 목록을 전수 검사하므로 부하 측정 때는 끕니다.
 - `DbSaveDelayMs`, `DbItemFailEvery`, `DbReadFail`, `MoveHandoffDelayMs`는 DB 지연·쓰기 실패·읽기 실패·Room 이동 지연 시험에 씁니다.
@@ -88,8 +88,9 @@ Server/Binaries/<구성>/GameServer.exe --roll-drops <횟수>
 
 ## 봇 인자(DummyClient)
 
-- 로그인은 `--login account [--account-start N]`, 프로필은 `--profile idle|move|turn|chat|hunt|loot|trade|auction` 또는 `--mix a=..,b=..`(합 100)로 줍니다.
-- 기능 인자는 `--party-size`, `--party-churn-sec`, `--dungeon`, `--dungeon-stay-sec`, `--shop-interval`, `--portal-interval`, `--give-gear`, `--town-wander`입니다.
+- 로그인은 `--login account [--account-start N]`, 프로필은 `--profile idle|move|turn|chat|hunt|loot|trade|auction|solo|party|dungeon|town|shop` 또는 `--mix a=..,b=..`(합 100)로 줍니다.
+- 기능 인자는 `--party-size`, `--party-churn-sec`, `--dungeon`, `--dungeon-stay-sec`, `--shop-interval`, `--portal-interval`, `--give-gear`, `--town-wander`, `--trip-interval-sec`(사냥·던전 봇이 마을에 들르는 간격, 기본 720), `--desk-interval`(상점 봇의 행동 간격 ms, 기본 4000)입니다.
+- 저녁 피크형 구성은 `--mix solo=35,party=15,dungeon=10,town=15,shop=5,auction=8,trade=2,idle=10`입니다. 이 프로필들은 사냥터와 마을을 스스로 오가므로 `--town-wander`를 붙이지 않습니다.
 - 출력은 `--out <경로>.csv`(옆에 `.summary.csv`), 내비는 `--nav-dir`, 데이터는 `--data-dir`로 줍니다.
 
 ## 측정 환경

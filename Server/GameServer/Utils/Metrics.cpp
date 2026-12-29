@@ -90,6 +90,23 @@ namespace
 		}
 	};
 
+	// 이번 구간에 있었던 아이템 작업을 종류별로 한 줄에 적는다: 이름=건수 실행 평균/p99 전체 평균/p99(ms)
+	void ReportItemOpKinds()
+	{
+		static_assert(static_cast<int>(ItemOpKind::QuestComplete) + 1 == Metrics::ITEM_OP_KINDS, "ItemOpKind를 바꾸면 ITEM_OP_KINDS와 아래 이름도 고친다");
+		static constexpr const char* NAMES[Metrics::ITEM_OP_KINDS] = { "Give", "Equip", "LoginFix", "Move", "Pickup", "Discard", "Use", "Trade", "ShopBuy", "ShopSell",
+			"AuctionRegister", "AuctionBuy", "AuctionCancel", "MailClaim", "QuestAccept", "QuestComplete" };
+		std::string line;
+		for (int k = 0; k < Metrics::ITEM_OP_KINDS; ++k)
+		{
+			const Metrics::Percentiles exec = Metrics::ItemOpExecUsByKind[k].TakeAndReset();
+			const Metrics::Percentiles total = Metrics::ItemOpTotalUsByKind[k].TakeAndReset();
+			if (exec.count == 0 && total.count == 0) continue;
+			line += std::format(" {}={} {:.1f}/{:.1f} {:.1f}/{:.1f}", NAMES[k], exec.count, exec.avg / 1000.0, exec.p99 / 1000.0, total.avg / 1000.0, total.p99 / 1000.0);
+		}
+		if (!line.empty()) LOG_INFO("itemop", "종류=건수 실행 평균/p99 전체 평균/p99(ms):{}", line);
+	}
+
 	// metrics.csv를 이어쓰기로 연다. 헤더는 파일이 없거나 비었을 때만 쓴다(재시작마다 헤더가 다시 들어가던 문제 — P1a).
 	// 열 구성이 다른 옛 파일은 이름을 바꿔 남기고 새로 시작한다. 실행은 run_id 열(= 로그 파일의 시작 시각)로 구분한다.
 	std::ofstream OpenCsv()
@@ -312,6 +329,8 @@ namespace
 				acceptsPs, loginsPs, lgTotal.p50 / 1000.0, lgTotal.p99 / 1000.0, lgTotal.max / 1000.0, lgExec.p50 / 1000.0, lgExec.p99 / 1000.0, lgLobby.p99 / 1000.0,
 				dbWait.p50 / 1000.0, dbWait.p99 / 1000.0, dbWait.max / 1000.0, dbQueueMax,
 				mbPacketsPs, mbEntriesPs, mbEarlyPs, NetStats::AcceptFails.load(), Room::MonsterIds().InUseCount());
+
+			ReportItemOpKinds();
 
 			auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
 			csv << runId << "," << now << "," << NetStats::Sessions.load() << "," << rooms << "," << players << ","

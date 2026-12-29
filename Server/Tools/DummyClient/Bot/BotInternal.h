@@ -2,6 +2,7 @@
 // 봇 엔진 내부 공용 헤더(CC4b, D-319) — 옛 BotEngine.cpp 한 파일을 역할별로 나누면서, 파일 사이에 쓰이는 봇 상태·전역·함수 선언을 모았다.
 // 바깥(main·Stats·Viewer)은 Bot/BotEngine.h만 쓴다. 여기 이름은 모두 namespace BotDetail.
 // 파일: Bot/BotEngine.cpp(설정·시작/종료·스냅숏 API) · Bot/BotWorker.cpp(워커 루프·행동) · Bot/BotMovement.cpp(이동·포털 도우미)
+//       Bot/BotHuntSpot.cpp(모험가 봇의 사냥터) · Bot/BotTownTrip.cpp(마을 방문: 퀘스트·상점) · Bot/BotItemActs.cpp(아이템 요청·응답 시간, 물약, 상점 정리) · Bot/BotParty.cpp(파티 묶음)
 //       Network/BotConnection.cpp(접속·송수신·패킷 틀) · Packet/BotPacketHandler.cpp(서버 패킷 반영)
 #define _WINSOCK_DEPRECATED_NO_WARNINGS
 #define NOMINMAX
@@ -19,6 +20,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <memory>
@@ -46,6 +48,7 @@ struct SampleBuffer
 	mutex m;
 	vector<uint32_t> pingUs;
 	vector<uint32_t> loginUs;
+	vector<uint32_t> itemUs[BotCounters::ITEM_ACTS];   // 아이템 요청 → 결과(종류별)
 	vector<uint32_t> enterUs;   // 첫 연결 시작 → 내 SC_ADD_OBJECT(방 입장 끝), 재시도 포함(A5.4b)
 };
 
@@ -72,6 +75,15 @@ extern vector<thread> GWorkers;
 extern vector<unique_ptr<SampleBuffer>> GSamples;
 extern vector<unique_ptr<SnapshotBuffer>> GSnapshots;
 extern unique_ptr<atomic<int>[]> GBotObjectIds;
+extern unique_ptr<atomic<int>[]> GBotHuntSpots;   // 봇 번호 → 지금 사냥터(GMonsterSpawns 인덱스, -1 = 없음). 파티원이 묶음 첫 봇의 사냥터를 따라간다
+extern vector<int> GProfileOrdinals;                                           // 봇 번호 → 같은 프로필 안에서 몇 번째인지
+extern vector<int> GProfileMembers[static_cast<int>(BotProfile::Count)];       // 프로필 → 봇 번호들(번호순)
+// 맵 로직 JSON의 NPC 마커 위치(시야에 들어오기 전에 걸어갈 곳)
+struct NpcSpot { bool known = false; float x = 0.f, y = 0.f; };
+extern NpcSpot GShopSpot, GQuestSpot;
+
+// 모험가 봇의 마을 방문 단계. None이면 방문 중이 아님
+enum class TripStage : int { None = 0, Quest, Shop };
 
 
 // ---------------------------------------------------------------- 봇
@@ -179,9 +191,11 @@ struct Bot
 	int lastTargetId = 0;                      // 마지막으로 공격한 몬스터
 	struct Kill { float x = 0, y = 0; long long us = 0; };
 	vector<Kill> recentKills;                  // 내가 노리던 몬스터가 죽은 자리(최근 4개)
+	unordered_map<int, long long> dropNeedsExpUs;   // 내 처치 자리에 생긴 드랍 → 그 처치 시각. 경험치가 왔으면 내 것, 아니면 남이 잡은 것이다(모험가)
+	long long lastExpUs = 0;
 	int pickupTarget = 0;
 	bool itemOpPending = false;
-	int itemOpKind = 0;             // 응답을 기다리는 아이템 요청: 1 = 줍기, 2 = 버리기
+	BotItemAct itemAct = BotItemAct::None;   // 응답을 기다리는 아이템 요청의 종류
 	long long nextPickupUs = 0;     // 다음 줍기 요청 시각(서버 ItemMinIntervalMs 100보다 넉넉히)
 	long long itemOpSentUs = 0, nextDropItemUs = 0;
 	// 거래(Trade): 시야 안 플레이어(id → x, y), 진행 중인 거래 상태
@@ -201,11 +215,48 @@ struct Bot
 	vector<Listing> otherListings;
 	vector<long long> myListings, mails;
 	bool myKnown = false;
+
+	// ---- 모험가(Solo·Party·Dungeon)·Shop
+	int level = 1;
+	int hp = 0, maxHp = 0, mp = 0, maxMp = 0;      // 서버가 알려 준 값(물약을 쓸지 정함)
+	unordered_map<int, long long> potionReadyUs;   // 물약 종류 → 다시 쓸 수 있는 시각
+	struct QuestState { int state = 0; int progress = 0; };
+	unordered_map<int, QuestState> quests;         // 받은 퀘스트(진행 중·완료)
+	int questNpcId = 0;
+	int pendingQuestId = 0;                        // 응답을 기다리는 퀘스트 요청
+	TripStage trip = TripStage::None;
+	size_t tripQuestCursor = 0;                    // 이번 방문에서 다음에 볼 퀘스트
+	int tripSells = 0;                             // 이번 방문에서 판 횟수
+	long long nextTripUs = 0, tripStartUs = 0, tripReadyUs = 0;   // 다음 정기 방문 / 이번 방문 시작 / 이 시각 전에는 다시 가지 않음
+	long long nextTripActUs = 0;                   // 다음 요청까지 사람처럼 쉬는 시각
+	int huntSpot = -1;                             // 사냥터(GMonsterSpawns 인덱스)
+	bool atHuntSpot = false;
+	long long huntSpotUntilUs = 0, lastHuntTargetUs = 0;
+	long long nextDeskUs = 0;                      // Shop
 };
 
 
-inline bool IsHunter(const Bot& b) { return b.profile == BotProfile::Hunt || b.profile == BotProfile::Loot; }
-inline bool IsTownProfile(const Bot& b) { return b.profile == BotProfile::Trade || b.profile == BotProfile::Auction; }   // 마을에서 하는 일(거래·경매)
+inline bool IsAdventurer(const Bot& b) { return b.profile == BotProfile::Solo || b.profile == BotProfile::Party || b.profile == BotProfile::Dungeon; }
+inline bool IsHunter(const Bot& b) { return b.profile == BotProfile::Hunt || b.profile == BotProfile::Loot || IsAdventurer(b); }
+inline bool PicksUpDrops(const Bot& b) { return b.profile == BotProfile::Loot || IsAdventurer(b); }
+inline bool ChatsOften(const Bot& b) { return b.profile == BotProfile::Chat || b.profile == BotProfile::Town; }
+// 마을에서 하는 일(거래·경매·마을 채팅·상점)
+inline bool IsTownProfile(const Bot& b)
+{
+	return b.profile == BotProfile::Trade || b.profile == BotProfile::Auction || b.profile == BotProfile::Town || b.profile == BotProfile::Shop;
+}
+inline bool InDungeonRoom(const Bot& b) { return b.roomKind == static_cast<int>(Protocol::ROOM_KIND_DUNGEON); }
+inline bool GoesDungeon(const Bot& b) { return GConfig.dungeon || b.profile == BotProfile::Dungeon; }
+inline bool OnTownTrip(const Bot& b) { return b.trip != TripStage::None; }
+inline bool UsesHuntSpot(const Bot& b) { return b.profile == BotProfile::Solo || b.profile == BotProfile::Party; }
+// 모험가 봇이 할 곳으로 가는 중인가(마을 방문·사냥터로 이동·던전 입구로 이동). 이동하는 동안에는 싸우거나 줍지 않는다
+inline bool IsTraveling(const Bot& b)
+{
+	if (!IsAdventurer(b)) return false;
+	if (OnTownTrip(b)) return true;
+	if (UsesHuntSpot(b)) return !b.atHuntSpot;
+	return !InDungeonRoom(b) || (b.dungeonExitAtUs != 0 && NowUs() >= b.dungeonExitAtUs);
+}
 inline bool MovesFreely(const Bot& b) { return b.profile != BotProfile::Idle && b.profile != BotProfile::Auction; }
 
 // ---------------------------------------------------------------- Room 이동·던전 포털 상수
@@ -213,6 +264,8 @@ inline constexpr float PORTAL_STOP_CM = 150.f;   // 사냥 봇이 포털 앞에�
 inline constexpr float PORTAL_SEND_CM = 200.f;   // 이 거리 안에 들어오면 CS_PORTAL을 보낸다
 inline constexpr int DUNGEON_ENTRANCE_PORTAL = 100;
 inline constexpr int DUNGEON_EXIT_PORTAL = 900;
+inline constexpr float NPC_STOP_CM = 200.f;      // NPC 앞에서 멈추는 거리(이용 거리 EconomyTable.ShopRangeCm 안쪽)
+inline constexpr float NPC_USE_CM = 350.f;       // 이 거리 안이면 NPC에 요청한다
 
 #pragma pack(push, 1)
 struct Header { uint16_t size; uint16_t id; };
@@ -224,7 +277,6 @@ float MaxStep(const Bot& b, long long now);
 void SendMove(Bot& b, long long now, float nx, float ny, float yaw, Protocol::MoveState state);
 void StepToward(Bot& b, float tx, float ty, float stride, float& nx, float& ny, float& yaw);
 bool ClampGoalToPath(Bot& b);
-bool HasPortal(const Bot& b, int id);
 const vector<pair<float, float>>& HuntSpawns(const Bot& b);
 bool IsTownDoorPortal(float id);
 const array<float, 3>* NearestTownPortal(const Bot& b);
@@ -234,6 +286,35 @@ bool WandersTown(const Bot& b);
 bool IsFieldDoorPortal(float id);
 const array<float, 3>* TownBoundPortal(const Bot& b);
 const array<float, 3>* DoorPortalGoal(const Bot& b);
+const array<float, 3>* FindPortal(const Bot& b, int id);
+bool IsNear(const Bot& b, float x, float y, float rangeCm);
+// 모험가·Shop 봇이 지금 걸어갈 곳(사냥터·던전 입구·NPC)과 멈출 거리. 없으면 false
+bool TravelGoal(const Bot& b, float& x, float& y, float& stopCm);
+
+// ---------------------------------------------------------------- 사냥터 (Bot/BotHuntSpot.cpp)
+void UpdateHuntSpot(Bot& b, long long now);
+void LeaveHuntSpot(Bot& b);
+// 싸울 수 있는 가장 가까운 몬스터. 사냥터가 있는 봇은 그 둘레의 몬스터만 본다. 없으면 0
+int NearestTarget(const Bot& b, float& x, float& y);
+
+// ---------------------------------------------------------------- 마을 방문 (Bot/BotTownTrip.cpp)
+void UpdateTownTrip(Bot& b, long long now);
+
+// ---------------------------------------------------------------- 아이템 요청 (Bot/BotItemActs.cpp)
+void SendItemAct(Bot& b, long long now, BotItemAct act, uint16_t packetId, const google::protobuf::Message& msg);
+void EndItemAct(Bot& b, SampleBuffer& samples, bool ok);
+void ExpireItemAct(Bot& b, long long now);
+void SendBuy(Bot& b, long long now, int itemId, int count);
+void SendSell(Bot& b, long long now, long long itemDbId, long long count);
+void UsePotionIfNeeded(Bot& b, long long now);
+void UseShopDesk(Bot& b, long long now);
+int BagRows(const Bot& b);
+long long CountInBag(const Bot& b, int itemId);
+
+// ---------------------------------------------------------------- 파티 묶음 (Bot/BotParty.cpp)
+int PartySizeOf(const Bot& b);              // 1 이하면 파티를 맺지 않는다
+int PartyMateIndex(const Bot& b, int seat);  // 묶음 안 seat번째 봇의 번호. 없으면 -1
+bool IsMyShareOfDrop(const Bot& b, int dropId);   // 파티가 함께 가진 드랍을 한 사람씩 나눠 맡는다
 
 // ---------------------------------------------------------------- 접속·송수신 (Network/BotConnection.cpp)
 void CloseBot(Bot& b, bool unexpected);

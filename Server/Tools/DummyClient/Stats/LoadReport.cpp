@@ -101,6 +101,7 @@ int RunHeadless()
 		"enter_p50_ms,enter_p95_ms,enter_p99_ms,enter_n,server_pid,server_cpu_total_pct\n";
 
 	vector<uint32_t> allPing, allLogin, allEnter;
+	vector<uint32_t> allItem[BotCounters::ITEM_ACTS];   // 모두 들어온 뒤의 아이템 요청 → 결과(종류별)
 	RunStat serverCpuStat, serverMemStat, botCpuStat, botMemStat;   // 요약 CSV(A5.3)
 	double peakBotKBps = 0.0;   // 구간별 봇 1명 최대 수신량 중 가장 큰 값
 	BotEngine::Start();
@@ -133,6 +134,12 @@ int RunHeadless()
 		BotEngine::TakeEnterSamples(enter);
 		allEnter.insert(allEnter.end(), enter.begin(), enter.end());
 		sort(enter.begin(), enter.end());
+
+		vector<uint32_t> item[BotCounters::ITEM_ACTS];
+		BotEngine::TakeItemSamples(item);
+		if (active == GConfig.bots)
+			for (int k = 0; k < BotCounters::ITEM_ACTS; ++k)
+				allItem[k].insert(allItem[k].end(), item[k].begin(), item[k].end());
 
 		const double dt = max(0.001, (now - lastReportUs) / 1e6);
 		long long sent = GStat.pktSent.load(), recv = GStat.pktRecv.load(), bytes = GStat.bytesRecv.load(), corrected = GStat.moveCorrected.load();
@@ -283,6 +290,32 @@ int RunHeadless()
 	if (GStat.dropSeen.load() > 0 || GStat.pickupSent.load() > 0)
 		printf("[summary] loot: dropSeen=%lld pickupSent=%lld pickupOk=%lld dropItemSent=%lld\n",
 			GStat.dropSeen.load(), GStat.pickupSent.load(), GStat.pickupOk.load(), GStat.dropItemSent.load());
+	// 아이템 요청(DB에 바로 저장하는 일): 종류별 보냄/성공/거부/포기, 모두 들어온 뒤의 응답 시간
+	vector<uint32_t> everyItem;
+	for (int k = 1; k < BotCounters::ITEM_ACTS; ++k)
+	{
+		if (GStat.itemActSent[k].load() == 0) continue;
+		sort(allItem[k].begin(), allItem[k].end());
+		everyItem.insert(everyItem.end(), allItem[k].begin(), allItem[k].end());
+		printf("[summary] act %s: sent=%lld ok=%lld rejected=%lld timeout=%lld p50/p95/p99/max = %.1f/%.1f/%.1f/%.1f ms (n=%zu)\n",
+			BotEngine::ItemActName(static_cast<BotItemAct>(k)), GStat.itemActSent[k].load(), GStat.itemActOk[k].load(), GStat.itemActRejected[k].load(), GStat.itemActTimeout[k].load(),
+			Percentile(allItem[k], 0.50) / 1000.0, Percentile(allItem[k], 0.95) / 1000.0, Percentile(allItem[k], 0.99) / 1000.0,
+			(allItem[k].empty() ? 0.0 : allItem[k].back() / 1000.0), allItem[k].size());
+	}
+	if (!everyItem.empty())
+	{
+		sort(everyItem.begin(), everyItem.end());
+		printf("[summary] act all: p50/p95/p99/max = %.1f/%.1f/%.1f/%.1f ms (n=%zu)\n", Percentile(everyItem, 0.50) / 1000.0, Percentile(everyItem, 0.95) / 1000.0,
+			Percentile(everyItem, 0.99) / 1000.0, everyItem.back() / 1000.0, everyItem.size());
+	}
+	if (GStat.tripStarted.load() > 0)
+	{
+		printf("[summary] trip: started=%lld done=%lld aborted=%lld questAccepted=%lld questCompleted=%lld quest rejected by QuestResult:",
+			GStat.tripStarted.load(), GStat.tripDone.load(), GStat.tripAborted.load(), GStat.questAccepted.load(), GStat.questCompleted.load());
+		for (int i = 0; i < 24; ++i)
+			if (GStat.questRejectedBy[i].load() > 0) printf(" %d=%lld", i, GStat.questRejectedBy[i].load());
+		printf("\n");
+	}
 	if (GStat.tradeRequestSent.load() > 0 || GStat.tradeRequestRecv.load() > 0)
 	{
 		static const char* const kTradeName[24] = { "NONE", "SUCCESS", "NO_TARGET", "TOO_FAR", "TARGET_BUSY", "DECLINED", "TIMEOUT", "CANCELLED", "DEAD", "DISCONNECTED",

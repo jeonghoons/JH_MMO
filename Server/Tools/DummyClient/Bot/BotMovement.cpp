@@ -125,13 +125,6 @@ bool ClampGoalToPath(Bot& b)
 
 // 던전 포털 id(임시 던전 레벨, DG3c): 사냥터의 입구 100, 던전 안의 출구 900
 
-bool HasPortal(const Bot& b, int id)
-{
-	for (const array<float, 3>& p : b.portals)
-		if (static_cast<int>(p[2]) == id) return true;
-	return false;
-}
-
 // hunt 봇이 찾아갈 몬스터 스폰 목록: 던전 Room 안이면 던전 레벨의 것
 const vector<pair<float, float>>& HuntSpawns(const Bot& b)
 {
@@ -159,7 +152,7 @@ const array<float, 3>* NearestTownPortal(const Bot& b)
 // 아직 모르면(로그인 직후) 몬스터가 안 보이고 마을 쪽 포털이 목록에 있을 때만 그렇다 — 사냥터의 포털 목록에는 마을 쪽 포털이 없다.
 const array<float, 3>* HuntTownPortal(const Bot& b)
 {
-	if (!IsHunter(b) || b.inField || WandersTown(b)) return nullptr;
+	if (!IsHunter(b) || b.inField || WandersTown(b) || OnTownTrip(b)) return nullptr;
 	if (b.roomKind == static_cast<int>(Protocol::ROOM_KIND_FIELD) || b.roomKind == static_cast<int>(Protocol::ROOM_KIND_DUNGEON)) return nullptr;
 	if (b.roomKind == static_cast<int>(Protocol::ROOM_KIND_NONE) && !b.monsters.empty()) return nullptr;
 	return NearestTownPortal(b);
@@ -175,19 +168,19 @@ bool InTownRoom(const Bot& b)
 	return false;
 }
 
-// --town-wander이고 마을 출신이며 지금 마을에 있으면 마을 안을 걷는다(포털로 나가지 않음). 거래 봇은 마을에 있으면 늘 마을 안을 걷는다(A5.2)
+// --town-wander이고 마을 출신이며 지금 마을에 있으면 마을 안을 걷는다(포털로 나가지 않음). 거래·마을 채팅 봇은 마을에 있으면 늘 마을 안을 걷는다
 bool WandersTown(const Bot& b)
 {
-	return ((GConfig.townWander && b.home == 1) || b.profile == BotProfile::Trade) && InTownRoom(b);
+	return ((GConfig.townWander && b.home == 1) || b.profile == BotProfile::Trade || b.profile == BotProfile::Town) && InTownRoom(b);
 }
 
 // 사냥터 쪽 문 포털(201~203 — 마을로 간다)
 bool IsFieldDoorPortal(float id) { return id >= 201.f && id <= 203.f; }
 
-// 거래·경매 봇(A5.2)이 마을로 가야 하면 가장 가까운 사냥터 쪽 문 포털, 아니면 nullptr(마을에 있음·던전·포털 목록을 아직 모름)
+// 마을에서 일하는 봇과 마을에 들르는 모험가 봇이 마을로 가야 하면 가장 가까운 사냥터 쪽 문 포털, 아니면 nullptr(마을에 있음·던전·포털 목록을 아직 모름)
 const array<float, 3>* TownBoundPortal(const Bot& b)
 {
-	if (!IsTownProfile(b) || InTownRoom(b) || b.roomKind == static_cast<int>(Protocol::ROOM_KIND_DUNGEON)) return nullptr;
+	if ((!IsTownProfile(b) && !OnTownTrip(b)) || InTownRoom(b) || b.roomKind == static_cast<int>(Protocol::ROOM_KIND_DUNGEON)) return nullptr;
 	const array<float, 3>* best = nullptr;
 	float bestSq = FLT_MAX;
 	for (const array<float, 3>& p : b.portals)
@@ -204,6 +197,42 @@ const array<float, 3>* DoorPortalGoal(const Bot& b)
 {
 	if (const array<float, 3>* p = HuntTownPortal(b)) return p;
 	return TownBoundPortal(b);
+}
+
+const array<float, 3>* FindPortal(const Bot& b, int id)
+{
+	for (const array<float, 3>& p : b.portals)
+		if (static_cast<int>(p[2]) == id) return &p;
+	return nullptr;
+}
+
+bool IsNear(const Bot& b, float x, float y, float rangeCm)
+{
+	const float dx = x - b.x, dy = y - b.y;
+	return dx * dx + dy * dy <= rangeCm * rangeCm;
+}
+
+bool TravelGoal(const Bot& b, float& x, float& y, float& stopCm)
+{
+	if (InTownRoom(b))
+	{
+		const NpcSpot* npc = b.profile == BotProfile::Shop || b.trip == TripStage::Shop ? &GShopSpot : b.trip == TripStage::Quest ? &GQuestSpot : nullptr;
+		if (npc == nullptr || !npc->known) return false;
+		x = npc->x; y = npc->y; stopCm = NPC_STOP_CM;
+		return true;
+	}
+	if (UsesHuntSpot(b) && !OnTownTrip(b) && b.huntSpot >= 0 && !b.atHuntSpot)
+	{
+		x = GMonsterSpawns[b.huntSpot].first; y = GMonsterSpawns[b.huntSpot].second; stopCm = 200.f;
+		return true;
+	}
+	if (b.profile != BotProfile::Dungeon || OnTownTrip(b)) return false;
+	// 던전 봇: 사냥터에서는 입구로, 던전에서 나갈 때가 됐으면 출구로
+	const bool leaving = InDungeonRoom(b) && b.dungeonExitAtUs != 0 && NowUs() >= b.dungeonExitAtUs;
+	const array<float, 3>* portal = InDungeonRoom(b) ? (leaving ? FindPortal(b, DUNGEON_EXIT_PORTAL) : nullptr) : FindPortal(b, DUNGEON_ENTRANCE_PORTAL);
+	if (portal == nullptr) return false;
+	x = (*portal)[0]; y = (*portal)[1]; stopCm = 100.f;
+	return true;
 }
 
 }

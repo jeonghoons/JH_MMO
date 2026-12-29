@@ -43,6 +43,10 @@ namespace Metrics
 	inline std::atomic<int>       ItemOpInFlight{ 0 };   // 지금 DB에 가 있는 작업 수
 	inline SampleStat ItemOpExecUs;    // DB 실행 시간(us)
 	inline SampleStat ItemOpTotalUs;   // 요청 → 결과 적용(us, DB 큐 대기 + Room 잡 복귀 포함)
+	// 위 둘을 작업 종류별로 나눈 것(ItemOpKind 순서). 5초마다 로그 [itemop] 한 줄로 낸다
+	inline constexpr int ITEM_OP_KINDS = 16;
+	inline SampleStat ItemOpExecUsByKind[ITEM_OP_KINDS];
+	inline SampleStat ItemOpTotalUsByKind[ITEM_OP_KINDS];
 	inline SampleStat EquipApplyUs;    // 장착 요청 → 적용(us)
 
 	// 진행 상황 저장(A2.5, RoomSaves::RequestProgressSave → DatabaseWorker::SavePlayerProgress). 값이 달라진 것만 보낸다
