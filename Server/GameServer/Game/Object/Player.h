@@ -46,7 +46,7 @@ public:
 	// 이동 검증 상태(S1, Room::PlayerMove). Room 잡 안에서만 읽고 쓴다. 방에 들어갈 때 초기화한다.
 	struct MoveGuard
 	{
-		float budgetCm = 0.f;        // 지금까지 모인 이동 가능 거리(토큰 버킷)
+		float budgetCm = 0.f;        // 지금까지 모인 이동 가능 거리(토큰 버킷). 음수 = 여유로 더 간 거리(빚)
 		long long lastAccrueMs = 0;  // 예산을 마지막으로 채운 시각
 		long long lastRecvMs = 0;    // 마지막으로 처리한 이동 패킷 시각(전송 빈도 제한)
 		uint32_t correctionSeq = 0;  // 서버가 이 플레이어의 이동을 거부(보정)한 횟수
@@ -57,10 +57,11 @@ public:
 	// Room::PlayerMove와 조준 배율을 바꾸기 직전(SetSkillAim)에 부른다 — 배율이 바뀌기 전 시간은 이전 배율로 쌓이게.
 	float GetMoveSpeedLimit(const MovementData& rule) const;
 	void AccrueMoveBudget(long long nowMs, const MovementData& rule);
-	// 이번 이동 거리를 예산 + 패킷마다 인정하는 여유(ServerMoveSlackCm — 이동 잠금 중에는 없음)로 갈 수 있는지. AccrueMoveBudget 뒤에 부른다.
+	// 이번 이동 거리를 예산 + 여유(ServerMoveSlackCm — 이동 잠금 중에는 없음)로 갈 수 있는지. AccrueMoveBudget 뒤에 부른다.
 	bool CanAffordMove(float distCm, long long nowMs, const MovementData& rule) const;
-	// 통과한 이동의 거리만큼 예산을 쓴다. 0 아래로는 내려가지 않는다(여유로 받은 몫은 빚으로 남기지 않음).
-	void SpendMoveBudget(float distCm) { moveGuard.budgetCm = max(0.f, moveGuard.budgetCm - distCm); }
+	// 통과한 이동의 거리만큼 예산을 쓴다. 여유로 더 간 거리는 빚(음수)으로 남겨 이후 시간으로 갚게 한다.
+	// 0에서 자르면 여유가 패킷마다 새로 생겨, 자주 보낼수록 속도 상한을 넘는다.
+	void SpendMoveBudget(float distCm) { moveGuard.budgetCm -= distCm; }
 
 	// 이동 잠금(D-199): 시전부터 휘두르기가 끝날 때까지(SkillTable.MoveLockMs) 이동을 받지 않는다. 잠금 동안에는 이동 예산이 쌓이지 않고,
 	// 시작할 때 예산을 ServerMoveLockSlackCm로 줄인다(시전 순간 서버가 아는 위치와 클라이언트가 멈춘 위치의 차이만 받아 준다).

@@ -176,8 +176,9 @@ void Player::AccrueMoveBudget(long long nowMs, const MovementData& rule)
 
 bool Player::CanAffordMove(float distCm, long long nowMs, const MovementData& rule) const
 {
-	const float slack = IsMoveLocked(nowMs) ? 0.f : rule.moveSlackCm;
-	return distCm <= moveGuard.budgetCm + slack;
+	// 잠금 중에는 여유가 없다. 빚이 있어도 제자리에서 도는 이동(거리 0)은 받는다.
+	if (IsMoveLocked(nowMs)) return distCm <= max(0.f, moveGuard.budgetCm);
+	return distCm <= moveGuard.budgetCm + rule.moveSlackCm;
 }
 
 void Player::BeginMoveLock(long long nowMs, long long lockMs, const MovementData& rule)

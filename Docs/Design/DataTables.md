@@ -409,7 +409,7 @@
 
 - `ServerSpeedTolerance`: 허용 속도 배율입니다. `MoveSpeed` × 배율까지 인정합니다.
 - `ServerMoveBudgetMs`: 이동 거리 예산을 몇 ms 분량까지 모으는지입니다. 지연으로 몰려 온 패킷을 받아 줍니다.
-- `ServerMoveSlackCm`: 예산과 별도로 항상 인정하는 여유 거리입니다. 공격 이동 잠금 중에는 0입니다.
+- `ServerMoveSlackCm`: 예산을 넘겨 써도 받아 주는 거리입니다. 넘겨 쓴 만큼은 빚으로 남아 이후에 쌓이는 예산으로 갚습니다. 공격 이동 잠금 중에는 0입니다.
 - `ServerMoveLockSlackCm`: 공격 이동 잠금(`SkillTable.MoveLockMs`) 동안 받는 이동 거리 합계의 상한입니다.
   - 시전 순간 서버가 아는 위치가 마지막 이동 패킷의 위치라서 두는 여유이고, 넘으면 속도 거부와 같이 보정합니다.
 - `ServerMinMoveIntervalMs`(서버·클라이언트): 이보다 잦은 이동 패킷은 서버가 처리하지 않습니다. 클라이언트는 이 간격 안의 전송을 미룹니다.

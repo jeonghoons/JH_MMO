@@ -578,7 +578,7 @@ struct MovementData
 	int id;
 	float speedTolerance;      // 허용 속도 배율 (MoveSpeed × 배율까지 인정)
 	int moveBudgetMs;          // 이동 거리 예산을 최대 몇 ms 분량까지 모아 둘지 (지연으로 몰려 온 패킷 흡수)
-	float moveSlackCm;         // 예산과 별도로 항상 인정하는 여유 거리
+	float moveSlackCm;         // 예산을 이만큼까지 넘겨 써도 받는다. 넘겨 쓴 거리는 빚으로 남아 이후 시간으로 갚는다
 	int minMoveIntervalMs;     // 이보다 잦은 이동 패킷은 무시한다
 	float navToleranceCm;      // 목표가 내비메시 경계 밖으로 이만큼(수평)까지는 허용. 직선이 막혀도 목표가 이 안이고 돌아가는 길이 직선과 비슷하면 받는다(NavmeshManager::CanMove). 벽 건너편은 돌아가는 길이 길어 거부된다
 	int weaponSwapLockMs;      // 무기 슬롯이 바뀌면(착용·해제) 이 시간 동안 공용 행동 잠금 (MC3.2)

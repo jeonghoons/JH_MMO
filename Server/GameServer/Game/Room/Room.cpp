@@ -579,14 +579,14 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 	}
 
 	// 4) 속도: 경과 시간 × 이동 속도 × 허용 배율만큼 예산이 모이고(상한 = BudgetMs 분량), 이동 거리만큼 쓴다.
-	//    지연으로 패킷이 몰려 와도 평균 속도가 맞으면 통과한다.
+	//    지연으로 패킷이 몰려 와도 평균 속도가 맞으면 통과한다. 여유(ServerMoveSlackCm)로 더 간 거리는 빚으로 남아 이후 시간으로 갚는다.
 	//    스킬 조준 중이면 속도 상한에 AimMoveSpeedMul이 곱해진다(MC4.2d-1).
 	player->AccrueMoveBudget(nowMs, *rule);
 	const float maxSpeed = player->GetMoveSpeedLimit(*rule);
 
 	const float dx = position.x() - currentPos.x(), dy = position.y() - currentPos.y();
 	const float dist = sqrtf(dx * dx + dy * dy);
-	// 이동 잠금 중에는 패킷마다 인정하는 여유(ServerMoveSlackCm)를 주지 않는다. 잠금 시작 때 남긴 예산(ServerMoveLockSlackCm)이 전부다.
+	// 이동 잠금 중에는 여유(ServerMoveSlackCm)를 주지 않는다. 잠금 시작 때 남긴 예산(ServerMoveLockSlackCm)이 전부다.
 	if (!player->CanAffordMove(dist, nowMs, *rule))
 	{
 		Metrics::MoveRejectSpeed.fetch_add(1);

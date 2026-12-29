@@ -7,7 +7,7 @@
 #   auction_*: 포트 8888(auction_test.py는 기본 포트로 붙는다 — 주 줄 서버가 꺼져 있어야 한다). 시험 전에 계정을 되돌리고 sql/reset_db.sql.
 #   read_err : 포트 8888, DbReadFail. DB 읽기가 도중에 끊긴 로그인·경매·수령함(auction_test.py readfail), 커밋된 물약·버리기·퀘스트 완료의 결과(quest_test.py readfail).
 #              일부러 낸 오류의 ERROR 로그만 허용하고(ERR_OK), 적은 오류가 모두 났는지 본다.
-#   raw      : 포트 8888. DG3b 이동(starts trade) + DG4 던전(solo isolate cut_load dup_load party revive leave_load party4 dead_follow).
+#   raw      : 포트 8888. DG3b 이동(starts trade height speed) + DG4 던전(solo isolate cut_load dup_load party revive leave_load party4 dead_follow).
 #   cut      : 포트 8888, MoveHandoffDelayMs 800. Room 이동의 잡 사이에 끊기거나 요청함 — 이동(cut_a cut_b use) + 던전(cut_b party_cut).
 #   net      : 포트 8888. SV10 조각 수신(byte_login header_first one_and_half split_header burst) — 더미 로그인만 쓴다. 판정은 raw와 같고 acceptFails=0을 더 본다.
 #   login    : 포트 8888. SV1 로그인 보안(bounds lock busy dummy dup signup) — 입력 규칙·실패 잠금(30초 대기 포함)·진행 중 1건·중복 접속 대기자 응답 1회·가입 왕복.
@@ -42,7 +42,7 @@ for W in $WHAT; do
     read_err)      PORT=8888; NORANGE=true; WANT=8
                    READFAIL="Player:5,PlayerQuests:1,AuctionBuy:2,ListingState:1,AuctionRegister:2,SellerListings:1,Mail:1,Use:2,Discard:2,QuestComplete:2"
                    ERR_OK="읽지 못해 로그인을 거부합니다|아이템 작업 실패 .*결과 불명 true|아이템 작업 결과를 알 수 없어 접속을 끊습니다" ;;
-    raw)           PORT=8888; NORANGE=true; WANT=12 ;;   # move_test 3(SV8 height 포함) + dg4 9
+    raw)           PORT=8888; NORANGE=true; WANT=13 ;;   # move_test 4 + dg4 9
     cut)           PORT=8888; NORANGE=true; HANDOFF=800; WANT=5 ;;   # move_test 3 + dg4 2
     net)           PORT=8888; NORANGE=true; WANT=5 ;;
     login)         PORT=8888; NORANGE=true; WANT=6 ;;
@@ -128,8 +128,8 @@ EOF
     auction_race)  (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py race cancelrace) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     read_err)      (cd "$SC" && JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 auction_test.py readfail; python -I -X utf8 quest_test.py $PORT readfail) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     raw)
-      # DG3b: 시작 지점·거래 중 이동(PortalNoRange를 켜면 거리 거부를 보는 basic의 일부가 달라지므로 거리와 무관한 것만), SV8: 어긋난 z 바로잡기
-      (cd "$SC" && python -I -X utf8 move_test.py starts trade height) 2>&1 | tee -a "$RUN/test_out.txt"
+      # DG3b: 시작 지점·거래 중 이동(PortalNoRange를 켜면 거리 거부를 보는 basic의 일부가 달라지므로 거리와 무관한 것만), SV8: 어긋난 z 바로잡기, 속도 상한
+      (cd "$SC" && python -I -X utf8 move_test.py starts trade height speed) 2>&1 | tee -a "$RUN/test_out.txt"
       # DG4: 혼자 입장·격리·로딩 대기 중 끊김·중복 로그인·파티 동반 입장·던전 안 부활·로딩 대기 중 탈퇴·4인 입장·죽은 채 동반 입장
       (cd "$SC" && python -I -X utf8 dg4_test.py solo isolate cut_load dup_load party revive leave_load party4 dead_follow) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     cut)

@@ -11,8 +11,9 @@
 #   use       (MoveHandoffDelayMs 800, PortalNoRange) 포털 요청 0.2초 뒤(이동 표시 중) HP 물약 사용 → BUSY, 이동은 그대로 끝남
 #   trade     Test1·Test2가 같은 포털 앞에서 거래를 연 뒤 Test1이 포털 → 양쪽 SC_TRADE_END(MOVED), Test2는 마을에 남음
 #   height    (SV8) Test1이 Test2 시야 안에서 50m 위 z로 한 걸음 → 통과하고 Test2가 그 자리에서 서기 높이로 봄, 제자리 패킷의 높이는 쌓이지 않음, 그 뒤 정상 이동도 보정 없이 통과
+#   speed     정상 속도(도착이 몰리는 것 포함)로는 보정이 0번이고, 55ms마다 속도를 올려 보내면 간 거리가 처음 예산 + 여유 + 허용 속도 × 시간을 넘지 못함
 #   revive    (DummyRoom=field, DummySpawnZone=보스 옆) 더미가 사냥터에서 죽은 뒤 부활 요청 → 마을 Room(SC_ROOM_CHANGE → 내 SC_ADD_OBJECT → SC_PORTAL_LIST → SC_REVIVE), 시작 지점 근처, 다시 포털로 나감
-import math, os, sys, time
+import csv, ctypes, math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib")); sys.path.insert(0, HERE)   # -I 는 스크립트 폴더를 경로에 넣지 않는다 — 공용 모듈은 lib/, 시나리오끼리는 같은 폴더(Server/Tests/Integration, D-319·D-323)
 import movekit as mk
@@ -322,10 +323,79 @@ def t_height():
         c1.close(); c2.close()
 
 
+def table_row(table, key):
+    path = os.path.join(HERE, "..", "..", "..", "..", "Common", "DataTable", table + ".csv")
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return next(r for r in csv.DictReader(f) if r["Name"] == key)
+
+
+def t_speed():
+    rule = table_row("MovementTable", "1001")
+    base = float(table_row("PlayerStatTable", "1001")["MoveSpeed"])   # 이동 속도는 모든 레벨이 같다
+    limit = base * float(rule["ServerSpeedTolerance"])
+    head_start = limit * float(rule["ServerMoveBudgetMs"]) / 1000 + float(rule["ServerMoveSlackCm"])
+    # 길이 짧으면 처음 예산만으로 끝까지 가서 구멍이 있어도 통과한다. 시작 지점(4곳, 들어올 때마다 다음 곳)이 포털에서 먼 곳일 때까지 다시 들어온다
+    fast, seconds = 1400.0, 2.5
+    for _ in range(len(STARTS)):
+        c = mk.Client("Test1").enter()
+        home = (c.x, c.y)
+        gate = c.portals[c.nearest_portal()[0]][:2]
+        road = math.hypot(gate[0] - home[0], gate[1] - home[1])
+        if road > fast * seconds + 500:
+            break
+        c.close()
+        time.sleep(1.0)   # 앞 접속의 정리(저장)가 끝난 뒤 다시 로그인
+    check("road", road > fast * seconds + 500, f"포털까지 {road:.0f}cm인 시작 지점뿐이라 속도를 시험할 길이가 모자람")
+
+    def run(target, speed, step_s, seconds, stall=()):
+        """target 쪽으로 speed로 움직임을 보낸다. stall에 든 순번의 패킷은 보내지 않고 다음 것에 거리를 실어 보낸다. 반환 = (간 거리, 걸린 시간)"""
+        x0, y0, t0, n = c.x, c.y, time.perf_counter(), 0
+        while time.perf_counter() - t0 < seconds:
+            dx, dy = target[0] - c.x, target[1] - c.y
+            d = math.hypot(dx, dy)
+            if d < speed * step_s + 150:
+                break
+            c.x += dx / d * speed * step_s
+            c.y += dy / d * speed * step_s
+            if n not in stall:
+                c.send_move(c.x, c.y, c.z, dx / d * base, dy / d * base)
+            n += 1
+            c.pump(max(0.001, t0 + n * step_s - time.perf_counter()))
+        time.sleep(0.1)
+        c.send_move(c.x, c.y, c.z)   # 멈춤: 앞의 이동이 버려졌으면 여기서 보정이 온다
+        took = time.perf_counter() - t0
+        c.pump(0.5)
+        return math.hypot(c.x - x0, c.y - y0), took
+
+    # Windows 타이머 기본 단위(약 15ms)로는 55ms 간격이 흔들려 서버가 50ms 안의 패킷을 버리고, 구멍이 있어도 속도가 나오지 않는다
+    ctypes.WinDLL("winmm").timeBeginPeriod(1)
+    try:
+        # ① 정상 속도는 보정이 없어야 한다. 4~7번째는 막혔다가 밀린 거리가 한 번에 온다
+        corr0 = c.corrections
+        went, _ = run(gate, base, 0.2, 3.0, stall=(4, 5, 6, 7))
+        check("walked", went > base * 2, f"정상 이동이 {went:.0f}cm밖에 가지 못함")
+        run(home, base, 0.2, 3.0)
+        check("nocorr", c.corrections == corr0, f"정상 이동에 보정 {c.corrections - corr0}번(0이어야 함)")
+        # ② 속도를 올리면 허용 속도만큼만 간다. 1400은 패킷마다 여유를 새로 주면 보정 없이 통과하는 속도다
+        for speed in (fast, 2500.0):
+            c.pump(1.2)   # 예산을 가득 채운다(가장 유리한 조건)
+            corr0 = c.corrections
+            went, took = run(gate, speed, 0.055, seconds)
+            most = head_start + limit * took + 100   # 100 = 시각을 재는 오차
+            print(f"  speed {speed:.0f}: {took:.2f}초에 {went:.0f}cm (상한 {most:.0f}cm), 보정 {c.corrections - corr0}번")
+            check("bounded", went <= most, f"{speed:.0f}cm/s로 {took:.2f}초에 {went:.0f}cm를 감(상한 {most:.0f}cm)")
+            check("sent", c.corrections > corr0, f"{speed:.0f}cm/s로 보냈는데 보정이 없음(과속이 만들어지지 않았거나 서버가 거르지 못함)")
+            c.pump(0.5)
+            run(home, base, 0.2, 12.0)
+    finally:
+        ctypes.WinDLL("winmm").timeEndPeriod(1)
+        c.close()
+
+
 CASES = {
     "basic": t_basic, "starts": t_starts, "notavail": t_notavail, "wait": t_wait, "timeout": t_timeout,
     "cut_wait": lambda: cut_case(0.3, True), "cut_a": lambda: cut_case(0.3, False), "cut_b": t_cut_b, "use": t_use,
-    "trade": t_trade, "revive": t_revive, "height": t_height,
+    "trade": t_trade, "revive": t_revive, "height": t_height, "speed": t_speed,
 }
 
 if __name__ == "__main__":
