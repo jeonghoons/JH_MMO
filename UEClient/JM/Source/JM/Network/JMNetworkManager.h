@@ -47,7 +47,9 @@ public:
 	void SendSignUp(const FString& AccountId, const FString& AccountPw, int32 PlayerType);   // PlayerType = Protocol::PlayerType (체형 남/여)
 	void SendEnterRoom();
 	// CorrectionSeq: 서버에게서 받은 마지막 내 위치 보정 순번(S1). 서버는 순번이 다른 이동을 버린다.
-	void SendMove(const Protocol::PositionInfo& PosInfo, bool bForce, uint32 CorrectionSeq);
+	// 이동·공격·조준·핑의 client_time_ms(단조 시계 ms). 서버는 두 패킷의 차이로 이동 속도를 잰다. 어느 스레드에서 불러도 된다
+	static uint64 ClientTimeMs() { return static_cast<uint64>(FPlatformTime::Seconds() * 1000.0); }
+	void SendMove(const Protocol::PositionInfo& PosInfo, uint32 CorrectionSeq);
 	// Seq: 요청 순번(CP1). 서버가 SC_PLAYER_ATTACK·SC_ATTACK_RESULT에 그대로 돌려준다
 	void SendAttack(int32 SkillSlot, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq);
 	void SendChat(const FString& Message);   // 검증(길이·제어 문자·도배)은 서버가 한다

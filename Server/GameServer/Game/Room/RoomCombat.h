@@ -27,13 +27,14 @@ public:
 
 	// 스킬 조준 켜기/끄기(MC4.2d-1, DECISIONS 2026-11-09). 켜기 성공 = AOI 전체(본인 포함) 방송, 거부 = 본인에게만 false + seq,
 	// 끄기 = 조준 중일 때만 해제하고 본인 제외 방송(본인 클라이언트는 이미 껐다).
-	void PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq);
+	void PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq, long long playerMs);
 	// 슬롯(0 = 기본 공격)의 스킬을 시전한다. 사거리/대상/방향은 서버가 검증·보정하며, 실패하면 아무 일도 일어나지 않는다.
 	// seq: 플레이어가 보낸 CS_ATTACK.seq(몬스터는 0). SC_PLAYER_ATTACK·SC_ATTACK_RESULT에 그대로 싣는다 (CP1, D-211)
-	void CastSkill(shared_ptr<Character> caster, int slot, int targetId, float aimYaw, float aimX, float aimY, uint32_t seq);
+	// playerMs = 플레이어가 시전을 보낸 시각(플레이어 시각 — 조준 정산과 이동 잠금에만 쓴다. 쿨타임·판정은 서버 시각). 몬스터는 0
+	void CastSkill(shared_ptr<Character> caster, int slot, int targetId, float aimYaw, float aimX, float aimY, uint32_t seq, long long playerMs);
 	// 검증을 마친 시전을 확정한다: 행동 잠금·쿨타임 시작, 시전 방송(플레이어 SC_PLAYER_ATTACK / 몬스터 SC_MONSTER_ATTACK, D-337), 판정 예약.
 	// yaw·ax·ay는 서버가 확정한 값이어야 한다. carry는 FindCastableSkill 결과(CastCheck)의 허용 오차로 일찍 받은 시간(몬스터는 0).
-	void CommitCast(shared_ptr<Character> caster, const SkillData& skill, long long actionCarryMs, long long cooldownCarryMs, int targetId, float yaw, float ax, float ay, uint32_t seq);
+	void CommitCast(shared_ptr<Character> caster, const SkillData& skill, long long actionCarryMs, long long cooldownCarryMs, int targetId, float yaw, float ax, float ay, uint32_t seq, long long playerMs);
 	// damage: 시전 순간에 확정한 피해(BaseDamage + 시전자 공격력)
 	void ExecuteSkillHit(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage);
 	void ApplyDelayedDamage(int targetId, int attackerId, int damage, int skillId);
@@ -47,7 +48,7 @@ public:
 	// 지면 장판 (HitShape::Zone)
 	void CreateZone(shared_ptr<Character> attacker, const SkillData& skill, float x, float y, int damage);
 	// 느린 관통 투사체 (HitShape::Pierce, SK2 D-278): 시전자 위치에서 yaw 방향으로 날아가며 RoomCombat::UpdateProjectiles가 판정한다
-	void CreatePierceProjectile(shared_ptr<Character> attacker, const SkillData& skill, float yawDeg, int damage);
+	void CreatePierceProjectile(shared_ptr<Character> attacker, const Protocol::PositionInfo& start, const SkillData& skill, float yawDeg, int damage);
 	void UpdateZones();
 	// AimMaxMs가 지난 조준을 해제한다(Update마다). 본인에게는 seq를 실어, 다른 사람에게는 seq 없이 보낸다.
 	void UpdateAims(long long nowMs);

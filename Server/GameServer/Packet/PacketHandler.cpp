@@ -316,11 +316,13 @@ void PacketHandler::Handle_CS_MOVE(shared_ptr<GameSession> session, Protocol::CS
     shared_ptr<Room> room = player->GetCurrentRoom();
     if (room == nullptr) return;
     
-    room->PushJob(&Room::PlayerMove, player, pkt.pos_info(), pkt.correction_seq());
+    room->PushJob(&Room::PlayerMove, player, pkt.pos_info(), pkt.correction_seq(), session->StampPlayerTime(pkt.client_time_ms()));
 }
 
 void PacketHandler::Handle_CS_PING(shared_ptr<GameSession> session, Protocol::CS_PING_PACKET& pkt)
 {
+    session->SyncPlayerTime(pkt.client_time_ms());
+
     shared_ptr<Player> player = session->GetPlayer();
     if (player == nullptr) return;
 
@@ -586,7 +588,7 @@ void PacketHandler::Handle_CS_SKILL_AIM(shared_ptr<GameSession> session, Protoco
     const int slot = pkt.slot();
     if (slot < 0 || slot > 5) return;
 
-    room->PushJob(&RoomCombat::PlayerSkillAim, player, slot, pkt.active(), pkt.seq());
+    room->PushJob(&RoomCombat::PlayerSkillAim, player, slot, pkt.active(), pkt.seq(), session->StampPlayerTime(pkt.client_time_ms()));
 }
 
 void PacketHandler::Handle_CS_REVIVE(shared_ptr<GameSession> session, Protocol::CS_REVIVE_PACKET& pkt)
@@ -627,7 +629,8 @@ void PacketHandler::Handle_CS_ATTACK(shared_ptr<GameSession> session, Protocol::
     if (slot < 0 || slot > 5) return;
     if (!std::isfinite(pkt.aim_yaw()) || !std::isfinite(pkt.aim_x()) || !std::isfinite(pkt.aim_y())) return;
 
-    room->PushJob(&RoomCombat::CastSkill, static_pointer_cast<Character>(player), slot, pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), static_cast<uint32_t>(pkt.seq()));
+    room->PushJob(&RoomCombat::CastSkill, static_pointer_cast<Character>(player), slot, pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), static_cast<uint32_t>(pkt.seq()),
+        session->StampPlayerTime(pkt.client_time_ms()));
 }
 
 // ---- 경매장 (A4.3). 검증은 Room 잡에서 한다 ----

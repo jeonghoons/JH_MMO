@@ -8746,6 +8746,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_SKILL_AIM_PACKET final : public 
   enum : int {
     kSlotFieldNumber = 1,
     kActiveFieldNumber = 2,
+    kClientTimeMsFieldNumber = 4,
     kSeqFieldNumber = 3,
   };
   // int32 slot = 1;
@@ -8768,6 +8769,16 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_SKILL_AIM_PACKET final : public 
   void _internal_set_active(bool value);
 
   public:
+  // uint64 client_time_ms = 4;
+  void clear_client_time_ms() ;
+  [[nodiscard]] ::uint64_t client_time_ms() const;
+  void set_client_time_ms(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_client_time_ms() const;
+  void _internal_set_client_time_ms(::uint64_t value);
+
+  public:
   // uint32 seq = 3;
   void clear_seq() ;
   [[nodiscard]] ::uint32_t seq() const;
@@ -8782,7 +8793,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_SKILL_AIM_PACKET final : public 
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<2, 3,
+      ::google::protobuf::internal::TcParseTable<2, 4,
                           0, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -8813,6 +8824,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_SKILL_AIM_PACKET final : public 
     ::google::protobuf::internal::CachedSize _cached_size_;
     ::int32_t slot_;
     bool active_;
+    ::uint64_t client_time_ms_;
     ::uint32_t seq_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -10621,6 +10633,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_PING_PACKET final : public ::goo
   // accessors -------------------------------------------------------
   enum : int {
     kClientTimeFieldNumber = 1,
+    kClientTimeMsFieldNumber = 2,
   };
   // int64 client_time = 1;
   void clear_client_time() ;
@@ -10632,11 +10645,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_PING_PACKET final : public ::goo
   void _internal_set_client_time(::int64_t value);
 
   public:
+  // uint64 client_time_ms = 2;
+  void clear_client_time_ms() ;
+  [[nodiscard]] ::uint64_t client_time_ms() const;
+  void set_client_time_ms(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_client_time_ms() const;
+  void _internal_set_client_time_ms(::uint64_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:Protocol.CS_PING_PACKET)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<0, 1,
+      ::google::protobuf::internal::TcParseTable<1, 2,
                           0, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -10666,6 +10689,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_PING_PACKET final : public ::goo
     ::google::protobuf::internal::HasBits<1> _has_bits_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     ::int64_t client_time_;
+    ::uint64_t client_time_ms_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -14596,6 +14620,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_ATTACK_PACKET final : public ::g
     kAimXFieldNumber = 4,
     kAimYFieldNumber = 5,
     kSeqFieldNumber = 6,
+    kClientTimeMsFieldNumber = 7,
   };
   // int32 target_id = 1;
   void clear_target_id() ;
@@ -14657,11 +14682,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_ATTACK_PACKET final : public ::g
   void _internal_set_seq(::uint32_t value);
 
   public:
+  // uint64 client_time_ms = 7;
+  void clear_client_time_ms() ;
+  [[nodiscard]] ::uint64_t client_time_ms() const;
+  void set_client_time_ms(::uint64_t value);
+
+  private:
+  ::uint64_t _internal_client_time_ms() const;
+  void _internal_set_client_time_ms(::uint64_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:Protocol.CS_ATTACK_PACKET)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<3, 6,
+      ::google::protobuf::internal::TcParseTable<3, 7,
                           0, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -14696,6 +14731,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_ATTACK_PACKET final : public ::g
     float aim_x_;
     float aim_y_;
     ::uint32_t seq_;
+    ::uint64_t client_time_ms_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -19165,7 +19201,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_MOVE_PACKET final : public ::goo
   // accessors -------------------------------------------------------
   enum : int {
     kPosInfoFieldNumber = 1,
-    kForceFieldNumber = 2,
+    kClientTimeMsFieldNumber = 4,
     kCorrectionSeqFieldNumber = 3,
   };
   // .Protocol.PositionInfo pos_info = 1;
@@ -19183,14 +19219,14 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_MOVE_PACKET final : public ::goo
   ::Protocol::PositionInfo* PROTOBUF_NONNULL _internal_mutable_pos_info();
 
   public:
-  // bool force = 2;
-  void clear_force() ;
-  [[nodiscard]] bool force() const;
-  void set_force(bool value);
+  // uint64 client_time_ms = 4;
+  void clear_client_time_ms() ;
+  [[nodiscard]] ::uint64_t client_time_ms() const;
+  void set_client_time_ms(::uint64_t value);
 
   private:
-  bool _internal_force() const;
-  void _internal_set_force(bool value);
+  ::uint64_t _internal_client_time_ms() const;
+  void _internal_set_client_time_ms(::uint64_t value);
 
   public:
   // uint32 correction_seq = 3;
@@ -19237,7 +19273,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED CS_MOVE_PACKET final : public ::goo
     ::google::protobuf::internal::HasBits<1> _has_bits_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     ::Protocol::PositionInfo* PROTOBUF_NULLABLE pos_info_;
-    bool force_;
+    ::uint64_t client_time_ms_;
     ::uint32_t correction_seq_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -20867,30 +20903,6 @@ inline void CS_MOVE_PACKET::set_allocated_pos_info(::Protocol::PositionInfo* PRO
   // @@protoc_insertion_point(field_set_allocated:Protocol.CS_MOVE_PACKET.pos_info)
 }
 
-// bool force = 2;
-inline void CS_MOVE_PACKET::clear_force() {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.force_ = false;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
-}
-inline bool CS_MOVE_PACKET::force() const {
-  // @@protoc_insertion_point(field_get:Protocol.CS_MOVE_PACKET.force)
-  return _internal_force();
-}
-inline void CS_MOVE_PACKET::set_force(bool value) {
-  _internal_set_force(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
-  // @@protoc_insertion_point(field_set:Protocol.CS_MOVE_PACKET.force)
-}
-inline bool CS_MOVE_PACKET::_internal_force() const {
-  ::google::protobuf::internal::TSanRead(&_impl_);
-  return _impl_.force_;
-}
-inline void CS_MOVE_PACKET::_internal_set_force(bool value) {
-  ::google::protobuf::internal::TSanWrite(&_impl_);
-  _impl_.force_ = value;
-}
-
 // uint32 correction_seq = 3;
 inline void CS_MOVE_PACKET::clear_correction_seq() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
@@ -20913,6 +20925,30 @@ inline ::uint32_t CS_MOVE_PACKET::_internal_correction_seq() const {
 inline void CS_MOVE_PACKET::_internal_set_correction_seq(::uint32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.correction_seq_ = value;
+}
+
+// uint64 client_time_ms = 4;
+inline void CS_MOVE_PACKET::clear_client_time_ms() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.client_time_ms_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::uint64_t CS_MOVE_PACKET::client_time_ms() const {
+  // @@protoc_insertion_point(field_get:Protocol.CS_MOVE_PACKET.client_time_ms)
+  return _internal_client_time_ms();
+}
+inline void CS_MOVE_PACKET::set_client_time_ms(::uint64_t value) {
+  _internal_set_client_time_ms(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:Protocol.CS_MOVE_PACKET.client_time_ms)
+}
+inline ::uint64_t CS_MOVE_PACKET::_internal_client_time_ms() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.client_time_ms_;
+}
+inline void CS_MOVE_PACKET::_internal_set_client_time_ms(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.client_time_ms_ = value;
 }
 
 // -------------------------------------------------------------------
@@ -21061,6 +21097,30 @@ inline ::uint32_t CS_ATTACK_PACKET::_internal_seq() const {
 inline void CS_ATTACK_PACKET::_internal_set_seq(::uint32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.seq_ = value;
+}
+
+// uint64 client_time_ms = 7;
+inline void CS_ATTACK_PACKET::clear_client_time_ms() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.client_time_ms_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000040U);
+}
+inline ::uint64_t CS_ATTACK_PACKET::client_time_ms() const {
+  // @@protoc_insertion_point(field_get:Protocol.CS_ATTACK_PACKET.client_time_ms)
+  return _internal_client_time_ms();
+}
+inline void CS_ATTACK_PACKET::set_client_time_ms(::uint64_t value) {
+  _internal_set_client_time_ms(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000040U);
+  // @@protoc_insertion_point(field_set:Protocol.CS_ATTACK_PACKET.client_time_ms)
+}
+inline ::uint64_t CS_ATTACK_PACKET::_internal_client_time_ms() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.client_time_ms_;
+}
+inline void CS_ATTACK_PACKET::_internal_set_client_time_ms(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.client_time_ms_ = value;
 }
 
 // -------------------------------------------------------------------
@@ -22561,7 +22621,7 @@ inline void CS_SKILL_AIM_PACKET::_internal_set_active(bool value) {
 inline void CS_SKILL_AIM_PACKET::clear_seq() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.seq_ = 0u;
-  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+  ClearHasBit(_impl_._has_bits_[0], 0x00000008U);
 }
 inline ::uint32_t CS_SKILL_AIM_PACKET::seq() const {
   // @@protoc_insertion_point(field_get:Protocol.CS_SKILL_AIM_PACKET.seq)
@@ -22569,7 +22629,7 @@ inline ::uint32_t CS_SKILL_AIM_PACKET::seq() const {
 }
 inline void CS_SKILL_AIM_PACKET::set_seq(::uint32_t value) {
   _internal_set_seq(value);
-  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
   // @@protoc_insertion_point(field_set:Protocol.CS_SKILL_AIM_PACKET.seq)
 }
 inline ::uint32_t CS_SKILL_AIM_PACKET::_internal_seq() const {
@@ -22579,6 +22639,30 @@ inline ::uint32_t CS_SKILL_AIM_PACKET::_internal_seq() const {
 inline void CS_SKILL_AIM_PACKET::_internal_set_seq(::uint32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.seq_ = value;
+}
+
+// uint64 client_time_ms = 4;
+inline void CS_SKILL_AIM_PACKET::clear_client_time_ms() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.client_time_ms_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline ::uint64_t CS_SKILL_AIM_PACKET::client_time_ms() const {
+  // @@protoc_insertion_point(field_get:Protocol.CS_SKILL_AIM_PACKET.client_time_ms)
+  return _internal_client_time_ms();
+}
+inline void CS_SKILL_AIM_PACKET::set_client_time_ms(::uint64_t value) {
+  _internal_set_client_time_ms(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:Protocol.CS_SKILL_AIM_PACKET.client_time_ms)
+}
+inline ::uint64_t CS_SKILL_AIM_PACKET::_internal_client_time_ms() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.client_time_ms_;
+}
+inline void CS_SKILL_AIM_PACKET::_internal_set_client_time_ms(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.client_time_ms_ = value;
 }
 
 // -------------------------------------------------------------------
@@ -22607,6 +22691,30 @@ inline ::int64_t CS_PING_PACKET::_internal_client_time() const {
 inline void CS_PING_PACKET::_internal_set_client_time(::int64_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.client_time_ = value;
+}
+
+// uint64 client_time_ms = 2;
+inline void CS_PING_PACKET::clear_client_time_ms() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.client_time_ms_ = ::uint64_t{0u};
+  ClearHasBit(_impl_._has_bits_[0], 0x00000002U);
+}
+inline ::uint64_t CS_PING_PACKET::client_time_ms() const {
+  // @@protoc_insertion_point(field_get:Protocol.CS_PING_PACKET.client_time_ms)
+  return _internal_client_time_ms();
+}
+inline void CS_PING_PACKET::set_client_time_ms(::uint64_t value) {
+  _internal_set_client_time_ms(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000002U);
+  // @@protoc_insertion_point(field_set:Protocol.CS_PING_PACKET.client_time_ms)
+}
+inline ::uint64_t CS_PING_PACKET::_internal_client_time_ms() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.client_time_ms_;
+}
+inline void CS_PING_PACKET::_internal_set_client_time_ms(::uint64_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.client_time_ms_ = value;
 }
 
 // -------------------------------------------------------------------

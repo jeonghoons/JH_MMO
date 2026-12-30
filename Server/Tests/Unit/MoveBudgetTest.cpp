@@ -1,6 +1,6 @@
 ﻿// 이동 예산(속도 검증) 단위 시험 (SV2).
 // Room::PlayerMove는 이동 거리를 "예산"에서 쓴다: 경과 시간 × 속도 상한만큼 쌓이고(상한 = MoveBudgetMs 분량),
-// 속도 상한 = 스탯 MoveSpeed × SpeedTolerance × 조준 배율. 여유(MoveSlackCm)로 더 간 거리는 빚으로 남는다. 이동 잠금 동안은 쌓이지 않고, 잠금 시작 때 MoveLockSlackCm로 줄어든다(D-199).
+// 속도 상한 = 스탯 MoveSpeed × SpeedTolerance × 조준 배율. 여유(MoveSlackMs 분량)로 더 간 거리는 빚으로 남는다. 이동 잠금 동안은 쌓이지 않고, 잠금 시작 때 MoveLockSlackMs 분량으로 줄어든다(D-199).
 // 실제 Player 함수(AccrueMoveBudget·CanAffordMove·SpendMoveBudget·BeginMoveLock·GetMoveSpeedLimit — Room::PlayerMove가 부르는 것)를 부른다.
 // 스탯은 시험용 파생 클래스가 넣는다(DataManager 없이). 지형(내비메시) 검사는 회귀가 맡는다.
 #include "pch.h"	// GameServer pch. gtest보다 먼저 둔다
@@ -24,8 +24,8 @@ namespace
 		MovementData rule{};
 		rule.speedTolerance = 1.2f;
 		rule.moveBudgetMs = 1000;
-		rule.moveSlackCm = 50.f;
-		rule.moveLockSlackCm = 120.f;
+		rule.moveSlackMs = 100;       // 속도 500이면 50cm
+		rule.moveLockSlackMs = 240;   // 속도 500이면 120cm
 		return rule;
 	}
 
@@ -129,6 +129,35 @@ TEST(MoveBudget, NormalMoveIsNeverRejected)
 		ASSERT_TRUE(TryMove(*jitter, 100.f, t, rule)) << "t=" << t;
 }
 
+TEST(MoveBudget, SlackFollowsMoveSpeed)
+{
+	// 여유는 시간으로 정하므로 이동 속도가 바뀌면 함께 늘고 준다. 조준 배율은 곱하지 않는다
+	const MovementData rule = Rule();
+	for (const float speed : { 300.f, 500.f, 800.f })
+	{
+		auto player = make_shared<TestPlayer>(speed);
+		player->aim.speedMul = 0.4f;
+		EXPECT_TRUE(player->CanAffordMove(speed * 0.1f, 0, rule));
+		EXPECT_FALSE(player->CanAffordMove(speed * 0.1f + 1.f, 0, rule));
+		player->moveGuard.budgetCm = 10'000.f;
+		player->BeginMoveLock(0, 600, rule);
+		EXPECT_LE(player->moveGuard.budgetCm, speed * 0.24f);
+	}
+}
+
+TEST(MoveBudget, EarlierTimeDoesNotRewindOrPay)
+{
+	// 서버가 예산을 다시 시작한 시각보다 이른 이동이 오면 쌓이지 않고, 그 구간을 두 번 받지도 않는다
+	auto player = make_shared<TestPlayer>(SPEED);
+	const MovementData rule = Rule();
+	player->moveGuard.lastAccrueMs = 1000;
+	player->AccrueMoveBudget(400, rule);
+	EXPECT_FLOAT_EQ(player->moveGuard.budgetCm, 0.f);
+	EXPECT_EQ(player->moveGuard.lastAccrueMs, 1000);
+	player->AccrueMoveBudget(1100, rule);
+	EXPECT_FLOAT_EQ(player->moveGuard.budgetCm, 60.f);
+}
+
 TEST(MoveBudget, MoveLockStopsAccrualAndTrimsBudget)
 {
 	auto player = make_shared<TestPlayer>(SPEED);
@@ -140,7 +169,7 @@ TEST(MoveBudget, MoveLockStopsAccrualAndTrimsBudget)
 	player->BeginMoveLock(1000, 600, rule);            // 1.0초 ~ 1.6초 잠금
 	EXPECT_TRUE(player->IsMoveLocked(1599));
 	EXPECT_FALSE(player->IsMoveLocked(1600));
-	EXPECT_FLOAT_EQ(player->moveGuard.budgetCm, 120.f); // MoveLockSlackCm까지 줄어듦
+	EXPECT_FLOAT_EQ(player->moveGuard.budgetCm, 120.f); // MoveLockSlackMs 분량(120cm)까지 줄어듦
 
 	player->AccrueMoveBudget(1500, rule);              // 잠금 중에는 쌓이지 않음
 	EXPECT_FLOAT_EQ(player->moveGuard.budgetCm, 120.f);
@@ -177,4 +206,34 @@ TEST(MoveBudget, ZeroLockIsIgnored)
 	player->BeginMoveLock(1000, 0, rule);
 	EXPECT_FALSE(player->IsMoveLocked(1000));
 	EXPECT_FLOAT_EQ(player->moveGuard.budgetCm, 300.f);
+}
+
+TEST(MoveBudget, ServerCancelledAimKeepsAimSpeedForPastTime)
+{
+	// 서버가 조준을 껐을 때 그 전의 시간까지 보통 속도로 쌓이면, 조준한 척 참았다가 한 번에 더 멀리 간다
+	auto player = make_shared<TestPlayer>(SPEED);
+	const MovementData rule = Rule();
+	player->moveGuard.lastAccrueMs = 10'000;
+	player->aim.endedSpeedMul = 0.4f;
+	player->aim.endedAtMs = 10'500;
+	player->AccrueMoveBudget(10'600, rule);            // 0.5초 × 240 + 0.1초 × 600
+	EXPECT_FLOAT_EQ(player->moveGuard.budgetCm, 180.f);
+	player->AccrueMoveBudget(10'700, rule);
+	EXPECT_FLOAT_EQ(player->moveGuard.budgetCm, 240.f);
+}
+
+TEST(MoveBudget, CastOriginStartsAtCastAndClearsOnRestart)
+{
+	auto player = make_shared<TestPlayer>(SPEED);
+	const MovementData rule = Rule();
+	Protocol::PositionInfo pos;
+	pos.set_x(100.f);
+	player->SetPosition(pos);
+	player->BeginMoveLock(1000, 600, rule);
+	ASSERT_TRUE(player->castOrigin.has_value());
+	pos.set_x(400.f);
+	player->SetPosition(pos);                           // 잠금이 끝난 뒤의 이동
+	EXPECT_FLOAT_EQ(player->castOrigin->x(), 100.f);
+	player->RestartMoveGuard(2000);                     // 부활·순간이동 뒤에는 지금 위치에서 판정
+	EXPECT_FALSE(player->castOrigin.has_value());
 }

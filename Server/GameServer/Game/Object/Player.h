@@ -1,9 +1,12 @@
 ﻿#pragma once
 #include "pch.h"
 #include "Game/Object/Character.h"
+#include "Game/Object/MoveWatch.h"
 #include "Session/GameSession.h"
 #include "Game/Room/Room.h"
 #include "Game/Item/Inventory.h"
+#include "Game/World/NavmeshManager.h"
+#include "Db/DatabaseWorker.h"
 
 class Player : public Character
 {
@@ -26,6 +29,9 @@ public:
 	// DB에서 읽은 값(레벨·HP·인벤토리·장비)을 반영한다(MC3.3·A2.5·A3.3). DB 레벨의 PlayerStatTable 행이 없으면 false(로그인 거부).
 	bool InitFromDb(const DB_PlayerInfo& info, const DB_PlayerData& data);
 	int64_t GetPlayerUID() const { return _dbPlayerInfo.playerUID; }
+	int64_t GetAccountUID() const { return _dbPlayerInfo.accountUID; }
+	// 추방 기록을 DB에 남긴다(Player_Kick_Log). 로그인 뒤 바뀌지 않는 값만 읽어 어느 스레드에서 불러도 된다.
+	void SaveKickLog(KickLogReason reason, const string& detail) const;
 
 	void SetPlayerType(Protocol::PlayerType type) { _objectInfo.set_player_type(type); }
 	int channel = 0;   // 로그인 때 WorldService가 배정하고 접속이 끝날 때까지 바뀌지 않는다(D-215). 0 = 아직 배정 전
@@ -44,30 +50,45 @@ public:
 	Cooldown chatCooldown;
 
 	// 이동 검증 상태(S1, Room::PlayerMove). Room 잡 안에서만 읽고 쓴다. 방에 들어갈 때 초기화한다.
+	// 이 상태와 이동 잠금의 시각은 모두 플레이어 시각이다(PlayerClock — 클라이언트가 보낸 시각). 서버가 일으킨 일은 ToPlayerTime으로 옮겨 넣는다.
 	struct MoveGuard
 	{
 		float budgetCm = 0.f;        // 지금까지 모인 이동 가능 거리(토큰 버킷). 음수 = 여유로 더 간 거리(빚)
 		long long lastAccrueMs = 0;  // 예산을 마지막으로 채운 시각
-		long long lastRecvMs = 0;    // 마지막으로 처리한 이동 패킷 시각(전송 빈도 제한)
 		uint32_t correctionSeq = 0;  // 서버가 이 플레이어의 이동을 거부(보정)한 횟수
+		NavFloor navFloor;           // 마지막으로 통과한 이동이 닿은 바닥. 다음 지형 검사가 여기서 출발한다. 비어 있으면 지금 위치에서 찾는다
 	};
 	MoveGuard moveGuard;
+	MoveWatch moveWatch;   // 이동 의심 점수. Room을 옮겨도 이어지므로 방에 들어갈 때 지우지 않는다
+	// 서버가 일으킨 일의 시각을 플레이어 시각으로 옮긴다. 그 일을 알고 난 뒤 보낸 패킷의 시각은 이보다 이르지 않다.
+	long long ToPlayerTime(long long nowMs);
+	// 이동 예산을 0에서 다시 모은다(nowMs = 서버 시각).
+	void ResetMoveBudget(long long nowMs);
+	// 서버가 위치를 정한 뒤(부활·순간이동·Room 도착) 부른다. 그 전에 보낸 이동이 뒤늦게 와도 버려지게 보정 순번을 올리고(0으로 되돌리지 않음 — 클라이언트의 순번과 이어져야 한다),
+	// 이동 예산은 0에서 다시 모으며, 기억한 바닥을 지운다(옛 자리의 바닥에서 다음 이동을 검사하지 않게).
+	void RestartMoveGuard(long long nowMs);
 
-	// 이동 예산을 지금 속도 상한(스탯 × 허용 배율 × 조준 배율)으로 nowMs까지 채운다. 상한 = BudgetMs 분량.
+	// 이동 예산을 지금 속도 상한(스탯 × 허용 배율 × 조준 배율)으로 playerMs까지 채운다. 상한 = BudgetMs 분량.
 	// Room::PlayerMove와 조준 배율을 바꾸기 직전(SetSkillAim)에 부른다 — 배율이 바뀌기 전 시간은 이전 배율로 쌓이게.
 	float GetMoveSpeedLimit(const MovementData& rule) const;
-	void AccrueMoveBudget(long long nowMs, const MovementData& rule);
-	// 이번 이동 거리를 예산 + 여유(ServerMoveSlackCm — 이동 잠금 중에는 없음)로 갈 수 있는지. AccrueMoveBudget 뒤에 부른다.
-	bool CanAffordMove(float distCm, long long nowMs, const MovementData& rule) const;
+	void AccrueMoveBudget(long long playerMs, const MovementData& rule);
+	// 여유 시간(ms)을 이 플레이어의 이동 속도 스탯으로 가는 거리로 바꾼다. 조준 배율은 곱하지 않는다.
+	float SlackCm(int slackMs) const { return _objectInfo.stat().move_speed() * slackMs / 1000.f; }
+	float GetMoveAllowance(long long playerMs, const MovementData& rule) const;
+	// 이번 이동 거리를 예산 + 여유(ServerMoveSlackMs — 이동 잠금 중에는 없음)로 갈 수 있는지. AccrueMoveBudget 뒤에 부른다.
+	bool CanAffordMove(float distCm, long long playerMs, const MovementData& rule) const { return distCm <= GetMoveAllowance(playerMs, rule); }
 	// 통과한 이동의 거리만큼 예산을 쓴다. 여유로 더 간 거리는 빚(음수)으로 남겨 이후 시간으로 갚게 한다.
 	// 0에서 자르면 여유가 패킷마다 새로 생겨, 자주 보낼수록 속도 상한을 넘는다.
 	void SpendMoveBudget(float distCm) { moveGuard.budgetCm -= distCm; }
 
 	// 이동 잠금(D-199): 시전부터 휘두르기가 끝날 때까지(SkillTable.MoveLockMs) 이동을 받지 않는다. 잠금 동안에는 이동 예산이 쌓이지 않고,
-	// 시작할 때 예산을 ServerMoveLockSlackCm로 줄인다(시전 순간 서버가 아는 위치와 클라이언트가 멈춘 위치의 차이만 받아 준다).
+	// 시작할 때 예산을 ServerMoveLockSlackMs 분량으로 줄인다(시전 순간 서버가 아는 위치와 클라이언트가 멈춘 위치의 차이만 받아 준다).
 	long long moveLockUntilMs = 0;
-	bool IsMoveLocked(long long nowMs) const { return nowMs < moveLockUntilMs; }
-	void BeginMoveLock(long long nowMs, long long lockMs, const MovementData& rule);
+	bool IsMoveLocked(long long playerMs) const { return playerMs < moveLockUntilMs; }
+	void BeginMoveLock(long long playerMs, long long lockMs, const MovementData& rule);
+	// 공격의 판정 원점: 시전한 자리(잠금 동안 받은 이동까지 반영). 잠금은 플레이어 시각, 판정은 서버 시각이라 지금 위치를 쓰면
+	// 몰려 온 이동이 잠금을 먼저 끝내 판정이 시전한 자리에서 벗어난다. 비어 있으면 지금 위치.
+	std::optional<Protocol::PositionInfo> castOrigin;
 
 	// 포털 재사용 대기(L5, WorldTable.PortalCooldownMs). Room 잡 안에서만 읽고 쓴다.
 	Cooldown portalCooldown;
@@ -80,12 +101,18 @@ public:
 		long long deadlineMs = 0;   // 이 시각이 지나면 서버가 해제 (SkillTable.AimMaxMs)
 		uint32_t seq = 0;           // 마지막으로 받은 CS_SKILL_AIM의 seq (거부·시간 초과 때 본인에게 돌려준다)
 		Cooldown onCooldown;        // 켜기 요청 빈도 제한 (MovementTable.ServerAimMinIntervalMs)
+		float endedSpeedMul = 1.f;  // 서버가 끈 조준의 배율. endedAtMs 전의 시간은 이 배율로 예산을 쌓는다
+		long long endedAtMs = 0;    // 서버가 끈 시각(플레이어 시각)
 	};
 	AimState aim;
 	bool IsSkillAiming() const { return aim.skillId != 0; }
-	// 조준을 켜거나(skill != nullptr) 끈다(nullptr). 이동 예산을 이전 배율로 정산한 뒤 배율을 바꾸고 ObjectInfo.aim_skill_id도 맞춘다.
-	// 패킷은 보내지 않는다(호출한 쪽이 상황에 맞게 보낸다). 반환 = 바꾸기 전에 조준 중이었는가.
-	bool SetSkillAim(const SkillData* skill, long long nowMs);
+	// 클라이언트의 요청으로 조준을 켜거나(skill != nullptr) 끈다(nullptr). 이동 예산을 이전 배율로 playerMs까지 정산한 뒤 배율을 바꾸고
+	// ObjectInfo.aim_skill_id도 맞춘다. 켤 때의 해제 기한은 서버 시각 nowMs부터 잰다. 패킷은 보내지 않는다(호출한 쪽이 상황에 맞게 보낸다).
+	void SetSkillAim(const SkillData* skill, long long playerMs, long long nowMs);
+	// 서버가 조준을 끈다(시간 초과·사망·무기 교체·Room 이동·퇴장). 예산은 지금 정산하지 않고 끈 시각과 배율만 기억한다 — 막혀 있던 사람의 이동은 아직 오지 않아,
+	// 지금 시각으로 정산하면 뒤늦게 온 이동이 이미 지난 시각이 되어 예산을 받지 못한다. 끄기 전의 시간은 다음 정산(AccrueMoveBudget)이 조준 배율로 쌓는다.
+	void CancelSkillAim();
+	void ClearSkillAim();   // 상태만 지운다(SetSkillAim·CancelSkillAim이 부름)
 	// 무기 타입 + 슬롯의 스킬 (시전 가능 여부는 보지 않음)
 	const SkillData* FindSlotSkill(int slot) const { return GetSlotSkill(slot); }
 

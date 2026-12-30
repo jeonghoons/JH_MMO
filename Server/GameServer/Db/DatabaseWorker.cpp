@@ -171,6 +171,7 @@ void DatabaseWorker::TryLogin(shared_ptr<GameSession> session, string recvId, st
 	WCHAR saltHex[PasswordHash::SALT_BYTES * 2 + 1] = {};
 	WCHAR hashHex[PasswordHash::HASH_BYTES * 2 + 1] = {};
 	int32_t iterations = 0;
+	int32_t banned = 0;
 	bool fetched = false;
 	{
 		DbConnection* dbConn = _dbConnectionPool->Pop();
@@ -179,14 +180,15 @@ void DatabaseWorker::TryLogin(shared_ptr<GameSession> session, string recvId, st
 		WCHAR loginId[50] = {};
 		MultiByteToWideChar(CP_UTF8, 0, recvId.c_str(), -1, loginId, _countof(loginId));
 		SQLLEN loginIdLen = 0;
-		SQLLEN len[5] = {};
+		SQLLEN len[6] = {};
 		// 바인딩이 하나라도 실패하면 조회 오류로 본다(Found가 초기값 0인 채 NO_ACCOUNT로 잘못 나가지 않게 — SV1 사후 검토)
 		const bool bound = dbConn->BindParam(1, loginId, &loginIdLen) &&
 			dbConn->BindCol(1, &found, &len[0]) &&
 			dbConn->BindCol(2, &accountUID, &len[1]) &&
 			dbConn->BindCol(3, saltHex, sizeof(saltHex), &len[2]) &&
 			dbConn->BindCol(4, hashHex, sizeof(hashHex), &len[3]) &&
-			dbConn->BindCol(5, &iterations, &len[4]);
+			dbConn->BindCol(5, &iterations, &len[4]) &&
+			dbConn->BindCol(6, &banned, &len[5]);
 
 		fetched = bound && dbConn->Execute(DbQueries::SelectAuth) && dbConn->Fetch() == FetchResult::Row;
 		dbConn->Unbind();
@@ -229,6 +231,10 @@ void DatabaseWorker::TryLogin(shared_ptr<GameSession> session, string recvId, st
 	// 반복 횟수가 지금 값과 다른 계정(D-374 전에 만든 1만 회 계정)은 맞은 비밀번호로 새로 해시해 저장한다. 실패해도 로그인은 그대로 진행(다음 로그인에 다시 시도).
 	if (result == Protocol::LOGIN_RESULT_SUCCESS && iterations != PasswordHash::ITERATIONS)
 		RehashPassword(accountUID, recvPw, iterations);
+
+	// 정지된 계정은 비밀번호가 맞은 사람에게만 알린다(아이디만 넣어 정지 여부를 알아내지 못하게).
+	if (result == Protocol::LOGIN_RESULT_SUCCESS && banned != 0)
+		result = Protocol::LOGIN_RESULT_BANNED;
 
 	// 인증 결과를 로비로 보낸다(진행 표시 해제·실패 집계, 실패면 응답). 성공이면 로비가 캐릭터 조회를 낸다(AuthLobby::StartLoad) —
 	// 어느 조회가 입장을 정할지 로비가 알도록 캐릭터 조회는 언제나 로비가 낸다.
@@ -838,6 +844,22 @@ void DatabaseWorker::SaveQuickSlots(shared_ptr<Room> room, shared_ptr<Player> pl
 		LOG_ERROR("DB", "액티브 칸 저장 실패 (PlayerId {}, 칸 {} {} {} {} {})", playerUID, slots[0], slots[1], slots[2], slots[3], slots[4]);
 
 	room->PushJob(&RoomSaves::OnQuickSlotsSaved, player, slots, success);
+}
+
+void DatabaseWorker::SaveKickLog(int64_t accountUID, int64_t playerUID, KickLogReason reason, string detail)
+{
+	DbConnection* dbConn = _dbConnectionPool->Pop();
+	dbConn->Unbind();
+	int32_t paramReason = static_cast<int32_t>(reason);
+	const wstring paramDetail = Utils::UTF8ToWString(detail).substr(0, 200);   // Player_Kick_Log.Detail nvarchar(200)
+	SQLLEN paramLen[4] = { 0 };
+	const bool ok = dbConn->BindParam(1, &accountUID, &paramLen[0]) && dbConn->BindParam(2, &playerUID, &paramLen[1]) &&
+		dbConn->BindParam(3, &paramReason, &paramLen[2]) && dbConn->BindParam(4, paramDetail.c_str(), &paramLen[3]) &&
+		dbConn->Execute(DbQueries::InsertKickLog);
+	dbConn->Unbind();
+	_dbConnectionPool->Push(dbConn);
+	if (!ok)
+		LOG_ERROR("DB", "추방 기록 저장 실패 (AccountId {}, PlayerId {}, Reason {}, {})", accountUID, playerUID, paramReason, detail);
 }
 
 void DatabaseWorker::SaveQuestProgress(shared_ptr<Room> room, shared_ptr<Player> player, int64_t playerUID, QuestProgressList progress)

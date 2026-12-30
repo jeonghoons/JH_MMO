@@ -30,8 +30,9 @@ message CS_ENTER_ROOM_PACKET {
 
 message CS_MOVE_PACKET {
 	PositionInfo pos_info = 1;
-	bool force = 2;
+	reserved 2;
 	uint32 correction_seq = 3; // 마지막으로 받은 내 위치 보정의 순번(SC_MOVE·부활·순간이동·Room 이동으로 온다). 서버의 순번과 다른 이동은 버린다
+	uint64 client_time_ms = 4; // 보낸 순간의 클라이언트 단조 시계(ms). 서버는 두 패킷의 차이만 쓴다(PlayerClock). CS_ATTACK·CS_SKILL_AIM·CS_PING도 같은 시계
 }
 
 message CS_ATTACK_PACKET {
@@ -41,6 +42,7 @@ message CS_ATTACK_PACKET {
 	float aim_x = 4;         // 지면 지정 스킬의 목표 지점
 	float aim_y = 5;
 	uint32 seq = 6;          // 요청 순번(클라이언트가 1부터 증가). SC_PLAYER_ATTACK·SC_ATTACK_RESULT가 그대로 돌려준다 (CP1, D-211). 0 = 순번 없음
+	uint64 client_time_ms = 7; // CS_MOVE.client_time_ms와 같은 시계
 }
 
 message CS_CHANGE_EQUIP_PACKET {
@@ -217,11 +219,13 @@ message CS_SKILL_AIM_PACKET {
 	int32 slot = 1;     // 1~5 = 스킬 슬롯 (서버가 장착 무기 타입의 SkillTable로 해석)
 	bool active = 2;
 	uint32 seq = 3;     // 클라가 켜기/끄기를 보낼 때마다 1씩 올린다. 서버가 본인에게 보내는 거부·시간 초과에 그대로 돌려준다
+	uint64 client_time_ms = 4; // CS_MOVE.client_time_ms와 같은 시계
 }
 
 // 서버 JobQueue 지연까지 포함한 왕복 시간 측정용. client_time은 서버가 그대로 돌려준다.
 message CS_PING_PACKET {
 	int64 client_time = 1;
+	uint64 client_time_ms = 2; // CS_MOVE.client_time_ms와 같은 시계. 접속 뒤 첫 시각을 맞추는 데만 쓴다
 }
 
 // 부활 요청. 내용 없음 — 위치·HP는 서버가 정한다. 살아 있거나 대기 시간 전이면 서버가 조용히 버린다.

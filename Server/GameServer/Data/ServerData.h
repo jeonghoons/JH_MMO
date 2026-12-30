@@ -10,6 +10,13 @@ struct DB_PlayerInfo {
 	int32_t playerType;
 };
 
+// 추방 기록(Player_Kick_Log.Reason)에 저장하는 값. 바꾸지 않고 뒤에 더한다 — Tools/Account/ban_account.ps1가 같은 값을 읽는다.
+enum class KickLogReason : int32_t
+{
+	AbnormalMove = 1,   // 이동 의심 점수(MoveWatch)
+	PacketFlood = 2,    // 받는 패킷 수 상한(RecvLimiter)
+};
+
 // 진행 상황 = Player_Info에 저장하는 값(A2.5). 저장할 필드가 늘면 여기에 추가한다 —
 // 골드는 여기에 없다(A3.3, D-152): 아이템 트랜잭션 안에서 증감하고 스냅숏으로 덮어쓰지 않는다.
 // 비교(operator==)로 "바뀌었는가"를 판단하므로 값을 바꾸는 코드마다 표시를 넣을 필요가 없다.
@@ -578,13 +585,14 @@ struct MovementData
 	int id;
 	float speedTolerance;      // 허용 속도 배율 (MoveSpeed × 배율까지 인정)
 	int moveBudgetMs;          // 이동 거리 예산을 최대 몇 ms 분량까지 모아 둘지 (지연으로 몰려 온 패킷 흡수)
-	float moveSlackCm;         // 예산을 이만큼까지 넘겨 써도 받는다. 넘겨 쓴 거리는 빚으로 남아 이후 시간으로 갚는다
-	int minMoveIntervalMs;     // 이보다 잦은 이동 패킷은 무시한다
+	int moveSlackMs;           // 예산을 이 시간만큼의 이동 거리(이동 속도 스탯 기준)까지 넘겨 써도 받는다. 넘겨 쓴 거리는 빚으로 남아 이후 시간으로 갚는다
+	int maxLateMs;             // 막혔다가 늦게 온 이동을 최대 이만큼까지 보낸 시각대로 인정한다 (PlayerClock)
+	int maxEarlyMs;            // 클라이언트 시각이 도착보다 앞서도 되는 만큼 — 도착 간격의 흔들림 (PlayerClock)
 	float navToleranceCm;      // 목표가 내비메시 경계 밖으로 이만큼(수평)까지는 허용. 직선이 막혀도 목표가 이 안이고 돌아가는 길이 직선과 비슷하면 받는다(NavmeshManager::CanMove). 벽 건너편은 돌아가는 길이 길어 거부된다
 	int weaponSwapLockMs;      // 무기 슬롯이 바뀌면(착용·해제) 이 시간 동안 공용 행동 잠금 (MC3.2)
 	int equipMinIntervalMs;    // 같은 캐릭터의 장착 요청 최소 간격 (MC3.2)
 	int aimMinIntervalMs;      // 같은 캐릭터의 스킬 조준 켜기 요청 최소 간격 — 끄기는 제한하지 않는다 (MC4.2d-1)
-	float moveLockSlackCm;     // 이동 잠금(SkillTable.MoveLockMs) 동안 인정하는 이동 거리 합계. 시전 순간 서버가 아는 위치는 마지막 이동 패킷(최대 전송 간격만큼 전)이라 그 차이를 받아 준다 (D-199)
+	int moveLockSlackMs;       // 이동 잠금(SkillTable.MoveLockMs) 동안 인정하는 이동 거리 합계(이동 속도 스탯으로 이 시간만큼 가는 거리). 시전 순간 서버가 아는 위치는 마지막 이동 패킷(최대 전송 간격만큼 전)이라 그 차이를 받아 준다 (D-199)
 	float standUpCm;           // 서기 높이: 플레이어 z(캡슐 중심) = 내비메시 바닥 + 이 값(BP_Player 캡슐 반높이). 더미 배치도 이 값을 쓴다 (SV8)
 	float heightToleranceCm;   // 이동 z가 서기 높이에서 이만큼 넘게 어긋나면 서버가 서기 높이로 바로잡는다(보정은 보내지 않음, SV8)
 

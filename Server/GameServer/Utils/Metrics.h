@@ -134,17 +134,20 @@ namespace Metrics
 	inline std::atomic<long long> ZonesCreated{ 0 };   // 생성된 지면 장판 수(누적)
 	inline std::atomic<long long> ZoneHits{ 0 };       // 장판이 입힌 피해 횟수(누적)
 
-	// 플레이어 이동 검증 결과(누적, Room::PlayerMove). 보정을 보낸 경우 = Speed + Nav + Invalid
+	// 플레이어 이동 검증 결과(누적, Room::PlayerMove). 보정을 보낸 경우 = Speed + Lock + Nav + Invalid
 	inline std::atomic<long long> MoveAccepted{ 0 };
 	// 이동 묶음(P2, D-307, 누적): 보낸 SC_MOVE_BATCH 수 · 그 안의 대상 항목 수 · 즉시 방송 앞에서 묶음을 기다리지 않고 따로 보낸 이동 수
 	inline std::atomic<long long> MoveBatchPackets{ 0 };
 	inline std::atomic<long long> MoveBatchEntries{ 0 };
 	inline std::atomic<long long> MoveBatchEarly{ 0 };
 	inline std::atomic<long long> MoveRejectSpeed{ 0 };    // 속도 예산 초과
+	inline std::atomic<long long> MoveRejectLock{ 0 };     // 이동 잠금(시전) 중 이동
 	inline std::atomic<long long> MoveRejectNav{ 0 };      // 내비메시로 갈 수 없는 위치
 	inline std::atomic<long long> MoveRejectInvalid{ 0 };  // NaN/Inf
 	inline std::atomic<long long> MoveDroppedStale{ 0 };   // 보정 전에 보낸 이동(옛 순번)
-	inline std::atomic<long long> MoveDroppedRate{ 0 };    // 너무 잦은 이동
+	inline std::atomic<long long> MoveSuspects{ 0 };       // 의심 점수가 표시 기준에 닿은 횟수(MoveWatch)
+	inline std::atomic<long long> MoveKicks{ 0 };          // 이동 의심 점수로 추방한 수
+	inline std::atomic<long long> FloodKicks{ 0 };         // 받는 패킷 수 상한을 넘어 끊은 수(RecvLimiter)
 	inline std::atomic<long long> MoveDroppedDead{ 0 };    // 사망 중 이동 (A2.4)
 	inline std::atomic<long long> MoveHeightFixed{ 0 };    // 통과한 이동 중 z가 서기 높이 허용치 밖이라 서버가 바로잡은 수(SV8 — 보정은 보내지 않음, 정직한 클라이언트면 0)
 	inline std::atomic<long long> MoveHeightDiffMaxCm{ 0 }; // 통과한 이동의 |클라이언트 z - 서기 높이| 최대(구간 최대, 리포터가 읽으며 0으로) — 허용치를 정하는 측정용(SV8)

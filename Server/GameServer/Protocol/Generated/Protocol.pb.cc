@@ -5671,11 +5671,11 @@ constexpr CS_SKILL_AIM_PACKET::ParseTableT_ CS_SKILL_AIM_PACKET::InternalGenerat
     {
       PROTOBUF_FIELD_OFFSET(CS_SKILL_AIM_PACKET, _impl_._has_bits_),
       0, // no _extensions_
-      3, 24,  // max_field_number, fast_idx_mask
+      4, 24,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967288,  // skipmap
+      4294967280,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      3,  // num_field_entries
+      4,  // num_field_entries
       0,  // num_aux_entries
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
@@ -5685,7 +5685,10 @@ constexpr CS_SKILL_AIM_PACKET::ParseTableT_ CS_SKILL_AIM_PACKET::InternalGenerat
       ::_pbi::TcParser::GetTable<::Protocol::CS_SKILL_AIM_PACKET>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
     }, {{
-      {::_pbi::TcParser::MiniParse, {}},
+      // uint64 client_time_ms = 4;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(CS_SKILL_AIM_PACKET, _impl_.client_time_ms_), 2>(),
+       {32, 2, 0,
+        PROTOBUF_FIELD_OFFSET(CS_SKILL_AIM_PACKET, _impl_.client_time_ms_)}},
       // int32 slot = 1;
       {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(CS_SKILL_AIM_PACKET, _impl_.slot_), 0>(),
        {8, 0, 0,
@@ -5695,8 +5698,8 @@ constexpr CS_SKILL_AIM_PACKET::ParseTableT_ CS_SKILL_AIM_PACKET::InternalGenerat
        {16, 1, 0,
         PROTOBUF_FIELD_OFFSET(CS_SKILL_AIM_PACKET, _impl_.active_)}},
       // uint32 seq = 3;
-      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(CS_SKILL_AIM_PACKET, _impl_.seq_), 2>(),
-       {24, 2, 0,
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(CS_SKILL_AIM_PACKET, _impl_.seq_), 3>(),
+       {24, 3, 0,
         PROTOBUF_FIELD_OFFSET(CS_SKILL_AIM_PACKET, _impl_.seq_)}},
     }}, {{
       65535, 65535
@@ -5706,7 +5709,9 @@ constexpr CS_SKILL_AIM_PACKET::ParseTableT_ CS_SKILL_AIM_PACKET::InternalGenerat
       // bool active = 2;
       {PROTOBUF_FIELD_OFFSET(CS_SKILL_AIM_PACKET, _impl_.active_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBool)},
       // uint32 seq = 3;
-      {PROTOBUF_FIELD_OFFSET(CS_SKILL_AIM_PACKET, _impl_.seq_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
+      {PROTOBUF_FIELD_OFFSET(CS_SKILL_AIM_PACKET, _impl_.seq_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
+      // uint64 client_time_ms = 4;
+      {PROTOBUF_FIELD_OFFSET(CS_SKILL_AIM_PACKET, _impl_.client_time_ms_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
     }},
     // no aux_entries
     {{
@@ -5720,6 +5725,7 @@ inline constexpr CS_SKILL_AIM_PACKET::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
       : slot_{0},
         active_{false},
+        client_time_ms_{::uint64_t{0u}},
         seq_{0u} {}
 
 template <typename>
@@ -6997,11 +7003,11 @@ constexpr CS_PING_PACKET::ParseTableT_ CS_PING_PACKET::InternalGenerateParseTabl
     {
       PROTOBUF_FIELD_OFFSET(CS_PING_PACKET, _impl_._has_bits_),
       0, // no _extensions_
-      1, 0,  // max_field_number, fast_idx_mask
+      2, 8,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967294,  // skipmap
+      4294967292,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      1,  // num_field_entries
+      2,  // num_field_entries
       0,  // num_aux_entries
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
@@ -7011,6 +7017,10 @@ constexpr CS_PING_PACKET::ParseTableT_ CS_PING_PACKET::InternalGenerateParseTabl
       ::_pbi::TcParser::GetTable<::Protocol::CS_PING_PACKET>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
     }, {{
+      // uint64 client_time_ms = 2;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(CS_PING_PACKET, _impl_.client_time_ms_), 1>(),
+       {16, 1, 0,
+        PROTOBUF_FIELD_OFFSET(CS_PING_PACKET, _impl_.client_time_ms_)}},
       // int64 client_time = 1;
       {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(CS_PING_PACKET, _impl_.client_time_), 0>(),
        {8, 0, 0,
@@ -7020,6 +7030,8 @@ constexpr CS_PING_PACKET::ParseTableT_ CS_PING_PACKET::InternalGenerateParseTabl
     }}, {{
       // int64 client_time = 1;
       {PROTOBUF_FIELD_OFFSET(CS_PING_PACKET, _impl_.client_time_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt64)},
+      // uint64 client_time_ms = 2;
+      {PROTOBUF_FIELD_OFFSET(CS_PING_PACKET, _impl_.client_time_ms_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
     }},
     // no aux_entries
     {{
@@ -7031,7 +7043,8 @@ constexpr CS_PING_PACKET::ParseTableT_ CS_PING_PACKET::InternalGenerateParseTabl
 inline constexpr CS_PING_PACKET::Impl_::Impl_(
     [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
     ::_pbi::ConstantInitialized) noexcept
-      : client_time_{::int64_t{0}} {}
+      : client_time_{::int64_t{0}},
+        client_time_ms_{::uint64_t{0u}} {}
 
 template <typename>
 constexpr CS_PING_PACKET::CS_PING_PACKET(::_pbi::ConstantInitialized,
@@ -9801,11 +9814,11 @@ constexpr CS_ATTACK_PACKET::ParseTableT_ CS_ATTACK_PACKET::InternalGenerateParse
     {
       PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_._has_bits_),
       0, // no _extensions_
-      6, 56,  // max_field_number, fast_idx_mask
+      7, 56,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967232,  // skipmap
+      4294967168,  // skipmap
       offsetof(ParseTableT_, field_entries),
-      6,  // num_field_entries
+      7,  // num_field_entries
       0,  // num_aux_entries
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
@@ -9840,7 +9853,10 @@ constexpr CS_ATTACK_PACKET::ParseTableT_ CS_ATTACK_PACKET::InternalGenerateParse
       {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(CS_ATTACK_PACKET, _impl_.seq_), 5>(),
        {48, 5, 0,
         PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_.seq_)}},
-      {::_pbi::TcParser::MiniParse, {}},
+      // uint64 client_time_ms = 7;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(CS_ATTACK_PACKET, _impl_.client_time_ms_), 6>(),
+       {56, 6, 0,
+        PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_.client_time_ms_)}},
     }}, {{
       65535, 65535
     }}, {{
@@ -9856,6 +9872,8 @@ constexpr CS_ATTACK_PACKET::ParseTableT_ CS_ATTACK_PACKET::InternalGenerateParse
       {PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_.aim_y_), _Internal::kHasBitsOffset + 4, 0, (0 | ::_fl::kFcOptional | ::_fl::kFloat)},
       // uint32 seq = 6;
       {PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_.seq_), _Internal::kHasBitsOffset + 5, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
+      // uint64 client_time_ms = 7;
+      {PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_.client_time_ms_), _Internal::kHasBitsOffset + 6, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
     }},
     // no aux_entries
     {{
@@ -9872,7 +9890,8 @@ inline constexpr CS_ATTACK_PACKET::Impl_::Impl_(
         aim_yaw_{0},
         aim_x_{0},
         aim_y_{0},
-        seq_{0u} {}
+        seq_{0u},
+        client_time_ms_{::uint64_t{0u}} {}
 
 template <typename>
 constexpr CS_ATTACK_PACKET::CS_ATTACK_PACKET(::_pbi::ConstantInitialized,
@@ -12962,9 +12981,9 @@ constexpr CS_MOVE_PACKET::ParseTableT_ CS_MOVE_PACKET::InternalGenerateParseTabl
     {
       PROTOBUF_FIELD_OFFSET(CS_MOVE_PACKET, _impl_._has_bits_),
       0, // no _extensions_
-      3, 24,  // max_field_number, fast_idx_mask
+      4, 24,  // max_field_number, fast_idx_mask
       offsetof(ParseTableT_, field_lookup_table),
-      4294967288,  // skipmap
+      4294967282,  // skipmap
       offsetof(ParseTableT_, field_entries),
       3,  // num_field_entries
       1,  // num_aux_entries
@@ -12976,15 +12995,15 @@ constexpr CS_MOVE_PACKET::ParseTableT_ CS_MOVE_PACKET::InternalGenerateParseTabl
       ::_pbi::TcParser::GetTable<::Protocol::CS_MOVE_PACKET>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
     }, {{
-      {::_pbi::TcParser::MiniParse, {}},
+      // uint64 client_time_ms = 4;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint64_t, offsetof(CS_MOVE_PACKET, _impl_.client_time_ms_), 1>(),
+       {32, 1, 0,
+        PROTOBUF_FIELD_OFFSET(CS_MOVE_PACKET, _impl_.client_time_ms_)}},
       // .Protocol.PositionInfo pos_info = 1;
       {::_pbi::TcParser::FastMtS1,
        {10, 0, 0,
         PROTOBUF_FIELD_OFFSET(CS_MOVE_PACKET, _impl_.pos_info_)}},
-      // bool force = 2;
-      {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(CS_MOVE_PACKET, _impl_.force_), 1>(),
-       {16, 1, 0,
-        PROTOBUF_FIELD_OFFSET(CS_MOVE_PACKET, _impl_.force_)}},
+      {::_pbi::TcParser::MiniParse, {}},
       // uint32 correction_seq = 3;
       {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(CS_MOVE_PACKET, _impl_.correction_seq_), 2>(),
        {24, 2, 0,
@@ -12994,10 +13013,10 @@ constexpr CS_MOVE_PACKET::ParseTableT_ CS_MOVE_PACKET::InternalGenerateParseTabl
     }}, {{
       // .Protocol.PositionInfo pos_info = 1;
       {PROTOBUF_FIELD_OFFSET(CS_MOVE_PACKET, _impl_.pos_info_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
-      // bool force = 2;
-      {PROTOBUF_FIELD_OFFSET(CS_MOVE_PACKET, _impl_.force_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kBool)},
       // uint32 correction_seq = 3;
       {PROTOBUF_FIELD_OFFSET(CS_MOVE_PACKET, _impl_.correction_seq_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
+      // uint64 client_time_ms = 4;
+      {PROTOBUF_FIELD_OFFSET(CS_MOVE_PACKET, _impl_.client_time_ms_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt64)},
     }},
     {{
         #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -13016,7 +13035,7 @@ inline constexpr CS_MOVE_PACKET::Impl_::Impl_(
     [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
     ::_pbi::ConstantInitialized) noexcept
       : pos_info_{nullptr},
-        force_{false},
+        client_time_ms_{::uint64_t{0u}},
         correction_seq_{0u} {}
 
 template <typename>
@@ -13931,26 +13950,28 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_MOVE_PACKET, _impl_._has_bits_),
         6, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_MOVE_PACKET, _impl_.pos_info_),
-        PROTOBUF_FIELD_OFFSET(::Protocol::CS_MOVE_PACKET, _impl_.force_),
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_MOVE_PACKET, _impl_.correction_seq_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::CS_MOVE_PACKET, _impl_.client_time_ms_),
         0,
-        1,
         2,
+        1,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_ATTACK_PACKET, _impl_._has_bits_),
-        9, // hasbit index offset
+        10, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_ATTACK_PACKET, _impl_.target_id_),
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_ATTACK_PACKET, _impl_.skill_slot_),
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_ATTACK_PACKET, _impl_.aim_yaw_),
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_ATTACK_PACKET, _impl_.aim_x_),
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_ATTACK_PACKET, _impl_.aim_y_),
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_ATTACK_PACKET, _impl_.seq_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::CS_ATTACK_PACKET, _impl_.client_time_ms_),
         0,
         1,
         2,
         3,
         4,
         5,
+        6,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_CHANGE_EQUIP_PACKET, _impl_._has_bits_),
         5, // hasbit index offset
@@ -14131,18 +14152,22 @@ const ::uint32_t
         1,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_SKILL_AIM_PACKET, _impl_._has_bits_),
-        6, // hasbit index offset
+        7, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_SKILL_AIM_PACKET, _impl_.slot_),
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_SKILL_AIM_PACKET, _impl_.active_),
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_SKILL_AIM_PACKET, _impl_.seq_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::CS_SKILL_AIM_PACKET, _impl_.client_time_ms_),
         0,
         1,
+        3,
         2,
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_PING_PACKET, _impl_._has_bits_),
-        4, // hasbit index offset
+        5, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::Protocol::CS_PING_PACKET, _impl_.client_time_),
+        PROTOBUF_FIELD_OFFSET(::Protocol::CS_PING_PACKET, _impl_.client_time_ms_),
         0,
+        1,
         0x000, // bitmap
         0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::Protocol::SC_LOGIN_INFO_PACKET, _impl_._has_bits_),
@@ -14647,88 +14672,88 @@ static const ::_pbi::MigrationSchema
         {23, sizeof(::Protocol::CS_ENTER_ROOM_PACKET)},
         {28, sizeof(::Protocol::CS_MOVE_PACKET)},
         {37, sizeof(::Protocol::CS_ATTACK_PACKET)},
-        {52, sizeof(::Protocol::CS_CHANGE_EQUIP_PACKET)},
-        {59, sizeof(::Protocol::CS_DEV_GIVE_PACKET)},
-        {68, sizeof(::Protocol::CS_DEV_MONSTER_PACKET)},
-        {77, sizeof(::Protocol::CS_PICKUP_ITEM_PACKET)},
-        {82, sizeof(::Protocol::CS_DROP_ITEM_PACKET)},
-        {87, sizeof(::Protocol::CS_USE_ITEM_PACKET)},
-        {94, sizeof(::Protocol::CS_SET_QUICKSLOT_PACKET)},
-        {101, sizeof(::Protocol::CS_MOVE_ITEM_PACKET)},
-        {108, sizeof(::Protocol::CS_SHOP_OPEN_PACKET)},
-        {113, sizeof(::Protocol::CS_SHOP_BUY_PACKET)},
-        {122, sizeof(::Protocol::CS_SHOP_SELL_PACKET)},
-        {131, sizeof(::Protocol::CS_AUCTION_SEARCH_PACKET)},
-        {148, sizeof(::Protocol::CS_AUCTION_REGISTER_PACKET)},
-        {159, sizeof(::Protocol::CS_AUCTION_BUY_PACKET)},
-        {166, sizeof(::Protocol::CS_AUCTION_CANCEL_PACKET)},
-        {173, sizeof(::Protocol::CS_AUCTION_MY_PACKET)},
-        {174, sizeof(::Protocol::CS_MAIL_CLAIM_PACKET)},
-        {181, sizeof(::Protocol::CS_PORTAL_PACKET)},
-        {186, sizeof(::Protocol::CS_TRADE_REQUEST_PACKET)},
-        {191, sizeof(::Protocol::CS_TRADE_RESPOND_PACKET)},
-        {196, sizeof(::Protocol::CS_TRADE_SET_OFFER_PACKET)},
-        {203, sizeof(::Protocol::CS_TRADE_LOCK_PACKET)},
-        {208, sizeof(::Protocol::CS_TRADE_CONFIRM_PACKET)},
-        {209, sizeof(::Protocol::CS_TRADE_CANCEL_PACKET)},
-        {210, sizeof(::Protocol::CS_PARTY_INVITE_PACKET)},
-        {217, sizeof(::Protocol::CS_PARTY_RESPOND_PACKET)},
-        {222, sizeof(::Protocol::CS_PARTY_LEAVE_PACKET)},
-        {223, sizeof(::Protocol::CS_QUEST_REQUEST_PACKET)},
-        {230, sizeof(::Protocol::CS_SKILL_AIM_PACKET)},
-        {239, sizeof(::Protocol::CS_PING_PACKET)},
-        {244, sizeof(::Protocol::CS_REVIVE_PACKET)},
-        {245, sizeof(::Protocol::SC_LOGIN_INFO_PACKET)},
-        {254, sizeof(::Protocol::SC_SIGNUP_PACKET)},
-        {261, sizeof(::Protocol::SC_ADD_OBJECT_PACKET)},
-        {266, sizeof(::Protocol::SC_REMOVE_OBJECT_PACKET)},
-        {271, sizeof(::Protocol::SC_CHAT_PACKET)},
-        {280, sizeof(::Protocol::MoveEntry)},
-        {291, sizeof(::Protocol::SC_MOVE_BATCH_PACKET)},
-        {296, sizeof(::Protocol::SC_MOVE_PACKET)},
-        {305, sizeof(::Protocol::SC_PLAYER_ATTACK_PACKET)},
-        {324, sizeof(::Protocol::SC_MONSTER_ATTACK_PACKET)},
-        {353, sizeof(::Protocol::SC_BOSS_PHASE_PACKET)},
-        {362, sizeof(::Protocol::SC_ATTACK_RESULT_PACKET)},
-        {373, sizeof(::Protocol::SC_DAMAGE_PACKET)},
-        {386, sizeof(::Protocol::SC_DEAD_PACKET)},
-        {393, sizeof(::Protocol::SC_REVIVE_PACKET)},
-        {404, sizeof(::Protocol::SC_TELEPORT_PACKET)},
-        {413, sizeof(::Protocol::PortalInfo)},
-        {428, sizeof(::Protocol::SC_DUNGEON_STATE_PACKET)},
-        {435, sizeof(::Protocol::SC_PORTAL_LIST_PACKET)},
-        {440, sizeof(::Protocol::SC_ROOM_CHANGE_PACKET)},
-        {453, sizeof(::Protocol::SC_MOVE_RESULT_PACKET)},
-        {458, sizeof(::Protocol::SC_CHANGE_EQUIP_PACKET)},
-        {469, sizeof(::Protocol::SC_CHANGE_EQUIP_RESULT_PACKET)},
-        {480, sizeof(::Protocol::SC_INVENTORY_PACKET)},
-        {497, sizeof(::Protocol::SC_INVENTORY_UPDATE_PACKET)},
-        {508, sizeof(::Protocol::SC_USE_ITEM_PACKET)},
-        {519, sizeof(::Protocol::SC_CHANGE_HP_PACKET)},
-        {526, sizeof(::Protocol::SC_GAIN_EXP_PACKET)},
-        {533, sizeof(::Protocol::SC_LEVEL_UP_PACKET)},
-        {542, sizeof(::Protocol::SC_CHANGE_MP_PACKET)},
-        {547, sizeof(::Protocol::SC_QUEST_LIST_PACKET)},
-        {552, sizeof(::Protocol::SC_QUEST_UPDATE_PACKET)},
-        {557, sizeof(::Protocol::SC_QUEST_RESULT_PACKET)},
-        {566, sizeof(::Protocol::SC_MAIL_NOTICE_PACKET)},
-        {579, sizeof(::Protocol::SC_ITEM_RESULT_PACKET)},
-        {586, sizeof(::Protocol::ShopItem)},
-        {593, sizeof(::Protocol::SC_SHOP_OPEN_PACKET)},
-        {600, sizeof(::Protocol::SC_AUCTION_LIST_PACKET)},
-        {627, sizeof(::Protocol::SC_AUCTION_MY_PACKET)},
-        {642, sizeof(::Protocol::SC_AUCTION_RESULT_PACKET)},
-        {653, sizeof(::Protocol::SC_SKILL_AIM_PACKET)},
-        {664, sizeof(::Protocol::SC_PONG_PACKET)},
-        {669, sizeof(::Protocol::SC_TRADE_REQUEST_PACKET)},
-        {678, sizeof(::Protocol::SC_TRADE_STATE_PACKET)},
-        {685, sizeof(::Protocol::SC_TRADE_END_PACKET)},
-        {690, sizeof(::Protocol::SC_TRADE_RESULT_PACKET)},
-        {697, sizeof(::Protocol::SC_PARTY_INVITE_PACKET)},
-        {706, sizeof(::Protocol::PartyMember)},
-        {717, sizeof(::Protocol::SC_PARTY_STATE_PACKET)},
-        {726, sizeof(::Protocol::SC_PARTY_RESULT_PACKET)},
-        {733, sizeof(::Protocol::SC_KICK_PACKET)},
+        {54, sizeof(::Protocol::CS_CHANGE_EQUIP_PACKET)},
+        {61, sizeof(::Protocol::CS_DEV_GIVE_PACKET)},
+        {70, sizeof(::Protocol::CS_DEV_MONSTER_PACKET)},
+        {79, sizeof(::Protocol::CS_PICKUP_ITEM_PACKET)},
+        {84, sizeof(::Protocol::CS_DROP_ITEM_PACKET)},
+        {89, sizeof(::Protocol::CS_USE_ITEM_PACKET)},
+        {96, sizeof(::Protocol::CS_SET_QUICKSLOT_PACKET)},
+        {103, sizeof(::Protocol::CS_MOVE_ITEM_PACKET)},
+        {110, sizeof(::Protocol::CS_SHOP_OPEN_PACKET)},
+        {115, sizeof(::Protocol::CS_SHOP_BUY_PACKET)},
+        {124, sizeof(::Protocol::CS_SHOP_SELL_PACKET)},
+        {133, sizeof(::Protocol::CS_AUCTION_SEARCH_PACKET)},
+        {150, sizeof(::Protocol::CS_AUCTION_REGISTER_PACKET)},
+        {161, sizeof(::Protocol::CS_AUCTION_BUY_PACKET)},
+        {168, sizeof(::Protocol::CS_AUCTION_CANCEL_PACKET)},
+        {175, sizeof(::Protocol::CS_AUCTION_MY_PACKET)},
+        {176, sizeof(::Protocol::CS_MAIL_CLAIM_PACKET)},
+        {183, sizeof(::Protocol::CS_PORTAL_PACKET)},
+        {188, sizeof(::Protocol::CS_TRADE_REQUEST_PACKET)},
+        {193, sizeof(::Protocol::CS_TRADE_RESPOND_PACKET)},
+        {198, sizeof(::Protocol::CS_TRADE_SET_OFFER_PACKET)},
+        {205, sizeof(::Protocol::CS_TRADE_LOCK_PACKET)},
+        {210, sizeof(::Protocol::CS_TRADE_CONFIRM_PACKET)},
+        {211, sizeof(::Protocol::CS_TRADE_CANCEL_PACKET)},
+        {212, sizeof(::Protocol::CS_PARTY_INVITE_PACKET)},
+        {219, sizeof(::Protocol::CS_PARTY_RESPOND_PACKET)},
+        {224, sizeof(::Protocol::CS_PARTY_LEAVE_PACKET)},
+        {225, sizeof(::Protocol::CS_QUEST_REQUEST_PACKET)},
+        {232, sizeof(::Protocol::CS_SKILL_AIM_PACKET)},
+        {243, sizeof(::Protocol::CS_PING_PACKET)},
+        {250, sizeof(::Protocol::CS_REVIVE_PACKET)},
+        {251, sizeof(::Protocol::SC_LOGIN_INFO_PACKET)},
+        {260, sizeof(::Protocol::SC_SIGNUP_PACKET)},
+        {267, sizeof(::Protocol::SC_ADD_OBJECT_PACKET)},
+        {272, sizeof(::Protocol::SC_REMOVE_OBJECT_PACKET)},
+        {277, sizeof(::Protocol::SC_CHAT_PACKET)},
+        {286, sizeof(::Protocol::MoveEntry)},
+        {297, sizeof(::Protocol::SC_MOVE_BATCH_PACKET)},
+        {302, sizeof(::Protocol::SC_MOVE_PACKET)},
+        {311, sizeof(::Protocol::SC_PLAYER_ATTACK_PACKET)},
+        {330, sizeof(::Protocol::SC_MONSTER_ATTACK_PACKET)},
+        {359, sizeof(::Protocol::SC_BOSS_PHASE_PACKET)},
+        {368, sizeof(::Protocol::SC_ATTACK_RESULT_PACKET)},
+        {379, sizeof(::Protocol::SC_DAMAGE_PACKET)},
+        {392, sizeof(::Protocol::SC_DEAD_PACKET)},
+        {399, sizeof(::Protocol::SC_REVIVE_PACKET)},
+        {410, sizeof(::Protocol::SC_TELEPORT_PACKET)},
+        {419, sizeof(::Protocol::PortalInfo)},
+        {434, sizeof(::Protocol::SC_DUNGEON_STATE_PACKET)},
+        {441, sizeof(::Protocol::SC_PORTAL_LIST_PACKET)},
+        {446, sizeof(::Protocol::SC_ROOM_CHANGE_PACKET)},
+        {459, sizeof(::Protocol::SC_MOVE_RESULT_PACKET)},
+        {464, sizeof(::Protocol::SC_CHANGE_EQUIP_PACKET)},
+        {475, sizeof(::Protocol::SC_CHANGE_EQUIP_RESULT_PACKET)},
+        {486, sizeof(::Protocol::SC_INVENTORY_PACKET)},
+        {503, sizeof(::Protocol::SC_INVENTORY_UPDATE_PACKET)},
+        {514, sizeof(::Protocol::SC_USE_ITEM_PACKET)},
+        {525, sizeof(::Protocol::SC_CHANGE_HP_PACKET)},
+        {532, sizeof(::Protocol::SC_GAIN_EXP_PACKET)},
+        {539, sizeof(::Protocol::SC_LEVEL_UP_PACKET)},
+        {548, sizeof(::Protocol::SC_CHANGE_MP_PACKET)},
+        {553, sizeof(::Protocol::SC_QUEST_LIST_PACKET)},
+        {558, sizeof(::Protocol::SC_QUEST_UPDATE_PACKET)},
+        {563, sizeof(::Protocol::SC_QUEST_RESULT_PACKET)},
+        {572, sizeof(::Protocol::SC_MAIL_NOTICE_PACKET)},
+        {585, sizeof(::Protocol::SC_ITEM_RESULT_PACKET)},
+        {592, sizeof(::Protocol::ShopItem)},
+        {599, sizeof(::Protocol::SC_SHOP_OPEN_PACKET)},
+        {606, sizeof(::Protocol::SC_AUCTION_LIST_PACKET)},
+        {633, sizeof(::Protocol::SC_AUCTION_MY_PACKET)},
+        {648, sizeof(::Protocol::SC_AUCTION_RESULT_PACKET)},
+        {659, sizeof(::Protocol::SC_SKILL_AIM_PACKET)},
+        {670, sizeof(::Protocol::SC_PONG_PACKET)},
+        {675, sizeof(::Protocol::SC_TRADE_REQUEST_PACKET)},
+        {684, sizeof(::Protocol::SC_TRADE_STATE_PACKET)},
+        {691, sizeof(::Protocol::SC_TRADE_END_PACKET)},
+        {696, sizeof(::Protocol::SC_TRADE_RESULT_PACKET)},
+        {703, sizeof(::Protocol::SC_PARTY_INVITE_PACKET)},
+        {712, sizeof(::Protocol::PartyMember)},
+        {723, sizeof(::Protocol::SC_PARTY_STATE_PACKET)},
+        {732, sizeof(::Protocol::SC_PARTY_RESULT_PACKET)},
+        {739, sizeof(::Protocol::SC_KICK_PACKET)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -14830,13 +14855,14 @@ const char descriptor_table_protodef_Protocol_2eproto[] ABSL_ATTRIBUTE_SECTION_V
     "_id\030\001 \001(\t\022\022\n\naccount_pw\030\002 \001(\t\022)\n\013player_"
     "type\030\003 \001(\0162\024.Protocol.PlayerType\"!\n\016CS_C"
     "HAT_PACKET\022\017\n\007message\030\001 \001(\t\"&\n\024CS_ENTER_"
-    "ROOM_PACKET\022\016\n\006result\030\001 \001(\010\"a\n\016CS_MOVE_P"
+    "ROOM_PACKET\022\016\n\006result\030\001 \001(\010\"p\n\016CS_MOVE_P"
     "ACKET\022(\n\010pos_info\030\001 \001(\0132\026.Protocol.Posit"
-    "ionInfo\022\r\n\005force\030\002 \001(\010\022\026\n\016correction_seq"
-    "\030\003 \001(\r\"u\n\020CS_ATTACK_PACKET\022\021\n\ttarget_id\030"
-    "\001 \001(\005\022\022\n\nskill_slot\030\002 \001(\005\022\017\n\007aim_yaw\030\003 \001"
-    "(\002\022\r\n\005aim_x\030\004 \001(\002\022\r\n\005aim_y\030\005 \001(\002\022\013\n\003seq\030"
-    "\006 \001(\r\"U\n\026CS_CHANGE_EQUIP_PACKET\022!\n\004part\030"
+    "ionInfo\022\026\n\016correction_seq\030\003 \001(\r\022\026\n\016clien"
+    "t_time_ms\030\004 \001(\004J\004\010\002\020\003\"\215\001\n\020CS_ATTACK_PACK"
+    "ET\022\021\n\ttarget_id\030\001 \001(\005\022\022\n\nskill_slot\030\002 \001("
+    "\005\022\017\n\007aim_yaw\030\003 \001(\002\022\r\n\005aim_x\030\004 \001(\002\022\r\n\005aim"
+    "_y\030\005 \001(\002\022\013\n\003seq\030\006 \001(\r\022\026\n\016client_time_ms\030"
+    "\007 \001(\004\"U\n\026CS_CHANGE_EQUIP_PACKET\022!\n\004part\030"
     "\001 \001(\0162\023.Protocol.EquipPart\022\022\n\nitem_db_id"
     "\030\003 \001(\003J\004\010\002\020\003\"A\n\022CS_DEV_GIVE_PACKET\022\017\n\007it"
     "em_id\030\001 \001(\005\022\r\n\005count\030\002 \001(\003\022\013\n\003exp\030\003 \001(\003\""
@@ -14878,143 +14904,144 @@ const char descriptor_table_protodef_Protocol_2eproto[] ABSL_ATTRIBUTE_SECTION_V
     " \001(\t\")\n\027CS_PARTY_RESPOND_PACKET\022\016\n\006accep"
     "t\030\001 \001(\010\"\027\n\025CS_PARTY_LEAVE_PACKET\";\n\027CS_Q"
     "UEST_REQUEST_PACKET\022\016\n\006npc_id\030\001 \001(\005\022\020\n\010q"
-    "uest_id\030\002 \001(\005\"@\n\023CS_SKILL_AIM_PACKET\022\014\n\004"
-    "slot\030\001 \001(\005\022\016\n\006active\030\002 \001(\010\022\013\n\003seq\030\003 \001(\r\""
-    "%\n\016CS_PING_PACKET\022\023\n\013client_time\030\001 \001(\003\"\022"
-    "\n\020CS_REVIVE_PACKET\"z\n\024SC_LOGIN_INFO_PACK"
-    "ET\022)\n\013object_info\030\001 \001(\0132\024.Protocol.Objec"
-    "tInfo\022%\n\006result\030\002 \001(\0162\025.Protocol.LoginRe"
-    "sult\022\020\n\010map_name\030\003 \001(\t\"4\n\020SC_SIGNUP_PACK"
-    "ET\022\016\n\006result\030\001 \001(\010\022\020\n\010id_taken\030\002 \001(\010\"A\n\024"
-    "SC_ADD_OBJECT_PACKET\022)\n\013object_info\030\001 \001("
-    "\0132\024.Protocol.ObjectInfo\",\n\027SC_REMOVE_OBJ"
-    "ECT_PACKET\022\021\n\tobject_id\030\001 \001(\005\"I\n\016SC_CHAT"
-    "_PACKET\022\021\n\tsender_id\030\001 \001(\005\022\017\n\007message\030\002 "
-    "\001(\t\022\023\n\013sender_name\030\003 \001(\t\"g\n\tMoveEntry\022\n\n"
-    "\002id\030\001 \001(\005\022(\n\010position\030\002 \001(\0132\026.Protocol.P"
-    "ositionInfo\022\021\n\ttarget_id\030\003 \001(\005\022\021\n\tmove_t"
-    "ime\030\004 \001(\r\":\n\024SC_MOVE_BATCH_PACKET\022\"\n\005mov"
-    "es\030\001 \003(\0132\023.Protocol.MoveEntry\"f\n\016SC_MOVE"
-    "_PACKET\022)\n\013object_info\030\001 \001(\0132\024.Protocol."
-    "ObjectInfo\022\021\n\tmove_time\030\002 \001(\r\022\026\n\016correct"
-    "ion_seq\030\003 \001(\r\"\244\001\n\027SC_PLAYER_ATTACK_PACKE"
-    "T\022\023\n\013attacker_id\030\001 \001(\005\022\020\n\010skill_id\030\002 \001(\005"
-    "\022\021\n\ttarget_id\030\003 \001(\005\022\017\n\007aim_yaw\030\004 \001(\002\022\r\n\005"
-    "aim_x\030\005 \001(\002\022\r\n\005aim_y\030\006 \001(\002\022\023\n\013cooldown_m"
-    "s\030\007 \001(\005\022\013\n\003seq\030\010 \001(\r\"\340\002\n\030SC_MONSTER_ATTA"
+    "uest_id\030\002 \001(\005\"X\n\023CS_SKILL_AIM_PACKET\022\014\n\004"
+    "slot\030\001 \001(\005\022\016\n\006active\030\002 \001(\010\022\013\n\003seq\030\003 \001(\r\022"
+    "\026\n\016client_time_ms\030\004 \001(\004\"=\n\016CS_PING_PACKE"
+    "T\022\023\n\013client_time\030\001 \001(\003\022\026\n\016client_time_ms"
+    "\030\002 \001(\004\"\022\n\020CS_REVIVE_PACKET\"z\n\024SC_LOGIN_I"
+    "NFO_PACKET\022)\n\013object_info\030\001 \001(\0132\024.Protoc"
+    "ol.ObjectInfo\022%\n\006result\030\002 \001(\0162\025.Protocol"
+    ".LoginResult\022\020\n\010map_name\030\003 \001(\t\"4\n\020SC_SIG"
+    "NUP_PACKET\022\016\n\006result\030\001 \001(\010\022\020\n\010id_taken\030\002"
+    " \001(\010\"A\n\024SC_ADD_OBJECT_PACKET\022)\n\013object_i"
+    "nfo\030\001 \001(\0132\024.Protocol.ObjectInfo\",\n\027SC_RE"
+    "MOVE_OBJECT_PACKET\022\021\n\tobject_id\030\001 \001(\005\"I\n"
+    "\016SC_CHAT_PACKET\022\021\n\tsender_id\030\001 \001(\005\022\017\n\007me"
+    "ssage\030\002 \001(\t\022\023\n\013sender_name\030\003 \001(\t\"g\n\tMove"
+    "Entry\022\n\n\002id\030\001 \001(\005\022(\n\010position\030\002 \001(\0132\026.Pr"
+    "otocol.PositionInfo\022\021\n\ttarget_id\030\003 \001(\005\022\021"
+    "\n\tmove_time\030\004 \001(\r\":\n\024SC_MOVE_BATCH_PACKE"
+    "T\022\"\n\005moves\030\001 \003(\0132\023.Protocol.MoveEntry\"f\n"
+    "\016SC_MOVE_PACKET\022)\n\013object_info\030\001 \001(\0132\024.P"
+    "rotocol.ObjectInfo\022\021\n\tmove_time\030\002 \001(\r\022\026\n"
+    "\016correction_seq\030\003 \001(\r\"\244\001\n\027SC_PLAYER_ATTA"
     "CK_PACKET\022\023\n\013attacker_id\030\001 \001(\005\022\020\n\010skill_"
     "id\030\002 \001(\005\022\021\n\ttarget_id\030\003 \001(\005\022\017\n\007aim_yaw\030\004"
-    " \001(\002\022\r\n\005aim_x\030\005 \001(\002\022\r\n\005aim_y\030\006 \001(\002\022\024\n\014te"
-    "legraph_ms\030\007 \001(\005\0221\n\017telegraph_shape\030\010 \001("
-    "\0162\030.Protocol.TelegraphShape\022\030\n\020telegraph"
-    "_radius\030\t \001(\002\022\027\n\017telegraph_width\030\n \001(\002\022%"
-    "\n\006points\030\013 \003(\0132\025.Protocol.GroundPoint\022\'\n"
-    "\010dash_end\030\014 \001(\0132\025.Protocol.GroundPoint\022\017"
-    "\n\007dash_ms\030\r \001(\005\"L\n\024SC_BOSS_PHASE_PACKET\022"
-    "\017\n\007boss_id\030\001 \001(\005\022\r\n\005phase\030\002 \001(\005\022\024\n\014phase"
-    "_row_id\030\003 \001(\005\"u\n\027SC_ATTACK_RESULT_PACKET"
-    "\022&\n\006result\030\001 \001(\0162\026.Protocol.AttackResult"
-    "\022\013\n\003seq\030\002 \001(\r\022\022\n\nskill_slot\030\003 \001(\005\022\021\n\trem"
-    "ain_ms\030\004 \001(\005\"o\n\020SC_DAMAGE_PACKET\022\023\n\013atta"
-    "cker_id\030\001 \001(\005\022\021\n\ttarget_id\030\002 \001(\005\022\016\n\006dama"
-    "ge\030\003 \001(\005\022\021\n\tremain_hp\030\004 \001(\005\022\020\n\010skill_id\030"
-    "\005 \001(\005\"<\n\016SC_DEAD_PACKET\022\021\n\tobject_id\030\001 \001"
-    "(\005\022\027\n\017revive_delay_ms\030\002 \001(\005\"s\n\020SC_REVIVE"
-    "_PACKET\022\021\n\tobject_id\030\001 \001(\005\022(\n\010pos_info\030\002"
-    " \001(\0132\026.Protocol.PositionInfo\022\n\n\002hp\030\003 \001(\005"
-    "\022\026\n\016correction_seq\030\004 \001(\r\"i\n\022SC_TELEPORT_"
-    "PACKET\022\021\n\tobject_id\030\001 \001(\005\022(\n\010pos_info\030\002 "
+    " \001(\002\022\r\n\005aim_x\030\005 \001(\002\022\r\n\005aim_y\030\006 \001(\002\022\023\n\013co"
+    "oldown_ms\030\007 \001(\005\022\013\n\003seq\030\010 \001(\r\"\340\002\n\030SC_MONS"
+    "TER_ATTACK_PACKET\022\023\n\013attacker_id\030\001 \001(\005\022\020"
+    "\n\010skill_id\030\002 \001(\005\022\021\n\ttarget_id\030\003 \001(\005\022\017\n\007a"
+    "im_yaw\030\004 \001(\002\022\r\n\005aim_x\030\005 \001(\002\022\r\n\005aim_y\030\006 \001"
+    "(\002\022\024\n\014telegraph_ms\030\007 \001(\005\0221\n\017telegraph_sh"
+    "ape\030\010 \001(\0162\030.Protocol.TelegraphShape\022\030\n\020t"
+    "elegraph_radius\030\t \001(\002\022\027\n\017telegraph_width"
+    "\030\n \001(\002\022%\n\006points\030\013 \003(\0132\025.Protocol.Ground"
+    "Point\022\'\n\010dash_end\030\014 \001(\0132\025.Protocol.Groun"
+    "dPoint\022\017\n\007dash_ms\030\r \001(\005\"L\n\024SC_BOSS_PHASE"
+    "_PACKET\022\017\n\007boss_id\030\001 \001(\005\022\r\n\005phase\030\002 \001(\005\022"
+    "\024\n\014phase_row_id\030\003 \001(\005\"u\n\027SC_ATTACK_RESUL"
+    "T_PACKET\022&\n\006result\030\001 \001(\0162\026.Protocol.Atta"
+    "ckResult\022\013\n\003seq\030\002 \001(\r\022\022\n\nskill_slot\030\003 \001("
+    "\005\022\021\n\tremain_ms\030\004 \001(\005\"o\n\020SC_DAMAGE_PACKET"
+    "\022\023\n\013attacker_id\030\001 \001(\005\022\021\n\ttarget_id\030\002 \001(\005"
+    "\022\016\n\006damage\030\003 \001(\005\022\021\n\tremain_hp\030\004 \001(\005\022\020\n\010s"
+    "kill_id\030\005 \001(\005\"<\n\016SC_DEAD_PACKET\022\021\n\tobjec"
+    "t_id\030\001 \001(\005\022\027\n\017revive_delay_ms\030\002 \001(\005\"s\n\020S"
+    "C_REVIVE_PACKET\022\021\n\tobject_id\030\001 \001(\005\022(\n\010po"
+    "s_info\030\002 \001(\0132\026.Protocol.PositionInfo\022\n\n\002"
+    "hp\030\003 \001(\005\022\026\n\016correction_seq\030\004 \001(\r\"i\n\022SC_T"
+    "ELEPORT_PACKET\022\021\n\tobject_id\030\001 \001(\005\022(\n\010pos"
+    "_info\030\002 \001(\0132\026.Protocol.PositionInfo\022\026\n\016c"
+    "orrection_seq\030\003 \001(\r\"w\n\nPortalInfo\022\021\n\tpor"
+    "tal_id\030\001 \001(\005\022\t\n\001x\030\002 \001(\002\022\t\n\001y\030\003 \001(\002\022\t\n\001z\030"
+    "\004 \001(\002\022\021\n\tradius_cm\030\005 \001(\002\022\"\n\004kind\030\006 \001(\0162\024"
+    ".Protocol.PortalKind\"T\n\027SC_DUNGEON_STATE"
+    "_PACKET\022%\n\005state\030\001 \001(\0162\026.Protocol.Dungeo"
+    "nState\022\022\n\nremain_sec\030\002 \001(\005\">\n\025SC_PORTAL_"
+    "LIST_PACKET\022%\n\007portals\030\001 \003(\0132\024.Protocol."
+    "PortalInfo\"\236\001\n\025SC_ROOM_CHANGE_PACKET\022\020\n\010"
+    "map_name\030\001 \001(\t\022 \n\004kind\030\002 \001(\0162\022.Protocol."
+    "RoomKind\022\017\n\007channel\030\003 \001(\005\022(\n\010pos_info\030\004 "
     "\001(\0132\026.Protocol.PositionInfo\022\026\n\016correctio"
-    "n_seq\030\003 \001(\r\"w\n\nPortalInfo\022\021\n\tportal_id\030\001"
-    " \001(\005\022\t\n\001x\030\002 \001(\002\022\t\n\001y\030\003 \001(\002\022\t\n\001z\030\004 \001(\002\022\021\n"
-    "\tradius_cm\030\005 \001(\002\022\"\n\004kind\030\006 \001(\0162\024.Protoco"
-    "l.PortalKind\"T\n\027SC_DUNGEON_STATE_PACKET\022"
-    "%\n\005state\030\001 \001(\0162\026.Protocol.DungeonState\022\022"
-    "\n\nremain_sec\030\002 \001(\005\">\n\025SC_PORTAL_LIST_PAC"
-    "KET\022%\n\007portals\030\001 \003(\0132\024.Protocol.PortalIn"
-    "fo\"\236\001\n\025SC_ROOM_CHANGE_PACKET\022\020\n\010map_name"
-    "\030\001 \001(\t\022 \n\004kind\030\002 \001(\0162\022.Protocol.RoomKind"
-    "\022\017\n\007channel\030\003 \001(\005\022(\n\010pos_info\030\004 \001(\0132\026.Pr"
-    "otocol.PositionInfo\022\026\n\016correction_seq\030\005 "
-    "\001(\r\"=\n\025SC_MOVE_RESULT_PACKET\022$\n\006result\030\001"
-    " \001(\0162\024.Protocol.MoveResult\"\201\001\n\026SC_CHANGE"
-    "_EQUIP_PACKET\022\021\n\tobject_id\030\001 \001(\005\022!\n\004part"
-    "\030\002 \001(\0162\023.Protocol.EquipPart\022\017\n\007item_id\030\003"
-    " \001(\005\022 \n\004stat\030\004 \001(\0132\022.Protocol.StatInfo\"\216"
-    "\001\n\035SC_CHANGE_EQUIP_RESULT_PACKET\022%\n\006resu"
-    "lt\030\001 \001(\0162\025.Protocol.EquipResult\022!\n\004part\030"
-    "\002 \001(\0162\023.Protocol.EquipPart\022\017\n\007item_id\030\003 "
-    "\001(\005\022\022\n\nitem_db_id\030\004 \001(\003\"\266\001\n\023SC_INVENTORY"
-    "_PACKET\022!\n\005items\030\001 \003(\0132\022.Protocol.ItemIn"
-    "fo\022\014\n\004gold\030\002 \001(\003\022\021\n\tmax_slots\030\003 \001(\005\022\027\n\017p"
-    "ickup_range_cm\030\004 \001(\005\022\026\n\016trade_range_cm\030\005"
-    " \001(\005\022\025\n\rshop_range_cm\030\007 \001(\005\022\023\n\013quick_slo"
-    "ts\030\006 \003(\005\"u\n\032SC_INVENTORY_UPDATE_PACKET\022#"
-    "\n\007changed\030\001 \003(\0132\022.Protocol.ItemInfo\022\017\n\007r"
-    "emoved\030\002 \003(\003\022\014\n\004gold\030\003 \001(\003\022\023\n\013quick_slot"
-    "s\030\004 \003(\005\"Y\n\022SC_USE_ITEM_PACKET\022\021\n\tobject_"
-    "id\030\001 \001(\005\022\017\n\007item_id\030\002 \001(\005\022\n\n\002hp\030\003 \001(\005\022\023\n"
-    "\013cooldown_ms\030\004 \001(\005\"4\n\023SC_CHANGE_HP_PACKE"
-    "T\022\021\n\tobject_id\030\001 \001(\005\022\n\n\002hp\030\002 \001(\005\"1\n\022SC_G"
-    "AIN_EXP_PACKET\022\013\n\003exp\030\001 \001(\003\022\016\n\006gained\030\002 "
-    "\001(\003\"X\n\022SC_LEVEL_UP_PACKET\022\021\n\tobject_id\030\001"
-    " \001(\005\022\r\n\005level\030\002 \001(\005\022 \n\004stat\030\003 \001(\0132\022.Prot"
-    "ocol.StatInfo\"!\n\023SC_CHANGE_MP_PACKET\022\n\n\002"
-    "mp\030\001 \001(\005\";\n\024SC_QUEST_LIST_PACKET\022#\n\006ques"
-    "ts\030\001 \003(\0132\023.Protocol.QuestInfo\"<\n\026SC_QUES"
-    "T_UPDATE_PACKET\022\"\n\005quest\030\001 \001(\0132\023.Protoco"
-    "l.QuestInfo\"v\n\026SC_QUEST_RESULT_PACKET\022#\n"
-    "\007request\030\001 \001(\0162\022.Protocol.PacketId\022\020\n\010qu"
-    "est_id\030\002 \001(\005\022%\n\006result\030\003 \001(\0162\025.Protocol."
-    "QuestResult\"{\n\025SC_MAIL_NOTICE_PACKET\022 \n\004"
-    "kind\030\001 \001(\0162\022.Protocol.MailKind\022\017\n\007item_i"
-    "d\030\002 \001(\005\022\r\n\005count\030\003 \001(\003\022\014\n\004gold\030\004 \001(\003\022\022\n\n"
-    "listing_id\030\005 \001(\003\"b\n\025SC_ITEM_RESULT_PACKE"
-    "T\022#\n\007request\030\001 \001(\0162\022.Protocol.PacketId\022$"
-    "\n\006result\030\002 \001(\0162\024.Protocol.ItemResult\".\n\010"
-    "ShopItem\022\017\n\007item_id\030\001 \001(\005\022\021\n\tbuy_price\030\002"
-    " \001(\003\"H\n\023SC_SHOP_OPEN_PACKET\022\016\n\006npc_id\030\001 "
-    "\001(\005\022!\n\005items\030\002 \003(\0132\022.Protocol.ShopItem\"\324"
-    "\002\n\026SC_AUCTION_LIST_PACKET\022\014\n\004slot\030\001 \001(\005\022"
-    "\023\n\013total_count\030\003 \001(\005\022.\n\010listings\030\005 \003(\0132\034"
-    ".Protocol.AuctionListingInfo\022%\n\005query\030\006 "
-    "\001(\0162\026.Protocol.AuctionQuery\022#\n\004sort\030\007 \001("
-    "\0162\025.Protocol.AuctionSort\022\014\n\004desc\030\010 \001(\010\022\020"
-    "\n\010has_more\030\t \001(\010\022\023\n\013cursor_keys\030\n \003(\003\022\017\n"
-    "\007keyword\030\013 \001(\t\022\021\n\tpage_rows\030\014 \001(\005\022\032\n\022sea"
-    "rch_interval_ms\030\r \001(\005\022\032\n\022action_interval"
-    "_ms\030\016 \001(\005J\004\010\002\020\003J\004\010\004\020\005\"\270\001\n\024SC_AUCTION_MY_"
-    "PACKET\022.\n\010listings\030\001 \003(\0132\034.Protocol.Auct"
-    "ionListingInfo\022!\n\005mails\030\002 \003(\0132\022.Protocol"
-    ".MailInfo\022\021\n\tmail_more\030\003 \001(\010\022\024\n\014max_list"
-    "ings\030\004 \001(\005\022\021\n\tmin_price\030\005 \001(\003\022\021\n\tmax_pri"
-    "ce\030\006 \001(\003\"\204\001\n\030SC_AUCTION_RESULT_PACKET\022#\n"
-    "\007request\030\001 \001(\0162\022.Protocol.PacketId\022\'\n\006re"
-    "sult\030\002 \001(\0162\027.Protocol.AuctionResult\022\n\n\002i"
-    "d\030\003 \001(\003\022\016\n\006remain\030\004 \001(\003\"W\n\023SC_SKILL_AIM_"
-    "PACKET\022\021\n\tobject_id\030\001 \001(\005\022\020\n\010skill_id\030\002 "
-    "\001(\005\022\016\n\006active\030\003 \001(\010\022\013\n\003seq\030\004 \001(\r\"%\n\016SC_P"
-    "ONG_PACKET\022\023\n\013client_time\030\001 \001(\003\"R\n\027SC_TR"
-    "ADE_REQUEST_PACKET\022\017\n\007from_id\030\001 \001(\005\022\021\n\tf"
-    "rom_name\030\002 \001(\t\022\023\n\013timeout_sec\030\003 \001(\005\"b\n\025S"
-    "C_TRADE_STATE_PACKET\022#\n\005phase\030\001 \001(\0162\024.Pr"
-    "otocol.TradePhase\022$\n\006offers\030\002 \003(\0132\024.Prot"
-    "ocol.TradeOffer\"<\n\023SC_TRADE_END_PACKET\022%"
-    "\n\006result\030\001 \001(\0162\025.Protocol.TradeResult\"d\n"
-    "\026SC_TRADE_RESULT_PACKET\022#\n\007request\030\001 \001(\016"
-    "2\022.Protocol.PacketId\022%\n\006result\030\002 \001(\0162\025.P"
-    "rotocol.TradeResult\"Q\n\026SC_PARTY_INVITE_P"
-    "ACKET\022\017\n\007from_id\030\001 \001(\005\022\021\n\tfrom_name\030\002 \001("
-    "\t\022\023\n\013timeout_sec\030\003 \001(\005\"X\n\013PartyMember\022\n\n"
-    "\002id\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\r\n\005level\030\003 \001(\005\022 "
-    "\n\004kind\030\004 \001(\0162\022.Protocol.RoomKind\"d\n\025SC_P"
-    "ARTY_STATE_PACKET\022\020\n\010party_id\030\001 \001(\005\022\021\n\tl"
-    "eader_id\030\002 \001(\005\022&\n\007members\030\003 \003(\0132\025.Protoc"
-    "ol.PartyMember\"d\n\026SC_PARTY_RESULT_PACKET"
-    "\022#\n\007request\030\001 \001(\0162\022.Protocol.PacketId\022%\n"
-    "\006result\030\002 \001(\0162\025.Protocol.PartyResult\"6\n\016"
-    "SC_KICK_PACKET\022$\n\006reason\030\001 \001(\0162\024.Protoco"
-    "l.KickReasonb\006proto3"
+    "n_seq\030\005 \001(\r\"=\n\025SC_MOVE_RESULT_PACKET\022$\n\006"
+    "result\030\001 \001(\0162\024.Protocol.MoveResult\"\201\001\n\026S"
+    "C_CHANGE_EQUIP_PACKET\022\021\n\tobject_id\030\001 \001(\005"
+    "\022!\n\004part\030\002 \001(\0162\023.Protocol.EquipPart\022\017\n\007i"
+    "tem_id\030\003 \001(\005\022 \n\004stat\030\004 \001(\0132\022.Protocol.St"
+    "atInfo\"\216\001\n\035SC_CHANGE_EQUIP_RESULT_PACKET"
+    "\022%\n\006result\030\001 \001(\0162\025.Protocol.EquipResult\022"
+    "!\n\004part\030\002 \001(\0162\023.Protocol.EquipPart\022\017\n\007it"
+    "em_id\030\003 \001(\005\022\022\n\nitem_db_id\030\004 \001(\003\"\266\001\n\023SC_I"
+    "NVENTORY_PACKET\022!\n\005items\030\001 \003(\0132\022.Protoco"
+    "l.ItemInfo\022\014\n\004gold\030\002 \001(\003\022\021\n\tmax_slots\030\003 "
+    "\001(\005\022\027\n\017pickup_range_cm\030\004 \001(\005\022\026\n\016trade_ra"
+    "nge_cm\030\005 \001(\005\022\025\n\rshop_range_cm\030\007 \001(\005\022\023\n\013q"
+    "uick_slots\030\006 \003(\005\"u\n\032SC_INVENTORY_UPDATE_"
+    "PACKET\022#\n\007changed\030\001 \003(\0132\022.Protocol.ItemI"
+    "nfo\022\017\n\007removed\030\002 \003(\003\022\014\n\004gold\030\003 \001(\003\022\023\n\013qu"
+    "ick_slots\030\004 \003(\005\"Y\n\022SC_USE_ITEM_PACKET\022\021\n"
+    "\tobject_id\030\001 \001(\005\022\017\n\007item_id\030\002 \001(\005\022\n\n\002hp\030"
+    "\003 \001(\005\022\023\n\013cooldown_ms\030\004 \001(\005\"4\n\023SC_CHANGE_"
+    "HP_PACKET\022\021\n\tobject_id\030\001 \001(\005\022\n\n\002hp\030\002 \001(\005"
+    "\"1\n\022SC_GAIN_EXP_PACKET\022\013\n\003exp\030\001 \001(\003\022\016\n\006g"
+    "ained\030\002 \001(\003\"X\n\022SC_LEVEL_UP_PACKET\022\021\n\tobj"
+    "ect_id\030\001 \001(\005\022\r\n\005level\030\002 \001(\005\022 \n\004stat\030\003 \001("
+    "\0132\022.Protocol.StatInfo\"!\n\023SC_CHANGE_MP_PA"
+    "CKET\022\n\n\002mp\030\001 \001(\005\";\n\024SC_QUEST_LIST_PACKET"
+    "\022#\n\006quests\030\001 \003(\0132\023.Protocol.QuestInfo\"<\n"
+    "\026SC_QUEST_UPDATE_PACKET\022\"\n\005quest\030\001 \001(\0132\023"
+    ".Protocol.QuestInfo\"v\n\026SC_QUEST_RESULT_P"
+    "ACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Packet"
+    "Id\022\020\n\010quest_id\030\002 \001(\005\022%\n\006result\030\003 \001(\0162\025.P"
+    "rotocol.QuestResult\"{\n\025SC_MAIL_NOTICE_PA"
+    "CKET\022 \n\004kind\030\001 \001(\0162\022.Protocol.MailKind\022\017"
+    "\n\007item_id\030\002 \001(\005\022\r\n\005count\030\003 \001(\003\022\014\n\004gold\030\004"
+    " \001(\003\022\022\n\nlisting_id\030\005 \001(\003\"b\n\025SC_ITEM_RESU"
+    "LT_PACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Pa"
+    "cketId\022$\n\006result\030\002 \001(\0162\024.Protocol.ItemRe"
+    "sult\".\n\010ShopItem\022\017\n\007item_id\030\001 \001(\005\022\021\n\tbuy"
+    "_price\030\002 \001(\003\"H\n\023SC_SHOP_OPEN_PACKET\022\016\n\006n"
+    "pc_id\030\001 \001(\005\022!\n\005items\030\002 \003(\0132\022.Protocol.Sh"
+    "opItem\"\324\002\n\026SC_AUCTION_LIST_PACKET\022\014\n\004slo"
+    "t\030\001 \001(\005\022\023\n\013total_count\030\003 \001(\005\022.\n\010listings"
+    "\030\005 \003(\0132\034.Protocol.AuctionListingInfo\022%\n\005"
+    "query\030\006 \001(\0162\026.Protocol.AuctionQuery\022#\n\004s"
+    "ort\030\007 \001(\0162\025.Protocol.AuctionSort\022\014\n\004desc"
+    "\030\010 \001(\010\022\020\n\010has_more\030\t \001(\010\022\023\n\013cursor_keys\030"
+    "\n \003(\003\022\017\n\007keyword\030\013 \001(\t\022\021\n\tpage_rows\030\014 \001("
+    "\005\022\032\n\022search_interval_ms\030\r \001(\005\022\032\n\022action_"
+    "interval_ms\030\016 \001(\005J\004\010\002\020\003J\004\010\004\020\005\"\270\001\n\024SC_AUC"
+    "TION_MY_PACKET\022.\n\010listings\030\001 \003(\0132\034.Proto"
+    "col.AuctionListingInfo\022!\n\005mails\030\002 \003(\0132\022."
+    "Protocol.MailInfo\022\021\n\tmail_more\030\003 \001(\010\022\024\n\014"
+    "max_listings\030\004 \001(\005\022\021\n\tmin_price\030\005 \001(\003\022\021\n"
+    "\tmax_price\030\006 \001(\003\"\204\001\n\030SC_AUCTION_RESULT_P"
+    "ACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Packet"
+    "Id\022\'\n\006result\030\002 \001(\0162\027.Protocol.AuctionRes"
+    "ult\022\n\n\002id\030\003 \001(\003\022\016\n\006remain\030\004 \001(\003\"W\n\023SC_SK"
+    "ILL_AIM_PACKET\022\021\n\tobject_id\030\001 \001(\005\022\020\n\010ski"
+    "ll_id\030\002 \001(\005\022\016\n\006active\030\003 \001(\010\022\013\n\003seq\030\004 \001(\r"
+    "\"%\n\016SC_PONG_PACKET\022\023\n\013client_time\030\001 \001(\003\""
+    "R\n\027SC_TRADE_REQUEST_PACKET\022\017\n\007from_id\030\001 "
+    "\001(\005\022\021\n\tfrom_name\030\002 \001(\t\022\023\n\013timeout_sec\030\003 "
+    "\001(\005\"b\n\025SC_TRADE_STATE_PACKET\022#\n\005phase\030\001 "
+    "\001(\0162\024.Protocol.TradePhase\022$\n\006offers\030\002 \003("
+    "\0132\024.Protocol.TradeOffer\"<\n\023SC_TRADE_END_"
+    "PACKET\022%\n\006result\030\001 \001(\0162\025.Protocol.TradeR"
+    "esult\"d\n\026SC_TRADE_RESULT_PACKET\022#\n\007reque"
+    "st\030\001 \001(\0162\022.Protocol.PacketId\022%\n\006result\030\002"
+    " \001(\0162\025.Protocol.TradeResult\"Q\n\026SC_PARTY_"
+    "INVITE_PACKET\022\017\n\007from_id\030\001 \001(\005\022\021\n\tfrom_n"
+    "ame\030\002 \001(\t\022\023\n\013timeout_sec\030\003 \001(\005\"X\n\013PartyM"
+    "ember\022\n\n\002id\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\r\n\005level"
+    "\030\003 \001(\005\022 \n\004kind\030\004 \001(\0162\022.Protocol.RoomKind"
+    "\"d\n\025SC_PARTY_STATE_PACKET\022\020\n\010party_id\030\001 "
+    "\001(\005\022\021\n\tleader_id\030\002 \001(\005\022&\n\007members\030\003 \003(\0132"
+    "\025.Protocol.PartyMember\"d\n\026SC_PARTY_RESUL"
+    "T_PACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Pac"
+    "ketId\022%\n\006result\030\002 \001(\0162\025.Protocol.PartyRe"
+    "sult\"6\n\016SC_KICK_PACKET\022$\n\006reason\030\001 \001(\0162\024"
+    ".Protocol.KickReasonb\006proto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_Protocol_2eproto_deps[2] = {
@@ -15025,7 +15052,7 @@ static ::absl::once_flag descriptor_table_Protocol_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_Protocol_2eproto = {
     false,
     false,
-    7660,
+    7748,
     descriptor_table_protodef_Protocol_2eproto,
     "Protocol.proto",
     &descriptor_table_Protocol_2eproto_once,
@@ -16017,11 +16044,11 @@ CS_MOVE_PACKET::CS_MOVE_PACKET(
                  ? Super_::CopyConstruct(arena, *from._impl_.pos_info_)
                  : nullptr;
   ::memcpy(reinterpret_cast<char*>(&_impl_) +
-               offsetof(Impl_, force_),
+               offsetof(Impl_, client_time_ms_),
            reinterpret_cast<const char*>(&from._impl_) +
-               offsetof(Impl_, force_),
+               offsetof(Impl_, client_time_ms_),
            offsetof(Impl_, correction_seq_) -
-               offsetof(Impl_, force_) +
+               offsetof(Impl_, client_time_ms_) +
                sizeof(Impl_::correction_seq_));
 
   // @@protoc_insertion_point(copy_constructor:Protocol.CS_MOVE_PACKET)
@@ -16093,10 +16120,10 @@ PROTOBUF_NOINLINE void CS_MOVE_PACKET::Clear() {
     this_._impl_.pos_info_->Clear();
   }
   if (BatchCheckHasBit(cached_has_bits, 0x00000006U)) {
-    ::memset(&this_._impl_.force_, 0,
+    ::memset(&this_._impl_.client_time_ms_, 0,
              static_cast<::size_t>(
                  reinterpret_cast<char*>(&this_._impl_.correction_seq_) -
-                 reinterpret_cast<char*>(&this_._impl_.force_)) +
+                 reinterpret_cast<char*>(&this_._impl_.client_time_ms_)) +
                  sizeof(_impl_.correction_seq_));
   }
   _impl_._has_bits_.Clear();
@@ -16129,21 +16156,21 @@ PROTOBUF_NOINLINE void CS_MOVE_PACKET::Clear() {
         stream);
   }
 
-  // bool force = 2;
-  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
-    if (this_._internal_force() != 0) {
-      target = stream->EnsureSpace(target);
-      target = ::_pbi::WireFormatLite::WriteBoolToArray(
-          2, this_._internal_force(), target);
-    }
-  }
-
   // uint32 correction_seq = 3;
   if (CheckHasBit(cached_has_bits, 0x00000004U)) {
     if (this_._internal_correction_seq() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt32ToArray(
           3, this_._internal_correction_seq(), target);
+    }
+  }
+
+  // uint64 client_time_ms = 4;
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (this_._internal_client_time_ms() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          4, this_._internal_client_time_ms(), target);
     }
   }
 
@@ -16176,10 +16203,11 @@ PROTOBUF_NOINLINE void CS_MOVE_PACKET::Clear() {
       total_size += 1 +
                     ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.pos_info_);
     }
-    // bool force = 2;
+    // uint64 client_time_ms = 4;
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
-      if (this_._internal_force() != 0) {
-        total_size += 2;
+      if (this_._internal_client_time_ms() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_client_time_ms());
       }
     }
     // uint32 correction_seq = 3;
@@ -16218,8 +16246,8 @@ void CS_MOVE_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
       }
     }
     if (CheckHasBit(cached_has_bits, 0x00000002U)) {
-      if (from._internal_force() != 0) {
-        _this->_impl_.force_ = from._impl_.force_;
+      if (from._internal_client_time_ms() != 0) {
+        _this->_impl_.client_time_ms_ = from._impl_.client_time_ms_;
       }
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
@@ -16288,9 +16316,9 @@ inline void CS_ATTACK_PACKET::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) 
   ::memset(reinterpret_cast<char*>(&_impl_) +
                offsetof(Impl_, target_id_),
            0,
-           offsetof(Impl_, seq_) -
+           offsetof(Impl_, client_time_ms_) -
                offsetof(Impl_, target_id_) +
-               sizeof(Impl_::seq_));
+               sizeof(Impl_::client_time_ms_));
 }
 CS_ATTACK_PACKET::~CS_ATTACK_PACKET() {
   // @@protoc_insertion_point(destructor:Protocol.CS_ATTACK_PACKET)
@@ -16339,12 +16367,12 @@ PROTOBUF_NOINLINE void CS_ATTACK_PACKET::Clear() {
   ::uint32_t cached_has_bits [[maybe_unused]] = 0;
 
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
     ::memset(&this_._impl_.target_id_, 0,
              static_cast<::size_t>(
-                 reinterpret_cast<char*>(&this_._impl_.seq_) -
+                 reinterpret_cast<char*>(&this_._impl_.client_time_ms_) -
                  reinterpret_cast<char*>(&this_._impl_.target_id_)) +
-                 sizeof(_impl_.seq_));
+                 sizeof(_impl_.client_time_ms_));
   }
   _impl_._has_bits_.Clear();
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
@@ -16423,6 +16451,15 @@ PROTOBUF_NOINLINE void CS_ATTACK_PACKET::Clear() {
     }
   }
 
+  // uint64 client_time_ms = 7;
+  if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+    if (this_._internal_client_time_ms() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          7, this_._internal_client_time_ms(), target);
+    }
+  }
+
   if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
     target =
         ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -16446,7 +16483,7 @@ PROTOBUF_NOINLINE void CS_ATTACK_PACKET::Clear() {
 
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
     // int32 target_id = 1;
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (this_._internal_target_id() != 0) {
@@ -16486,6 +16523,13 @@ PROTOBUF_NOINLINE void CS_ATTACK_PACKET::Clear() {
             this_._internal_seq());
       }
     }
+    // uint64 client_time_ms = 7;
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (this_._internal_client_time_ms() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_client_time_ms());
+      }
+    }
   }
   return this_.MaybeComputeUnknownFieldsSize(total_size,
                                              &this_._impl_._cached_size_);
@@ -16504,7 +16548,7 @@ void CS_ATTACK_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x0000003fU)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000007fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (from._internal_target_id() != 0) {
         _this->_impl_.target_id_ = from._impl_.target_id_;
@@ -16535,6 +16579,11 @@ void CS_ATTACK_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
         _this->_impl_.seq_ = from._impl_.seq_;
       }
     }
+    if (CheckHasBit(cached_has_bits, 0x00000040U)) {
+      if (from._internal_client_time_ms() != 0) {
+        _this->_impl_.client_time_ms_ = from._impl_.client_time_ms_;
+      }
+    }
   }
   _this->_impl_._has_bits_[0] |= cached_has_bits;
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
@@ -16554,8 +16603,8 @@ void CS_ATTACK_PACKET::InternalSwap(CS_ATTACK_PACKET* PROTOBUF_RESTRICT PROTOBUF
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_.seq_)
-      + sizeof(CS_ATTACK_PACKET::_impl_.seq_)
+      PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_.client_time_ms_)
+      + sizeof(CS_ATTACK_PACKET::_impl_.client_time_ms_)
       - PROTOBUF_FIELD_OFFSET(CS_ATTACK_PACKET, _impl_.target_id_)>(
           reinterpret_cast<char*>(&_impl_.target_id_),
           reinterpret_cast<char*>(&other->_impl_.target_id_));
@@ -22309,7 +22358,7 @@ PROTOBUF_NOINLINE void CS_SKILL_AIM_PACKET::Clear() {
   ::uint32_t cached_has_bits [[maybe_unused]] = 0;
 
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
     ::memset(&this_._impl_.slot_, 0,
              static_cast<::size_t>(
                  reinterpret_cast<char*>(&this_._impl_.seq_) -
@@ -22358,11 +22407,20 @@ PROTOBUF_NOINLINE void CS_SKILL_AIM_PACKET::Clear() {
   }
 
   // uint32 seq = 3;
-  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
     if (this_._internal_seq() != 0) {
       target = stream->EnsureSpace(target);
       target = ::_pbi::WireFormatLite::WriteUInt32ToArray(
           3, this_._internal_seq(), target);
+    }
+  }
+
+  // uint64 client_time_ms = 4;
+  if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+    if (this_._internal_client_time_ms() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          4, this_._internal_client_time_ms(), target);
     }
   }
 
@@ -22389,7 +22447,7 @@ PROTOBUF_NOINLINE void CS_SKILL_AIM_PACKET::Clear() {
 
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
     // int32 slot = 1;
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (this_._internal_slot() != 0) {
@@ -22403,8 +22461,15 @@ PROTOBUF_NOINLINE void CS_SKILL_AIM_PACKET::Clear() {
         total_size += 2;
       }
     }
-    // uint32 seq = 3;
+    // uint64 client_time_ms = 4;
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (this_._internal_client_time_ms() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_client_time_ms());
+      }
+    }
+    // uint32 seq = 3;
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       if (this_._internal_seq() != 0) {
         total_size += ::_pbi::WireFormatLite::UInt32SizePlusOne(
             this_._internal_seq());
@@ -22428,7 +22493,7 @@ void CS_SKILL_AIM_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (from._internal_slot() != 0) {
         _this->_impl_.slot_ = from._impl_.slot_;
@@ -22440,6 +22505,11 @@ void CS_SKILL_AIM_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
       }
     }
     if (CheckHasBit(cached_has_bits, 0x00000004U)) {
+      if (from._internal_client_time_ms() != 0) {
+        _this->_impl_.client_time_ms_ = from._impl_.client_time_ms_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
       if (from._internal_seq() != 0) {
         _this->_impl_.seq_ = from._impl_.seq_;
       }
@@ -22502,7 +22572,12 @@ PROTOBUF_NDEBUG_INLINE CS_PING_PACKET::Impl_::Impl_(
 
 inline void CS_PING_PACKET::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
-  _impl_.client_time_ = {};
+  ::memset(reinterpret_cast<char*>(&_impl_) +
+               offsetof(Impl_, client_time_),
+           0,
+           offsetof(Impl_, client_time_ms_) -
+               offsetof(Impl_, client_time_) +
+               sizeof(Impl_::client_time_ms_));
 }
 CS_PING_PACKET::~CS_PING_PACKET() {
   // @@protoc_insertion_point(destructor:Protocol.CS_PING_PACKET)
@@ -22550,7 +22625,14 @@ PROTOBUF_NOINLINE void CS_PING_PACKET::Clear() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   ::uint32_t cached_has_bits [[maybe_unused]] = 0;
 
-  this_._impl_.client_time_ = ::int64_t{0};
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    ::memset(&this_._impl_.client_time_, 0,
+             static_cast<::size_t>(
+                 reinterpret_cast<char*>(&this_._impl_.client_time_ms_) -
+                 reinterpret_cast<char*>(&this_._impl_.client_time_)) +
+                 sizeof(_impl_.client_time_ms_));
+  }
   _impl_._has_bits_.Clear();
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
@@ -22583,6 +22665,15 @@ PROTOBUF_NOINLINE void CS_PING_PACKET::Clear() {
     }
   }
 
+  // uint64 client_time_ms = 2;
+  if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+    if (this_._internal_client_time_ms() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt64ToArray(
+          2, this_._internal_client_time_ms(), target);
+    }
+  }
+
   if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
     target =
         ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -22604,13 +22695,21 @@ PROTOBUF_NOINLINE void CS_PING_PACKET::Clear() {
 
   ::uint32_t cached_has_bits [[maybe_unused]] = 0;
 
-   {
+  ::_pbi::Prefetch5LinesFrom7Lines(&this_);
+  cached_has_bits = this_._impl_._has_bits_[0];
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
     // int64 client_time = 1;
-    cached_has_bits = this_._impl_._has_bits_[0];
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (this_._internal_client_time() != 0) {
         total_size += ::_pbi::WireFormatLite::Int64SizePlusOne(
             this_._internal_client_time());
+      }
+    }
+    // uint64 client_time_ms = 2;
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (this_._internal_client_time_ms() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt64SizePlusOne(
+            this_._internal_client_time_ms());
       }
     }
   }
@@ -22631,9 +22730,16 @@ void CS_PING_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
-    if (from._internal_client_time() != 0) {
-      _this->_impl_.client_time_ = from._impl_.client_time_;
+  if (BatchCheckHasBit(cached_has_bits, 0x00000003U)) {
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (from._internal_client_time() != 0) {
+        _this->_impl_.client_time_ = from._impl_.client_time_;
+      }
+    }
+    if (CheckHasBit(cached_has_bits, 0x00000002U)) {
+      if (from._internal_client_time_ms() != 0) {
+        _this->_impl_.client_time_ms_ = from._impl_.client_time_ms_;
+      }
     }
   }
   _this->_impl_._has_bits_[0] |= cached_has_bits;
@@ -22653,7 +22759,12 @@ void CS_PING_PACKET::InternalSwap(CS_PING_PACKET* PROTOBUF_RESTRICT PROTOBUF_NON
   using ::std::swap;
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
-  swap(_impl_.client_time_, other->_impl_.client_time_);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(CS_PING_PACKET, _impl_.client_time_ms_)
+      + sizeof(CS_PING_PACKET::_impl_.client_time_ms_)
+      - PROTOBUF_FIELD_OFFSET(CS_PING_PACKET, _impl_.client_time_)>(
+          reinterpret_cast<char*>(&_impl_.client_time_),
+          reinterpret_cast<char*>(&other->_impl_.client_time_));
 }
 
 ::google::protobuf::Metadata CS_PING_PACKET::GetMetadata() const {

@@ -213,24 +213,25 @@ const char descriptor_table_protodef_Enum_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIA
     "ST\020\003*t\n\nTradePhase\022\024\n\020TRADE_PHASE_NONE\020\000"
     "\022\032\n\026TRADE_PHASE_REQUESTING\020\001\022\030\n\024TRADE_PH"
     "ASE_OFFERING\020\002\022\032\n\026TRADE_PHASE_CONFIRMING"
-    "\020\003*\217\002\n\013LoginResult\022\025\n\021LOGIN_RESULT_NONE\020"
+    "\020\003*\250\002\n\013LoginResult\022\025\n\021LOGIN_RESULT_NONE\020"
     "\000\022\030\n\024LOGIN_RESULT_SUCCESS\020\001\022\033\n\027LOGIN_RES"
     "ULT_NO_ACCOUNT\020\002\022\037\n\033LOGIN_RESULT_WRONG_P"
     "ASSWORD\020\003\022\"\n\036LOGIN_RESULT_ALREADY_LOGGED"
     "_IN\020\004\022\035\n\031LOGIN_RESULT_SERVER_ERROR\020\005\022\025\n\021"
     "LOGIN_RESULT_BUSY\020\006\022\027\n\023LOGIN_RESULT_LOCK"
-    "ED\020\007\022\036\n\032LOGIN_RESULT_INVALID_INPUT\020\010*`\n\016"
-    "TelegraphShape\022\030\n\024TELEGRAPH_SHAPE_NONE\020\000"
-    "\022\032\n\026TELEGRAPH_SHAPE_CIRCLE\020\001\022\030\n\024TELEGRAP"
-    "H_SHAPE_RECT\020\002*C\n\nKickReason\022\024\n\020KICK_REA"
-    "SON_NONE\020\000\022\037\n\033KICK_REASON_DUPLICATE_LOGI"
-    "N\020\001b\006proto3"
+    "ED\020\007\022\036\n\032LOGIN_RESULT_INVALID_INPUT\020\010\022\027\n\023"
+    "LOGIN_RESULT_BANNED\020\t*`\n\016TelegraphShape\022"
+    "\030\n\024TELEGRAPH_SHAPE_NONE\020\000\022\032\n\026TELEGRAPH_S"
+    "HAPE_CIRCLE\020\001\022\030\n\024TELEGRAPH_SHAPE_RECT\020\002*"
+    "b\n\nKickReason\022\024\n\020KICK_REASON_NONE\020\000\022\037\n\033K"
+    "ICK_REASON_DUPLICATE_LOGIN\020\001\022\035\n\031KICK_REA"
+    "SON_ABNORMAL_MOVE\020\002b\006proto3"
 };
 static ::absl::once_flag descriptor_table_Enum_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_Enum_2eproto = {
     false,
     false,
-    7491,
+    7547,
     descriptor_table_protodef_Enum_2eproto,
     "Enum.proto",
     &descriptor_table_Enum_2eproto_once,
@@ -404,7 +405,7 @@ LoginResult_descriptor() {
   return file_level_enum_descriptors_Enum_2eproto[22];
 }
 PROTOBUF_CONSTINIT const uint32_t LoginResult_internal_data_[] = {
-    589824u, 0u, };
+    655360u, 0u, };
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 TelegraphShape_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_Enum_2eproto);
@@ -418,7 +419,7 @@ KickReason_descriptor() {
   return file_level_enum_descriptors_Enum_2eproto[24];
 }
 PROTOBUF_CONSTINIT const uint32_t KickReason_internal_data_[] = {
-    131072u, 0u, };
+    196608u, 0u, };
 // @@protoc_insertion_point(namespace_scope)
 }  // namespace Protocol
 namespace google {

@@ -11,14 +11,20 @@ SERVER_CWD="$SERVER_ROOT/Saved"
 SERVER_EXE_DEBUG="$SERVER_ROOT/Binaries/Debug/GameServer.exe"      # 빌드 출력(CC4a, Directory.Build.props)
 SERVER_EXE_RELEASE="$SERVER_ROOT/Binaries/Release/GameServer.exe"
 BOT_EXE="${BOT_EXE:-$SERVER_ROOT/Binaries/Release/DummyClient.exe}"   # 봇(CC4b: 옛 LoadTest.exe = DummyClient 기본 창 없는 모드), BOT_EXE=로 바꿀 수 있음
-CONFIG_SRC="$SERVER_ROOT/Data/Config/ServerConfig.ini"   # 실행마다 이 파일을 복사해 고친 뒤 --config로 넘긴다([Paths]는 Server 루트 기준이라 복사해도 같은 곳)
+CONFIG_SRC="${CONFIG_SRC:-$SERVER_ROOT/Data/Config/ServerConfig.ini}"   # 실행마다 이 파일을 복사해 고친 뒤 --config로 넘긴다([Paths]는 Server 루트 기준이라 복사해도 같은 곳)
 METRICS_CSV="$SERVER_ROOT/Saved/metrics.csv"   # 서버가 [Paths] SavedDir에 이어 쓰는 지표
 DATATABLE_DIR="$REPO/Common/DataTable"
 RESULTS_ROOT="$SERVER_ROOT/PerfResults"
 
 # 시험 DB(sqlcmd) — 한글 주석이 있는 .sql은 -f 65001이 필요하다
 DB_SERVER=".\\SQLEXPRESS"
-DB_NAME="GameServer"
+# 다른 DB로 돌리려면 JH_TEST_DB=<이름>. 서버도 같은 DB에 붙도록 연결 문자열을 함께 바꾼다(기본은 설정 파일의 GameServer)
+export JH_TEST_DB="${JH_TEST_DB:-GameServer}"
+DB_NAME="$JH_TEST_DB"
+if [ "$DB_NAME" != "GameServer" ]; then
+  [[ "$DB_NAME" =~ ^GameServer_[A-Za-z0-9]+$ ]] || { echo "JH_TEST_DB 이름이 잘못됨: $DB_NAME" >&2; exit 1; }
+  export JH_DB_CONNECTION="Driver={ODBC Driver 17 for SQL Server};Server=$DB_SERVER;Database=$DB_NAME;Trusted_Connection=Yes;"
+fi
 sql_file() { sqlcmd -S "$DB_SERVER" -d "$DB_NAME" -E -I -b -f 65001 -h -1 -W -i "$(cygpath -w "$1")"; }
 
 # 로그 폴더처럼 설정 파일에 넣는 경로는 슬래시 Windows 경로로(sed 치환에 역슬래시를 쓰지 않으려고)

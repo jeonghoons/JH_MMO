@@ -151,6 +151,63 @@ namespace
 				if (!ParseInt(e.value, 1, 3600, cfg.loginCloseForceSec)) { err = where + "LoginCloseForceSec must be 1~3600: '" + e.value + "'"; return false; }
 				cfg.loginCloseForceSecFrom = from;
 			}
+			else if (name == "Security.RecvPacketsPerSec")
+			{
+				if (!ParseInt(e.value, 0, 100000, cfg.recvPacketsPerSec)) { err = where + "RecvPacketsPerSec must be 0~100000: '" + e.value + "'"; return false; }
+				cfg.recvPacketsPerSecFrom = from;
+			}
+			else if (name == "Security.RecvBurstPackets")
+			{
+				if (!ParseInt(e.value, 1, 1000000, cfg.recvBurstPackets)) { err = where + "RecvBurstPackets must be 1~1000000: '" + e.value + "'"; return false; }
+				cfg.recvBurstPacketsFrom = from;
+			}
+			else if (name == "Security.MoveScoreSpeed")
+			{
+				if (!ParseInt(e.value, 0, 100000, cfg.moveScoreSpeed)) { err = where + "MoveScoreSpeed must be 0~100000: '" + e.value + "'"; return false; }
+				cfg.moveScoreSpeedFrom = from;
+			}
+			else if (name == "Security.MoveScoreLock")
+			{
+				if (!ParseInt(e.value, 0, 100000, cfg.moveScoreLock)) { err = where + "MoveScoreLock must be 0~100000: '" + e.value + "'"; return false; }
+				cfg.moveScoreLockFrom = from;
+			}
+			else if (name == "Security.MoveScoreTerrain")
+			{
+				if (!ParseInt(e.value, 0, 100000, cfg.moveScoreTerrain)) { err = where + "MoveScoreTerrain must be 0~100000: '" + e.value + "'"; return false; }
+				cfg.moveScoreTerrainFrom = from;
+			}
+			else if (name == "Security.MoveScoreInvalid")
+			{
+				if (!ParseInt(e.value, 0, 100000, cfg.moveScoreInvalid)) { err = where + "MoveScoreInvalid must be 0~100000: '" + e.value + "'"; return false; }
+				cfg.moveScoreInvalidFrom = from;
+			}
+			else if (name == "Security.MoveScoreDecayPerSec")
+			{
+				if (!ParseInt(e.value, 0, 100000, cfg.moveScoreDecayPerSec)) { err = where + "MoveScoreDecayPerSec must be 0~100000: '" + e.value + "'"; return false; }
+				cfg.moveScoreDecayPerSecFrom = from;
+			}
+			else if (name == "Security.MoveSuspectScore")
+			{
+				if (!ParseInt(e.value, 1, 1000000, cfg.moveSuspectScore)) { err = where + "MoveSuspectScore must be 1~1000000: '" + e.value + "'"; return false; }
+				cfg.moveSuspectScoreFrom = from;
+			}
+			else if (name == "Security.MoveKickScore")
+			{
+				if (!ParseInt(e.value, 1, 1000000, cfg.moveKickScore)) { err = where + "MoveKickScore must be 1~1000000: '" + e.value + "'"; return false; }
+				cfg.moveKickScoreFrom = from;
+			}
+			else if (name == "Security.MoveScoreMaxTickLateMs")
+			{
+				if (!ParseInt(e.value, 0, 60000, cfg.moveScoreMaxTickLateMs)) { err = where + "MoveScoreMaxTickLateMs must be 0~60000: '" + e.value + "'"; return false; }
+				cfg.moveScoreMaxTickLateMsFrom = from;
+			}
+			else if (name == "Security.MoveKick")
+			{
+				if (e.value == "true" || e.value == "1") cfg.moveKick = true;
+				else if (e.value == "false" || e.value == "0") cfg.moveKick = false;
+				else { err = where + "MoveKick must be true/false: '" + e.value + "'"; return false; }
+				cfg.moveKickFrom = from;
+			}
 			else if (name == "Database.ConnectionString")
 			{
 				if (e.value.empty()) { err = where + "ConnectionString is empty"; return false; }
@@ -426,6 +483,17 @@ void ServerConfig::Print() const
 	LOG_INFO("Config", "Network.IdleTimeoutSec    = {}  ({})", idleTimeoutSec, idleTimeoutSecFrom);
 	LOG_INFO("Config", "Network.SendQueueLimit    = {}  ({})", sendQueueLimit, sendQueueLimitFrom);
 	LOG_INFO("Config", "Network.TcpNoDelay        = {}  ({})", tcpNoDelay, tcpNoDelayFrom);
+	LOG_INFO("Config", "Security.RecvPacketsPerSec = {}  ({})", recvPacketsPerSec, recvPacketsPerSecFrom);
+	LOG_INFO("Config", "Security.RecvBurstPackets = {}  ({})", recvBurstPackets, recvBurstPacketsFrom);
+	LOG_INFO("Config", "Security.MoveScoreSpeed = {}  ({})", moveScoreSpeed, moveScoreSpeedFrom);
+	LOG_INFO("Config", "Security.MoveScoreLock = {}  ({})", moveScoreLock, moveScoreLockFrom);
+	LOG_INFO("Config", "Security.MoveScoreTerrain = {}  ({})", moveScoreTerrain, moveScoreTerrainFrom);
+	LOG_INFO("Config", "Security.MoveScoreInvalid = {}  ({})", moveScoreInvalid, moveScoreInvalidFrom);
+	LOG_INFO("Config", "Security.MoveScoreDecayPerSec = {}  ({})", moveScoreDecayPerSec, moveScoreDecayPerSecFrom);
+	LOG_INFO("Config", "Security.MoveSuspectScore = {}  ({})", moveSuspectScore, moveSuspectScoreFrom);
+	LOG_INFO("Config", "Security.MoveKickScore = {}  ({})", moveKickScore, moveKickScoreFrom);
+	LOG_INFO("Config", "Security.MoveScoreMaxTickLateMs = {}  ({})", moveScoreMaxTickLateMs, moveScoreMaxTickLateMsFrom);
+	LOG_INFO("Config", "Security.MoveKick = {}  ({})", moveKick, moveKickFrom);
 	LOG_INFO("Config", "Database.ConnectionString = {}  ({})", MaskSecrets(dbConnectionString), dbConnectionStringFrom);
 	LOG_INFO("Config", "Database.Connections      = {}  ({})", dbConnections, dbConnectionsFrom);
 	LOG_INFO("Config", "Database.PlayerSaveIntervalSec = {}  ({})", playerSaveIntervalSec, playerSaveIntervalSecFrom);

@@ -8,6 +8,7 @@
 -- 2026-11-22: Player_Quest(받은 퀘스트의 상태·처치 진행) 추가 (migrations/0009_2026-11-22_q1_quest.sql)
 -- 2026-11-23: Auction_Listing 1개당 가격(UnitPrice)·처음 수량(InitialCount)·Count = 남은 수량, Price·BuyerId 삭제, Auction_Sale(판매 한 건) 추가 (migrations/0010_2026-11-23_au2_auction.sql)
 -- 2026-12-17: User_Account.LoginPassword(평문) 삭제, PasswordSalt·PasswordHash(16진)·PasswordIter(PBKDF2 반복) 추가 (migrations/0011_2026-12-17_sv1_password_hash.sql → 0012_*.py 일괄 해시 → 0012_2026-12-17_sv1_drop_plain.sql, SV1·D-372)
+-- 2026-12-30: User_Account.BannedUntil·BanReason(계정 정지), Player_Kick_Log(추방 기록) 추가 (migrations/0013_2026-12-30_kick_ban.sql)
 -- 이 파일은 새 DB 생성용이다. 기존 DB는 migrate.ps1로 올린다. 스키마를 바꾸면 마이그레이션 + 이 파일 + Server/GameServer/Db/DbQueries.h의 DB_SCHEMA_VERSION을 함께 고친다.
 USE [master]
 GO
@@ -154,6 +155,8 @@ CREATE TABLE [dbo].[User_Account](
 	[PasswordSalt] [char](32) NOT NULL,
 	[PasswordHash] [char](64) NOT NULL,
 	[PasswordIter] [int] NOT NULL,
+	[BannedUntil] [datetime2](0) NULL,
+	[BanReason] [nvarchar](200) NULL,
  CONSTRAINT [PK_User_Account] PRIMARY KEY CLUSTERED 
 (
 	[AccountId] ASC
@@ -366,6 +369,19 @@ ALTER TABLE [dbo].[Player_Quest]  WITH CHECK ADD  CONSTRAINT [CK_Player_Quest_St
 GO
 ALTER TABLE [dbo].[Player_Quest]  WITH CHECK ADD  CONSTRAINT [CK_Player_Quest_Progress] CHECK  (([Progress]>=(0)))
 GO
+/****** 개체: Table [dbo].[Player_Kick_Log] — 서버가 추방한 기록 1건 = 1행. Reason = KickLogReason(1 비정상 이동 · 2 대량 전송) ******/
+CREATE TABLE [dbo].[Player_Kick_Log](
+	[KickId] [bigint] IDENTITY(1,1) NOT NULL,
+	[AccountId] [bigint] NOT NULL,
+	[PlayerId] [bigint] NOT NULL,
+	[Reason] [int] NOT NULL,
+	[Detail] [nvarchar](200) NOT NULL,
+	[CreatedAt] [datetime2](0) NOT NULL CONSTRAINT [DF_Player_Kick_Log_CreatedAt] DEFAULT (sysdatetime()),
+ CONSTRAINT [PK_Player_Kick_Log] PRIMARY KEY CLUSTERED ([KickId] ASC)
+) ON [PRIMARY]
+GO
+CREATE NONCLUSTERED INDEX [IX_Player_Kick_Log_Account] ON [dbo].[Player_Kick_Log] ([AccountId] ASC, [KickId] ASC)
+GO
 /****** 개체: Table [dbo].[Schema_Version] — 적용한 마이그레이션(migrations/NNNN_*.sql) 1개 = 행 1개 ******/
 CREATE TABLE [dbo].[Schema_Version](
 	[Version] [int] NOT NULL,
@@ -387,7 +403,8 @@ INSERT INTO [dbo].[Schema_Version] ([Version], [Name]) VALUES
 	(9, N'0009_2026-11-22_q1_quest (schema.sql)'),
 	(10, N'0010_2026-11-23_au2_auction (schema.sql)'),
 	(11, N'0011_2026-12-17_sv1_password_hash (schema.sql)'),
-	(12, N'0012_2026-12-17_sv1_drop_plain (schema.sql)')
+	(12, N'0012_2026-12-17_sv1_drop_plain (schema.sql)'),
+	(13, N'0013_2026-12-30_kick_ban (schema.sql)')
 GO
 USE [master]
 GO

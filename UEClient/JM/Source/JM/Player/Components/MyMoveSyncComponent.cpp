@@ -18,7 +18,7 @@ AJMMyPlayer* UMyMoveSyncComponent::GetMyPlayer() const
 void UMyMoveSyncComponent::Configure(const FMovementTableRow& Row)
 {
 	MoveSendInterval = Row.MoveSendIntervalMs / 1000.f;
-	MoveMinInterval = Row.ServerMinMoveIntervalMs / 1000.f;
+	MoveMinInterval = Row.MoveMinIntervalMs / 1000.f;
 	MoveSendTurnCos = Row.MoveSendTurnDeg > 0.f ? FMath::Cos(FMath::DegreesToRadians(Row.MoveSendTurnDeg)) : -2.f;
 	MoveSendTurnDegValue = Row.MoveSendTurnDeg;
 }
@@ -38,15 +38,20 @@ void UMyMoveSyncComponent::ResumeWithSeq(uint32 Seq)
 	bMoveSendPending = true;
 }
 
+bool UMyMoveSyncComponent::CanSendNow() const
+{
+	return GetWorld()->GetTimeSeconds() - LastMoveSendTime >= MoveMinInterval;
+}
+
 void UMyMoveSyncComponent::SendNow()
 {
 	AJMMyPlayer* Me = GetMyPlayer();
 	UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me);
 	if (NetManager == nullptr) return;
-	NetManager->SendMove(Me->ObjectInfo.position(), true, CorrectionSeq);
+	NetManager->SendMove(Me->ObjectInfo.position(), CorrectionSeq);
 	FNetMoveStats::Get().AddSend();
 	MovePacketSendTimer = MoveSendInterval;
-	TimeSinceMoveSend = 0.f;
+	LastMoveSendTime = GetWorld()->GetTimeSeconds();
 }
 
 void UMyMoveSyncComponent::TickSend(float DeltaTime)
@@ -82,16 +87,15 @@ void UMyMoveSyncComponent::TickSend(float DeltaTime)
 	bWasMoving = bMoving;
 
 	MovePacketSendTimer -= DeltaTime;
-	TimeSinceMoveSend += DeltaTime;
 
-	// 정지 중에는 보내지 않는다. 서버가 버리지 않도록 MoveMinInterval 안의 전송은 다음 틱으로 미룬다.
+	// 정지 중에는 보내지 않는다. 패킷이 몰리지 않게 MoveMinInterval 안의 전송은 다음 틱으로 미룬다.
 	const bool bPeriodic = bMoving && MovePacketSendTimer <= 0.f;
-	if ((bMoveSendPending || bPeriodic) && TimeSinceMoveSend >= MoveMinInterval)
+	if ((bMoveSendPending || bPeriodic) && CanSendNow())
 	{
-		NetManager->SendMove(Me->ObjectInfo.position(), bMoveSendPending, CorrectionSeq);
+		NetManager->SendMove(Me->ObjectInfo.position(), CorrectionSeq);
 		FNetMoveStats::Get().AddSend();
 		MovePacketSendTimer = MoveSendInterval;
-		TimeSinceMoveSend = 0.f;
+		LastMoveSendTime = GetWorld()->GetTimeSeconds();
 		bMoveSendPending = false;
 		LastSentVelDir = VelDir;
 		LastSentYaw = Me->GetActorRotation().Yaw;

@@ -39,18 +39,24 @@ struct FMovementTableRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RemoteInterpSpeed = 10.f;
 	// 원격 캐릭터가 서버 yaw로 도는 보간 속도(클수록 빠름)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RemoteTurnInterpSpeed = 10.f;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RemoteSnapDistCm = 500.f;
+	// 서버 위치와 이 시간만큼의 이동 거리(이동 속도 스탯 기준)보다 멀면 순간이동한다
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 RemoteSnapMs = 1000;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 RemoteExtrapolateMaxMs = 300;
 	// MC4.1b: 이동 중 속도 방향이 마지막 송신 때보다 이 각도(°)를 넘게 바뀌면 바로 보낸다(0 = 끔)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float MoveSendTurnDeg = 0.f;
 	// MC4.1b: 원격 캐릭터가 뒤처진 위치를 따라잡는 화면 속도 상한 = 이동 스탯 × 이 배율(0 = 상한 없음, 비례 추적)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float RemoteCatchUpSpeedMul = 0.f;
 
-	// 서버 이동 검증 허용치(서버 전용). 클라이언트는 ServerMinMoveIntervalMs만 전송 간격 하한으로 쓴다(이보다 잦으면 서버가 버림).
+	// 이동 패킷 전송 간격 하한(클라 전용)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MoveMinIntervalMs = 50;
+
+	// 서버 이동 검증 허용치(서버 전용). ...Ms 여유는 이동 속도 스탯으로 그 시간만큼 가는 거리다
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerSpeedTolerance = 1.2f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ServerMoveBudgetMs = 1000;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerMoveSlackCm = 50.f;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ServerMinMoveIntervalMs = 50;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ServerMoveSlackMs = 100;
+	// 보낸 시각을 인정하는 범위: 막혔다가 늦게 온 만큼, 도착보다 앞선 만큼
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ServerMaxLateMs = 2000;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ServerMaxEarlyMs = 150;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerNavToleranceCm = 50.f;
 
 	// 장비 교체(MC3.2, 서버 전용): 무기 슬롯이 바뀌면 이 시간 동안 행동 잠금, 캐릭터당 장착 요청 최소 간격
@@ -59,7 +65,7 @@ struct FMovementTableRow : public FTableRowBase
 	// 스킬 조준 켜기 요청 최소 간격(MC4.2d-1). 클라이언트도 이보다 잦은 켜기는 보내지 않는다(서버가 거부)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ServerAimMinIntervalMs = 200;
 	// 이동 잠금(SkillTable.MoveLockMs) 동안 서버가 인정하는 이동 거리 합계(서버 전용, D-199)
-	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerMoveLockSlackCm = 120.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ServerMoveLockSlackMs = 240;
 	// 이동 높이(SV8, 서버 전용): 서기 높이 = 내비메시 바닥 + ServerStandUpCm(캡슐 반높이), 이동 z가 이 높이에서 ServerHeightToleranceCm 넘게 어긋나면 서버가 바로잡음
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerStandUpCm = 96.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly) float ServerHeightToleranceCm = 150.f;

@@ -358,10 +358,10 @@ void UMyCastComponent::CastSkillSlot(int32 Slot)
 
 	UMyMoveSyncComponent* MoveSync = Me->MoveSync;
 
-	// 관통 투사체는 서버가 시전을 받는 순간의 위치로 끝점(벽)을 정한다. 움직이던 중이면 멈춘 자리를 공격보다 먼저 보내
-	// 서버 끝점이 묵은 위치(최대 약 1m 뒤)로 계산되지 않게 한다(FP1 D-288). 서버의 이동 최소 간격 안이면 보내지 않는다.
-	if (Skill->HitShape == ESkillHitShape::Pierce && Skill->MoveLockMs > 0 && MoveSync->CanSendNow() &&
-		Me->GetVelocity().SizeSquared2D() > 1.f)
+	// 움직이던 중이면 멈춘 자리를 공격보다 먼저 보낸다. 공격이 먼저 닿으면 마지막 전송 뒤에 정상으로 걸은 거리를 서버가 이동 잠금 중 이동으로 보아,
+	// 프레임이 느린 PC에서는 거부되고 의심 점수가 쌓인다. 관통 투사체의 끝점(벽)도 묵은 위치로 계산되지 않는다(FP1 D-288).
+	// 최소 전송 간격(MoveMinIntervalMs) 안이면 묵은 거리가 짧으므로 보내지 않는다.
+	if (Skill->MoveLockMs > 0 && MoveSync->CanSendNow() && Me->GetVelocity().SizeSquared2D() > 1.f)
 	{
 		if (UCharacterMovementComponent* MoveComp = Me->GetCharacterMovement()) MoveComp->StopMovementImmediately();
 		Me->SyncTransformToInfo();
@@ -383,10 +383,12 @@ void UMyCastComponent::CastSkillSlot(int32 Slot)
 	{
 		MoveLockUntil = Now + LockSec;
 		MoveSync->SetDesiredInput(FVector2D::Zero());
+		// 이 프레임에 이미 넣은 이동 입력도 버린다. 남으면 잠금 중에 한 프레임만큼 더 걸어, 프레임이 느린 PC에서는 서버가 잠금 중 이동으로 거부한다.
+		Me->ConsumeMovementInputVector();
 		if (UCharacterMovementComponent* MoveComp = Me->GetCharacterMovement()) MoveComp->StopMovementImmediately();
 		// 몸 방향도 같은 시간 동안 고정한다(잠금이 풀리기 전에 이동 방향으로 몸 전체가 돌지 않게).
 		Me->LockFacing(LockSec);
-		// 멈춘 자리를 바로 알린다(서버는 잠금 동안 ServerMoveLockSlackCm까지만 받는다).
+		// 멈춘 자리를 바로 알린다(서버는 잠금 동안 ServerMoveLockSlackMs 분량까지만 받는다).
 		Me->SyncTransformToInfo();
 		MoveSync->RequestSend();
 	}

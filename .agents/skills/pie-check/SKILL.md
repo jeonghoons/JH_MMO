@@ -67,7 +67,7 @@ PIE 조작·조회는 마우스 대신 `WorldTools.world_step`의 `pie_*` 단계
 |---|---|---|
 | `pie_chars` | 캐릭터 위치·발 높이 조회 | `limit` |
 | `pie_pawn` | 플레이어 폰 위치와 그 자리 지면 높이 조회 | 없음 |
-| `pie_walk` | 걷기 | `x`·`y` 또는 `path`(m), `tol`, `timeout` |
+| `pie_walk` | 걷기. 입력 처리를 거치지 않아 시전 중에도 움직이므로, 공격하며 움직이는 확인에는 이동 잠금을 지키는 개발 명령 `ApproachMonster`를 씁니다 | `x`·`y` 또는 `path`(m), `tol`, `timeout` |
 | `pie_exec` | 콘솔 명령 | `{"cmds": [...]}`. 허용 명령은 `jm_kit/world.py`의 `_PIE_EXEC_EXACT`·`_PIE_EXEC_PREFIX` |
 | `pie_view` | 카메라 고정 | `x`·`y`·`z`(m), `pitch`, `yaw`. `{"clear": true}`면 플레이어 시점으로 되돌림 |
 | `pie_revive` | 부활 | 없음 |

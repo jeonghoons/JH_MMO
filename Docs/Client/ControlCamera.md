@@ -8,12 +8,13 @@
 
 - 내 캐릭터는 CharacterMovement로 바로 움직이고(예측), 움직이는 동안 `MoveSendIntervalMs`마다, 그리고 입력이 바뀌거나 완전히 멈춘 순간·방향이 `MoveSendTurnDeg` 넘게 바뀐 순간에 `CS_MOVE`(위치·yaw·속도·상태 + `correction_seq`)를 보냅니다.
   - 정지 중에는 주기로 보내지 않고, 조준 중 제자리에서 방향이 `MoveSendTurnDeg` 넘게 바뀔 때와 위치 보정·순간이동·부활·Room 도착·이동 잠금 뒤에 한 번씩만 보냅니다.
-- 서버가 `ServerMinMoveIntervalMs`보다 잦은 이동 패킷을 버리므로 그 안의 전송은 미뤘다가 보냅니다.
+- 이동 패킷은 `MoveMinIntervalMs`보다 자주 보내지 않고, 그 안의 전송은 미뤘다가 보냅니다.
+- 이동·공격·조준 패킷에는 보낸 순간의 경과 시각 `client_time_ms`를 싣습니다. 서버는 이 시각의 간격으로 속도를 잽니다([Server/Movement.md](../Server/Movement.md#보낸-시각)).
 - `MaxWalkSpeed`는 서버 스탯 `move_speed`에 조준 배율을 곱한 값이며, 서버도 같은 값으로 이동을 검증합니다.
 
 ## 원격 캐릭터
 
-- 원격 캐릭터는 서버 위치로 `RemoteInterpSpeed` 보간하고 `RemoteSnapDistCm`보다 멀면 순간이동합니다. 따라잡는 속도는 이동 스탯 × `RemoteCatchUpSpeedMul`로 자릅니다.
+- 원격 캐릭터는 서버 위치로 `RemoteInterpSpeed` 보간하고 이동 스탯으로 `RemoteSnapMs` 동안 가는 거리보다 멀면 순간이동합니다. 따라잡는 속도는 이동 스탯 × `RemoteCatchUpSpeedMul`로 자릅니다.
   - 보스 돌진 동안의 예외와 몬스터의 높이는 [Combat.md](Combat.md#몬스터-표시)에 있습니다.
 - 원격 플레이어는 마지막 패킷 이후 `RemoteExtrapolateMaxMs`까지만 속도로 외삽하고 멈춥니다. 멈춤 패킷이 빠져도 미끄러지지 않게 하려는 것입니다. 몬스터는 서버가 방향이 바뀔 때·멈출 때만 보내므로 상한을 두지 않습니다.
 - 원격 캐릭터의 `ObjectInfo.position`은 서버 값을 그대로 둡니다. 화면 트랜스폼을 `ObjectInfo`에 되쓰는 것은 내 캐릭터뿐입니다.

@@ -42,7 +42,13 @@
     <ClCompile Include="MoveHeightTest.cpp">
       <Filter>Game</Filter>
     </ClCompile>
+    <ClCompile Include="MoveWatchTest.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
     <ClCompile Include="PasswordHashTest.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="PlayerClockTest.cpp">
       <Filter>Game</Filter>
     </ClCompile>
   </ItemGroup>

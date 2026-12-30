@@ -38,6 +38,24 @@ struct ServerConfig
 	bool tcpNoDelay = false;
 	std::string tcpNoDelayFrom = "default";
 
+	// [Security] 받는 패킷 수 상한 — 연결마다 초당 recvPacketsPerSec개, 한꺼번에는 recvBurstPackets개까지(RecvLimiter). 넘으면 기록하고 끊는다. 초당 0이면 끔
+	int recvPacketsPerSec = 60;
+	int recvBurstPackets = 3600;
+	// [Security] 이동 의심 점수(MoveWatch): 거부된 이동의 종류별 점수, 초당 내려가는 점수, 의심으로 표시하는 점수, 추방하는 점수
+	int moveScoreSpeed = 10;
+	int moveScoreLock = 10;
+	int moveScoreTerrain = 1;
+	int moveScoreInvalid = 100;
+	int moveScoreDecayPerSec = 1;
+	int moveSuspectScore = 100;
+	int moveKickScore = 300;
+	bool moveKick = true;            // false면 추방 기준을 넘어도 기록만 한다
+	int moveScoreMaxTickLateMs = 500; // Room 틱이 이보다 늦으면 서버가 밀리는 중이라 보고 점수를 올리지 않는다
+	std::string recvPacketsPerSecFrom = "default", recvBurstPacketsFrom = "default";
+	std::string moveScoreSpeedFrom = "default", moveScoreLockFrom = "default", moveScoreTerrainFrom = "default", moveScoreInvalidFrom = "default";
+	std::string moveScoreDecayPerSecFrom = "default", moveSuspectScoreFrom = "default", moveKickScoreFrom = "default", moveKickFrom = "default";
+	std::string moveScoreMaxTickLateMsFrom = "default";
+
 	// [Database]
 	std::string dbConnectionString = "Driver={ODBC Driver 17 for SQL Server};Server=.\\SQLEXPRESS;Database=GameServer;Trusted_Connection=Yes;";
 	int dbConnections = 4;

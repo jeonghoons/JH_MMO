@@ -10,6 +10,7 @@ SC_INVENTORY, SC_INVENTORY_UPDATE, SC_ITEM_RESULT = 2016, 2017, 2018
 SC_TRADE_REQUEST, SC_TRADE_STATE, SC_TRADE_END, SC_TRADE_RESULT = 2020, 2021, 2022, 2023
 SC_TELEPORT, SC_PORTAL_LIST, SC_ROOM_CHANGE, SC_MOVE_RESULT = 2030, 2031, 2036, 2037
 SC_MOVE_BATCH = 2046
+SC_KICK, SC_PONG = 2027, 2012
 TYPE_PLAYER, TYPE_MONSTER, TYPE_NPC, TYPE_ITEM = 1, 2, 3, 4
 KIND_TOWN, KIND_FIELD = 1, 2
 MOVE_TIMEOUT, MOVE_NOT_AVAILABLE = 4, 5
@@ -78,6 +79,7 @@ class Client:
         self.tag = tag or account
         self.sock = rs.connect()
         self.reader = rs.Reader(self.sock)
+        self.sock.sendall(rs.ping())   # 실제 클라이언트처럼 접속하자마자 시각을 맞춘다
         self.sock.sendall(rs.login(account, "1234", dummy=dummy))
         body = self.reader.wait_for(SC_LOGIN, 40.0)
         if body is None:
@@ -103,6 +105,7 @@ class Client:
         self.revives = 0
         self.spawned = False
         self.closed = False
+        self.kick_reason = None  # SC_KICK.reason
         self.corrections = 0     # 서버가 내 이동을 거부해 위치를 되돌린 횟수
         self._blocked_at = None  # (time, x, y, 연속 횟수) 마지막으로 막힌 자리
         self.log = []            # (time, packet id) 순서 확인용
@@ -193,6 +196,8 @@ class Client:
                 self.revives += 1
                 self.x, self.y, self.z, self.yaw = pos_of(first(m, 2, b""))
                 self.seq = first(m, 4)
+        elif pid == SC_KICK:
+            self.kick_reason = first(decode(body), 1)
         elif pid == SC_TRADE_REQUEST:
             self.trade_requests.append(first(decode(body), 1))
         elif pid == SC_TRADE_END:
@@ -227,9 +232,10 @@ class Client:
     def send(self, pid, body=b""):
         self.sock.sendall(rs.packet(pid, body))
 
-    def send_move(self, x, y, z, vx=0.0, vy=0.0, vz=0.0):
+    def send_move(self, x, y, z, vx=0.0, vy=0.0, vz=0.0, at_ms=None):
+        """at_ms = 보낸 시각(생략하면 지금). 막혔다가 몰려 오는 패킷을 만들 때 준다."""
         pos = f_float(1, x) + f_float(2, y) + f_float(3, z) + f_float(4, self.yaw) + f_float(5, vx) + f_float(6, vy) + f_float(7, vz)
-        self.send(CS_MOVE, f_msg(1, pos) + rs.f_int(3, self.seq))
+        self.send(CS_MOVE, f_msg(1, pos) + rs.f_int(3, self.seq) + rs.f_int(4, rs.client_ms() if at_ms is None else at_ms))
 
     def walk_to(self, tx, ty, stop_cm=150.0, speed=380.0, step_s=0.2, tz=None, limit_s=120.0):
         """(tx, ty)에서 stop_cm 안까지 걷는다. 서버가 받아들인 위치를 따로 알 수 없어 보낸 위치를 내 위치로 본다(속도는 스탯보다 느리게)."""
@@ -304,7 +310,7 @@ class Client:
     def attack(self, target_id, tx, ty, slot=0):
         self.attack_seq = getattr(self, "attack_seq", 0) + 1
         yaw = math.degrees(math.atan2(ty - self.y, tx - self.x))
-        self.send(CS_ATTACK, rs.f_int(1, target_id) + rs.f_int(2, slot) + f_float(3, yaw) + f_float(4, tx) + f_float(5, ty) + rs.f_int(6, self.attack_seq))
+        self.send(CS_ATTACK, rs.f_int(1, target_id) + rs.f_int(2, slot) + f_float(3, yaw) + f_float(4, tx) + f_float(5, ty) + rs.f_int(6, self.attack_seq) + rs.f_int(7, rs.client_ms()))
 
     def give_gold(self, amount=1):
         self.send(CS_DEV_GIVE, rs.f_int(1, 0) + rs.f_int(2, amount))
@@ -332,8 +338,11 @@ class Client:
 
 
 # ---- DB 합계(sqlcmd — 필터 인덱스 때문에 -I) ----
+DB_NAME = os.environ.get("JH_TEST_DB") or "GameServer"   # env.sh가 정한다
+
+
 def db_scalar(query):
-    out = subprocess.run(["sqlcmd", "-S", r".\SQLEXPRESS", "-d", "GameServer", "-E", "-I", "-h", "-1", "-W", "-Q", "SET NOCOUNT ON; " + query],
+    out = subprocess.run(["sqlcmd", "-S", r".\SQLEXPRESS", "-d", DB_NAME, "-E", "-I", "-h", "-1", "-W", "-Q", "SET NOCOUNT ON; " + query],
                          capture_output=True, text=True, timeout=60).stdout.strip().splitlines()
     return out[0].strip() if out else ""
 

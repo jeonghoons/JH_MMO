@@ -29,8 +29,8 @@ public:
 	void ResumeWithSeq(uint32 Seq);
 	// 다음 틱에 지금 위치를 보낸다(멈춘 자리 알리기 등).
 	void RequestSend() { bMoveSendPending = true; }
-	// 서버의 최소 간격을 지켜 지금 바로 보낼 수 있는가 / 지금 위치를 바로 보낸다(관통 투사체 직전, FP1 D-288).
-	bool CanSendNow() const { return TimeSinceMoveSend >= MoveMinInterval; }
+	// 서버의 최소 간격을 지켜 지금 바로 보낼 수 있는가 / 지금 위치를 바로 보낸다(이동을 멈추는 시전 직전).
+	bool CanSendNow() const;
 	void SendNow();
 
 	// 이동 입력(방향키·자동 걷기). 0 = 멈춤
@@ -47,7 +47,7 @@ private:
 	float MoveSendInterval = 0.2f;
 	float MoveMinInterval = 0.05f;
 	float MovePacketSendTimer = 0.f;
-	float TimeSinceMoveSend = 1.f;
+	double LastMoveSendTime = -1.0;   // 마지막으로 이동을 보낸 월드 시각(초)
 	bool bMoveSendPending = false;
 	bool bWasMoving = false;
 	// 속도 방향 변화로 보내기(MC4.1b): 마지막으로 보낸 속도 방향, 기준 각도의 cos(MoveSendTurnDeg 0이면 끔)

@@ -45,7 +45,7 @@ void AJMCharacterBase::BeginPlay()
 	if (const FMovementTableRow* Row = DataManager ? DataManager->FindMovementRow(1001) : nullptr)
 	{
 		RemoteInterpSpeed = Row->RemoteInterpSpeed;
-		RemoteSnapDistCm = Row->RemoteSnapDistCm;
+		RemoteSnapSec = Row->RemoteSnapMs / 1000.f;
 		RemoteExtrapolateMaxSec = Row->RemoteExtrapolateMaxMs / 1000.f;
 		RemoteCatchUpSpeedMul = Row->RemoteCatchUpSpeedMul;
 		RemoteTurnInterpSpeed = Row->RemoteTurnInterpSpeed;
@@ -114,7 +114,9 @@ void AJMCharacterBase::ApplyNetworkMovement(float DeltaTime)
 		return FVector(ServerPos.X, ServerPos.Y, FindDisplayFeetZ(ServerPos) + GetServerZOffset());
 	};
 	const FVector DisplayPos = ToDisplay(DestPos);
-	if (FVector::Dist(CurrentLoc, DisplayPos) > RemoteSnapDistCm)
+	const float WalkSpeed = GetCharacterMovement() ? GetCharacterMovement()->MaxWalkSpeed : 0.f;
+	const float StatSpeed = ObjectInfo.stat().move_speed() > 0.f ? ObjectInfo.stat().move_speed() : WalkSpeed;
+	if (FVector::Dist(CurrentLoc, DisplayPos) > StatSpeed * RemoteSnapSec)
 	{
 		SetActorLocation(DisplayPos);
 		if (bRemotePlayer) FNetMoveStats::Get().AddSnap();
@@ -127,10 +129,9 @@ void AJMCharacterBase::ApplyNetworkMovement(float DeltaTime)
 		DestPosition.set_z(DestPos.Z);
 		FVector NewLoc = FMath::VInterpTo(CurrentLoc, ToDisplay(DestPos), DeltaTime, RemoteInterpSpeed);
 		// 따라잡기 속도 상한(MC4.1b): 비례 추적은 차이가 크면(급회전 직후) 순간 속도가 이동 스탯의 몇 배가 된다.
-		// 한 프레임 이동량을 이동 스탯 × 배율로 자른다. 차이가 RemoteSnapDistCm를 넘으면 위에서 순간이동한다.
-		const float MaxSpeed = GetCharacterMovement() ? GetCharacterMovement()->MaxWalkSpeed : 0.f;
-		if (RemoteCatchUpSpeedMul > 0.f && MaxSpeed > 0.f)
-			NewLoc = CurrentLoc + (NewLoc - CurrentLoc).GetClampedToMaxSize(MaxSpeed * RemoteCatchUpSpeedMul * DeltaTime);
+		// 한 프레임 이동량을 이동 스탯 × 배율로 자른다. 차이가 RemoteSnapSec만큼의 거리를 넘으면 위에서 순간이동한다.
+		if (RemoteCatchUpSpeedMul > 0.f && WalkSpeed > 0.f)
+			NewLoc = CurrentLoc + (NewLoc - CurrentLoc).GetClampedToMaxSize(WalkSpeed * RemoteCatchUpSpeedMul * DeltaTime);
 		SetActorLocation(NewLoc, false);
 
 		// 측정(MC4.1b): 화면 속도 ÷ 이동 스탯

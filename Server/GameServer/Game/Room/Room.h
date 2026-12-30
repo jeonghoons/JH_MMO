@@ -4,6 +4,7 @@
 #include "Network/ServerService.h"
 #include "Job/Timer.h"
 #include "Game/World/GameMap.h"
+#include "Game/Object/MoveWatch.h"
 #include "Data/ServerData.h"
 #include "Game/Room/MonsterIdPool.h"
 #include <deque>
@@ -196,7 +197,10 @@ public:
 	void PlayerEnterRoom(shared_ptr<Player> player);	
 	void PlayerLeaveRoom(shared_ptr<Player> player);
 	// 클라이언트가 예측한 위치를 검증한다(서버 권위 이동, S1). 통과하면 저장·방송, 아니면 본인에게 보정 위치를 보낸다.
-	void PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position, uint32_t correctionSeq);
+	// playerMs = 클라이언트가 보낸 시각(플레이어 시각, GameSession::StampPlayerTime)
+	void PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position, uint32_t correctionSeq, long long playerMs);
+	// 추방한다: 이후 패킷을 버리고, 사유를 알리고(SC_KICK), DB에 남긴 뒤 끊는다. 저장·거래 취소는 끊긴 뒤의 퇴장 경로가 한다.
+	void KickPlayer(const shared_ptr<Player>& player, Protocol::KickReason reason, KickLogReason logReason, const string& detail);
 	void Broadcast(shared_ptr<SendBuffer> sendBuffer);
 	// 그 대상에 관한 패킷을 시야 안 플레이어에게 바로 보낸다. 대상의 묶음 대기 이동이 있으면 먼저 보낸다(순서 유지, P2 D-307).
 	void BroadcastAOI(shared_ptr<class Character> viewableObj, shared_ptr<SendBuffer> sendBuffer, bool sendToSelf = false);
@@ -259,7 +263,14 @@ private:
 	const WorldData* _world = nullptr;
 	atomic<int> _playerCount = 0;   // = _players.size(). 입장·퇴장 때 맞춘다
 	int _tickCount = 0;  // Update 횟수. 1초(10틱)마다 시야 인원 지표·시야 감사를 하는 데 쓴다
+	long long _lastTickMs = 0;        // 직전 틱을 시작한 시각
+	long long _lastTickLateMs = 0;    // 직전 틱이 예정보다 늦은 정도
 	int _movesSinceTick = 0;  // 직전 틱 이후 받은 이동 패킷 수(지표 Metrics::TickMoves, A5.4a)
+
+	// 거부한 이동을 의심 점수에 반영하고 기록한다(MoveWatch). 추방 기준에 닿으면 추방한다.
+	void ReportMoveOffense(const shared_ptr<Player>& player, MoveOffense kind, const Protocol::PositionInfo& to, float distCm, float allowedCm);
+	// 추방 알림이 나갈 때까지(최대 deadlineMs) 기다렸다가 끊는다.
+	void FinishKick(shared_ptr<GameSession> session, long long deadlineMs);
 
 	// [Debug] 부하·검증 시험용
 	void AuditViews();                                         // ViewAudit: 시야 목록을 실제 거리와 비교

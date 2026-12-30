@@ -273,6 +273,8 @@ struct Header { uint16_t size; uint16_t id; };
 
 
 // ---------------------------------------------------------------- 이동·포털 도우미 (Bot/BotMovement.cpp)
+// 패킷의 client_time_ms — 봇 시계(us)를 ms로. 서버는 두 패킷의 차이만 쓴다
+inline uint64_t ClientTimeMs(long long nowUs) { return static_cast<uint64_t>(nowUs / 1000); }
 float MaxStep(const Bot& b, long long now);
 void SendMove(Bot& b, long long now, float nx, float ny, float yaw, Protocol::MoveState state);
 void StepToward(Bot& b, float tx, float ty, float stride, float& nx, float& ny, float& yaw);

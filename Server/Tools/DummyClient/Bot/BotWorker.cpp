@@ -351,7 +351,7 @@ void WorkerMain(int workerIndex, int workerCount)
 							if (rand() % 10 == 0)
 							{
 								Protocol::CS_SKILL_AIM_PACKET off;
-								off.set_slot(1); off.set_active(false); off.set_seq(++b.aimSeq);
+								off.set_slot(1); off.set_active(false); off.set_seq(++b.aimSeq); off.set_client_time_ms(ClientTimeMs(now));
 								SendPacket(b, Protocol::CS_SKILL_AIM, off);
 								GStat.aimSent.fetch_add(1);
 								skipAttack = true;
@@ -360,7 +360,7 @@ void WorkerMain(int workerIndex, int workerCount)
 						else if (slot == 1)
 						{
 							Protocol::CS_SKILL_AIM_PACKET on;
-							on.set_slot(1); on.set_active(true); on.set_seq(++b.aimSeq);
+							on.set_slot(1); on.set_active(true); on.set_seq(++b.aimSeq); on.set_client_time_ms(ClientTimeMs(now));
 							SendPacket(b, Protocol::CS_SKILL_AIM, on);
 							GStat.aimSent.fetch_add(1);
 							b.aiming = true;
@@ -393,6 +393,7 @@ void WorkerMain(int workerIndex, int workerCount)
 					if (!skipAttack && inReach)
 					{
 						atk.set_seq(++b.attackSeq);
+						atk.set_client_time_ms(ClientTimeMs(now));
 						b.lastTargetId = targetId;
 						GStat.attackSent.fetch_add(1);
 						SendPacket(b, Protocol::CS_ATTACK, atk);
@@ -827,6 +828,7 @@ void WorkerMain(int workerIndex, int workerCount)
 					b.nextPingUs = now + GConfig.pingIntervalMs * 1000LL;
 					Protocol::CS_PING_PACKET ping;
 					ping.set_client_time(now);
+					ping.set_client_time_ms(ClientTimeMs(now));
 					SendPacket(b, Protocol::CS_PING, ping);
 					// chaos: 살아 있을 때·대기 시간 전에도 가끔 부활을 요청한다(서버가 조용히 버려야 한다)
 					if (GConfig.chaos && rand() % 4 == 0)

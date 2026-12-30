@@ -162,11 +162,7 @@ void RoomTransfer::PlayerRevive(shared_ptr<Player> player)
 		player->spawnPosition = startPos;
 	}
 
-	// 죽기 전·죽은 동안 보낸 이동이 뒤늦게 와도 버려지도록 보정 순번을 올리고, 이동 예산은 0에서 다시 모은다.
-	Player::MoveGuard& guard = player->moveGuard;
-	++guard.correctionSeq;
-	guard.budgetCm = 0.f;
-	guard.lastAccrueMs = nowMs;
+	player->RestartMoveGuard(nowMs);
 
 	Metrics::Revives.fetch_add(1);
 	LOG_DEBUG("Revive", "player={} hp={} pos=({:.0f},{:.0f},{:.0f})", player->GetId(), player->GetStat().GetHp(),
@@ -174,7 +170,7 @@ void RoomTransfer::PlayerRevive(shared_ptr<Player> player)
 
 	// 죽은 자리에서 보던 사람들에게 먼저 알리고(본인 포함), 그 다음 시야를 새 위치 기준으로 갱신한다.
 	// 새 위치에서 처음 보게 된 사람은 UpdateView의 SC_ADD_OBJECT(hp > 0)로 살아 있는 모습을 받는다.
-	_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_REVIVE(player, guard.correctionSeq), true);
+	_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_REVIVE(player, player->moveGuard.correctionSeq), true);
 
 	ViewUpdate result = _room._gameMap.UpdateMap(player->GetId(), player->GetPosition(), player->GetViewList());
 	if (!result.entered.empty() || !result.leaved.empty())
@@ -218,7 +214,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
 
 	// 검증: 생존 → 시전·이동 잠금 아님 → 재사용 대기 → 포털 존재 → 도착지 → 거리.
-	// 거리는 서버가 아는 내 위치 기준이고, 이동 패킷 사이에 벌어지는 만큼(ServerMoveSlackCm + ServerNavToleranceCm)을 더 받아 준다.
+	// 거리는 서버가 아는 내 위치 기준이고, 이동 패킷 사이에 벌어지는 만큼(ServerMoveSlackMs 분량 + ServerNavToleranceCm)을 더 받아 준다.
 	const PortalTriggerPoint* portal = nullptr;
 	Protocol::PositionInfo targetPos;
 	string targetArea;
@@ -226,7 +222,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	const char* reason = nullptr;
 	bool unavailable = false;
 	if (player->GetStat().IsDead()) reason = "dead";
-	else if (player->IsCasting() || player->IsMoveLocked(nowMs)) reason = "acting";
+	else if (player->IsCasting() || player->IsMoveLocked(player->ToPlayerTime(nowMs))) reason = "acting";
 	else if (!player->portalCooldown.IsReady()) reason = "too-frequent";
 	else if ((portal = _room._gameMap.FindPortal(portalId)) == nullptr || !_room._gameMap.InArea(portal->Area)) reason = "no-portal";
 	else if ((route = ResolvePortalTarget(*portal, targetPos, targetArea)) == PortalRoute::None) reason = "no-target";
@@ -234,7 +230,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	else
 	{
 		const float dx = player->GetPosition().x() - portal->Pos.X, dy = player->GetPosition().y() - portal->Pos.Y;
-		const float range = portal->TriggerRadius + rule->moveSlackCm + rule->navToleranceCm;
+		const float range = portal->TriggerRadius + player->SlackCm(rule->moveSlackMs) + rule->navToleranceCm;
 		if (dx * dx + dy * dy > range * range && !GServerConfig.portalNoRange) reason = "too-far";
 	}
 	if (reason != nullptr)
@@ -257,7 +253,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	// 조준 중이면 해제한다(시간 초과와 같은 알림: 다른 사람 + 본인에게 seq).
 	if (player->IsSkillAiming())
 	{
-		player->SetSkillAim(nullptr, nowMs);
+		player->CancelSkillAim();
 		_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), 0, false, 0));
 		if (shared_ptr<Session> session = player->GetSession())
 			session->Send(PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), 0, false, player->aim.seq));
@@ -297,11 +293,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 	}
 	player->SetPosition(newPos);
 
-	// 이동 전에 보낸 이동 패킷이 뒤늦게 와도 버려지도록 보정 순번을 올리고, 이동 예산은 0에서 다시 모은다(부활과 같음).
-	Player::MoveGuard& guard = player->moveGuard;
-	++guard.correctionSeq;
-	guard.budgetCm = 0.f;
-	guard.lastAccrueMs = nowMs;
+	player->RestartMoveGuard(nowMs);
 
 	Metrics::PortalUsed.fetch_add(1);
 	LOG_DEBUG("Portal", "player={} portal={} -> {} pos=({:.0f},{:.0f},{:.0f})", player->GetId(), portalId, portal->TargetPointId,
@@ -309,7 +301,7 @@ void RoomTransfer::PlayerUsePortal(shared_ptr<Player> player, int portalId)
 
 	// 떠나는 자리에서 보던 사람들에게 먼저 알리고(본인 포함), 그 다음 시야를 새 위치 기준으로 갱신한다.
 	// 계속 보이는 사람은 SC_TELEPORT의 위치로 옮기고, 새 자리에서 처음 보게 된 사람은 UpdateView의 SC_ADD_OBJECT로 받는다.
-	_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_TELEPORT(player, guard.correctionSeq), true);
+	_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_TELEPORT(player, player->moveGuard.correctionSeq), true);
 
 	ViewUpdate result = _room._gameMap.UpdateMap(player->GetId(), player->GetPosition(), player->GetViewList());
 	if (!result.entered.empty() || !result.leaved.empty())
@@ -599,8 +591,7 @@ void RoomTransfer::OnMoveResolved(shared_ptr<Player> player, MoveGrant grant)
 	_room.GetTrade().CancelTradeOf(player, Protocol::TRADE_RESULT_MOVED);   // BeginMove에서 이미 끝냈다(남아 있을 수 없지만 안전하게)
 	player->dropView.clear();
 	player->npcView.clear();
-	if (player->IsSkillAiming())
-		player->SetSkillAim(nullptr, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
+	player->CancelSkillAim();
 	player->ejectPending = false;   // 이 방을 떠난다 — 미뤄 둔 내보내기는 필요 없다
 	// 레벨이 바뀌면 도착 Room이 클라이언트의 로딩을 기다린다(DG3c).
 	player->roomMove.crossLevel = grant.dest->GetInfo().levelName != _room._info.levelName;
@@ -727,14 +718,10 @@ void RoomTransfer::PlayerArriveRoom(shared_ptr<Player> player)
 	else if (move.reason == Player::MoveReason::Follow || move.reason == Player::MoveReason::Eject)
 		player->ClearActionLocks();
 
-	// 이동 전에 보낸 이동 패킷이 뒤늦게 와도 버려지도록 보정 순번을 올린다(0으로 되돌리지 않는다 — 클라이언트의 순번과 이어져야 한다). 이동 예산은 0에서 다시.
 	// 스킬 쿨타임·포털 재사용 대기·아이템 재사용 시간·주기 저장 시각은 그대로 이어진다.
-	Player::MoveGuard& guard = player->moveGuard;
-	++guard.correctionSeq;
-	guard.budgetCm = 0.f;
-	guard.lastAccrueMs = nowMs;
+	player->RestartMoveGuard(nowMs);
 
-	session->Send(PacketSerializer::MAKE_SC_ROOM_CHANGE(player, _room._info.levelName, ToProtoKind(_room._info.kind), _room._info.channel, guard.correctionSeq));
+	session->Send(PacketSerializer::MAKE_SC_ROOM_CHANGE(player, _room._info.levelName, ToProtoKind(_room._info.kind), _room._info.channel, player->moveGuard.correctionSeq));
 
 	// 레벨이 바뀌면 클라이언트가 그 레벨을 열고 CS_ENTER_ROOM을 보낼 때까지 기다린다 — 그동안 시야·전투에 넣지 않는다(DG3c).
 	if (move.crossLevel)
@@ -771,8 +758,7 @@ void RoomTransfer::PlayerLoadDone(shared_ptr<Player> player)
 	}
 
 	// 로딩하는 동안의 시간은 이동 예산에 넣지 않는다.
-	player->moveGuard.budgetCm = 0.f;
-	player->moveGuard.lastAccrueMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
+	player->ResetMoveBudget(chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
 	FinishArrive(player, reason);
 }
 

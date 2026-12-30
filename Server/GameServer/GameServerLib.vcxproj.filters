@@ -102,6 +102,9 @@
     <ClInclude Include="Game\Item\Inventory.h">
       <Filter>Game\Item</Filter>
     </ClInclude>
+    <ClInclude Include="Game\Object\MoveWatch.h">
+      <Filter>Game\Object</Filter>
+    </ClInclude>
     <ClInclude Include="Game\Object\Player.h">
       <Filter>Game\Object</Filter>
     </ClInclude>
@@ -168,6 +171,12 @@
     <ClInclude Include="Session\GameSession.h">
       <Filter>Session</Filter>
     </ClInclude>
+    <ClInclude Include="Session\PlayerClock.h">
+      <Filter>Session</Filter>
+    </ClInclude>
+    <ClInclude Include="Session\RecvLimiter.h">
+      <Filter>Session</Filter>
+    </ClInclude>
     <ClInclude Include="Utils\MathUtils.h">
       <Filter>Utils</Filter>
     </ClInclude>
@@ -227,6 +236,9 @@
     </ClCompile>
     <ClCompile Include="Game\Item\Inventory.cpp">
       <Filter>Game\Item</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Object\MoveWatch.cpp">
+      <Filter>Game\Object</Filter>
     </ClCompile>
     <ClCompile Include="Game\Object\Player.cpp">
       <Filter>Game\Object</Filter>

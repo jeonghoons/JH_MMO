@@ -68,6 +68,7 @@
 ## 패킷 추가
 
 - 새 `CS_*` 패킷은 `Packet/PacketHandler.cpp`에 `Handle_CS_*`를 만들고 `PacketHandler::Init()`에 등록합니다. 보내는 패킷은 같은 폴더 `PacketSerializer`에 `MAKE_SC_*`로 만듭니다.
+- 이동 속도나 이동 잠금에 영향을 주는 새 `CS_*` 패킷에는 `client_time_ms`를 넣고, 핸들러에서 `GameSession::StampPlayerTime`으로 바꿔 Room 잡에 넘깁니다. 빠지면 이동 예산이 보낸 시각과 어긋납니다.
 - 봇이 새 패킷을 받아야 하면 `Server/Tools/DummyClient/Packet/BotPacketHandler.cpp`의 `HandlePacket`, 보내야 하면 `Server/Tools/DummyClient/Bot/BotWorker.cpp`의 `WorkerMain`에 넣습니다.
 - 새 `SC_*` 패킷을 추가하면 `Server/Tests/Integration/lib/movekit.py`의 해석도 함께 고칩니다. 빠지면 시험이 옛 상태를 보고 거짓으로 실패합니다.
 - 개발용 패킷(`CS_DEV_GIVE`·`CS_DEV_MONSTER`)은 `[Debug] DevCommands=true`일 때만 받고(기본 꺼짐), 아니면 `ITEM_RESULT_NOT_ALLOWED`로 거부합니다. 개발용 패킷을 추가하면 같은 검사를 넣습니다. 빠지면 운영 설정에서도 치트가 열립니다.
@@ -79,7 +80,8 @@
 - 드랍과 마을 NPC는 각자 전용 목록(`RoomDrops`·`RoomNpcs`)에 두고 `Room::_objects`와 틱 순회에 넣지 않습니다. 전투와 시야 처리는 `_objects`에서 찾은 대상을 `Character`로 취급하므로, 넣으면 공격·거래 대상이 되고 `Character`로 잘못 캐스팅합니다.
 - 플레이어 위치를 정하는 새 경로는 z를 내비메시 바닥 그대로 넣지 않고 캡슐 중심 높이로 넣습니다. 내비메시에서 얻은 바닥이면 `ServerStandUpCm`을 더하고, 시작 지점·포털 마커의 z는 이미 지면 + 100cm라 그대로 씁니다. 바닥 그대로면 원격 화면에서 캐릭터가 땅에 묻힙니다.
 - 봇은 `MovementTable`을 읽지 않고 `BotMovement.cpp`의 `STAND_UP_CM` 상수를 씁니다. 캡슐 높이나 `ServerStandUpCm`을 바꾸면 이 상수도 함께 바꿉니다. 어긋나면 봇 이동의 높이가 매번 바로잡혀 부하 측정이 달라집니다.
-- Room 이동으로 도착할 때는 보정 순번(`moveGuard.correctionSeq`)을 +1만 하고 이동 예산을 0으로 둡니다. 순번을 0으로 되돌리면 클라이언트 순번과 어긋나 이후 클라이언트 이동이 전부 버려집니다.
+- 서버가 플레이어의 위치를 정하는 새 경로(부활·순간이동·Room 도착)는 `Player::RestartMoveGuard`를 부르고, 올라간 보정 순번을 클라이언트에 보냅니다. 빠지면 옛 자리의 바닥에서 검사해 이후 이동이 모두 거부됩니다. 순번을 0으로 되돌리면 클라이언트 순번과 어긋나 이동이 전부 버려집니다.
+- `moveGuard`와 이동 잠금의 시각은 플레이어 시각([Movement.md](../Docs/Server/Movement.md#보낸-시각))입니다. 서버 시각을 넣을 때는 `Player::ToPlayerTime`으로 옮깁니다. 빠지면 통신이 막혔던 정상 이용자의 이동이 거부됩니다.
 - Room 안 코드는 `GServerConfig.mapName`을 읽지 않고 `Room::GetWorldData()`를 씁니다. `mapName`은 처음 들어가는 레벨일 뿐이라, 시작 레벨과 다른 던전 인스턴스에서 읽으면 다른 레벨의 수치를 쓰게 됩니다.
 - `GameMap`은 마커를 레벨 전체로 보관하므로(포털의 도착 마커는 다른 구역에 있음), 마커를 쓰는 코드에는 `GameMap::InArea(marker.Area)` 검사를 넣습니다. 빠지면 다른 구역 Room의 스폰·NPC·포털·시작 지점이 섞입니다.
 
@@ -182,7 +184,7 @@
 
 - `RoomCombat::CastSkill`에 거부 조건을 추가하면 조용히 `return`하지 말고 `reject(사유)`를 부릅니다. 응답이 없으면 클라이언트가 응답을 기다리는 2초 동안 다음 시전을 보내지 못합니다.
 - 방어력처럼 받는 피해를 줄이는 계산은 모든 피해가 거치는 `Character::OnDamaged` 한 곳에 넣습니다. 다른 곳에 넣으면 즉시 판정·지연 피해·장판·투사체 중 일부만 깎입니다.
-- 조준 상태를 바꾸는 새 경로도 `SetSkillAim`을 거칩니다. 빠지면 이동 예산이 조준 중 속도와 맞지 않습니다.
+- 조준 상태를 바꾸는 새 경로는 클라이언트의 요청이면 `SetSkillAim`, 서버가 끄면 `CancelSkillAim`을 거칩니다. 빠지면 이동 예산이 조준 중 속도와 맞지 않습니다.
 - 새 요청 패킷을 추가하면 사망 중 처리를 조용히 버리기·거부·받기 중 하나로 정합니다. 지금 요청별 처리는 [Combat.md](../Docs/Server/Combat.md#사망과-부활)에 있습니다.
 - 몬스터를 월드에서 빼는 경로를 추가하면 `Room::MonsterIds().Release`를 함께 부릅니다. 빠지면 id가 새고 회귀의 종료 점검이 실패합니다.
 - 스킬 판정은 대상의 `Character::GetBodyRadius()`를 범위에 더합니다. 새 판정 경로를 추가하면 함께 더합니다. 빠지면 몸이 큰 몬스터가 그 판정에서만 맞지 않습니다.

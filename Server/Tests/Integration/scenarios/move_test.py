@@ -324,7 +324,8 @@ def t_height():
 
 
 def table_row(table, key):
-    path = os.path.join(HERE, "..", "..", "..", "..", "Common", "DataTable", table + ".csv")
+    folder = os.environ.get("JH_DATA_DIR") or os.path.join(HERE, "..", "..", "..", "..", "Common", "DataTable")   # 서버와 같은 표를 읽는다
+    path = os.path.join(folder, table + ".csv")
     with open(path, encoding="utf-8-sig", newline="") as f:
         return next(r for r in csv.DictReader(f) if r["Name"] == key)
 
@@ -333,7 +334,7 @@ def t_speed():
     rule = table_row("MovementTable", "1001")
     base = float(table_row("PlayerStatTable", "1001")["MoveSpeed"])   # 이동 속도는 모든 레벨이 같다
     limit = base * float(rule["ServerSpeedTolerance"])
-    head_start = limit * float(rule["ServerMoveBudgetMs"]) / 1000 + float(rule["ServerMoveSlackCm"])
+    head_start = limit * float(rule["ServerMoveBudgetMs"]) / 1000 + base * float(rule["ServerMoveSlackMs"]) / 1000
     # 길이 짧으면 처음 예산만으로 끝까지 가서 구멍이 있어도 통과한다. 시작 지점(4곳, 들어올 때마다 다음 곳)이 포털에서 먼 곳일 때까지 다시 들어온다
     fast, seconds = 1400.0, 2.5
     for _ in range(len(STARTS)):
@@ -367,7 +368,7 @@ def t_speed():
         c.pump(0.5)
         return math.hypot(c.x - x0, c.y - y0), took
 
-    # Windows 타이머 기본 단위(약 15ms)로는 55ms 간격이 흔들려 서버가 50ms 안의 패킷을 버리고, 구멍이 있어도 속도가 나오지 않는다
+    # Windows 타이머 기본 단위(약 15ms)로는 55ms 간격이 흔들려 구멍이 있어도 속도가 나오지 않는다
     ctypes.WinDLL("winmm").timeBeginPeriod(1)
     try:
         # ① 정상 속도는 보정이 없어야 한다. 4~7번째는 막혔다가 밀린 거리가 한 번에 온다

@@ -208,9 +208,9 @@ bool GameMap::LoadMapData(const string& fileName, const string& area)
     return isSuccess;
 }
 
-bool GameMap::CanMove(const Protocol::PositionInfo& from, const Protocol::PositionInfo& to, float edgeToleranceCm, float* outFloorZ) const
+bool GameMap::CanMove(const Protocol::PositionInfo& from, const Protocol::PositionInfo& to, float edgeToleranceCm, NavFloor* floor) const
 {
-    return _navManager->CanMove(from, to, edgeToleranceCm, outFloorZ);
+    return _navManager->CanMove(from, to, edgeToleranceCm, floor);
 }
 
 bool GameMap::IsOutOfBounds(const Protocol::PositionInfo& pos) const

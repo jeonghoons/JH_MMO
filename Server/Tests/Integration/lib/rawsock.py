@@ -42,8 +42,13 @@ def enter_room():
     return packet(CS_ENTER_ROOM, f_int(1, 1))
 
 
+def client_ms():
+    """클라이언트 단조 시계(ms) — CS_MOVE·CS_ATTACK·CS_SKILL_AIM·CS_PING의 client_time_ms. 서버는 두 패킷의 차이만 쓴다"""
+    return int(time.perf_counter() * 1000)
+
+
 def ping():
-    return packet(CS_PING, f_int(1, int(time.time() * 1000)))
+    return packet(CS_PING, f_int(1, int(time.time() * 1000)) + f_int(2, client_ms()))
 
 
 def connect(host="127.0.0.1", port=8888, rcvbuf=None, timeout=5.0):

@@ -397,7 +397,8 @@
 - `CameraZoomInterpSpeed`: 바꾼 거리로 따라가는 보간 속도입니다. 클수록 빠르고 0이면 바로 바뀝니다.
 - `MoveSendIntervalMs`: 움직이는 동안 내 위치를 보내는 주기입니다. 정지 중에는 주기 송신을 하지 않습니다.
 - `MoveSendTurnDeg`: 속도 방향이 마지막 송신 때보다 이 각도를 넘게 바뀌면 주기를 기다리지 않고 바로 보냅니다. 0 = 끔.
-- `RemoteSnapDistCm`: 원격 캐릭터가 이보다 멀면 보간 없이 순간이동합니다.
+- `MoveMinIntervalMs`: 이동 패킷의 최소 전송 간격입니다. 이 간격 안의 전송은 미룹니다.
+- `RemoteSnapMs`: 원격 캐릭터가 이동 스탯으로 이 시간 동안 가는 거리보다 멀면 보간 없이 순간이동합니다.
 - `RemoteTurnInterpSpeed`: 원격 캐릭터가 서버 방향으로 도는 보간 속도입니다. 클수록 빠릅니다.
 - `RemoteExtrapolateMaxMs`: 원격 플레이어를 마지막 패킷 이후 속도로 앞질러 보내는 최대 시간입니다. 몬스터는 상한이 없습니다(서버가 방향이 바뀔 때만 보냄).
 - `RemoteCatchUpSpeedMul`: 원격 캐릭터가 뒤처진 위치를 따라잡는 화면 속도 상한 = 이동 스탯 × 배율. 0 = 상한 없음.
@@ -408,11 +409,12 @@
 ### 서버가 읽는 열
 
 - `ServerSpeedTolerance`: 허용 속도 배율입니다. `MoveSpeed` × 배율까지 인정합니다.
-- `ServerMoveBudgetMs`: 이동 거리 예산을 몇 ms 분량까지 모으는지입니다. 지연으로 몰려 온 패킷을 받아 줍니다.
-- `ServerMoveSlackCm`: 예산을 넘겨 써도 받아 주는 거리입니다. 넘겨 쓴 만큼은 빚으로 남아 이후에 쌓이는 예산으로 갚습니다. 공격 이동 잠금 중에는 0입니다.
-- `ServerMoveLockSlackCm`: 공격 이동 잠금(`SkillTable.MoveLockMs`) 동안 받는 이동 거리 합계의 상한입니다.
+- `ServerMoveBudgetMs`: 이동 거리 예산을 몇 ms 분량까지 모으는지입니다.
+- `ServerMoveSlackMs`: 예산을 넘겨 써도 받아 주는 여유입니다. 이동 스탯으로 이 시간 동안 가는 거리입니다. 넘겨 쓴 만큼은 빚으로 남아 이후에 쌓이는 예산으로 갚습니다. 공격 이동 잠금 중에는 0입니다.
+- `ServerMoveLockSlackMs`: 공격 이동 잠금(`SkillTable.MoveLockMs`) 동안 받는 이동 합계의 상한입니다. 이동 스탯으로 이 시간 동안 가는 거리입니다.
   - 시전 순간 서버가 아는 위치가 마지막 이동 패킷의 위치라서 두는 여유이고, 넘으면 속도 거부와 같이 보정합니다.
-- `ServerMinMoveIntervalMs`(서버·클라이언트): 이보다 잦은 이동 패킷은 서버가 처리하지 않습니다. 클라이언트는 이 간격 안의 전송을 미룹니다.
+- `ServerMaxLateMs`: 이동이 보낸 시각보다 늦게 와도 정상으로 인정하는 시간의 상한입니다. 늘리면 막힌 척해서 한꺼번에 주장할 수 있는 거리도 늘어납니다.
+- `ServerMaxEarlyMs`: 보낸 시각이 도착 간격보다 앞서도 인정하는 상한입니다. 도착 간격의 흔들림을 받아 줍니다.
 - `ServerNavToleranceCm`: 목표가 내비메시 경계 밖으로 수평 이만큼까지는 허용합니다.
   - 크게 하면 얇은 벽을 넘을 수 있으므로, 바꾸면 `NavGenerator --query`의 `move`로 벽 통과를 확인합니다.
 - `ServerStandUpCm`: 서기 높이입니다. 플레이어 z(캡슐 중심) = 내비메시 바닥 + 이 값이고 `BP_Player` 캡슐 반높이와 같습니다.

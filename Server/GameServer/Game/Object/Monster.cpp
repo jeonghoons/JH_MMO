@@ -458,7 +458,7 @@ bool Monster::CastAtTarget(int slot, const std::shared_ptr<Player>& target)
 
 	const float tx = target->GetPosition().x(), ty = target->GetPosition().y();
 	_objectInfo.mutable_position()->set_yaw(XMConvertToDegrees(atan2f(ty - _objectInfo.position().y(), tx - _objectInfo.position().x())));
-	room->GetCombat().CastSkill(static_pointer_cast<Character>(shared_from_this()), slot, target->GetId(), _objectInfo.position().yaw(), tx, ty, 0u);
+	room->GetCombat().CastSkill(static_pointer_cast<Character>(shared_from_this()), slot, target->GetId(), _objectInfo.position().yaw(), tx, ty, 0u, 0LL);
 	// 시전이 받아들여지면 행동 잠금이 걸린다(부르기 전에는 행동 중이 아니었다)
 	return IsActing();
 }

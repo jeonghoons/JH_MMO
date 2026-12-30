@@ -132,6 +132,7 @@ namespace
 		case Protocol::LOGIN_RESULT_BUSY:				return FText::FromString(TEXT("잠시 후 다시 로그인해 주세요."));		// 이전 접속 정리 중 또는 같은 계정 로그인 확인 중(SV1)
 		case Protocol::LOGIN_RESULT_LOCKED:				return FText::FromString(TEXT("비밀번호를 여러 번 틀렸습니다.\n잠시 후 다시 시도해 주세요."));
 		case Protocol::LOGIN_RESULT_INVALID_INPUT:		return FText::FromString(TEXT("아이디 또는 비밀번호 형식이 맞지 않습니다."));
+		case Protocol::LOGIN_RESULT_BANNED:				return FText::FromString(TEXT("이용이 정지된 계정입니다."));
 		default:										return FText::FromString(TEXT("로그인에 실패했습니다."));
 		}
 	}
@@ -311,9 +312,11 @@ void FPacketHandler::Handle_SC_KICK(TSharedPtr<FNetworkSession>& session, Protoc
 	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 	if (NetManager == nullptr) return;
 
-	const FText Message = (pkt.reason() == Protocol::KICK_REASON_DUPLICATE_LOGIN)
-		? FText::FromString(TEXT("다른 곳에서 같은 계정으로 로그인해 접속이 종료되었습니다."))
-		: FText::FromString(TEXT("서버와의 연결이 끊겼습니다."));
+	FText Message = FText::FromString(TEXT("서버와의 연결이 끊겼습니다."));
+	if (pkt.reason() == Protocol::KICK_REASON_DUPLICATE_LOGIN)
+		Message = FText::FromString(TEXT("다른 곳에서 같은 계정으로 로그인해 접속이 종료되었습니다."));
+	else if (pkt.reason() == Protocol::KICK_REASON_ABNORMAL_MOVE)
+		Message = FText::FromString(TEXT("비정상적인 이동이 감지되어 접속이 종료되었습니다."));
 	NetManager->ReturnToLogin(Message);
 }
 

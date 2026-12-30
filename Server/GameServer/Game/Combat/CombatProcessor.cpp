@@ -6,7 +6,7 @@
 #include "Data/ServerData.h"
 #include "Game/World/NavmeshManager.h"
 
-void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_ptr<Character> attacker, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage)
+void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_ptr<Character> attacker, Protocol::PositionInfo origin, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage)
 {
 	if (attacker == nullptr || attacker->GetStat().IsDead()) return;
 
@@ -14,7 +14,6 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 	if (skillData == nullptr) return;
 
 	// 시전 시점에 서버가 확정한 방향으로 판정한다. (히트 딜레이 동안 공격자가 이동/회전해도 판정 방향은 바뀌지 않는다)
-	Protocol::PositionInfo origin = attacker->GetPosition();
 	origin.set_yaw(aimYaw);
 
 	// 지면 장판: 지점에 영역을 만들고 이후 RoomCombat::UpdateZones가 주기적으로 피해를 준다.
@@ -24,10 +23,10 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 		return;
 	}
 
-	// 느린 관통 투사체(SK2, D-278): 지금 위치에서 확정 방향으로 날려 보내고 이후 RoomCombat::UpdateProjectiles가 지나가는 대상마다 피해를 준다.
+	// 느린 관통 투사체(SK2, D-278): 판정 원점에서 확정 방향으로 날려 보내고 이후 RoomCombat::UpdateProjectiles가 지나가는 대상마다 피해를 준다.
 	if (skillData->hitShape == HitShape::Pierce)
 	{
-		room->GetCombat().CreatePierceProjectile(attacker, *skillData, aimYaw, damage);
+		room->GetCombat().CreatePierceProjectile(attacker, origin, *skillData, aimYaw, damage);
 		return;
 	}
 
@@ -42,8 +41,8 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 		auto targetChar = std::static_pointer_cast<Character>(targetObj);
 		if (targetChar->GetStat().IsDead()) return;
 
-		const float dx = targetChar->GetPosition().x() - attacker->GetPosition().x();
-		const float dy = targetChar->GetPosition().y() - attacker->GetPosition().y();
+		const float dx = targetChar->GetPosition().x() - origin.x();
+		const float dy = targetChar->GetPosition().y() - origin.y();
 		const float dist = std::sqrt(dx * dx + dy * dy);
 
 		// 근접(투사체 속도 0): 휘두르는 동안 대상이 사거리 × 1.5 + 몸 반경 밖으로 도망갔으면 빗나간다(D-278).
@@ -88,14 +87,14 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 
 		if (bIsHit)
 		{
-			bool hitRayCast = room->GetNavManager()->RayCast(attacker->GetPosition(), targetChar->GetPosition());
+			bool hitRayCast = room->GetNavManager()->RayCast(origin, targetChar->GetPosition());
 
 			if (hitRayCast)
 			{
 				if (skillData->hitShape == HitShape::Projectile)
 				{
-					float diffX = targetChar->GetPosition().x() - attacker->GetPosition().x();
-					float diffY = targetChar->GetPosition().y() - attacker->GetPosition().y();
+					float diffX = targetChar->GetPosition().x() - origin.x();
+					float diffY = targetChar->GetPosition().y() - origin.y();
 					float distSq = (diffX * diffX) + (diffY * diffY);
 
 					if (distSq < minProjDistSq)

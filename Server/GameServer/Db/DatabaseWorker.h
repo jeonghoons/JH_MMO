@@ -66,6 +66,8 @@ public:
 	// 퀘스트 처치 진행을 저장한다(Q1, D-261). 끝나면 room 잡(RoomQuest::OnQuestSaved)으로 저장한 값과 함께 돌아간다.
 	// 플레이어당 동시에 하나만 보낸다(RoomQuest::RequestQuestSave). 진행 중이 아닌 퀘스트·더 작은 값은 DB가 건너뛴다(성공으로 본다).
 	void SaveQuestProgress(shared_ptr<class Room> room, shared_ptr<class Player> player, int64_t playerUID, QuestProgressList progress);
+	// 추방 기록 한 줄을 남긴다(Player_Kick_Log). 결과를 돌려주지 않는다 — 실패하면 오류 로그만. 부르는 곳은 Player::SaveKickLog.
+	void SaveKickLog(int64_t accountUID, int64_t playerUID, KickLogReason reason, string detail);
 
 private:
 	// DB 큐에 작업을 넣을 때 큐 길이 지표를 올린다(A5.4b — Metrics::DbQueueLen/DbQueueMax).

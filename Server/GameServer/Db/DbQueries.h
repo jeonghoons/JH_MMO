@@ -12,18 +12,24 @@
 namespace DbQueries
 {
 	// 이 서버 코드가 기대하는 스키마 버전 = 마지막 마이그레이션 순번. DB의 Schema_Version과 다르면 서버가 시작하지 않는다.
-	constexpr int DB_SCHEMA_VERSION = 12;
+	constexpr int DB_SCHEMA_VERSION = 13;
 
 	// 결과: 열 1 = 적용된 마지막 마이그레이션 순번(행이 없으면 0). 테이블이 없으면 실행 실패.
 	inline const wchar_t* const SelectSchemaVersion = L"SELECT ISNULL(MAX([Version]), 0) FROM [Schema_Version]";
 
 	// 로그인 1단계 — 인증(SV1, D-372). 파라미터: 1 LoginId
-	// 결과: 계정이 있든 없든 상태 행 1개 — Found(1 = 있음), AccountId, PasswordSalt(16진 32자), PasswordHash(16진 64자), PasswordIter.
+	// 결과: 계정이 있든 없든 상태 행 1개 — Found(1 = 있음), AccountId, PasswordSalt(16진 32자), PasswordHash(16진 64자), PasswordIter,
+	//   Banned(1 = 정지 기간이 남음. 언제까지·왜는 Tools/Account/ban_account.ps1로 본다).
 	//   행을 못 읽으면 조회 오류(SERVER_ERROR), Found 0이면 없는 ID(NO_ACCOUNT)로 구분한다.
 	inline const wchar_t* const SelectAuth = L" \
         SELECT CASE WHEN A.AccountId IS NULL THEN 0 ELSE 1 END, ISNULL(A.AccountId, 0), \
-               ISNULL(A.PasswordSalt, ''), ISNULL(A.PasswordHash, ''), ISNULL(A.PasswordIter, 0) \
+               ISNULL(A.PasswordSalt, ''), ISNULL(A.PasswordHash, ''), ISNULL(A.PasswordIter, 0), \
+               CASE WHEN A.BannedUntil > sysdatetime() THEN 1 ELSE 0 END \
         FROM (SELECT 1 AS One) D LEFT JOIN [User_Account] A ON A.LoginId = ?";
+
+	// 서버가 이용자를 추방한 기록. 파라미터: 1 AccountId, 2 PlayerId, 3 Reason(KickLogReason), 4 Detail
+	inline const wchar_t* const InsertKickLog = L" \
+        INSERT INTO [Player_Kick_Log] ([AccountId], [PlayerId], [Reason], [Detail]) VALUES (?, ?, ?, ?)";
 
 	// 로그인 성공 뒤 반복 횟수가 지금 값(PasswordHash::ITERATIONS)과 다른 계정의 해시를 다시 저장한다(D-374).
 	// 파라미터: 1 PasswordSalt, 2 PasswordHash(16진), 3 PasswordIter(새 값), 4 AccountId, 5 PasswordIter(읽었던 값 — 그사이 바뀌었으면 0행)

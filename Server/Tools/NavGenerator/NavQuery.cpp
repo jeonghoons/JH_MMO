@@ -11,7 +11,8 @@
 //   near <id> <x> <y> <z> <수평 범위> <높이 범위>      가장 가까운 폴리곤 (서버 AdjustPositionToNavMesh = 50 400, CanMove 시작점 = 200 300)
 //   path <id> <x1> <y1> <z1> <x2> <y2> <z2>            서버 FindPath와 같음 (범위 100 200)
 //   route <id> <x1> <y1> <z1> <x2> <y2> <z2>           path와 같고, 꺾임점을 pt 줄로 덧붙임
-//   move <id> <x1> <y1> <z1> <x2> <y2> <z2> <허용 cm>  서버 CanMove와 같음 (범위 200 300, 바닥 높이 outFloorZ 포함 — SV8) — NavmeshManager::CanMove를 고치면 여기도 같이 고친다
+//   move <id> <x1> <y1> <z1> <x2> <y2> <z2> <허용 cm>  서버 CanMove와 같음 (범위 200 300, 바닥 높이 포함 — SV8) — NavmeshManager::CanMove를 고치면 아래 CheckMove도 같이 고친다
+//   chain <id> <허용 cm> <x y z> <x y z> ...            서버가 이어서 받은 이동과 같음: 두 번째 점부터 하나씩, 앞 이동이 닿은 바닥(NavFloor)에서 출발해 검사
 
 namespace
 {
@@ -37,6 +38,92 @@ namespace
 		}
 		fclose(fp);
 		return mesh;
+	}
+
+	struct MoveResult
+	{
+		bool startFound = false;
+		bool ok = false;
+		float t = 0, hitDist = 0;
+		int detour = 0;   // 돌아가는 길 규칙으로 통과했는지
+		float detourLen = -1;   // 돌아가는 길의 길이(-1 = 길을 구하지 못했거나 보지 않음)
+		float floor[3] = { 0, 0, 0 };   // 닿은 바닥 = 서버 NavFloor(Detour 좌표)
+		dtPolyRef poly = 0;
+	};
+
+	// 서버 NavmeshManager::CanMoveFrom과 같은 판정. 좌표는 Detour. sr·ns = 출발하는 바닥, s = 지금 위치
+	MoveResult CheckMoveFrom(dtNavMeshQuery* query, const dtQueryFilter& filter, dtPolyRef sr, const float* ns, const float* s, const float* e, float tol, float slack)
+	{
+		MoveResult r;
+		const float ext[3] = { 200.0f, 300.0f, 200.0f };
+		r.startFound = true;
+
+		// 목표 쪽 질의 높이는 시작점 바닥 ± 300으로 자른다(서버와 같음 — 목표 z는 그대로 믿지 않음)
+		const float ef[3] = { e[0], std::clamp(e[1], ns[1] - ext[1], ns[1] + ext[1]), e[2] };
+		dtVcopy(r.floor, ns);   // 바닥 조회가 실패하면 시작점 바닥(서버와 같음)
+		float hn[3]; dtPolyRef rp[256]; int rn = 0;
+		const dtStatus st = query->raycast(sr, ns, e, &filter, &r.t, hn, rp, &rn, 256);
+		if (dtStatusSucceed(st) && !dtStatusDetail(st, DT_BUFFER_TOO_SMALL) && rn > 0) {
+			if (r.t >= 1.0f) r.ok = true;
+			else {
+				float hp[3]; dtVlerp(hp, ns, e, r.t);
+				const float dx = hp[0] - e[0], dz = hp[2] - e[2];
+				r.hitDist = sqrtf(dx * dx + dz * dz);
+				r.ok = r.hitDist < tol;
+			}
+			float cp[3];
+			if (r.ok && dtStatusSucceed(query->closestPointOnPoly(rp[rn - 1], ef, cp, nullptr))) dtVcopy(r.floor, cp);
+			if (r.ok) r.poly = rp[rn - 1];
+		}
+		if (r.ok) return r;
+
+		// 서버 CanMove의 보완 규칙(D-186)과 같은 내용: 목표가 걷는 영역에서 허용치 안이고 돌아가는 길이 직선 이동 + 허용치 × 2 이하면 통과
+		const float dext[3] = { tol, 300.0f, tol };
+		dtPolyRef dr = 0; float nd[3] = { 0, 0, 0 };
+		query->findNearestPoly(ef, dext, &filter, &dr, nd);
+		if (!dr || (nd[0] - e[0]) * (nd[0] - e[0]) + (nd[2] - e[2]) * (nd[2] - e[2]) > tol * tol) return r;
+		dtPolyRef dp[32]; int dn = 0;
+		const dtStatus ps = query->findPath(sr, dr, ns, nd, &filter, dp, &dn, 32);
+		if (dtStatusFailed(ps) || dtStatusDetail(ps, DT_PARTIAL_RESULT) || dn == 0 || dp[dn - 1] != dr) return r;
+		float cs[16 * 3]; int cn = 0;
+		const dtStatus ss = query->findStraightPath(ns, nd, dp, dn, cs, nullptr, nullptr, &cn, 16);
+		if (dtStatusFailed(ss) || dtStatusDetail(ss, DT_BUFFER_TOO_SMALL) || cn < 2) return r;
+		float len = 0;
+		for (int i = 1; i < cn; ++i) { const float ax = cs[i * 3] - cs[(i - 1) * 3], az = cs[i * 3 + 2] - cs[(i - 1) * 3 + 2]; len += sqrtf(ax * ax + az * az); }
+		r.detourLen = len;
+		const float ex = cs[(cn - 1) * 3] - nd[0], ez = cs[(cn - 1) * 3 + 2] - nd[2];
+		const float mx = e[0] - s[0], mz = e[2] - s[2];
+		if (ex * ex + ez * ez > 1.0f || len > sqrtf(mx * mx + mz * mz) + slack) return r;
+		r.ok = true; r.detour = 1;
+		dtVcopy(r.floor, nd); r.poly = dr;
+		return r;
+	}
+
+	// 서버 NavmeshManager::CanMove와 같은 판정. from = 앞 이동이 닿은 바닥(서버 moveGuard.navFloor), 없으면 s에서 찾는다
+	MoveResult CheckMove(dtNavMeshQuery* query, const dtQueryFilter& filter, const float* s, const float* e, float tol, float slack, const MoveResult* from = nullptr)
+	{
+		const float ext[3] = { 200.0f, 300.0f, 200.0f };
+		dtPolyRef sr = from ? from->poly : 0; float ns[3];
+		if (sr) dtVcopy(ns, from->floor); else query->findNearestPoly(s, ext, &filter, &sr, ns);
+		if (!sr) return MoveResult();
+		const MoveResult first = CheckMoveFrom(query, filter, sr, ns, s, e, tol, slack);
+		if (first.ok) return first;
+
+		// 거부하기 전에, 가까이(허용치 × 2) 이어진 바닥 중 지금 위치에 붙은 곳마다 다시 본다(서버와 같음)
+		dtPolyRef polys[64]; int n = 0; float pts[64][3], dist[64], best = FLT_MAX;
+		query->findPolysAroundCircle(sr, ns, 2.0f * tol, &filter, polys, nullptr, nullptr, &n, 64);
+		for (int i = 0; i < n; ++i) {
+			dist[i] = FLT_MAX;
+			if (dtStatusFailed(query->closestPointOnPoly(polys[i], s, pts[i], nullptr))) continue;
+			dist[i] = dtVdist2D(pts[i], s);
+			best = std::min(best, dist[i]);
+		}
+		for (int i = 0; i < n; ++i) {
+			if (dist[i] > best + 1.0f) continue;
+			const MoveResult r = CheckMoveFrom(query, filter, polys[i], pts[i], s, e, tol, slack);
+			if (r.ok) return r;
+		}
+		return first;
 	}
 }
 
@@ -108,57 +195,30 @@ int RunQueryMode(const std::string& navPath, const std::string& queryPath)
 					std::cout << "pt," << id << "," << i << "," << -sp[i * 3 + 2] << "," << sp[i * 3] << "," << sp[i * 3 + 1] << ",0,0,0" << std::endl;
 		}
 		else if (kind == "move") {
-			// 출력: ok(서버 CanMove 결과), 막힌 비율 t, 막힌 점과 목표의 수평 거리, 돌아가는 길 규칙으로 통과했는지(1), 바닥 높이 z(통과했을 때 — 서버 outFloorZ), 0, 0
+			// 출력: ok(서버 CanMove 결과), 막힌 비율 t, 막힌 점과 목표의 수평 거리, 돌아가는 길 규칙으로 통과했는지(1), 바닥 높이 z(통과했을 때), 0, 0
 			float x1, y1, z1, x2, y2, z2, tol;
 			ss >> x1 >> y1 >> z1 >> x2 >> y2 >> z2 >> tol;
 			float slack = 2.0f * tol;   // 서버 값. 시험용으로 줄 끝에 다른 값을 줄 수 있다
 			{ float v; if (ss >> v) slack = v; }
 			float s[3], e[3]; UeToDetour(x1, y1, z1, s); UeToDetour(x2, y2, z2, e);
-			const float ext[3] = { 200.0f, 300.0f, 200.0f };
-			dtPolyRef sr = 0; float ns[3];
-			query->findNearestPoly(s, ext, &filter, &sr, ns);
-			if (!sr) { std::cout << "move," << id << ",0,-1,-1,0,0,0,0" << std::endl; continue; }
-
-			// 목표 쪽 질의 높이는 시작점 바닥 ± 300으로 자른다(서버와 같음 — 목표 z는 그대로 믿지 않음)
-			const float ef[3] = { e[0], std::clamp(e[1], ns[1] - ext[1], ns[1] + ext[1]), e[2] };
-			float floorZ = ns[1];   // 바닥 조회가 실패하면 시작점 바닥(서버와 같음)
-			float t = 0, hn[3]; dtPolyRef rp[256]; int rn = 0;
-			const dtStatus st = query->raycast(sr, ns, e, &filter, &t, hn, rp, &rn, 256);
-			bool ok = false; float hitDist = 0;
-			if (dtStatusSucceed(st) && !dtStatusDetail(st, DT_BUFFER_TOO_SMALL) && rn > 0) {
-				if (t >= 1.0f) ok = true;
-				else {
-					float hp[3]; dtVlerp(hp, ns, e, t);
-					const float dx = hp[0] - e[0], dz = hp[2] - e[2];
-					hitDist = sqrtf(dx * dx + dz * dz);
-					ok = hitDist < tol;
-				}
-				float cp[3];
-				if (ok && dtStatusSucceed(query->closestPointOnPoly(rp[rn - 1], ef, cp, nullptr))) floorZ = cp[1];
+			const MoveResult r = CheckMove(query, filter, s, e, tol, slack);
+			if (!r.startFound) { std::cout << "move," << id << ",0,-1,-1,0,0,0,0" << std::endl; continue; }
+			std::cout << "move," << id << "," << (r.ok ? 1 : 0) << "," << (r.t > 1.0f ? 1.0f : r.t) << "," << r.hitDist << "," << r.detour << "," << r.floor[1] << ",0,0" << std::endl;
+		}
+		else if (kind == "chain") {
+			// 출력: ok(끝까지 통과), 통과한 이동 수, 마지막 바닥 x, y, z, 마지막에 잰 돌아가는 길의 길이(-1 = 재지 않음), 0
+			float tol, x, y, z;
+			ss >> tol >> x >> y >> z;
+			float from[3]; UeToDetour(x, y, z, from);
+			int passed = 0; bool ok = true; MoveResult last; float len = -1;
+			while (ok && ss >> x >> y >> z) {
+				float e[3]; UeToDetour(x, y, z, e);
+				const MoveResult r = CheckMove(query, filter, from, e, tol, 2.0f * tol, &last);
+				len = r.detourLen;
+				ok = r.ok;
+				if (ok) { ++passed; dtVcopy(from, e); last = r; }
 			}
-			// 서버 CanMove의 보완 규칙(D-186)과 같은 내용: 목표가 걷는 영역에서 허용치 안이고 돌아가는 길이 직선 이동 + 허용치 × 2 이하면 통과
-			int detour = 0;
-			if (!ok) {
-				const float dext[3] = { tol, 300.0f, tol };
-				dtPolyRef dr = 0; float nd[3] = { 0, 0, 0 };
-				query->findNearestPoly(ef, dext, &filter, &dr, nd);
-				if (dr && (nd[0] - e[0]) * (nd[0] - e[0]) + (nd[2] - e[2]) * (nd[2] - e[2]) <= tol * tol) {
-					dtPolyRef dp[32]; int dn = 0;
-					const dtStatus ps = query->findPath(sr, dr, ns, nd, &filter, dp, &dn, 32);
-					if (!dtStatusFailed(ps) && !dtStatusDetail(ps, DT_PARTIAL_RESULT) && dn > 0 && dp[dn - 1] == dr) {
-						float cs[16 * 3]; int cn = 0;
-						const dtStatus ss2 = query->findStraightPath(ns, nd, dp, dn, cs, nullptr, nullptr, &cn, 16);
-						if (!dtStatusFailed(ss2) && !dtStatusDetail(ss2, DT_BUFFER_TOO_SMALL) && cn >= 2) {
-							float len = 0;
-							for (int i = 1; i < cn; ++i) { const float ax = cs[i * 3] - cs[(i - 1) * 3], az = cs[i * 3 + 2] - cs[(i - 1) * 3 + 2]; len += sqrtf(ax * ax + az * az); }
-							const float ex = cs[(cn - 1) * 3] - nd[0], ez = cs[(cn - 1) * 3 + 2] - nd[2];
-							const float mx = e[0] - s[0], mz = e[2] - s[2];
-							if (ex * ex + ez * ez <= 1.0f && len <= sqrtf(mx * mx + mz * mz) + slack) { ok = true; detour = 1; floorZ = nd[1]; }
-						}
-					}
-				}
-			}
-			std::cout << "move," << id << "," << (ok ? 1 : 0) << "," << (t > 1.0f ? 1.0f : t) << "," << hitDist << "," << detour << "," << floorZ << ",0,0" << std::endl;
+			std::cout << "chain," << id << "," << (ok ? 1 : 0) << "," << passed << "," << -last.floor[2] << "," << last.floor[0] << "," << last.floor[1] << "," << len << ",0" << std::endl;
 		}
 	}
 

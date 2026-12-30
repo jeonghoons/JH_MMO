@@ -42,8 +42,8 @@ void SendMove(Bot& b, long long now, float nx, float ny, float yaw, Protocol::Mo
 		if (sp > b.moveSpeed && sp > 0.f) { vx *= b.moveSpeed / sp; vy *= b.moveSpeed / sp; }
 		p->set_v_x(vx); p->set_v_y(vy);
 	}
-	mv.set_force(false);
 	mv.set_correction_seq(b.correctionSeq);
+	mv.set_client_time_ms(ClientTimeMs(now));
 
 	// 오류 테스트: 일부 이동을 잘못된 값으로 바꾼다. 서버는 거부하고 보정(SC_MOVE)을 보내야 한다. 내 위치는 바꾸지 않는다.
 	if (GConfig.chaos && rand() % 100 < 10)

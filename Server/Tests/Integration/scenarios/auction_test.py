@@ -383,7 +383,7 @@ def need_gold(c, amount, others=()):
 # ---- DB 확인 ----
 def db_rows(query):
     """여러 행·여러 열(정수만) — [(v1, v2, ...), ...]"""
-    out = subprocess.run(["sqlcmd", "-S", r".\SQLEXPRESS", "-d", "GameServer", "-E", "-I", "-h", "-1", "-W", "-s", "|", "-Q", "SET NOCOUNT ON; " + query],
+    out = subprocess.run(["sqlcmd", "-S", r".\SQLEXPRESS", "-d", mk.DB_NAME, "-E", "-I", "-h", "-1", "-W", "-s", "|", "-Q", "SET NOCOUNT ON; " + query],
                          capture_output=True, text=True, timeout=60).stdout.strip().splitlines()
     return [tuple(int(v) for v in line.split("|")) for line in out if line.strip()]
 

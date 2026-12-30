@@ -130,8 +130,7 @@ void Player::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> at
 void Player::OnDead(std::shared_ptr<Character> attacker)
 {
 	// 조준 해제는 상태만 바꾼다 — 원격 클라이언트는 SC_DEAD로, 본인 클라이언트는 자기 사망 처리로 끈다(DECISIONS 2026-11-09).
-	if (IsSkillAiming())
-		SetSkillAim(nullptr, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
+	CancelSkillAim();
 	Metrics::PlayerDeaths.fetch_add(1);
 	deadAtMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
 	// 거래 중에 죽으면 거래를 취소한다(A4.1). 확정 중(DB 결과 대기)이면 그대로 둔다 — DB 결과가 권위다.
@@ -159,56 +158,101 @@ int Player::GetReviveDelayMs() const
 	return world ? world->reviveDelaySec * 1000 : 0;
 }
 
+void Player::SaveKickLog(KickLogReason reason, const string& detail) const
+{
+	if (isDummy) return;   // 더미 봇은 모두 한 계정이라 기록이 뜻이 없다
+	GDbWorker->PushDbJob(&DatabaseWorker::SaveKickLog, GetAccountUID(), GetPlayerUID(), reason, detail);
+}
+
+long long Player::ToPlayerTime(long long nowMs)
+{
+	const shared_ptr<GameSession> session = GetSession();
+	return session ? nowMs - session->PlayerTimeOffsetMs() : nowMs;
+}
+
+void Player::ResetMoveBudget(long long nowMs)
+{
+	moveGuard.budgetCm = 0.f;
+	moveGuard.lastAccrueMs = ToPlayerTime(nowMs);
+}
+
+void Player::RestartMoveGuard(long long nowMs)
+{
+	++moveGuard.correctionSeq;
+	ResetMoveBudget(nowMs);
+	moveGuard.navFloor = {};
+	castOrigin.reset();
+}
+
 float Player::GetMoveSpeedLimit(const MovementData& rule) const
 {
 	return _objectInfo.stat().move_speed() * rule.speedTolerance * aim.speedMul;
 }
 
-void Player::AccrueMoveBudget(long long nowMs, const MovementData& rule)
+void Player::AccrueMoveBudget(long long playerMs, const MovementData& rule)
 {
 	const float maxSpeed = GetMoveSpeedLimit(rule);
 	const float budgetCap = maxSpeed * rule.moveBudgetMs / 1000.f;
 	// 이동 잠금 구간(~moveLockUntilMs)의 시간은 예산으로 쌓지 않는다(D-199).
-	const long long from = max(moveGuard.lastAccrueMs, min(nowMs, moveLockUntilMs));
-	moveGuard.budgetCm = min(budgetCap, moveGuard.budgetCm + maxSpeed * (nowMs - from) / 1000.f);
-	moveGuard.lastAccrueMs = nowMs;
+	// 서버가 예산을 다시 시작한 시각(ResetMoveBudget)보다 이른 이동이 올 수 있다 — 그동안은 쌓이지 않고 시각도 되돌리지 않는다.
+	const long long from = max(moveGuard.lastAccrueMs, min(playerMs, moveLockUntilMs));
+	// 서버가 조준을 끄기 전의 시간은 조준 배율로 쌓는다
+	const long long aimedMs = max(0LL, min(playerMs, aim.endedAtMs) - from);
+	const float aimedSpeed = _objectInfo.stat().move_speed() * rule.speedTolerance * aim.endedSpeedMul;
+	const long long restMs = max(0LL, playerMs - from) - aimedMs;
+	moveGuard.budgetCm = min(budgetCap, moveGuard.budgetCm + (aimedSpeed * aimedMs + maxSpeed * restMs) / 1000.f);
+	moveGuard.lastAccrueMs = max(moveGuard.lastAccrueMs, playerMs);
 }
 
-bool Player::CanAffordMove(float distCm, long long nowMs, const MovementData& rule) const
+float Player::GetMoveAllowance(long long playerMs, const MovementData& rule) const
 {
 	// 잠금 중에는 여유가 없다. 빚이 있어도 제자리에서 도는 이동(거리 0)은 받는다.
-	if (IsMoveLocked(nowMs)) return distCm <= max(0.f, moveGuard.budgetCm);
-	return distCm <= moveGuard.budgetCm + rule.moveSlackCm;
+	if (IsMoveLocked(playerMs)) return max(0.f, moveGuard.budgetCm);
+	return moveGuard.budgetCm + SlackCm(rule.moveSlackMs);
 }
 
-void Player::BeginMoveLock(long long nowMs, long long lockMs, const MovementData& rule)
+void Player::BeginMoveLock(long long playerMs, long long lockMs, const MovementData& rule)
 {
+	castOrigin.reset();
 	if (lockMs <= 0) return;
-	AccrueMoveBudget(nowMs, rule);   // 잠그기 전 시간은 평소대로 정산
-	moveLockUntilMs = max(moveLockUntilMs, nowMs + lockMs);
-	moveGuard.budgetCm = min(moveGuard.budgetCm, rule.moveLockSlackCm);
+	castOrigin = GetPosition();
+	AccrueMoveBudget(playerMs, rule);   // 잠그기 전 시간은 평소대로 정산
+	moveLockUntilMs = max(moveLockUntilMs, playerMs + lockMs);
+	moveGuard.budgetCm = min(moveGuard.budgetCm, SlackCm(rule.moveLockSlackMs));
 }
 
-bool Player::SetSkillAim(const SkillData* skill, long long nowMs)
+void Player::SetSkillAim(const SkillData* skill, long long playerMs, long long nowMs)
 {
-	const bool wasAiming = IsSkillAiming();
 	if (const MovementData* rule = DataManager::GetMovementData(PLAYER_MOVEMENT_ID))   // 서버 시작 때 존재를 확인했다
-		AccrueMoveBudget(nowMs, *rule);
-
-	if (skill != nullptr)
+		AccrueMoveBudget(playerMs, *rule);
+	aim.endedAtMs = 0;   // 앞의 시간은 모두 정산했다
+	if (skill == nullptr)
 	{
-		aim.skillId = skill->skillId;
-		aim.speedMul = skill->aimMoveSpeedMul;
-		aim.deadlineMs = nowMs + skill->aimMaxMs;
+		ClearSkillAim();
+		return;
 	}
-	else
-	{
-		aim.skillId = 0;
-		aim.speedMul = 1.f;
-		aim.deadlineMs = 0;
-	}
+	aim.skillId = skill->skillId;
+	aim.speedMul = skill->aimMoveSpeedMul;
+	aim.deadlineMs = nowMs + skill->aimMaxMs;
 	_objectInfo.set_aim_skill_id(aim.skillId);
-	return wasAiming;
+}
+
+void Player::CancelSkillAim()
+{
+	if (IsSkillAiming())
+	{
+		aim.endedSpeedMul = aim.speedMul;
+		aim.endedAtMs = ToPlayerTime(chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
+	}
+	ClearSkillAim();
+}
+
+void Player::ClearSkillAim()
+{
+	aim.skillId = 0;
+	aim.speedMul = 1.f;
+	aim.deadlineMs = 0;
+	_objectInfo.set_aim_skill_id(0);
 }
 
 // 부활 규칙의 HP(= StatComponent::Revive): 최대치 × WorldTable.ReviveHpPercent, 최소 1

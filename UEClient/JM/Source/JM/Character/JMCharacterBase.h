@@ -143,7 +143,7 @@ protected:
 
 	// 원격 캐릭터 이동 동기화 수치(MovementTable 1001, BeginPlay에서 읽음). 여기 값은 테이블이 없을 때의 대비용이다.
 	float RemoteInterpSpeed = 10.f;
-	float RemoteSnapDistCm = 500.f;
+	float RemoteSnapSec = 1.f;   // 이 시간만큼의 이동 거리보다 멀면 순간이동
 	float RemoteExtrapolateMaxSec = 0.3f;
 	double LastNetUpdateTime = 0.0;   // 마지막으로 서버 위치를 받은 시각(월드 시간)
 	float RemoteCatchUpSpeedMul = 0.f;   // 따라잡기 속도 상한 배율(0 = 끔, MC4.1b)

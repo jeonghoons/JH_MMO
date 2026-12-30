@@ -99,6 +99,7 @@
     <ClInclude Include="Game\Object\TownNpc.h" />
     <ClInclude Include="Game\Object\GameObject.h" />
     <ClInclude Include="Game\Object\Monster.h" />
+    <ClInclude Include="Game\Object\MoveWatch.h" />
     <ClInclude Include="Game\Object\Player.h" />
     <ClInclude Include="Game\Object\StatComponent.h" />
     <ClInclude Include="Game\Room\MonsterIdPool.h" />
@@ -121,6 +122,8 @@
     <ClInclude Include="Packet\PacketHandler.h" />
     <ClInclude Include="Packet\PacketSerializer.h" />
     <ClInclude Include="Session\GameSession.h" />
+    <ClInclude Include="Session\PlayerClock.h" />
+    <ClInclude Include="Session\RecvLimiter.h" />
     <ClInclude Include="Utils\MathUtils.h" />
     <ClInclude Include="Utils\Metrics.h" />
     <ClInclude Include="Utils\ServerPaths.h" />
@@ -140,6 +143,7 @@
     <ClCompile Include="Game\Object\Character.cpp" />
     <ClCompile Include="Game\Object\GameObject.cpp" />
     <ClCompile Include="Game\Object\Monster.cpp" />
+    <ClCompile Include="Game\Object\MoveWatch.cpp" />
     <ClCompile Include="Game\Object\Player.cpp" />
     <ClCompile Include="Game\Room\Room.cpp" />
     <ClCompile Include="Game\Room\RoomCombat.cpp" />

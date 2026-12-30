@@ -674,7 +674,7 @@ void RoomItems::ApplyEquipResult(ItemOpContext& ctx)
 
 	// 무기가 바뀌면 조준 중인 스킬도 바뀌므로 조준을 해제한다. 상태만 바꾼다 — 원격은 SC_CHANGE_EQUIP으로, 본인은 자기 무기 교체 처리로 끈다.
 	if (part == Protocol::EQUIP_PART_WEAPON && player->IsSkillAiming())
-		player->SetSkillAim(nullptr, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
+		player->CancelSkillAim();
 
 	player->SetEquippedItem(part, op.itemId);
 	const bool offhandCleared = op.offhandDbId != 0;

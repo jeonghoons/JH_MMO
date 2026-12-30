@@ -1,6 +1,7 @@
 #include "NetworkWorker.h"
 #include "JMLog.h"
 #include "NetworkSession.h"
+#include "JMNetworkManager.h"
 #include "Sockets.h"
 #include "SendBuffer.h"
 #include "Protocol/JMProtocol.h"
@@ -171,7 +172,8 @@ uint32 FSendWorker::Run()
 	// 하트비트(A5.0, D-220 → DG3c-2에서 게임 스레드 Tick에서 이 스레드로 옮김): 게임 스레드가 맵을 읽느라 멈춰도(레벨 전환)
 	// 서버의 유휴 타임아웃에 걸리지 않게 여기서 보낸다. 송신 큐는 생산자 하나(게임 스레드)·소비자 하나(이 스레드) 구조라
 	// 큐에 넣지 않고 패킷 사이에 직접 보낸다(패킷 하나를 끝까지 보낸 뒤에만 끼어들므로 스트림이 섞이지 않는다).
-	double LastHeartbeatSec = FPlatformTime::Seconds();
+	// 첫 핑은 바로 보낸다. 서버가 이 핑의 시각으로 플레이어 시각을 맞추므로, 늦으면 첫 이동부터 네트워크가 막혔을 때 막힌 줄 모른다.
+	double LastHeartbeatSec = FPlatformTime::Seconds() - HeartbeatIntervalSec;
 
 	while (bRunning)
 	{
@@ -186,6 +188,7 @@ uint32 FSendWorker::Run()
 				LastHeartbeatSec = Now;
 				Protocol::CS_PING_PACKET Ping;
 				Ping.set_client_time(FDateTime::UtcNow().ToUnixTimestamp() * 1000);
+				Ping.set_client_time_ms(UJMNetworkManager::ClientTimeMs());
 				if (SendPacket(FSendBuffer::MakeSendBuffer(Ping, Protocol::CS_PING)) == false)
 				{
 					if (bRunning)

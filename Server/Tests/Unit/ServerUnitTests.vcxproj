@@ -98,7 +98,9 @@
     <ClCompile Include="ListenerTest.cpp" />
     <ClCompile Include="MoveBudgetTest.cpp" />
     <ClCompile Include="MoveHeightTest.cpp" />
+    <ClCompile Include="MoveWatchTest.cpp" />
     <ClCompile Include="PasswordHashTest.cpp" />
+    <ClCompile Include="PlayerClockTest.cpp" />
     <ClCompile Include="RecvBufferTest.cpp" />
   </ItemGroup>
   <ItemGroup>

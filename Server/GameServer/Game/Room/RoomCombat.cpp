@@ -13,7 +13,7 @@
 #include "Db/DatabaseWorker.h"
 #include "Game/Auction/AuctionService.h"
 
-void RoomCombat::PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq)
+void RoomCombat::PlayerSkillAim(shared_ptr<Player> player, int slot, bool active, uint32_t seq, long long playerMs)
 {
 	if (player == nullptr || !_room.IsInRoom(player)) return;
 	if (player->roomMove.transfer) return;   // Room 이동 표시 중(DG3b)
@@ -25,7 +25,7 @@ void RoomCombat::PlayerSkillAim(shared_ptr<Player> player, int slot, bool active
 	if (!active)
 	{
 		if (!player->IsSkillAiming()) return;
-		player->SetSkillAim(nullptr, nowMs);
+		player->SetSkillAim(nullptr, playerMs, nowMs);
 		Metrics::AimOff.fetch_add(1);
 		_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), 0, false, 0));
 		return;
@@ -48,7 +48,7 @@ void RoomCombat::PlayerSkillAim(shared_ptr<Player> player, int slot, bool active
 		// 서버도 함께 해제하고 다른 사람에게 알린다.
 		if (player->IsSkillAiming())
 		{
-			player->SetSkillAim(nullptr, nowMs);
+			player->SetSkillAim(nullptr, playerMs, nowMs);
 			_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), 0, false, 0));
 		}
 		if (shared_ptr<Session> session = player->GetSession())
@@ -57,7 +57,7 @@ void RoomCombat::PlayerSkillAim(shared_ptr<Player> player, int slot, bool active
 	}
 
 	player->aim.onCooldown.Reset(rule->aimMinIntervalMs);
-	player->SetSkillAim(skill, nowMs);
+	player->SetSkillAim(skill, playerMs, nowMs);
 	Metrics::AimOn.fetch_add(1);
 	_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(player->GetId(), skill->skillId, true, 0), true);
 }
@@ -68,7 +68,7 @@ void RoomCombat::UpdateAims(long long nowMs)
 	{
 		if (!player->IsSkillAiming() || nowMs < player->aim.deadlineMs) continue;
 
-		player->SetSkillAim(nullptr, nowMs);
+		player->CancelSkillAim();
 		Metrics::AimTimeout.fetch_add(1);
 		_room.BroadcastAOI(static_pointer_cast<Character>(player), PacketSerializer::MAKE_SC_SKILL_AIM(id, 0, false, 0));
 		if (shared_ptr<Session> session = player->GetSession())
@@ -76,7 +76,7 @@ void RoomCombat::UpdateAims(long long nowMs)
 	}
 }
 
-void RoomCombat::CastSkill(shared_ptr<Character> caster, int slot, int targetId, float aimYaw, float aimX, float aimY, uint32_t seq)
+void RoomCombat::CastSkill(shared_ptr<Character> caster, int slot, int targetId, float aimYaw, float aimX, float aimY, uint32_t seq, long long playerMs)
 {
 	if (caster == nullptr) return;
 	if (_room.GetGameObject(caster->GetId()) == nullptr) return;   // 이 방에 없는 시전자
@@ -102,7 +102,7 @@ void RoomCombat::CastSkill(shared_ptr<Character> caster, int slot, int targetId,
 		shared_ptr<Player> player = static_pointer_cast<Player>(caster);
 		if (player->IsSkillAiming())
 		{
-			player->SetSkillAim(nullptr, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
+			player->SetSkillAim(nullptr, playerMs, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
 			Metrics::AimCastClear.fetch_add(1);
 			aimNotice.pending = true;
 		}
@@ -195,10 +195,10 @@ void RoomCombat::CastSkill(shared_ptr<Character> caster, int slot, int targetId,
 
 	// 여기부터 시전이 확정된다. 조준 해제는 SC_PLAYER_ATTACK이 알린다.
 	aimNotice.pending = false;
-	CommitCast(caster, *skill, check.actionCarryMs, check.cooldownCarryMs, targetId, yaw, ax, ay, seq);
+	CommitCast(caster, *skill, check.actionCarryMs, check.cooldownCarryMs, targetId, yaw, ax, ay, seq, playerMs);
 }
 
-void RoomCombat::CommitCast(shared_ptr<Character> caster, const SkillData& skillRef, long long actionCarryMs, long long cooldownCarryMs, int targetId, float yaw, float ax, float ay, uint32_t seq)
+void RoomCombat::CommitCast(shared_ptr<Character> caster, const SkillData& skillRef, long long actionCarryMs, long long cooldownCarryMs, int targetId, float yaw, float ax, float ay, uint32_t seq, long long playerMs)
 {
 	const SkillData* skill = &skillRef;
 	const bool casterIsPlayer = (caster->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER);
@@ -208,9 +208,9 @@ void RoomCombat::CommitCast(shared_ptr<Character> caster, const SkillData& skill
 	{
 		Metrics::AttackAccepted.fetch_add(1);
 		if (actionCarryMs > 0 || cooldownCarryMs > 0) Metrics::AttackEarlyAccepted.fetch_add(1);
-		// 이동 잠금(D-199): 휘두르기가 끝날 때까지 이동을 받지 않는다. 판정 원점(판정 시점의 시전자 위치)이 시전한 자리에 머문다.
+		// 이동 잠금(D-199): 휘두르기가 끝날 때까지 이동을 받지 않는다. 보낸 시각부터 재므로 뒤늦게 온 이동도 시전 앞뒤가 맞게 판정된다. 판정 원점(castOrigin)이 시전한 자리에 머문다.
 		if (const MovementData* rule = DataManager::GetMovementData(PLAYER_MOVEMENT_ID))
-			static_pointer_cast<Player>(caster)->BeginMoveLock(chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count(), timing.moveLockMs, *rule);
+			static_pointer_cast<Player>(caster)->BeginMoveLock(playerMs, timing.moveLockMs, *rule);
 	}
 
 	// 느린 관통 투사체는 지면 목표가 없으므로 aim 지점 자리에 벽·지형에 막혀 멈추는 끝점을 싣는다(FP1 — 클라이언트 화살이 같은 곳에서 멈춤).
@@ -257,7 +257,10 @@ void RoomCombat::ExecuteSkillHit(int attackerId, int skillId, int targetId, floa
 
 	auto attackerChar = std::static_pointer_cast<Character>(attackerObj);
 
-	CombatProcessor::ProcessSkillHit(_room.shared_from_this(), attackerChar, skillId, targetId, aimYaw, aimX, aimY, damage);
+	Protocol::PositionInfo origin = attackerChar->GetPosition();
+	if (attackerChar->GetType() == Protocol::ObjectType::OBJECT_TYPE_PLAYER)
+		origin = static_pointer_cast<Player>(attackerChar)->castOrigin.value_or(origin);
+	CombatProcessor::ProcessSkillHit(_room.shared_from_this(), attackerChar, origin, skillId, targetId, aimYaw, aimX, aimY, damage);
 }
 
 MonsterTelegraph RoomCombat::BuildTelegraph(const shared_ptr<Character>& caster, const SkillData& skill, float yaw, float ax, float ay)
@@ -478,14 +481,13 @@ float RoomCombat::ComputePierceRange(const Protocol::PositionInfo& start, float 
 	return maxDist;
 }
 
-void RoomCombat::CreatePierceProjectile(shared_ptr<Character> attacker, const SkillData& skill, float yawDeg, int damage)
+void RoomCombat::CreatePierceProjectile(shared_ptr<Character> attacker, const Protocol::PositionInfo& start, const SkillData& skill, float yawDeg, int damage)
 {
 	if (_room._closed.load() || attacker == nullptr) return;
 
 	SkillProjectile proj;
 	proj.attackerId = attacker->GetId();
 	proj.skillId = skill.skillId;
-	const Protocol::PositionInfo& start = attacker->GetPosition();
 	const float yawRad = yawDeg * MathUtils::PI / 180.0f;
 	proj.dirX = std::cos(yawRad);
 	proj.dirY = std::sin(yawRad);

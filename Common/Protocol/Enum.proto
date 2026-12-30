@@ -382,6 +382,7 @@ enum LoginResult {
     LOGIN_RESULT_BUSY = 6;              // 같은 캐릭터의 이전 접속 정리를 기다리다 시간 초과, 또는 더 늦은 로그인에 밀림 (A2.7), 같은 계정의 비밀번호 확인이 진행 중 (SV1) — 잠시 후 다시 시도
     LOGIN_RESULT_LOCKED = 7;            // 비밀번호를 연속으로 틀려 잠시 잠김 (SV1, AccountTable.LoginFailLimit·LoginLockSec)
     LOGIN_RESULT_INVALID_INPUT = 8;     // ID·비밀번호가 입력 규칙(AccountTable 길이, 허용 문자)을 어김 (SV1)
+    LOGIN_RESULT_BANNED = 9;            // 정지된 계정 (User_Account.BannedUntil). 비밀번호가 맞은 뒤에만 알린다
 }
 
 // SC_MONSTER_ATTACK_PACKET.telegraph_shape — 경고 장판 모양 (보스 전투, D-338)
@@ -395,4 +396,5 @@ enum TelegraphShape {
 enum KickReason {
     KICK_REASON_NONE = 0;
     KICK_REASON_DUPLICATE_LOGIN = 1;    // 같은 캐릭터로 다른 연결이 로그인함 (A2.7, D-158)
+    KICK_REASON_ABNORMAL_MOVE = 2;      // 잘못된 이동이 되풀이됨 (MoveWatch)
 }

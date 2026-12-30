@@ -305,12 +305,12 @@ void UJMNetworkManager::SendEnterRoom()
 	}
 }
 
-void UJMNetworkManager::SendMove(const Protocol::PositionInfo& PosInfo, bool bForce, uint32 CorrectionSeq)
+void UJMNetworkManager::SendMove(const Protocol::PositionInfo& PosInfo, uint32 CorrectionSeq)
 {
 	Protocol::CS_MOVE_PACKET pkt;
 	pkt.mutable_pos_info()->CopyFrom(PosInfo);
-	pkt.set_force(bForce);
 	pkt.set_correction_seq(CorrectionSeq);
+	pkt.set_client_time_ms(ClientTimeMs());
 	SendProtocol(*this, pkt, Protocol::CS_MOVE);
 }
 
@@ -323,6 +323,7 @@ void UJMNetworkManager::SendAttack(int32 SkillSlot, int32 TargetId, float AimYaw
 	pkt.set_aim_x(AimX);
 	pkt.set_aim_y(AimY);
 	pkt.set_seq(Seq);
+	pkt.set_client_time_ms(ClientTimeMs());
 	SendProtocol(*this, pkt, Protocol::CS_ATTACK);
 }
 
@@ -534,6 +535,7 @@ void UJMNetworkManager::SendSkillAim(int32 Slot, bool bActive, uint32 Seq)
 	pkt.set_slot(Slot);
 	pkt.set_active(bActive);
 	pkt.set_seq(Seq);
+	pkt.set_client_time_ms(ClientTimeMs());
 	SendProtocol(*this, pkt, Protocol::CS_SKILL_AIM);
 }
 

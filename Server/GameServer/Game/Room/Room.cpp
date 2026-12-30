@@ -241,10 +241,12 @@ void Room::Update(long long elapsedTime)
 	ReserveJob(100, &Room::Update, currentTick);
 
 	float dt = (currentTick - elapsedTime) / 1000.f;
+	_lastTickMs = currentTick;
 	// 예정 간격(100ms)보다 얼마나 늦게 틱이 돌았는지 기록한다. 첫 틱(InitRoom에서 직접 호출)은 제외한다.
 	if (elapsedTime != currentTick)
 	{
 		const long long lateUs = max<long long>(0, (currentTick - elapsedTime - 100) * 1000);
+		_lastTickLateMs = lateUs / 1000;
 		Metrics::TickLate.Add(lateUs);
 		Metrics::TickLateByKind[static_cast<int>(_info.kind)].Add(lateUs);
 
@@ -357,16 +359,17 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 	player->roomMove = {};
 
 	// 이동 검증 상태: 예산 0에서 시작해 시간이 지나면 모인다.
+	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
 	player->moveGuard = {};
-	player->moveGuard.lastAccrueMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
+	player->ResetMoveBudget(nowMs);
 	// 조준 상태도 새로 시작한다(seq는 클라이언트 값이라 그대로 둔다).
-	player->SetSkillAim(nullptr, player->moveGuard.lastAccrueMs);
+	player->CancelSkillAim();
 	player->deadAtMs = 0;
 	player->portalCooldown.Reset(0);
 
 	// 주기 저장 시각(A2.5): 입장 시각 + 간격에 id로 흩어 같은 틱에 몰리지 않게 한다.
 	const long long saveIntervalMs = static_cast<long long>(GServerConfig.playerSaveIntervalSec) * 1000;
-	player->nextProgressSaveMs = player->moveGuard.lastAccrueMs + saveIntervalMs + (player->GetId() % GServerConfig.playerSaveIntervalSec) * 1000LL;
+	player->nextProgressSaveMs = nowMs + saveIntervalMs + (player->GetId() % GServerConfig.playerSaveIntervalSec) * 1000LL;
 	player->progressSaveRetries = 0;
 
 	LOG_DEBUG("Room", "Client[{}] Enter Room", player->GetId());
@@ -491,8 +494,7 @@ void Room::PlayerLeaveRoom(shared_ptr<Player> player)
 	player->npcView.clear();
 
 	// 조준 중이었다면 상태만 지운다(SC_REMOVE_OBJECT로 다른 사람의 표시는 사라진다).
-	if (player->IsSkillAiming())
-		player->SetSkillAim(nullptr, chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count());
+	player->CancelSkillAim();
 
 	// 나갈 때의 진행 상황을 저장한다(A2.5). 진행 중인 저장이 있으면 OnProgressSaved가 이어서 최신 값으로 저장한다.
 	GetSaves().RequestProgressSave(player);
@@ -524,7 +526,7 @@ void Room::SetPlayerParty(shared_ptr<Player> player, int partyId, uint32_t seq)
 	LOG_DEBUG("Party", "Player[{}] partyId={} (Room {})", player->GetId(), partyId, _info.roomId);
 }
 
-void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position, uint32_t correctionSeq)
+void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position, uint32_t correctionSeq, long long playerMs)
 {
 	++_movesSinceTick;   // 받은 이동 작업 수(버리는 것 포함 — 큐를 차지한 작업 수를 본다, A5.4a)
 	if (false == IsInRoom(player))
@@ -532,6 +534,9 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 	// Room 이동 표시 중의 요청은 버린다(DG3b). 도착하면 SC_ROOM_CHANGE의 위치·보정 순번으로 다시 맞춰진다.
 	if (player->roomMove.transfer)
 		return;
+
+	const shared_ptr<GameSession> session = player->GetSession();
+	if (session == nullptr || session->IsKicking()) return;   // 끊기를 기다리는 중 — 큐에 남은 이동을 더 받지 않는다
 
 	// 사망 중 이동은 조용히 버린다(A2.4, D-149). 보정을 보내지 않는다 — 클라이언트도 입력을 막고, 부활 때 SC_REVIVE로 위치를 맞춘다.
 	if (player->GetStat().IsDead())
@@ -550,62 +555,54 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 	}
 
 	const MovementData* rule = DataManager::GetMovementData(PLAYER_MOVEMENT_ID);   // 서버 시작 때 존재를 확인했다
-	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
-
-	// 2) 너무 잦은 이동 패킷은 처리하지 않는다(내비메시 검사 비용 보호). 다음 패킷이 그만큼의 거리를 함께 가져온다.
-	if (nowMs - guard.lastRecvMs < rule->minMoveIntervalMs)
-	{
-		Metrics::MoveDroppedRate.fetch_add(1);
-		return;
-	}
-	guard.lastRecvMs = nowMs;
-
 	const Protocol::PositionInfo currentPos = player->GetPosition();
 
 	// 이동을 거부하고 본인에게 서버 위치를 보낸다. 클라이언트는 그 위치로 돌아가고 이후 이동에 새 순번을 싣는다.
-	auto reject = [&]() {
+	auto reject = [&](MoveOffense kind, float distCm, float allowedCm) {
 		++guard.correctionSeq;
-		if (shared_ptr<Session> session = player->GetSession())
-			session->Send(PacketSerializer::MAKE_SC_MOVE_OBJECT(player, guard.correctionSeq));
+		session->Send(PacketSerializer::MAKE_SC_MOVE_OBJECT(player, guard.correctionSeq));
+		ReportMoveOffense(player, kind, position, distCm, allowedCm);
 	};
 
-	// 3) 숫자가 아닌 값
+	// 2) 숫자가 아닌 값
 	if (!std::isfinite(position.x()) || !std::isfinite(position.y()) || !std::isfinite(position.z()) || !std::isfinite(position.yaw()) ||
 		!std::isfinite(position.v_x()) || !std::isfinite(position.v_y()) || !std::isfinite(position.v_z()))
 	{
 		Metrics::MoveRejectInvalid.fetch_add(1);
-		reject();
+		reject(MoveOffense::Invalid, 0.f, 0.f);
 		return;
 	}
 
-	// 4) 속도: 경과 시간 × 이동 속도 × 허용 배율만큼 예산이 모이고(상한 = BudgetMs 분량), 이동 거리만큼 쓴다.
-	//    지연으로 패킷이 몰려 와도 평균 속도가 맞으면 통과한다. 여유(ServerMoveSlackCm)로 더 간 거리는 빚으로 남아 이후 시간으로 갚는다.
+	// 3) 속도: 보낸 시각의 간격 × 이동 속도 × 허용 배율만큼 예산이 모이고(상한 = BudgetMs 분량), 이동 거리만큼 쓴다.
+	//    막혔다가 몰려 와도 보낸 간격으로 재므로 통과한다(ServerMaxLateMs까지). 여유(ServerMoveSlackMs 분량)로 더 간 거리는 빚으로 남아 이후 시간으로 갚는다.
 	//    스킬 조준 중이면 속도 상한에 AimMoveSpeedMul이 곱해진다(MC4.2d-1).
-	player->AccrueMoveBudget(nowMs, *rule);
+	player->AccrueMoveBudget(playerMs, *rule);
 	const float maxSpeed = player->GetMoveSpeedLimit(*rule);
 
 	const float dx = position.x() - currentPos.x(), dy = position.y() - currentPos.y();
 	const float dist = sqrtf(dx * dx + dy * dy);
-	// 이동 잠금 중에는 여유(ServerMoveSlackCm)를 주지 않는다. 잠금 시작 때 남긴 예산(ServerMoveLockSlackCm)이 전부다.
-	if (!player->CanAffordMove(dist, nowMs, *rule))
+	// 이동 잠금 중에는 여유를 주지 않는다. 잠금 시작 때 남긴 예산(ServerMoveLockSlackMs 분량)이 전부다.
+	if (!player->CanAffordMove(dist, playerMs, *rule))
 	{
-		Metrics::MoveRejectSpeed.fetch_add(1);
-		reject();
+		const bool locked = player->IsMoveLocked(playerMs);
+		(locked ? Metrics::MoveRejectLock : Metrics::MoveRejectSpeed).fetch_add(1);
+		reject(locked ? MoveOffense::Lock : MoveOffense::Speed, dist, player->GetMoveAllowance(playerMs, *rule));
 		return;
 	}
 
-	// 5) 지형: 현재 위치에서 목표까지 내비메시 위로 막힘 없이 갈 수 있어야 한다(경계 밖 ServerNavToleranceCm까지 허용).
+	// 4) 지형: 마지막으로 통과한 바닥에서 목표까지 내비메시 위로 막힘 없이 갈 수 있어야 한다(경계 밖 ServerNavToleranceCm까지 허용).
+	//    현재 위치에서 바닥을 다시 찾으면, 허용치로 벽 안에 들어간 다음 이동이 벽 건너편 바닥에서 출발해 얇은 벽을 두 번에 나눠 통과한다.
 	if (dist > 0.f)
 	{
-		float floorZ = 0.f;
-		if (!_gameMap.CanMove(currentPos, position, rule->navToleranceCm, &floorZ))
+		if (!_gameMap.CanMove(currentPos, position, rule->navToleranceCm, &guard.navFloor))
 		{
 			Metrics::MoveRejectNav.fetch_add(1);
-			reject();
+			reject(MoveOffense::Terrain, dist, player->GetMoveAllowance(playerMs, *rule));
 			return;
 		}
+		const float floorZ = guard.navFloor.pos.z();
 
-		// 6) 높이(SV8, D-377): 서기 높이(바닥 + ServerStandUpCm)에서 ServerHeightToleranceCm 넘게 어긋난 z는 조용히 서기 높이로 바로잡는다.
+		// 5) 높이(SV8, D-377): 서기 높이(바닥 + ServerStandUpCm)에서 ServerHeightToleranceCm 넘게 어긋난 z는 조용히 서기 높이로 바로잡는다.
 		//    보정은 보내지 않는다 — 실제 지면과 내비메시가 크게 다른 곳에서 정직한 클라이언트가 끌림을 반복하지 않게. 서버 판정은 x·y만 본다.
 		//    차이는 double로 재고 지표에 넣기 전에 자른다(유한한 float라도 long long을 넘을 수 있다).
 		const double diff = std::fabs(static_cast<double>(position.z()) - (floorZ + rule->standUpCm));
@@ -639,6 +636,7 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 	position.set_v_z(std::clamp(position.v_z(), -maxSpeed, maxSpeed));
 
 	player->SetPosition(position);
+	if (player->IsMoveLocked(playerMs)) player->castOrigin = position;   // 시전 직전에 멈춘 자리를 뒤늦게 알려 온 것
 
 	QueueMove(static_pointer_cast<Character>(player));   // 다른 사람에게는 이동 묶음으로(P2, D-307)
 
@@ -652,6 +650,70 @@ void Room::PlayerMove(shared_ptr<Player> player, Protocol::PositionInfo position
 	GetNpcs().UpdateNpcView(player);
 
 	GetTrade().CheckRangeAfterMove(player);
+}
+
+void Room::ReportMoveOffense(const shared_ptr<Player>& player, MoveOffense kind, const Protocol::PositionInfo& to, float distCm, float allowedCm)
+{
+	MoveWatch::Rule rule;
+	rule.scores = { GServerConfig.moveScoreSpeed, GServerConfig.moveScoreLock, GServerConfig.moveScoreTerrain, GServerConfig.moveScoreInvalid };   // MoveOffense 순서
+	rule.decayPerSec = GServerConfig.moveScoreDecayPerSec;
+	rule.suspectScore = GServerConfig.moveSuspectScore;
+	rule.kickScore = GServerConfig.moveKickScore;
+	rule.logsPerSec = 5;
+
+	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
+	// 지금까지 다음 틱이 돌지 못했으면 그만큼도 밀린 것으로 본다.
+	const long long tickLateMs = max(_lastTickLateMs, nowMs - _lastTickMs - 100);
+	const bool countScore = tickLateMs <= GServerConfig.moveScoreMaxTickLateMs;
+	const MoveWatch::Report report = player->moveWatch.Add(kind, nowMs, countScore, rule);
+
+	const Protocol::PositionInfo& from = player->GetPosition();
+	if (report.writeLog)
+		LOG_INFO("MoveWatch", "이동 거부 account={} player={} room={} kind={} ({:.0f},{:.0f},{:.0f}) -> ({:.0f},{:.0f},{:.0f}) dist={:.0f} allowed={:.0f} score={:.0f}{} skipped={}",
+			player->GetAccountUID(), player->GetPlayerUID(), _info.roomId, MoveOffenseName(kind), from.x(), from.y(), from.z(), to.x(), to.y(), to.z(),
+			distCm, allowedCm, player->moveWatch.Score(), countScore ? "" : "(틱이 밀려 올리지 않음)", report.skippedLogs);
+	if (report.becameSuspect)
+	{
+		Metrics::MoveSuspects.fetch_add(1);
+		LOG_WARN("MoveWatch", "의심: account={} player={} score={:.0f} ({})", player->GetAccountUID(), player->GetPlayerUID(), player->moveWatch.Score(), player->moveWatch.Summary());
+	}
+	if (report.reachedKick)
+	{
+		LOG_WARN("MoveWatch", "추방 기준에 닿음: account={} player={} score={:.0f} ({}){}", player->GetAccountUID(), player->GetPlayerUID(), player->moveWatch.Score(), player->moveWatch.Summary(),
+			GServerConfig.moveKick ? "" : " — MoveKick=false라 기록만");
+		if (GServerConfig.moveKick)
+			KickPlayer(player, Protocol::KICK_REASON_ABNORMAL_MOVE, KickLogReason::AbnormalMove, player->moveWatch.Summary());
+	}
+}
+
+void Room::KickPlayer(const shared_ptr<Player>& player, Protocol::KickReason reason, KickLogReason logReason, const string& detail)
+{
+	const shared_ptr<GameSession> session = player->GetSession();
+	if (session == nullptr || false == session->IsConnected() || false == session->BeginKick()) return;
+
+	Metrics::MoveKicks.fetch_add(1);
+	player->SaveKickLog(logReason, detail);
+	GetTrade().CancelTradeOf(player, Protocol::TRADE_RESULT_DISCONNECTED);   // 끊기 전에 큐에 남은 거래 확정이 실행되지 않게
+
+	Protocol::SC_KICK_PACKET kick;
+	kick.set_reason(reason);
+	session->Send(PacketSerializer::MakeSendBuffer(kick, Protocol::SC_KICK));
+	// 바로 끊으면 아직 보내지 않은 알림이 버려진다. 클라이언트는 알림을 받으면 스스로 연결을 닫는다.
+	constexpr long long KICK_WAIT_MS = 1000, FIRST_CHECK_MS = 200;
+	const long long deadlineMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count() + KICK_WAIT_MS;
+	ReserveJobAlways(static_cast<DWORD>(FIRST_CHECK_MS), &Room::FinishKick, session, deadlineMs);
+}
+
+void Room::FinishKick(shared_ptr<GameSession> session, long long deadlineMs)
+{
+	if (false == session->IsConnected()) return;
+	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
+	if (session->HasPendingSend() && nowMs < deadlineMs)
+	{
+		ReserveJobAlways(50, &Room::FinishKick, session, deadlineMs);
+		return;
+	}
+	session->ForceClose(L"Kick: abnormal move");
 }
 
 void Room::PlayerPing(shared_ptr<Player> player, long long clientTime)

@@ -799,8 +799,8 @@ bool DataManager::LoadMovementTable(const fs::path& dir)
 {
 	std::string err;
 
-	// MovementTable: Name(=movementId), ServerSpeedTolerance, ServerMoveBudgetMs, ServerMoveSlackCm, ServerMinMoveIntervalMs, ServerNavToleranceCm,
-	// ServerWeaponSwapLockMs, ServerEquipMinIntervalMs, ServerAimMinIntervalMs, ServerMoveLockSlackCm, ServerStandUpCm, ServerHeightToleranceCm
+	// MovementTable: Name(=movementId), ServerSpeedTolerance, ServerMoveBudgetMs, ServerMoveSlackMs, ServerMaxLateMs, ServerMaxEarlyMs, ServerNavToleranceCm,
+	// ServerWeaponSwapLockMs, ServerEquipMinIntervalMs, ServerAimMinIntervalMs, ServerMoveLockSlackMs, ServerStandUpCm, ServerHeightToleranceCm
 	// (나머지 열은 클라이언트 전용이라 읽지 않는다)
 	CsvFile movement;
 	if (!movement.Load((dir / "MovementTable.csv").string(), err)) { LOG_ERROR("Data", "{}", err); return false; }
@@ -809,23 +809,23 @@ bool DataManager::LoadMovementTable(const fs::path& dir)
 	{
 		MovementData d{};
 		if (!row.GetInt("Name", d.id, err) || !row.GetFloat("ServerSpeedTolerance", d.speedTolerance, err) ||
-			!row.GetInt("ServerMoveBudgetMs", d.moveBudgetMs, err) || !row.GetFloat("ServerMoveSlackCm", d.moveSlackCm, err) ||
-			!row.GetInt("ServerMinMoveIntervalMs", d.minMoveIntervalMs, err) || !row.GetFloat("ServerNavToleranceCm", d.navToleranceCm, err) ||
+			!row.GetInt("ServerMoveBudgetMs", d.moveBudgetMs, err) || !row.GetInt("ServerMoveSlackMs", d.moveSlackMs, err) ||
+			!row.GetInt("ServerMaxLateMs", d.maxLateMs, err) || !row.GetInt("ServerMaxEarlyMs", d.maxEarlyMs, err) || !row.GetFloat("ServerNavToleranceCm", d.navToleranceCm, err) ||
 			!row.GetInt("ServerWeaponSwapLockMs", d.weaponSwapLockMs, err) || !row.GetInt("ServerEquipMinIntervalMs", d.equipMinIntervalMs, err) ||
-			!row.GetInt("ServerAimMinIntervalMs", d.aimMinIntervalMs, err) || !row.GetFloat("ServerMoveLockSlackCm", d.moveLockSlackCm, err) ||
+			!row.GetInt("ServerAimMinIntervalMs", d.aimMinIntervalMs, err) || !row.GetInt("ServerMoveLockSlackMs", d.moveLockSlackMs, err) ||
 			!row.GetFloat("ServerStandUpCm", d.standUpCm, err) || !row.GetFloat("ServerHeightToleranceCm", d.heightToleranceCm, err))
 		{
 			LOG_ERROR("Data", "{}", err);
 			return false;
 		}
 		if (d.speedTolerance < 1.f || d.speedTolerance > 3.f || d.moveBudgetMs <= 0 || d.moveBudgetMs > 10000 ||
-			d.moveSlackCm < 0.f || d.minMoveIntervalMs < 0 || d.minMoveIntervalMs > 1000 || d.navToleranceCm < 0.f || d.navToleranceCm > 100.f ||
+			d.moveSlackMs < 0 || d.moveSlackMs > 1000 || d.maxLateMs < 0 || d.maxLateMs > 10000 || d.maxEarlyMs < 0 || d.maxEarlyMs > 1000 || d.navToleranceCm < 0.f || d.navToleranceCm > 100.f ||
 			d.weaponSwapLockMs < 0 || d.weaponSwapLockMs > 5000 || d.equipMinIntervalMs < 0 || d.equipMinIntervalMs > 5000 ||
-			d.aimMinIntervalMs < 0 || d.aimMinIntervalMs > 5000 || d.moveLockSlackCm < 0.f || d.moveLockSlackCm > 1000.f ||
+			d.aimMinIntervalMs < 0 || d.aimMinIntervalMs > 5000 || d.moveLockSlackMs < 0 || d.moveLockSlackMs > 1000 ||
 			// 받은 z는 바닥에서 최대 서기 높이 + 허용치만큼 떨어지므로 그 합이 CanMove 시작점 세로 탐색 범위(300)보다 작아야 다음 이동의 시작 폴리곤을 늘 찾는다
 			d.standUpCm <= 0.f || d.standUpCm > 200.f || d.heightToleranceCm <= 0.f || d.standUpCm + d.heightToleranceCm >= 300.f)
 		{
-			LOG_ERROR("Data", "{} line {}: 값이 허용 범위를 벗어났습니다 (1 <= ServerSpeedTolerance <= 3, 0 < ServerMoveBudgetMs <= 10000, ServerMoveSlackCm >= 0, 0 <= ServerMinMoveIntervalMs <= 1000, 0 <= ServerNavToleranceCm <= 100, 0 <= ServerWeaponSwapLockMs <= 5000, 0 <= ServerEquipMinIntervalMs <= 5000, 0 <= ServerAimMinIntervalMs <= 5000, 0 <= ServerMoveLockSlackCm <= 1000, 0 < ServerStandUpCm <= 200, 0 < ServerHeightToleranceCm, ServerStandUpCm + ServerHeightToleranceCm < 300)", movement.Path(), row.Line());
+			LOG_ERROR("Data", "{} line {}: 값이 허용 범위를 벗어났습니다 (1 <= ServerSpeedTolerance <= 3, 0 < ServerMoveBudgetMs <= 10000, 0 <= ServerMoveSlackMs <= 1000, 0 <= ServerMaxLateMs <= 10000, 0 <= ServerMaxEarlyMs <= 1000, 0 <= ServerNavToleranceCm <= 100, 0 <= ServerWeaponSwapLockMs <= 5000, 0 <= ServerEquipMinIntervalMs <= 5000, 0 <= ServerAimMinIntervalMs <= 5000, 0 <= ServerMoveLockSlackMs <= 1000, 0 < ServerStandUpCm <= 200, 0 < ServerHeightToleranceCm, ServerStandUpCm + ServerHeightToleranceCm < 300)", movement.Path(), row.Line());
 			return false;
 		}
 		if (_movementTable.count(d.id))

@@ -39,7 +39,8 @@ namespace
 		"tick_timer_late_p99_ms,tick_timer_late_max_ms,tick_queue_wait_p50_ms,tick_queue_wait_p99_ms,tick_queue_wait_max_ms,"
 		"tick_jobs_ahead_p50,tick_jobs_ahead_p99,tick_jobs_ahead_max,tick_moves_p50,tick_moves_p99,tick_moves_max,"
 		"accepts_ps,logins_ps,login_total_p50_ms,login_total_p99_ms,login_total_max_ms,login_db_exec_p50_ms,login_db_exec_p99_ms,"
-		"db_wait_p50_ms,db_wait_p99_ms,db_wait_max_ms,db_queue_max,login_lobby_p99_ms,accept_fails";
+		"db_wait_p50_ms,db_wait_p99_ms,db_wait_max_ms,db_queue_max,login_lobby_p99_ms,accept_fails,"
+		"move_ok,move_reject_speed,move_reject_lock,move_reject_nav,move_reject_invalid,move_suspects,move_kicks,flood_kicks";
 
 	// 누적 카운터의 구간 증가량을 초당 값으로 바꾼다.
 	struct RateCounter
@@ -262,7 +263,7 @@ namespace
 
 			LOG_INFO("metrics",
 				"sessions={} rooms={} players={} monsters={} in/s={:.0f} out/s={:.0f} sendCalls/s={:.0f} bufsPerSend={:.2f} atk(req/ok per s)={:.1f}/{:.1f} zones(total created/hits)={}/{} "
-				"move(total ok/speed/nav/bad/stale/rate zfix zdiffMax)={}/{}/{}/{}/{}/{} {} {}cm "
+				"move(total ok/speed/lock/nav/bad/stale zfix zdiffMax)={}/{}/{}/{}/{}/{} {} {}cm watch(total suspect/kick/flood)={}/{}/{} "
 				"tickLate(avg/p50/p95/p99/max ms)={:.1f}/{:.1f}/{:.1f}/{:.1f}/{:.1f} tickBody(avg/p50/p95/p99/max ms)={:.2f}/{:.2f}/{:.2f}/{:.2f}/{:.2f} "
 				"viewPlayers(avg/p99/max)={:.1f}/{:.0f}/{:.0f} viewObjects(avg/p99/max)={:.1f}/{:.0f}/{:.0f} sendQ(total/sessionMax)={}/{} logDrop={} "
 				"viewAudit(must/missing mustNot/extra)={}/{} {}/{} aoi(nodes/depth)={}/{} "
@@ -286,8 +287,9 @@ namespace
 				"loginRate(accepts/logins per s)={:.0f}/{:.0f} loginMs(total p50/p99/max dbExec p50/p99 lobby p99)={:.1f}/{:.1f}/{:.1f} {:.1f}/{:.1f} {:.1f} "
 				"dbWait(p50/p99/max ms queueMax)={:.1f}/{:.1f}/{:.1f} {} moveBatch(packets/entries/early per s)={:.0f}/{:.0f}/{:.0f} acceptFails={} monsterIds={}",
 				NetStats::Sessions.load(), rooms, players, Metrics::Monsters.load(), inPs, outPs, sendCallsPs, bufsPerSend, atkReqPs, atkOkPs, Metrics::ZonesCreated.load(), Metrics::ZoneHits.load(),
-				Metrics::MoveAccepted.load(), Metrics::MoveRejectSpeed.load(), Metrics::MoveRejectNav.load(), Metrics::MoveRejectInvalid.load(),
-				Metrics::MoveDroppedStale.load(), Metrics::MoveDroppedRate.load(), Metrics::MoveHeightFixed.load(), Metrics::MoveHeightDiffMaxCm.exchange(0),
+				Metrics::MoveAccepted.load(), Metrics::MoveRejectSpeed.load(), Metrics::MoveRejectLock.load(), Metrics::MoveRejectNav.load(), Metrics::MoveRejectInvalid.load(),
+				Metrics::MoveDroppedStale.load(), Metrics::MoveHeightFixed.load(), Metrics::MoveHeightDiffMaxCm.exchange(0),
+				Metrics::MoveSuspects.load(), Metrics::MoveKicks.load(), Metrics::FloodKicks.load(),
 				late.avg / 1000.0, late.p50 / 1000.0, late.p95 / 1000.0, late.p99 / 1000.0, late.max / 1000.0,
 				body.avg / 1000.0, body.p50 / 1000.0, body.p95 / 1000.0, body.p99 / 1000.0, body.max / 1000.0,
 				viewP.avg, viewP.p99, viewP.max, viewO.avg, viewO.p99, viewO.max,
@@ -353,7 +355,9 @@ namespace
 				<< tAhead.p50 << "," << tAhead.p99 << "," << tAhead.max << "," << tMoves.p50 << "," << tMoves.p99 << "," << tMoves.max << ","
 				<< acceptsPs << "," << loginsPs << "," << lgTotal.p50 / 1000.0 << "," << lgTotal.p99 / 1000.0 << "," << lgTotal.max / 1000.0 << ","
 				<< lgExec.p50 / 1000.0 << "," << lgExec.p99 / 1000.0 << "," << dbWait.p50 / 1000.0 << "," << dbWait.p99 / 1000.0 << "," << dbWait.max / 1000.0 << ","
-				<< dbQueueMax << "," << lgLobby.p99 / 1000.0 << "," << NetStats::AcceptFails.load() << "\n";
+				<< dbQueueMax << "," << lgLobby.p99 / 1000.0 << "," << NetStats::AcceptFails.load() << ","
+				<< Metrics::MoveAccepted.load() << "," << Metrics::MoveRejectSpeed.load() << "," << Metrics::MoveRejectLock.load() << "," << Metrics::MoveRejectNav.load() << "," << Metrics::MoveRejectInvalid.load() << ","
+				<< Metrics::MoveSuspects.load() << "," << Metrics::MoveKicks.load() << "," << Metrics::FloodKicks.load() << "\n";
 			csv.flush();
 		}
 	}
