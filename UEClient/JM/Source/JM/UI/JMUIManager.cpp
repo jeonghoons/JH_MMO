@@ -171,12 +171,15 @@ void UJMUIManager::SetGameplayInput(bool bEnable)
     }
 }
 
-void UJMUIManager::ShowNotice(const FText& Message)
+bool UJMUIManager::ShowNotice(const FText& Message)
 {
-    if (UCombatHudWidget* Hud = Cast<UCombatHudWidget>(GetWidget(WidgetNames::HUD)))
-    {
-        Hud->ShowNotice(Message);
-    }
+    UCombatHudWidget* Hud = Cast<UCombatHudWidget>(GetWidget(WidgetNames::HUD));
+    return Hud && Hud->ShowNotice(Message);
+}
+
+void UJMUIManager::ShowRejectNotice(const FText& Message)
+{
+    if (!ShowNotice(Message)) ShowSystemMessage(Message);
 }
 
 void UJMUIManager::ShowSystemMessage(const FText& Message, ESystemMessageType Type)

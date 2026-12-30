@@ -45,19 +45,17 @@ public:
 	CastTiming BeginCast(const SkillData& skill, long long actionCarryMs = 0, long long cooldownCarryMs = 0);
 	// 스킬 쿨타임이 끝났는가 (쿨타임 기록이 없으면 준비됨)
 	bool IsSkillReady(int skillId) const { auto it = _skillCooldowns.find(skillId); return it == _skillCooldowns.end() || it->second.IsReady(); }
-	bool IsHit() const { return !_hitTimer.IsReady(); }
 	bool IsActing() const { return !_actionTimer.IsReady(); }
 	// 시전 애니메이션 중인가 (무기 스왑 잠금은 제외 — 스왑 잠금 중에도 방어구 교체는 받는다)
 	bool IsCasting() const { return IsActing() && !_actionIsSwapLock; }
 	// 시전 없이 공용 행동 잠금만 건다 (무기 스왑, DECISIONS 2026-11-04). 스킬 쿨타임은 건드리지 않는다.
 	void LockActionForSwap(long long ms) { _actionTimer.Reset(ms); _actionIsSwapLock = true; }
-	virtual int GetHitStunMs() const { return 300; }   // 피격 후 행동이 막히는 시간
 	// 몸 반경(cm): 이 캐릭터를 맞히는 판정에 더한다. 몬스터는 MonsterTable.BodyRadiusCm, 플레이어는 0(중심점 판정) (MN1, D-198)
 	virtual float GetBodyRadius() const { return 0.f; }
 	// SC_DEAD에 싣는 부활 대기 시간(ms). 플레이어만 값이 있고 그 밖은 0 (A2.4)
 	virtual int GetReviveDelayMs() const { return 0; }
-	// 부활할 때 피격 경직·행동 잠금을 푼다(스킬 쿨타임은 그대로).
-	void ClearActionLocks() { _hitTimer.Reset(0); _actionTimer.Reset(0); _actionIsSwapLock = false; }
+	// 부활할 때 행동 잠금을 푼다(스킬 쿨타임은 그대로).
+	void ClearActionLocks() { _actionTimer.Reset(0); _actionIsSwapLock = false; }
 protected:
 	// 슬롯에 해당하는 스킬(시전 가능 여부는 보지 않음). 플레이어는 무기 타입, 몬스터는 MonsterTable.SkillId로 찾는다.
 	virtual const SkillData* GetSlotSkill(int slot) const = 0;
@@ -78,7 +76,6 @@ public:
 protected:
 	vector<int>	_viewList;
 	StatComponent _statInfo;
-	Cooldown _hitTimer;
 	Cooldown _actionTimer;                               // 공용 행동 잠금 (기본 공격·스킬 공통)
 	bool _actionIsSwapLock = false;                      // 지금 행동 잠금이 무기 스왑 때문인가 (BeginCast가 false로 되돌림)
 	std::unordered_map<int, Cooldown> _skillCooldowns;   // 스킬별 쿨타임 (CooldownMs > 0인 스킬만)

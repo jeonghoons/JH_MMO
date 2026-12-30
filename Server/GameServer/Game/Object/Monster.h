@@ -39,7 +39,6 @@ public:
 	virtual void Update(float deltaTime) override;
 	virtual void StopMove() override;
 	virtual void OnDead(std::shared_ptr<Character> attacker) override;
-	virtual int GetHitStunMs() const override;
 	virtual float GetBodyRadius() const override { return _bodyRadius; }
 	virtual void OnDamaged(int damage, int attackerId, std::shared_ptr<Character> attacker, int skillId) override;
 
@@ -97,6 +96,9 @@ public:
 private:
 	// A* 경로를 따라 걷는 물리 시뮬레이션
 	void FollowPath(float deltaTime);
+
+	// 피격 경직 중인가(HitStunMs 동안 공격하지 않는다). 몬스터만 있고 플레이어는 맞아도 시전이 막히지 않는다
+	bool IsHit() const { return !_hitTimer.IsReady(); }
 
 	// 홈까지의 수평 거리 제곱. 홈이 없으면 0
 	float DistSqToHome() const;
@@ -160,6 +162,7 @@ private:
 	int _patternEpoch = 0;                // 리셋 세대(GetPatternEpoch)
 
 private:
+	Cooldown _hitTimer;               // 피격 경직
 	Cooldown _aiDecisionTimer;
 	Cooldown _patrolTimer;
 	Cooldown _pathSearchTimer;
@@ -182,6 +185,7 @@ private:
 	float _aggroRange = 0.f;          // AggroRangeCm: 0 = 비선공
 	float _leashRange = 2500.f;       // LeashRangeCm: 홈에서 이만큼 멀어지면 추격을 끊는다
 	int _returnMode = 0;              // ReturnMode: MONSTER_RETURN_WALK / MONSTER_RETURN_EVADE
+	int _hitStunMs = 0;               // HitStunMs
 	float _bodyRadius = 0.f;          // BodyRadiusCm
 	float _attackRange = 0.f;         // 기본 공격이 닿는 거리(GetSkillReachCm — 판정 종류별, D-334)
 	float _callRadius = 0.f;          // CallRadiusCm: 무리 호출 반경(0 = 부르지 않음)

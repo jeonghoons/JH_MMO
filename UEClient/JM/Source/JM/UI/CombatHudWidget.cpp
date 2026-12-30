@@ -162,12 +162,14 @@ void UCombatHudWidget::NativeConstruct()
 	RefreshMailNotice();
 }
 
-void UCombatHudWidget::ShowNotice(const FText& Message)
+bool UCombatHudWidget::ShowNotice(const FText& Message)
 {
-	if (TxtNotice == nullptr || Message.IsEmpty()) return;
+	if (TxtNotice == nullptr || Message.IsEmpty()) return false;
+	const FString Text = Message.ToString();
+	Notices.RemoveAll([&Text](const FNoticeLine& N) { return N.Text == Text; });
 	// 새 알림은 아래에 붙이고, 줄 수가 넘치면 가장 오래된 것부터 뺀다.
 	FNoticeLine& Line = Notices.AddDefaulted_GetRef();
-	Line.Text = Message.ToString();
+	Line.Text = Text;
 	Line.EndSec = FPlatformTime::Seconds() + FMath::Max(0.5f, NoticeDurationSec);
 	// 알림 하나가 여러 줄일 수 있으므로(퀘스트 이름 + 문장, U6) 건수가 아니라 실제 줄 수로 자른다. 가장 새 알림은 남긴다
 	auto LineCount = [](const FNoticeLine& N) { int32 C = 1; for (TCHAR Ch : N.Text) if (Ch == TEXT('\n')) ++C; return C; };
@@ -175,6 +177,7 @@ void UCombatHudWidget::ShowNotice(const FText& Message)
 	for (const FNoticeLine& N : Notices) Total += LineCount(N);
 	while (Notices.Num() > 1 && Total > FMath::Max(1, NoticeMaxLines)) { Total -= LineCount(Notices[0]); Notices.RemoveAt(0); }
 	RefreshNotice();
+	return true;
 }
 
 void UCombatHudWidget::RefreshNotice()

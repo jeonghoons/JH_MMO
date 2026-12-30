@@ -149,7 +149,7 @@ void UMyInteractionComponent::Interact()
 	AJMMyPlayer* Me = GetMyPlayer();
 	if (Me->IsDeadActor()) return;
 	StopAutoWalk();
-	// 누르는 순간의 위치로 다시 고른다(안내는 0.1초 전 것일 수 있다). 거리·소유권·빈 칸 검증은 서버가 하고 거부는 시스템 메시지로 온다.
+	// 누르는 순간의 위치로 다시 고른다(안내는 0.1초 전 것일 수 있다). 거리·소유권·빈 칸 검증은 서버가 하고 거부는 알림 줄로 뜬다.
 	UpdateInteractPrompt();
 	if (InteractNpcId != 0 && InteractWithNpc(InteractNpcId)) return;
 	// 포털(L5): 요청만 보낸다. 받아들여지면 같은 Room 안은 SC_TELEPORT, 다른 Room은 SC_ROOM_CHANGE가 온다.
@@ -158,7 +158,7 @@ void UMyInteractionComponent::Interact()
 	{
 		if (Me->CastComp->IsCasting())
 		{
-			if (UJMUIManager* UIManager = GetUIManager()) UIManager->ShowSystemMessage(FText::FromString(TEXT("시전 중에는 포털을 이용할 수 없습니다.")));
+			if (UJMUIManager* UIManager = GetUIManager()) UIManager->ShowRejectNotice(FText::FromString(TEXT("시전 중에는 포털을 이용할 수 없습니다.")));
 			return;
 		}
 		if (UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me)) NetManager->SendPortal(InteractPortalId);

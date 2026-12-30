@@ -110,15 +110,23 @@ void FPacketHandler::ProcessPacket(const TSharedPtr<FNetworkSession>& session, B
 
 namespace
 {
-	// 서버 응답(로그인 실패, 가입 결과)을 시스템 메시지 창으로 띄운다.
-	void ShowSystemMessage(const TSharedPtr<FNetworkSession>& session, const FText& Message)
+	UJMUIManager* GetUIManager(const TSharedPtr<FNetworkSession>& session)
 	{
 		UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;
 		UGameInstance* GameInstance = NetManager ? NetManager->GetGameInstance() : nullptr;
-		if (UJMUIManager* UIManager = GameInstance ? GameInstance->GetSubsystem<UJMUIManager>() : nullptr)
-		{
-			UIManager->ShowSystemMessage(Message);
-		}
+		return GameInstance ? GameInstance->GetSubsystem<UJMUIManager>() : nullptr;
+	}
+
+	// 서버 응답(로그인 실패, 가입 결과, 창에서 한 요청의 거부)을 확인 창으로 띄운다.
+	void ShowSystemMessage(const TSharedPtr<FNetworkSession>& session, const FText& Message)
+	{
+		if (UJMUIManager* UIManager = GetUIManager(session)) UIManager->ShowSystemMessage(Message);
+	}
+
+	// 전투 중에 누르는 조작의 거부를 조작을 막지 않는 알림 줄로 띄운다.
+	void ShowRejectNotice(const TSharedPtr<FNetworkSession>& session, const FText& Message)
+	{
+		if (UJMUIManager* UIManager = GetUIManager(session)) UIManager->ShowRejectNotice(Message);
 	}
 
 	FText LoginResultText(Protocol::LoginResult Result)
@@ -370,7 +378,7 @@ static FText MoveResultText(Protocol::MoveResult Result)
 
 void FPacketHandler::Handle_SC_MOVE_RESULT(TSharedPtr<FNetworkSession>& session, Protocol::SC_MOVE_RESULT_PACKET& pkt)
 {
-	ShowSystemMessage(session, MoveResultText(pkt.result()));
+	ShowRejectNotice(session, MoveResultText(pkt.result()));
 }
 
 void FPacketHandler::Handle_SC_CHANGE_EQUIP(TSharedPtr<FNetworkSession>& session, Protocol::SC_CHANGE_EQUIP_PACKET& pkt)
@@ -391,7 +399,7 @@ void FPacketHandler::Handle_SC_CHANGE_EQUIP_RESULT(TSharedPtr<FNetworkSession>& 
 	UE_LOG(LogJMNet, Log, TEXT("ChangeEquip rejected: result=%d part=%d item=%d dbId=%lld"), static_cast<int32>(pkt.result()), static_cast<int32>(pkt.part()), pkt.item_id(), static_cast<int64>(pkt.item_db_id()));
 	// 진행 중인 다른 아이템 작업 때문에 거부된 것(BUSY)은 다시 시도하면 되므로 문구를 띄우지 않는다.
 	if (pkt.result() == Protocol::EQUIP_RESULT_BUSY) return;
-	ShowSystemMessage(session, EquipResultText(pkt.result()));
+	ShowRejectNotice(session, EquipResultText(pkt.result()));
 }
 
 void FPacketHandler::Handle_SC_INVENTORY(TSharedPtr<FNetworkSession>& session, Protocol::SC_INVENTORY_PACKET& pkt)
@@ -454,7 +462,9 @@ void FPacketHandler::Handle_SC_ITEM_RESULT(TSharedPtr<FNetworkSession>& session,
 		ShowSystemMessage(session, FText::FromString(TEXT("아이템과 수량을 확인하세요.")));
 		return;
 	}
-	ShowSystemMessage(session, ItemResultText(pkt.result()));
+	const bool bCombatRequest = pkt.request() == Protocol::CS_USE_ITEM || pkt.request() == Protocol::CS_PICKUP_ITEM || pkt.request() == Protocol::CS_DROP_ITEM;
+	if (bCombatRequest) ShowRejectNotice(session, ItemResultText(pkt.result()));
+	else ShowSystemMessage(session, ItemResultText(pkt.result()));
 }
 
 // ---- 상점 NPC(L4): 품목을 받아 창을 띄우는 일은 UJMShopManager가 맡는다 ----

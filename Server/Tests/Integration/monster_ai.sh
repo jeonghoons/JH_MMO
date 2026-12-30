@@ -2,10 +2,12 @@
 # 몬스터 AI 유형(D-334~337) 원시 소켓 시험 — scenarios/monster_ai_test.py를 포트 8896 서버로 돌린다.
 # Test 계정을 사냥터 지정 위치에 바로 넣는다: BotAccountPrefix=Test(이름이 Test로 시작하는 캐릭터 = 배치만 봇처럼)·DummyRoom=field·
 # DummySpawnZone = 입장 순서대로 ① 숲(Test1) ② 초원 북(Test3) ③ 초원 북 다른 지점(Test2·Test4) ④ 숲 다른 지점(Test3 재입장)
-# ⑤ 고블린 지점 ⑥ 숲 우두머리 자리(둘 다 Test1 재입장) ⑦ 같은 자리(Test2가 때리고 나갔다가 다시 들어옴).
+# ⑤ 고블린 지점 ⑥ 숲 우두머리 자리(둘 다 Test1 재입장) ⑦ 같은 자리(Test2가 때리고 나갔다가 다시 들어옴)
+# ⑧ 고블린 지점(Test1이 맞으면서 공격).
 # 숲 구역은 1006만 두는 데이터 사본(SpawnTable 1004 행 삭제)을 써서 근접 1002의 피해가 섞이지 않게 하고, 숲 우두머리 자리에
 # 사제 1008을 둔다(던전 입장 절차 없이 본다). Test1은 앞 시험에서 깎인 HP로 들어와 오래 서서 맞으므로
 # 고블린·사제의 공격력은 사본에서만 10으로 낮춘다. 도중에 죽으면 사제가 잠들어 "시전하지 않음·물러나지 않음"으로 잘못 실패한다.
+# ⑧은 여러 고블린이 계속 때려야 볼 수 있으므로, 서로 오래 버티게 고블린의 HP는 더 올리고 공격력은 1로 더 낮춘다.
 # 시험 계정은 시작 전·끝난 뒤 고정 상태(sql/restore_accounts.sql)로 맞춘다 — 돌리기 전에 조회해 둘 것.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -29,11 +31,14 @@ rows = list(csv.reader(open(m, encoding="utf-8", newline="")))
 for r in rows:
     if r[0] in ("1007", "1008"):
         r[rows[0].index("AttackDamage")] = "10"
+    if r[0] == "1007":
+        r[rows[0].index("MaxHp")] = "20000"
+        r[rows[0].index("AttackDamage")] = "1"
 with open(m, "w", encoding="utf-8", newline="") as f:
     csv.writer(f, lineterminator="\n").writerows(rows)
 PY
 export JH_DATA_DIR="$(cygpath -w "$RUN/data")"
-ZONES="8409,1285,150,1;-213,1274,150,1;3994,1965,150,2;12877,6504,150,1;131,-6187,150,1;19300,6600,100,3"
+ZONES="8409,1285,150,1;-213,1274,150,1;3994,1965,150,2;12877,6504,150,1;131,-6187,150,1;19300,6600,100,3;131,-6187,150,1"
 sed -e "s/^Port=.*/Port=$PORT/" -e "s/^DevCommands=.*/DevCommands=false/" -e "s/^Level=.*/Level=Debug/" \
     -e "s#^Dir=.*#Dir=$(winpath "$RUN/logs")#" -e "s/^BotAccountPrefix=.*/BotAccountPrefix=Test/" -e "s/^DummyRoom=.*/DummyRoom=field/" \
     -e "s/^DummySpawnZone=.*/DummySpawnZone=$ZONES/" "$CONFIG_SRC" > "$RUN/ServerConfig.ini"

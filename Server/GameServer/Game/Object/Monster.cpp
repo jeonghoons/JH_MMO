@@ -30,6 +30,7 @@ Monster::Monster(int templateId) : Character(Protocol::ObjectType::OBJECT_TYPE_M
 		_aggroRange = static_cast<float>(monsterData->aggroRangeCm);
 		_leashRange = static_cast<float>(monsterData->leashRangeCm);
 		_returnMode = monsterData->returnMode;
+		_hitStunMs = monsterData->hitStunMs;
 		_bodyRadius = static_cast<float>(monsterData->bodyRadiusCm);
 	}
 
@@ -110,6 +111,7 @@ void Monster::OnDamaged(int damage, int attackerId, std::shared_ptr<Character> a
 	if (_monsterState == MonsterState::Return && _returnMode == MONSTER_RETURN_EVADE) return;
 
 	const int hpBefore = _statInfo.GetHp();
+	_hitTimer.Reset(_hitStunMs);
 	Character::OnDamaged(damage, attackerId, attacker, skillId);
 
 	// 이 피해로 죽었으면 OnDead가 상태를 정리했다. 죽은 몬스터의 상태를 다시 바꾸지 않는다.
@@ -186,12 +188,6 @@ void Monster::CallPack(const std::shared_ptr<Player>& target)
 	}
 	if (answered > 0)
 		LOG_DEBUG("Monster", "무리 호출 monster={} target={} 응답 {}마리", GetId(), target->GetId(), answered);
-}
-
-int Monster::GetHitStunMs() const
-{
-	const MonsterData* data = DataManager::GetMonsterData(_objectInfo.template_id());
-	return data ? data->hitStunMs : Character::GetHitStunMs();
 }
 
 void Monster::OnDead(std::shared_ptr<Character> attacker)

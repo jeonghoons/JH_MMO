@@ -39,7 +39,8 @@ UI 공통 구조(스타일 토큰, 창 틀, 새 창 추가 순서, HUD와 이름
 
 ## 거부 문구
 
-- 아이템 거부 문구는 시스템 메시지로 띄우되 `BUSY`·`TOO_FREQUENT`(`ITEM_RESULT_*`, `EQUIP_RESULT_BUSY`, `QUEST_RESULT_*`, `AUCTION_RESULT_*`)는 띄우지 않습니다.
+- 아이템 거부 문구는 사용·줍기·버리기면 알림 줄(`ShowRejectNotice`), 그 밖(상점·칸 옮기기·액티브 칸)이면 시스템 메시지로 띄웁니다. 장비 교체와 포털·이동 거부도 알림 줄입니다. 나누는 기준은 [Docs/Design/UI.md](../Design/UI.md#화면-구성)에 있습니다.
+- `BUSY`·`TOO_FREQUENT`(`ITEM_RESULT_*`, `EQUIP_RESULT_BUSY`, `QUEST_RESULT_*`, `AUCTION_RESULT_*`)는 띄우지 않습니다.
   - 장착 `EQUIP_RESULT_TOO_FREQUENT`와 거래 `TRADE_RESULT_BUSY`(이미 거래 중 포함)만 "잠시 후 다시 시도해 주세요."를 띄웁니다.
 
 ## HUD와 이름표

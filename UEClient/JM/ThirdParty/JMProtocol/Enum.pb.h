@@ -743,7 +743,6 @@ template <>
 enum AttackResult : int {
   ATTACK_RESULT_NONE = 0,
   ATTACK_RESULT_DEAD = 1,
-  ATTACK_RESULT_HIT_STUN = 2,
   ATTACK_RESULT_ACTING = 3,
   ATTACK_RESULT_COOLDOWN = 4,
   ATTACK_RESULT_NO_SKILL = 5,
@@ -765,7 +764,7 @@ inline constexpr AttackResult AttackResult_MIN =
 inline constexpr AttackResult AttackResult_MAX =
     static_cast<AttackResult>(11);
 [[nodiscard]] inline bool AttackResult_IsValid(int value) {
-  return 0 <= value && value <= 11;
+  return 0 <= value && value <= 11 && ((4091u >> value) & 1) != 0;
 }
 inline constexpr int AttackResult_ARRAYSIZE = 11 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL

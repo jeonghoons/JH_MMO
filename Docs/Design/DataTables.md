@@ -196,7 +196,7 @@
 - `SkillId`: 기본 공격 스킬(`WeaponType` `Monster`, `Slot` 0).
 - `AttackDamage`는 몬스터의 고정 공격력입니다. 피해 공식은 [Combat.md](Combat.md#피해), 몬스터 세기를 이 값 하나로 조절하는 방식은 [Balance.md](Balance.md#몬스터)에 있습니다.
 - `DeathRemoveDelaySec`은 시체를 남기는 시간이고 `RespawnSec` 이하이며 사망 연출 길이에 맞춥니다.
-- `HitStunMs`는 피격 뒤 행동이 막히는 시간이고 피격 모션 길이에 맞춥니다.
+- `HitStunMs`는 몬스터가 맞은 뒤 공격하지 못하는 시간이고 피격 모션 길이에 맞춥니다. 플레이어에는 피격 경직이 없습니다([Combat.md](Combat.md#피해)).
 
 ### 행동 수치
 

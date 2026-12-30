@@ -213,9 +213,9 @@ enum EquipResult {
 // SC_ATTACK_RESULT_PACKET.result. 성공은 SC_PLAYER_ATTACK 방송으로 알리므로 이 패킷은 거부일 때만 보낸다. (CP1, D-211)
 // 클라이언트는 내 시전을 입력 즉시 시작하고, 이 패킷의 seq가 그 시전과 같으면 되돌린다.
 enum AttackResult {
+    reserved 2;                      // 옛 플레이어 피격 경직
     ATTACK_RESULT_NONE = 0;
     ATTACK_RESULT_DEAD = 1;          // 사망 중
-    ATTACK_RESULT_HIT_STUN = 2;      // 피격 경직 중
     ATTACK_RESULT_ACTING = 3;        // 앞 동작(또는 무기 교체 잠금)이 끝나지 않음 — remain_ms = 남은 시간
     ATTACK_RESULT_COOLDOWN = 4;      // 스킬 쿨타임 — remain_ms = 남은 시간
     ATTACK_RESULT_NO_SKILL = 5;      // 지금 무기에 그 칸의 스킬이 없음

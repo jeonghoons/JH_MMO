@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 import rawsock as rs
 import movekit as mk
 
-SC_DAMAGE, SC_MONSTER_ATTACK = 2009, 2047
+SC_PLAYER_ATTACK, SC_DAMAGE, SC_ATTACK_RESULT, SC_MONSTER_ATTACK = 2008, 2009, 2032, 2047
+OLD_HIT_STUN, ATTACK_RESULT_ACTING = 2, 3   # 2 = 없앤 플레이어 피격 경직(번호 예약)
 STONE, MAGIC = 9006, 9106
 STONE_HIT_S, STONE_SPEED = 1.8, 1500.0
 BOLT, SEEKER, RITUAL = 9008, 9108, 9109   # 사제 1008
@@ -46,6 +47,7 @@ class AiClient(mk.Client):
         self.damages = []        # (t, attacker, target, damage, remain)
         self.moves = {}          # id -> 마지막 이동 시각
         self.deaths = []         # (t, id)
+        self.cast_results = {}   # 내 시전 seq -> (t, 거부 사유). 받아들여졌으면 사유 0
         self.track = {}          # id -> [(t, x, y)] 받은 위치 기록(호출에 응하지 않은 몬스터의 원인 확인용)
 
     def handle(self, pid, body):
@@ -68,6 +70,13 @@ class AiClient(mk.Client):
                 self.moves[mk.first(mk.decode(entry), 1)] = now
         elif pid == mk.SC_MOVE_OBJECT:
             self.moves[mk.first(mk.decode(mk.first(mk.decode(body), 1, b"")), 1)] = now
+        elif pid == SC_ATTACK_RESULT:
+            m = mk.decode(body)
+            self.cast_results[mk.first(m, 2)] = (now, mk.first(m, 1))
+        elif pid == SC_PLAYER_ATTACK:
+            m = mk.decode(body)
+            if mk.first(m, 1) == self.id:
+                self.cast_results[mk.first(m, 8)] = (now, 0)
         elif pid == mk.SC_DEAD:
             self.deaths.append((now, mk.first(mk.decode(body), 1)))
         super().handle(pid, body)
@@ -339,7 +348,7 @@ def t_aggro(port):
         pump(0.1)
     t1 = [t for t in a.attacks if t[1] == vid]
     check("aggro-first-target", bool(t1) and t1[-1][3] == a.id, f"targets {[t[3] for t in t1]} a={a.id}")
-    # b가 경직(HIT_STUN) 등으로 거부돼도 두 대를 채울 때까지 때린다
+    # b의 공격이 거부돼도 두 대를 채울 때까지 때린다
     dealt = lambda who: sum(d[3] for d in a.damages if d[1] == who.id and d[2] == vid)
     for _ in range(4):
         if dealt(b) * 100 >= dealt(a) * 110:
@@ -492,9 +501,61 @@ def t_leave(port):
     c.pump(0.5)
 
 
+# ---- ⑧ 여러 마리에게 맞으면서 공격한다: 맞았다는 이유로 거부되지 않고, 맞은 몬스터는 경직 동안 반격하지 않는다 ----
+def t_attack_while_hit(port):
+    c = AiClient("Test1", port).enter()
+    c.pump(1.0)
+    gid = nearest(c, c.of_template(1007))
+    if gid is None or not hit(c, gid):
+        check("under-attack-start", False, f"고블린({gid})을 때리지 못함"); c.close(); return
+    c.pump(3.0)   # 불려 온 동료가 붙을 때까지
+
+    def cast():
+        """가까운 고블린을 때리고 거부 사유를 돌려준다(받아들여지면 0, 답이 없으면 None)."""
+        oid = nearest(c, c.of_template(1007))
+        o = c.objects[oid]
+        c.attack(oid, o[1], o[2])
+        seq = c.attack_seq
+        end = time.time() + 1.0
+        while time.time() < end and seq not in c.cast_results:
+            c.pump(0.02)
+        return c.cast_results.get(seq, (0, None))[1]
+
+    # 같은 자리의 늑대까지 덤벼 오래 버티지 못한다 — 죽으면 거기까지로 판정한다(죽은 뒤의 거부는 세지 않음)
+    t_start, reasons, soon_after_hit, again = time.time(), {}, 0, None
+    while time.time() - t_start < 20.0 and not c.dead:
+        reason = cast()
+        if c.dead:
+            break
+        now = time.time()
+        reasons[reason] = reasons.get(reason, 0) + 1
+        if reason == 0:
+            soon_after_hit += any(d[2] == c.id and now - 0.3 <= d[0] <= now for d in c.damages)
+            if again is None:
+                again = cast()   # 동작 중에 바로 다시 누른 것
+            c.pump(1.8)   # 가장 긴 기본 공격(활)의 동작 1.73초보다 길게
+        else:
+            c.pump(0.1)
+    got = [d for d in c.damages if d[2] == c.id and d[0] >= t_start]
+    who = {d[1] for d in got}
+    log(f"요청 {sum(reasons.values())} 사유별 {reasons}, 맞은 횟수 {len(got)}({len(who)}마리), 맞고 0.3초 안에 받아들여진 공격 {soon_after_hit}, HP {got[0][4] if got else None} → {hp_left(c)}")
+    # 맞지 않아서 통과한 것이 아니어야 한다
+    check("under-attack-really-hit", len(got) >= 15 and len(who) >= 2, f"맞은 횟수 {len(got)}, 때린 몬스터 {len(who)}")
+    check("under-attack-accepted", OLD_HIT_STUN not in reasons and reasons.get(0, 0) >= 5 and soon_after_hit >= 3, f"사유별 {reasons}, 맞은 직후 받아들여짐 {soon_after_hit}")
+    # 행동 잠금은 그대로다
+    check("under-attack-acting-rejected", again == ATTACK_RESULT_ACTING, f"공격 직후 다시 {again}")
+    c.pump(1.0)
+    # 몬스터 경직 800ms: 맞은 뒤 0.7초 안에는 새 공격을 시작하지 않는다
+    mine = [d for d in c.damages if d[1] == c.id and c.templates.get(d[2]) == 1007]
+    early = [(round(a[0] - d[0], 2), d[2]) for d in mine for a in c.attacks if a[1] == d[2] and 0.1 <= a[0] - d[0] <= 0.7]
+    check("monster-stun-kept", len(mine) >= 5 and not early, f"맞힌 횟수 {len(mine)}, 경직 중 공격 {early}")
+    c.close(rst=False)
+    c.pump(0.5)
+
+
 def main():
     port = int(sys.argv[1])
-    for f in (t_ranged, t_pack, t_aggro, t_dead, t_goblin, t_priest, t_leave):
+    for f in (t_ranged, t_pack, t_aggro, t_dead, t_goblin, t_priest, t_leave, t_attack_while_hit):
         log(f"== {f.__name__}")
         try:
             f(port)

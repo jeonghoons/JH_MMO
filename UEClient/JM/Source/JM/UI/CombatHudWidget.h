@@ -48,7 +48,8 @@ public:
 
 	// 사라지는 알림 줄(D-266, TxtNotice): 최근 NoticeMaxLines줄을 보여 주고 각 줄은 NoticeDurationSec 뒤 사라진다(마지막 0.5초 흐려짐).
 	// 퀘스트 수락·목표 달성·완료처럼 확인이 필요 없는 안내용. UJMUIManager::ShowNotice가 부른다.
-	void ShowNotice(const FText& Message);
+	// 같은 글이 이미 떠 있으면 줄을 더하지 않고 맨 아래로 옮겨 시간만 다시 잰다. 띄웠으면 true.
+	bool ShowNotice(const FText& Message);
 
 	// 시스템 메뉴(UI8, D-277): 메뉴 버튼으로 열리는 작은 창. Esc·커서가 사라질 때 닫는다. 닫혀 있었으면 false
 	bool CloseSystemMenu();

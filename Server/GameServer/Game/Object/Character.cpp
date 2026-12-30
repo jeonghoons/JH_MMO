@@ -25,8 +25,6 @@ const SkillData* Character::FindCastableSkill(int slot, CastCheck* check, long l
 
 	if (_statInfo.IsDead()) return deny(Protocol::ATTACK_RESULT_DEAD);
 
-	if (IsHit()) return deny(Protocol::ATTACK_RESULT_HIT_STUN);
-
 	const SkillData* skill = GetSlotSkill(slot);
 	if (skill == nullptr) return deny(Protocol::ATTACK_RESULT_NO_SKILL);
 
@@ -94,8 +92,6 @@ void Character::OnDamaged(int damage, int attackerId, shared_ptr<Character> atta
 	if (_statInfo.IsDead()) return;
 
 	int actualDamage = _statInfo.OnDamaged(damage);
-
-	_hitTimer.Reset(GetHitStunMs());
 
 	auto room = GetCurrentRoom();
 

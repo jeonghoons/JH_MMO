@@ -111,7 +111,7 @@
 - 새 인게임 창은 `AIngameGameModeBase`에서 `UJMUIManager::RegisterWidget`으로 등록하고, ZOrder는 창 칸 120~129 중 비어 있는 번호를 씁니다. 남의 신청·초대에 답하는 창(거래·파티)은 다른 창보다 위에 둡니다. 크로스헤어 100 위, 부활 150·시스템 메시지 200 아래여야 클릭이 막히지 않습니다.
   - 단축키로 여는 창을 추가하면 HUD 메뉴 버튼과 `AJMMyPlayer::Toggle*Window` 래퍼도 넣습니다.
 - `UJMUIManager`에 창으로 등록하는 위젯은 틱을 끄지(Never) 않습니다. 매니저가 창을 열 때마다 `PlayOpenFade`(0.1초)를 부르고 `NativeTick`이 투명도를 올리므로, 틱이 꺼지면 창이 투명한 채 남습니다. 시스템 메시지 창은 이 열림 효과를 쓰지 않습니다.
-- 확인이 필요 없는 안내는 `ShowNotice`, `ShowSystemMessage`는 거부·오류와 가입 결과(확인 버튼 있음), 입장·레벨 이동 대기(확인 버튼 없음, 코드에서 닫음)에만 씁니다. 안내마다 확인 창을 띄우면 흐름이 끊깁니다.
+- 확인이 필요 없는 안내는 `ShowNotice`, 전투 중에 누르는 조작의 거부는 `ShowRejectNotice`를 씁니다. `ShowSystemMessage`는 그 밖의 거부·오류와 가입 결과(확인 버튼 있음), 입장·레벨 이동 대기(확인 버튼 없음, 코드에서 닫음)에만 씁니다. 안내마다 확인 창을 띄우면 흐름이 끊깁니다.
 - 인벤토리에서 아이템을 고르는 창을 추가하면 `UInventoryWidget::OnSlotRightClicked` 분기에 넣고, 다른 고르기 창과 함께 열리지 않게 합니다. 분기가 겹치면 우클릭이 엉뚱한 창으로 갑니다.
 - 경매 요청은 `UJMAuctionManager` 함수로만 보내고 버튼은 `CanSearch`·`CanAct`로 끕니다. 요청 간격(`SC_AUCTION_LIST`로 받은 `EconomyTable` 값 + 여유 0.1초)은 매니저가 지키며, 직접 보내면 간격을 놓쳐 서버가 `AUCTION_RESULT_TOO_FREQUENT`로 거부할 수 있습니다.
 - 위젯 컴포넌트가 만든 위젯은 `NativeOnInitialized`가 불리지 않으므로 초기화 코드를 `Initialize`에 둡니다. 빠지면 이름표·HP 바가 비어 나옵니다.
