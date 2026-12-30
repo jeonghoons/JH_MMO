@@ -42,6 +42,9 @@
     <ClCompile Include="MoveHeightTest.cpp">
       <Filter>Game</Filter>
     </ClCompile>
+    <ClCompile Include="DbWaitEstimateTest.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
     <ClCompile Include="MoveWatchTest.cpp">
       <Filter>Game</Filter>
     </ClCompile>

@@ -25,6 +25,7 @@ namespace
 		case Protocol::QUEST_RESULT_NOT_ENOUGH_ITEM:	return FText::FromString(TEXT("필요한 아이템이 부족합니다."));
 		case Protocol::QUEST_RESULT_INVENTORY_FULL:		return FText::FromString(TEXT("인벤토리 공간이 부족해 보상을 받을 수 없습니다."));
 		case Protocol::QUEST_RESULT_GOLD_FULL:			return FText::FromString(TEXT("보상 골드를 받으면 보유 한도를 넘습니다."));
+		case Protocol::QUEST_RESULT_TRY_LATER:			return FText::FromString(TEXT("잠시 후 다시 시도해 주세요."));
 		case Protocol::QUEST_RESULT_DB_ERROR:			return FText::FromString(TEXT("처리하지 못했습니다. 잠시 후 다시 시도해 주세요."));
 		default:										return FText::FromString(TEXT("지금은 퀘스트를 진행할 수 없습니다."));
 		}

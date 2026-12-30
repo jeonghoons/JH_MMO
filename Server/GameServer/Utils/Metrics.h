@@ -70,6 +70,7 @@ namespace Metrics
 	inline std::atomic<int> DbQueueLen{ 0 };   // DB 큐에 쌓인 작업 수(현재)
 	inline std::atomic<int> DbJobsRunning{ 0 };   // 지금 실행 중인 DB 작업 수(CC3 종료 대기 — 큐 길이와 함께 0이면 DB가 빔)
 	inline std::atomic<int> DbQueueMax{ 0 };   // 구간 최대(리포터가 읽으며 0으로)
+	inline std::atomic<long long> DbTryLater{ 0 };   // 줄이 밀려 받지 않은 새 요청 수(누적, ServerConfig MaxQueueWaitMs. 만료 묶음을 미룬 것 포함)
 
 	// 스킬 조준(MC4.2d-1, RoomCombat::PlayerSkillAim). 모두 누적
 	inline std::atomic<long long> AimOn{ 0 };         // 켜기 수락

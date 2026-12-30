@@ -86,6 +86,7 @@
   <ItemGroup>
     <ClInclude Include="Db\DatabaseWorker.h" />
     <ClInclude Include="Db\DbQueries.h" />
+    <ClInclude Include="Db\DbWaitEstimate.h" />
     <ClInclude Include="Db\PasswordHash.h" />
     <ClInclude Include="Data\ServerConfig.h" />
     <ClInclude Include="Data\ServerData.h" />

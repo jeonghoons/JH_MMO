@@ -63,6 +63,9 @@
     <ClInclude Include="Db\DbQueries.h">
       <Filter>Db</Filter>
     </ClInclude>
+    <ClInclude Include="Db\DbWaitEstimate.h">
+      <Filter>Db</Filter>
+    </ClInclude>
     <ClInclude Include="Db\PasswordHash.h">
       <Filter>Db</Filter>
     </ClInclude>

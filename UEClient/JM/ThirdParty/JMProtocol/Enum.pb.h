@@ -704,6 +704,7 @@ enum EquipResult : int {
   EQUIP_RESULT_IN_TRADE = 13,
   EQUIP_RESULT_DB_ERROR = 14,
   EQUIP_RESULT_NOT_ALLOWED = 15,
+  EQUIP_RESULT_TRY_LATER = 16,
   EquipResult_INT_MIN_SENTINEL_DO_NOT_USE_ =
       ::std::numeric_limits<::int32_t>::min(),
   EquipResult_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -714,11 +715,11 @@ extern const uint32_t EquipResult_internal_data_[];
 inline constexpr EquipResult EquipResult_MIN =
     static_cast<EquipResult>(0);
 inline constexpr EquipResult EquipResult_MAX =
-    static_cast<EquipResult>(15);
+    static_cast<EquipResult>(16);
 [[nodiscard]] inline bool EquipResult_IsValid(int value) {
-  return 0 <= value && value <= 15;
+  return 0 <= value && value <= 16;
 }
-inline constexpr int EquipResult_ARRAYSIZE = 15 + 1;
+inline constexpr int EquipResult_ARRAYSIZE = 16 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 EquipResult_descriptor();
 [[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(EquipResult) {
@@ -733,7 +734,7 @@ template <typename T>
 }
 template <>
 [[nodiscard]] inline const ::std::string& EquipResult_Name(EquipResult value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<EquipResult_descriptor, 0, 15>(
+  return ::google::protobuf::internal::NameOfDenseEnum<EquipResult_descriptor, 0, 16>(
       static_cast<int>(value));
 }
 [[nodiscard]] inline bool EquipResult_Parse(
@@ -812,6 +813,7 @@ enum ItemResult : int {
   ITEM_RESULT_BAD_SLOT = 18,
   ITEM_RESULT_NOT_ENOUGH_GOLD = 19,
   ITEM_RESULT_NOT_SELLABLE = 20,
+  ITEM_RESULT_TRY_LATER = 21,
   ItemResult_INT_MIN_SENTINEL_DO_NOT_USE_ =
       ::std::numeric_limits<::int32_t>::min(),
   ItemResult_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -822,11 +824,11 @@ extern const uint32_t ItemResult_internal_data_[];
 inline constexpr ItemResult ItemResult_MIN =
     static_cast<ItemResult>(0);
 inline constexpr ItemResult ItemResult_MAX =
-    static_cast<ItemResult>(20);
+    static_cast<ItemResult>(21);
 [[nodiscard]] inline bool ItemResult_IsValid(int value) {
-  return 0 <= value && value <= 20;
+  return 0 <= value && value <= 21;
 }
-inline constexpr int ItemResult_ARRAYSIZE = 20 + 1;
+inline constexpr int ItemResult_ARRAYSIZE = 21 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 ItemResult_descriptor();
 [[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(ItemResult) {
@@ -841,7 +843,7 @@ template <typename T>
 }
 template <>
 [[nodiscard]] inline const ::std::string& ItemResult_Name(ItemResult value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<ItemResult_descriptor, 0, 20>(
+  return ::google::protobuf::internal::NameOfDenseEnum<ItemResult_descriptor, 0, 21>(
       static_cast<int>(value));
 }
 [[nodiscard]] inline bool ItemResult_Parse(
@@ -1110,6 +1112,7 @@ enum QuestResult : int {
   QUEST_RESULT_INVENTORY_FULL = 15,
   QUEST_RESULT_GOLD_FULL = 16,
   QUEST_RESULT_DB_ERROR = 17,
+  QUEST_RESULT_TRY_LATER = 18,
   QuestResult_INT_MIN_SENTINEL_DO_NOT_USE_ =
       ::std::numeric_limits<::int32_t>::min(),
   QuestResult_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -1120,11 +1123,11 @@ extern const uint32_t QuestResult_internal_data_[];
 inline constexpr QuestResult QuestResult_MIN =
     static_cast<QuestResult>(0);
 inline constexpr QuestResult QuestResult_MAX =
-    static_cast<QuestResult>(17);
+    static_cast<QuestResult>(18);
 [[nodiscard]] inline bool QuestResult_IsValid(int value) {
-  return 0 <= value && value <= 17;
+  return 0 <= value && value <= 18;
 }
-inline constexpr int QuestResult_ARRAYSIZE = 17 + 1;
+inline constexpr int QuestResult_ARRAYSIZE = 18 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 QuestResult_descriptor();
 [[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(QuestResult) {
@@ -1139,7 +1142,7 @@ template <typename T>
 }
 template <>
 [[nodiscard]] inline const ::std::string& QuestResult_Name(QuestResult value) {
-  return ::google::protobuf::internal::NameOfDenseEnum<QuestResult_descriptor, 0, 17>(
+  return ::google::protobuf::internal::NameOfDenseEnum<QuestResult_descriptor, 0, 18>(
       static_cast<int>(value));
 }
 [[nodiscard]] inline bool QuestResult_Parse(

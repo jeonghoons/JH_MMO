@@ -72,6 +72,7 @@ void RoomItems::PlayerChangeEquip(shared_ptr<Player> player, Protocol::EquipPart
 	if (alreadyEquipped || (itemDbId == 0 && oldDbId == 0)) return;
 
 	if (player->itemOp.inFlight || player->roomMove.Active()) { Metrics::ItemOpBusy.fetch_add(1); reject(Protocol::EQUIP_RESULT_BUSY); return; }
+	if (!GDbWorker->AcceptsNewRequest()) { reject(Protocol::EQUIP_RESULT_TRY_LATER); return; }
 
 	// 무기가 한손검이 아니게 되면(활·맨손 포함) 보조손(방패)을 함께 내린다 (MC4.2f)
 	int64_t offhandDbId = 0;
@@ -339,6 +340,7 @@ void RoomItems::PlayerUseItem(shared_ptr<Player> player, int64_t itemDbId, int i
 
 	if (!player->itemOp.interval.IsReady()) { reject(Protocol::ITEM_RESULT_TOO_FREQUENT); return; }
 	if (player->itemOp.inFlight || player->roomMove.Active()) { Metrics::ItemOpBusy.fetch_add(1); reject(Protocol::ITEM_RESULT_BUSY); return; }   // Room 이동 중에는 DB 작업을 시작하지 않는다
+	if (!GDbWorker->AcceptsNewRequest()) { reject(Protocol::ITEM_RESULT_TRY_LATER); return; }
 
 	DB_ItemOp op;
 	op.kind = ItemOpKind::Use;
@@ -411,6 +413,7 @@ Protocol::ItemResult RoomItems::CheckItemRequest(const shared_ptr<Player>& playe
 		Metrics::ItemOpBusy.fetch_add(1);
 		return Protocol::ITEM_RESULT_BUSY;
 	}
+	if (!GDbWorker->AcceptsNewRequest()) return Protocol::ITEM_RESULT_TRY_LATER;
 	return Protocol::ITEM_RESULT_SUCCESS;
 }
 

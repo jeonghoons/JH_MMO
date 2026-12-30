@@ -2254,6 +2254,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_SIGNUP_PACKET final : public ::g
   enum : int {
     kResultFieldNumber = 1,
     kIdTakenFieldNumber = 2,
+    kTryLaterFieldNumber = 3,
   };
   // bool result = 1;
   void clear_result() ;
@@ -2275,11 +2276,21 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_SIGNUP_PACKET final : public ::g
   void _internal_set_id_taken(bool value);
 
   public:
+  // bool try_later = 3;
+  void clear_try_later() ;
+  [[nodiscard]] bool try_later() const;
+  void set_try_later(bool value);
+
+  private:
+  bool _internal_try_later() const;
+  void _internal_set_try_later(bool value);
+
+  public:
   // @@protoc_insertion_point(class_scope:Protocol.SC_SIGNUP_PACKET)
  private:
   class _Internal;
   using ParseTableT_ =
-      ::google::protobuf::internal::TcParseTable<1, 2,
+      ::google::protobuf::internal::TcParseTable<2, 3,
                           0, 0,
                           2>;
   static constexpr ParseTableT_ InternalGenerateParseTable_(
@@ -2310,6 +2321,7 @@ class  PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED SC_SIGNUP_PACKET final : public ::g
     ::google::protobuf::internal::CachedSize _cached_size_;
     bool result_;
     bool id_taken_;
+    bool try_later_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -23165,6 +23177,30 @@ inline bool SC_SIGNUP_PACKET::_internal_id_taken() const {
 inline void SC_SIGNUP_PACKET::_internal_set_id_taken(bool value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.id_taken_ = value;
+}
+
+// bool try_later = 3;
+inline void SC_SIGNUP_PACKET::clear_try_later() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.try_later_ = false;
+  ClearHasBit(_impl_._has_bits_[0], 0x00000004U);
+}
+inline bool SC_SIGNUP_PACKET::try_later() const {
+  // @@protoc_insertion_point(field_get:Protocol.SC_SIGNUP_PACKET.try_later)
+  return _internal_try_later();
+}
+inline void SC_SIGNUP_PACKET::set_try_later(bool value) {
+  _internal_set_try_later(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000004U);
+  // @@protoc_insertion_point(field_set:Protocol.SC_SIGNUP_PACKET.try_later)
+}
+inline bool SC_SIGNUP_PACKET::_internal_try_later() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.try_later_;
+}
+inline void SC_SIGNUP_PACKET::_internal_set_try_later(bool value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.try_later_ = value;
 }
 
 // -------------------------------------------------------------------

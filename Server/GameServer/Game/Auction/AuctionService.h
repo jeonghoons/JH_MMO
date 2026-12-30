@@ -64,7 +64,7 @@ public:
 
 	// ---- 혼잡 기준(D-235) ----
 	// 경매 종류의 DB 작업(등록·구매·취소·수령·수령함 읽기·만료 묶음)을 시작해도 되는가. 되면 진행 수를 1 늘리고 true —
-	// 그 작업의 결과를 받은 곳에서 반드시 EndDbWork를 부른다. ServerConfig AuctionDbMaxInFlight를 넘으면 false(TRY_LATER로 거부).
+	// 그 작업의 결과를 받은 곳에서 반드시 EndDbWork를 부른다. ServerConfig AuctionDbMaxInFlight를 넘거나 DB 줄이 밀렸으면(DatabaseWorker::AcceptsNewRequest) false(TRY_LATER로 거부).
 	// 어느 스레드에서 불러도 된다(원자 값).
 	static bool TryBeginDbWork();
 	static void EndDbWork();

@@ -245,6 +245,7 @@ message SC_LOGIN_INFO_PACKET {
 message SC_SIGNUP_PACKET {
 	bool result = 1;   // false: 중복 ID, 잘못된 체형(MALE/FEMALE 외), 이미 로그인한 연결 등
 	bool id_taken = 2; // result가 false일 때만: 이미 있는 ID라서 거부됨
+	bool try_later = 3; // result가 false일 때만: DB 작업 줄이 밀렸거나 이 연결의 인증·가입이 진행 중 — 잠시 뒤에 다시
 }
 
 message SC_ADD_OBJECT_PACKET {

@@ -60,6 +60,9 @@ struct ServerConfig
 	std::string dbConnectionString = "Driver={ODBC Driver 17 for SQL Server};Server=.\\SQLEXPRESS;Database=GameServer;Trusted_Connection=Yes;";
 	int dbConnections = 4;
 	int playerSaveIntervalSec = 60; // 진행 상황(레벨·경험치·HP) 주기 저장 간격(A2.5). 값이 달라진 플레이어만 저장한다
+	// 새 요청이 DB 줄에서 이보다(ms) 오래 기다릴 것 같으면 받지 않고 "잠시 뒤에 다시"로 거부한다(DatabaseWorker::AcceptsNewRequest). 0이면 끔
+	int dbMaxQueueWaitMs = 1000;
+	std::string dbMaxQueueWaitMsFrom = "default";
 	// 경매 혼잡 기준(D-235): 경매 종류의 DB 작업(등록·구매·취소·수령·수령함 읽기·만료 묶음)이 이 수를 넘게 진행 중이면
 	// 새 요청을 AUCTION_RESULT_TRY_LATER로 거부한다. 0이면 끔. 값은 PL1·A5.4 측정으로 조정한다
 	int auctionDbMaxInFlight = 16;

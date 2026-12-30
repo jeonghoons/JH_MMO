@@ -209,6 +209,7 @@ enum EquipResult {
     EQUIP_RESULT_IN_TRADE = 13;       // 거래에 올린 아이템 (A4)
     EQUIP_RESULT_DB_ERROR = 14;       // DB 실패 — 바뀐 것 없음
     EQUIP_RESULT_NOT_ALLOWED = 15;    // 더미 봇 (D-161)
+    EQUIP_RESULT_TRY_LATER = 16;      // DB 작업 줄이 밀림 — 잠시 뒤에 다시 (ServerConfig MaxQueueWaitMs)
 }
 
 // SC_ATTACK_RESULT_PACKET.result. 성공은 SC_PLAYER_ATTACK 방송으로 알리므로 이 패킷은 거부일 때만 보낸다. (CP1, D-211)
@@ -251,6 +252,7 @@ enum ItemResult {
     ITEM_RESULT_BAD_SLOT = 18;       // 칸 번호가 범위 밖이거나 쓸 수 없는 칸
     ITEM_RESULT_NOT_ENOUGH_GOLD = 19; // 상점 구매: 골드 부족 (L4)
     ITEM_RESULT_NOT_SELLABLE = 20;   // 상점 판매: ItemTable.SellPrice 0 (L4)
+    ITEM_RESULT_TRY_LATER = 21;      // DB 작업 줄이 밀림 — 잠시 뒤에 다시 (ServerConfig MaxQueueWaitMs)
 }
 
 // SC_TRADE_RESULT_PACKET.result(요청 거부)·SC_TRADE_END_PACKET.result(끝난 이유). (Docs/Design/ItemsTrade.md)
@@ -297,7 +299,7 @@ enum AuctionResult {
     AUCTION_RESULT_DB_ERROR = 17;        // DB 실패 — 바뀐 것 없음
     AUCTION_RESULT_TOO_FAR = 18;         // 등록·취소·수령: 경매 NPC가 없거나 이용 거리(EconomyTable.ShopRangeCm) 밖 (D-234)
     AUCTION_RESULT_IN_DUNGEON = 19;      // 던전 안에서는 경매를 쓸 수 없음 (D-234)
-    AUCTION_RESULT_TRY_LATER = 20;       // 경매 요청이 몰려 있음 — 잠시 뒤에 다시 (ServerConfig AuctionDbMaxInFlight, D-235)
+    AUCTION_RESULT_TRY_LATER = 20;       // 경매 요청이 몰렸거나 DB 작업 줄이 밀림 — 잠시 뒤에 다시 (ServerConfig AuctionDbMaxInFlight·MaxQueueWaitMs)
     AUCTION_RESULT_NO_MAIL = 21;         // 수령: 없는 우편
     AUCTION_RESULT_NOT_ENOUGH_COUNT = 22; // 구매: 남은 수량(예약 제외)이 모자람 — 남은 수량은 SC_AUCTION_RESULT.remain (D-281)
     AUCTION_RESULT_LISTING_BUSY = 23;    // 취소: 그 등록의 구매가 처리 중 — 잠시 뒤에 다시 (D-281)
@@ -345,6 +347,7 @@ enum QuestResult {
     QUEST_RESULT_INVENTORY_FULL = 15;  // 완료: 보상 아이템이 들어갈 칸이 없음
     QUEST_RESULT_GOLD_FULL = 16;       // 완료: 보상 골드를 받으면 상한 초과
     QUEST_RESULT_DB_ERROR = 17;        // DB 실패 — 바뀐 것 없음
+    QUEST_RESULT_TRY_LATER = 18;       // DB 작업 줄이 밀림 — 잠시 뒤에 다시 (ServerConfig MaxQueueWaitMs)
 }
 
 // 수령함 한 건의 종류 (MailInfo.kind = DB Player_Mail.Kind). SC_MAIL_NOTICE_PACKET.kind에도 쓴다(NONE·SALE_GOLD·EXPIRED)
@@ -380,7 +383,7 @@ enum LoginResult {
     LOGIN_RESULT_WRONG_PASSWORD = 3;
     LOGIN_RESULT_ALREADY_LOGGED_IN = 4; // 같은 연결에서 이미 로그인함
     LOGIN_RESULT_SERVER_ERROR = 5;      // DB 오류 등
-    LOGIN_RESULT_BUSY = 6;              // 같은 캐릭터의 이전 접속 정리를 기다리다 시간 초과, 또는 더 늦은 로그인에 밀림 (A2.7), 같은 계정의 비밀번호 확인이 진행 중 (SV1) — 잠시 후 다시 시도
+    LOGIN_RESULT_BUSY = 6;              // 같은 캐릭터의 이전 접속 정리를 기다리다 시간 초과, 또는 더 늦은 로그인에 밀림 (A2.7), 같은 계정·같은 연결의 인증이 진행 중 (SV1), DB 작업 줄이 밀림 (ServerConfig MaxQueueWaitMs) — 잠시 후 다시 시도
     LOGIN_RESULT_LOCKED = 7;            // 비밀번호를 연속으로 틀려 잠시 잠김 (SV1, AccountTable.LoginFailLimit·LoginLockSec)
     LOGIN_RESULT_INVALID_INPUT = 8;     // ID·비밀번호가 입력 규칙(AccountTable 길이, 허용 문자)을 어김 (SV1)
     LOGIN_RESULT_BANNED = 9;            // 정지된 계정 (User_Account.BannedUntil). 비밀번호가 맞은 뒤에만 알린다

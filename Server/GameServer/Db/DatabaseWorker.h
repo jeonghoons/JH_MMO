@@ -1,6 +1,7 @@
 #pragma once
 #include "Data/ServerData.h"
 #include "Db/DbConnectionPool.h"
+#include "Db/DbWaitEstimate.h"
 #include <concurrent_queue.h>
 #include "Utils/ConcurrentQueue.h"
 #include "Job/Job.h"
@@ -25,6 +26,10 @@ public:
 		OnJobPushed();
 		_dbJobQueue.Push(job);
 	}
+
+	// 플레이어의 새 요청을 줄에 넣어도 되는가. 예상 대기가 ServerConfig MaxQueueWaitMs를 넘으면 false — 부른 쪽이 "잠시 뒤에 다시"로 거부한다.
+	// 이미 받은 일의 뒷부분(저장·합의된 거래·캐릭터 조회·복구 읽기·추방 기록)은 이 함수를 보지 않고 넣는다. 어느 스레드에서 불러도 된다.
+	bool AcceptsNewRequest() const;
 
 	// 로그인(SV1): 인증 행을 읽고 연결을 돌려준 뒤 비밀번호 해시를 검증한다. 결과는 로비 AuthLobby::OnAuthDone(accountKey·attempt는 로비가
 	// 준 그대로 돌려줌 — 진행 표시·실패 잠금). 맞으면 로비가 LoadPlayer를 낸다. 더미 봇은 accountKey 빈 값·attempt 0.
@@ -86,6 +91,7 @@ private:
 
 private:
 	ConcurrentQ<shared_ptr<Job>> _dbJobQueue;
+	DbWaitEstimate _waitEstimate;
 	atomic<bool> _stopping = false;
 	vector<thread> _threads;
 	unique_ptr<DbConnectionPool> _dbConnectionPool;

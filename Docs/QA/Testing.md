@@ -14,9 +14,10 @@
 ### 통합 시험
 
 - `Server/Tests/Integration/`은 서버를 띄워 Python 원시 소켓으로 붙는 각본 시나리오입니다(Test1~4 계정, 검사마다 PASS/FAIL, DB 값 대조).
-- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`read_err`·`raw`·`guard`·`cut`·`net`·`login`과 정상 종료 `shutdown`입니다. 앞 열 묶음의 기대 PASS 수는 `regress.sh`의 `WANT`가 정하고, `shutdown`은 네 묶음이 모두 통과했는지로 봅니다.
-- 회귀의 `auction_*`·`read_err`·`raw`·`guard`·`cut`·`net`·`login` 묶음은 개발 서버 기본 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고 차 있으면 그 묶음을 실패로 세며, 남의 서버는 끄지 않습니다.
+- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`read_err`·`raw`·`guard`·`cut`·`net`·`login`·`db_busy`와 정상 종료 `shutdown`입니다. `shutdown`을 뺀 묶음의 기대 PASS 수는 `regress.sh`의 `WANT`가 정하고, `shutdown`은 네 묶음이 모두 통과했는지로 봅니다.
+- 회귀의 `auction_*`·`read_err`·`raw`·`guard`·`cut`·`net`·`login`·`db_busy` 묶음은 개발 서버 기본 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고 차 있으면 그 묶음을 실패로 세며, 남의 서버는 끄지 않습니다.
 - `guard`는 이동 검증과 추방 시험입니다(네트워크 막힘, 시계 조작, 벽 나눠 통과, 추방, 대량 전송, 계정 정지). `raw`는 일부러 과속하는 각본이 있어 추방을 끄고(`MoveKick=false`) 돌립니다.
+- `db_busy`는 DB 줄이 밀렸을 때의 시험입니다. DB 스레드를 하나로 줄이고 작업을 3초씩 늦춘 서버에서, 새 요청·로그인·가입은 바로 거부되고 이미 확정한 거래는 성사되는지, 줄이 풀리면 다시 받는지를 봅니다.
 - 실제 DB를 건드리지 않고 돌리려면 `python -I -X utf8 Server/Tests/make_test_db.py GameServer_<이름>`으로 시험 DB를 만들고 `JH_TEST_DB=GameServer_<이름>`을 붙입니다.
 - `monster_ai.sh`는 몬스터 AI 시험입니다. Test 계정을 사냥터 지정 위치에 바로 넣고, 숲에는 1006만 두고 숲 우두머리 자리에 사제(1008)를 세운 데이터 사본을 씁니다. 여러 마리에게 맞는 동안 누른 공격이 거부되지 않는지도 봅니다.
 - `wall_shot.sh`는 벽 너머 공격 시험입니다. 화살비와 몬스터 원거리 공격이 벽(내비메시가 끊긴 곳)을 뚫지 않는지, 가리지 않으면 맞는지, 활 기본 공격은 서버가 사거리만 보는지를 봅니다. 활이 가려진 몬스터를 대상으로 잡지 않는 것은 클라이언트가 하므로 PIE로 봅니다. 벽인지는 `NavGenerator --query`의 `ray`로 시험이 스스로 확인합니다.
@@ -87,7 +88,8 @@
 
 - `metrics.csv`(`[Paths] SavedDir`)의 `run_id`는 로그 파일 이름의 시작 시각입니다. 열 구성이 바뀌면 서버가 옛 파일을 `metrics_old_<이번 실행의 run_id>.csv`로 옮기고 새로 씁니다.
 - 틱 지연이 크면 `tickSplit`(타이머 늦음·큐 대기·넣을 때 앞에 쌓인 작업 수·직전 틱 이후 받은 이동 수)부터 봅니다.
-- 로그인 지연은 `loginMs`(성공한 로그인만, 서버가 `CS_LOGIN` 입력 검사를 마친 때부터 `SC_LOGIN`을 송신에 넣을 때까지)와 `dbWait`(모든 DB 작업의 큐 대기)로 봅니다. 몰린 로그인은 DB 큐에서 기다립니다.
+- 로그인 지연은 `loginMs`(성공한 로그인만, 서버가 `CS_LOGIN` 입력 검사를 마친 때부터 `SC_LOGIN`을 송신에 넣을 때까지)와 `dbWait`(모든 DB 작업의 큐 대기)로 봅니다. 몰린 로그인은 DB 큐에서 기다리다가, 예상 대기가 `MaxQueueWaitMs`를 넘으면 `LOGIN_RESULT_BUSY`로 거부됩니다.
+- DB 작업이 느려졌을 때는 먼저 PC 전체 CPU를 봅니다. 서버·봇·SQL Server를 한 PC에서 돌리면 CPU가 꽉 찰 때 SQL Server가 차례를 기다리느라 느려집니다(봇 1,500명에서 다른 프로그램이 CPU를 채우자 작업 평균이 3ms에서 264ms가 됨).
 - 지표 `sessions`는 `Disconnect` 순간 줄어드므로, 끊긴 세션이 실제로 사라졌는지는 `sessionObjs`(접속 받기가 정상이면 바닥은 1, Listener가 다음 접속용을 미리 만듦)·핸들 수·`sendQ`로 봅니다.
 
 ## 정리 지표

@@ -46,6 +46,15 @@ public:
 		_queue.pop();
 	}
 
+	// 맨 앞 항목을 꺼내지 않고 복사한다. 비어 있으면 false.
+	bool TryPeek(T& value) const
+	{
+		lock_guard<std::mutex> lock(_mutex);
+		if (_queue.empty()) return false;
+		value = _queue.front();
+		return true;
+	}
+
 private:
 	queue<T> _queue;
 	mutable mutex _mutex;

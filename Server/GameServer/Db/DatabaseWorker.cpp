@@ -138,13 +138,31 @@ void DatabaseWorker::Run()
 			// DB 큐 대기·길이 지표(A5.4b): 넣은 시각 → 이 스레드가 꺼낸 시각
 			Metrics::DbQueueLen.fetch_sub(1, memory_order_relaxed);
 			Metrics::DbJobWaitUs.Add(max<long long>(0, Metrics::NowUs() - job->_enqueueUs));
+			const long long startUs = Metrics::NowUs();
 			job->Execute();
+			_waitEstimate.AddRun(Metrics::NowUs() - startUs);
 			Metrics::DbJobsRunning.fetch_sub(1);
 		}
 		else if (_stopping.load()) {
 			return;   // Stop()이 넣은 빈 작업
 		}
 	}
+}
+
+bool DatabaseWorker::AcceptsNewRequest() const
+{
+	const int limitMs = GServerConfig.dbMaxQueueWaitMs;
+	const int queued = Metrics::DbQueueLen.load(memory_order_relaxed);
+	if (limitMs <= 0 || queued <= 0) return true;
+
+	shared_ptr<Job> oldest;
+	_dbJobQueue.TryPeek(oldest);   // 비었거나 Stop()의 빈 작업이면 nullptr
+	const long long oldestWaitUs = oldest ? Metrics::NowUs() - oldest->_enqueueUs : 0;
+	const long long waitUs = _waitEstimate.WaitUs(queued, Metrics::DbJobsRunning.load(), GServerConfig.dbConnections, oldestWaitUs);
+	if (waitUs < limitMs * 1000LL) return true;
+
+	Metrics::DbTryLater.fetch_add(1);
+	return false;
 }
 
 void DatabaseWorker::OnJobPushed()
@@ -383,7 +401,7 @@ void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, s
 	if (false == PasswordHash::Make(recvPw, record))
 	{
 		LOG_ERROR("DB", "비밀번호 해시를 만들지 못해 가입을 거부합니다 (ID {})", recvId);
-		GLobby->PushJob(&AuthLobby::OnSignUpResult, session, false, false);
+		GLobby->PushJob(&AuthLobby::OnSignUpDone, session, false, false);
 		return;
 	}
 	const wstring saltHex = Utils::UTF8ToWString(PasswordHash::ToHex(record.salt.data(), record.salt.size()));
@@ -442,7 +460,7 @@ void DatabaseWorker::TrySignUP(shared_ptr<GameSession> session, string recvId, s
 	{
 		LOG_DEBUG("DB", "{} - ID : {}", idTaken ? "중복 아이디" : "가입 오류", recvId);
 	}
-	GLobby->PushJob(&AuthLobby::OnSignUpResult, session, success, idTaken);
+	GLobby->PushJob(&AuthLobby::OnSignUpDone, session, success, idTaken);
 
 	dbConn->Unbind();
 	_dbConnectionPool->Push(dbConn);

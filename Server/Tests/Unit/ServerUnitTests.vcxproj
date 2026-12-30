@@ -99,6 +99,7 @@
     <ClCompile Include="MoveBudgetTest.cpp" />
     <ClCompile Include="MoveHeightTest.cpp" />
     <ClCompile Include="MoveWatchTest.cpp" />
+    <ClCompile Include="DbWaitEstimateTest.cpp" />
     <ClCompile Include="PasswordHashTest.cpp" />
     <ClCompile Include="PlayerClockTest.cpp" />
     <ClCompile Include="RecvBufferTest.cpp" />

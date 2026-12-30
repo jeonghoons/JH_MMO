@@ -66,8 +66,9 @@ void AuctionService::Init(vector<DB_AuctionListing> rows)
 bool AuctionService::TryBeginDbWork()
 {
 	const int limit = GServerConfig.auctionDbMaxInFlight;
+	const bool accepts = GDbWorker->AcceptsNewRequest();
 	const int now = Metrics::AuctionDbInFlight.fetch_add(1) + 1;
-	if (limit > 0 && now > limit)
+	if (!accepts || (limit > 0 && now > limit))
 	{
 		Metrics::AuctionDbInFlight.fetch_sub(1);
 		Metrics::AuctionTryLater.fetch_add(1);

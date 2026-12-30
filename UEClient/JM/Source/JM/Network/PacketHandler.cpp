@@ -138,7 +138,7 @@ namespace
 		case Protocol::LOGIN_RESULT_WRONG_PASSWORD:		return FText::FromString(TEXT("비밀번호가 일치하지 않습니다."));
 		case Protocol::LOGIN_RESULT_ALREADY_LOGGED_IN:	return FText::FromString(TEXT("이미 접속 중인 계정입니다."));
 		case Protocol::LOGIN_RESULT_SERVER_ERROR:		return FText::FromString(TEXT("로그인하지 못했습니다. 잠시 후 다시 시도해 주세요."));
-		case Protocol::LOGIN_RESULT_BUSY:				return FText::FromString(TEXT("잠시 후 다시 로그인해 주세요."));		// 이전 접속 정리 중 또는 같은 계정 로그인 확인 중(SV1)
+		case Protocol::LOGIN_RESULT_BUSY:				return FText::FromString(TEXT("잠시 후 다시 로그인해 주세요."));		// 이전 접속 정리 중, 같은 계정·연결의 로그인 확인 중(SV1), 서버 DB 줄이 밀림
 		case Protocol::LOGIN_RESULT_LOCKED:				return FText::FromString(TEXT("비밀번호를 여러 번 틀렸습니다.\n잠시 후 다시 시도해 주세요."));
 		case Protocol::LOGIN_RESULT_INVALID_INPUT:		return FText::FromString(TEXT("아이디 또는 비밀번호 형식이 맞지 않습니다."));
 		case Protocol::LOGIN_RESULT_BANNED:				return FText::FromString(TEXT("이용이 정지된 계정입니다."));
@@ -155,6 +155,7 @@ namespace
 		case Protocol::EQUIP_RESULT_WRONG_SLOT:		return FText::FromString(TEXT("해당 부위에 장착할 수 없는 아이템입니다."));
 		case Protocol::EQUIP_RESULT_ACTING:			return FText::FromString(TEXT("공격 중에는 장비를 바꿀 수 없습니다."));
 		case Protocol::EQUIP_RESULT_DEAD:			return FText::FromString(TEXT("쓰러진 상태에서는 장비를 바꿀 수 없습니다."));
+		case Protocol::EQUIP_RESULT_TRY_LATER:
 		case Protocol::EQUIP_RESULT_TOO_FREQUENT:	return FText::FromString(TEXT("잠시 후 다시 시도해 주세요."));
 		case Protocol::EQUIP_RESULT_NOT_IN_ROOM:	return FText::FromString(TEXT("지금은 장비를 바꿀 수 없습니다."));
 		case Protocol::EQUIP_RESULT_NEED_SWORD:		return FText::FromString(TEXT("방패는 한손검을 들었을 때만 착용할 수 있습니다."));
@@ -187,6 +188,7 @@ namespace
 		case Protocol::ITEM_RESULT_COOLDOWN:		return FText::FromString(TEXT("재사용 대기 중입니다."));
 		case Protocol::ITEM_RESULT_LEVEL_TOO_LOW:	return FText::FromString(TEXT("레벨이 낮아 사용할 수 없습니다."));
 		case Protocol::ITEM_RESULT_DB_ERROR:		return FText::FromString(TEXT("처리하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+		case Protocol::ITEM_RESULT_TRY_LATER:		return FText::FromString(TEXT("잠시 후 다시 시도해 주세요."));
 		case Protocol::ITEM_RESULT_BAD_SLOT:		return FText::FromString(TEXT("그 칸으로 옮길 수 없습니다."));
 		case Protocol::ITEM_RESULT_NOT_ENOUGH_GOLD:	return FText::FromString(TEXT("골드가 부족합니다."));
 		case Protocol::ITEM_RESULT_NOT_SELLABLE:	return FText::FromString(TEXT("팔 수 없는 아이템입니다."));
@@ -222,7 +224,8 @@ void FPacketHandler::Handle_SC_SIGNUP(TSharedPtr<FNetworkSession>& session, Prot
 	UE_LOG(LogJMNet, Log, TEXT("SignUp Result: %d idTaken=%d"), pkt.result(), pkt.id_taken());
 	ShowSystemMessage(session, pkt.result()
 		? FText::FromString(TEXT("계정을 만들었습니다. 로그인해 주세요."))
-		: FText::FromString(pkt.id_taken() ? TEXT("이미 사용 중인 아이디입니다.") : TEXT("계정을 만들지 못했습니다.")));
+		: FText::FromString(pkt.id_taken() ? TEXT("이미 사용 중인 아이디입니다.")
+			: pkt.try_later() ? TEXT("잠시 후 다시 시도해 주세요.") : TEXT("계정을 만들지 못했습니다.")));
 
 	// 가입 창 → 로그인 창으로 돌아가 아이디를 채운다(UI7)
 	UJMNetworkManager* NetManager = session ? session->OwnerNetwork.Get() : nullptr;

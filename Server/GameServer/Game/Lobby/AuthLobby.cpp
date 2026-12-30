@@ -67,13 +67,28 @@ AuthLobby::AuthLobby(HANDLE iocpHandle) : _jobQueue(make_shared<JobQueue>(iocpHa
 
 AuthLobby::~AuthLobby() = default;
 
+bool AuthLobby::TryBeginAuth(GameSession& session)
+{
+    if (session.authInFlight || false == GDbWorker->AcceptsNewRequest()) return false;
+    session.authInFlight = true;
+    return true;
+}
+
 void AuthLobby::BeginLogin(shared_ptr<GameSession> session, string accountId, string accountPw, bool isDummy)
 {
     // 받은 요청은 연결이 이미 끊겼어도 끝까지 판정하고 센다 — 보내자마자 끊어 실패 집계를 피하지 못하게(응답은 보낼 곳이 없어 새는 정보 없음).
     if (isDummy)
     {
         if (session->IsConnected() == false) return;
+        if (false == TryBeginAuth(*session)) { OnLoginFailed(session, Protocol::LOGIN_RESULT_BUSY); return; }
         GDbWorker->PushDbJob(&DatabaseWorker::TryLogin, session, std::move(accountId), std::move(accountPw), string(), uint64_t{ 0 });
+        return;
+    }
+
+    // 받지 않은 시도는 비밀번호를 보지 않으므로 실패로도 세지 않는다. 계정 표(TryBegin)보다 먼저 봐야 그 계정이 진행 중으로 남지 않는다.
+    if (false == TryBeginAuth(*session))
+    {
+        OnLoginFailed(session, Protocol::LOGIN_RESULT_BUSY);
         return;
     }
 
@@ -82,9 +97,11 @@ void AuthLobby::BeginLogin(shared_ptr<GameSession> session, string accountId, st
     switch (_loginGuard.TryBegin(key, ::GetTickCount64(), attempt))
     {
     case LoginGuardTable::BeginResult::Locked:
+        session->authInFlight = false;
         OnLoginFailed(session, Protocol::LOGIN_RESULT_LOCKED);
         return;
     case LoginGuardTable::BeginResult::Busy:
+        session->authInFlight = false;
         OnLoginFailed(session, Protocol::LOGIN_RESULT_BUSY);
         return;
     case LoginGuardTable::BeginResult::Ok:
@@ -95,6 +112,8 @@ void AuthLobby::BeginLogin(shared_ptr<GameSession> session, string accountId, st
 
 void AuthLobby::OnAuthDone(shared_ptr<GameSession> session, string accountKey, uint64_t attempt, Protocol::LoginResult result, int64_t accountUID)
 {
+    session->authInFlight = false;
+
     // 연결 여부를 보기 전에 집계한다 — 응답을 못 받고 끊긴 시도도 틀린 비밀번호면 센다(끊고 다시 시도해 잠금을 피하지 못하게).
     bool counted = true;
     if (attempt != 0)
@@ -526,12 +545,29 @@ void AuthLobby::OnLoginFailed(shared_ptr<GameSession> session, Protocol::LoginRe
 	session->Send(PacketSerializer::MakeSendBuffer(pkt, Protocol::SC_LOGIN));
 }
 
-void AuthLobby::OnSignUpResult(shared_ptr<GameSession> session, bool success, bool idTaken)
+void AuthLobby::BeginSignUp(shared_ptr<GameSession> session, string accountId, string accountPw, int playerType)
+{
+	if (false == TryBeginAuth(*session))
+	{
+		OnSignUpResult(session, false, false, true);
+		return;
+	}
+	GDbWorker->PushDbJob(&DatabaseWorker::TrySignUP, session, std::move(accountId), std::move(accountPw), playerType);
+}
+
+void AuthLobby::OnSignUpDone(shared_ptr<GameSession> session, bool success, bool idTaken)
+{
+	session->authInFlight = false;
+	OnSignUpResult(session, success, idTaken, false);
+}
+
+void AuthLobby::OnSignUpResult(shared_ptr<GameSession> session, bool success, bool idTaken, bool tryLater)
 {
 	if (session->IsConnected() == false) return;
 
 	Protocol::SC_SIGNUP_PACKET pkt;
 	pkt.set_result(success);
 	pkt.set_id_taken(idTaken);
+	pkt.set_try_later(tryLater);
 	session->Send(PacketSerializer::MakeSendBuffer(pkt, Protocol::SC_SIGNUP));
 }

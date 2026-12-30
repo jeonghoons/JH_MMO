@@ -112,6 +112,7 @@
 - DB 결과는 요청한 Room으로 돌아오므로 플레이어를 다른 Room으로 옮기기 전에 그 플레이어의 DB 작업이 0건(`Player::HasUnfinishedWork()` false)이어야 합니다. 남은 채 옮기면 결과가 옛 Room으로 와서 메모리에 반영되지 않습니다. 접속 해제로 나갈 때는 나간 Room이 남은 결과와 마지막 저장을 받습니다.
 - 플레이어의 저장이나 아이템 DB 작업에 새 진행 상태를 추가하면 `Player::HasUnfinishedWork()`에 포함합니다. 방 인계와 접속 종료가 같은 조건으로 완료를 기다립니다.
 - Room 이동 대기·이동 중(`roomMove.Active()`)에는 그 플레이어의 새 DB 작업(아이템 작업·저장)을 시작하지 않습니다. 시작하면 이동이 취소되거나 결과가 옛 Room으로 돌아옵니다.
+- 플레이어의 새 요청으로 시작하는 DB 작업은 `DatabaseWorker::AcceptsNewRequest`를 통과한 뒤 보내고, false면 기능별 `TRY_LATER`로 거부합니다. 아이템 작업은 `RoomItems::CheckItemRequest`가 함께 봅니다. 빠지면 DB가 느릴 때 그 요청만 줄을 끝없이 늘립니다. 저장처럼 이미 받은 일의 뒷부분은 보지 않고 보냅니다([Architecture.md](../Docs/Server/Architecture.md#db-작업-줄과-밀림)).
 - 새 플레이어 DB 작업의 결과 처리를 마치면 `RoomTransfer::TryAdvanceMove`와 `RoomSaves::NotifyClosedIfDone`이 모두 실행되도록 합니다.
 - 새 DB 작업 종류를 추가하면 정상 종료가 그 결과까지 기다리는지 확인합니다. `Player::HasUnfinishedWork()`에 넣은 플레이어 작업은 명부가 남아 있어 기다리고, 그렇지 않은 작업은 진행 수를 원자 지표로 두어 `GameServer.cpp`의 `DrainState`에 넣습니다. 빠지면 정상 종료가 그 작업을 기다리지 않고 끝납니다.
 - 접속이 끊겨 방을 떠나는 경로(입장 취소·로딩 대기 중 끊김 포함)는 끝에서 `RoomSaves::NotifyClosedIfDone`을 부릅니다. 빠지면 다음 로그인이 `LoginCloseForceSec`까지 막힙니다. Room 이동의 떠나기는 부르지 않고 도착 Room이 맡습니다. 종료 전용 저장은 없고 정상 종료도 이 경로를 탑니다.

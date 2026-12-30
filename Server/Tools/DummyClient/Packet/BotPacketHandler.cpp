@@ -599,11 +599,11 @@ void HandlePacket(Bot& b, SampleBuffer& samples, uint16_t id, const uint8_t* pay
 		{
 			EndItemAct(b, samples, false);
 			// 파티원이 줍는 중이면 잠시 뒤에 다시 본다(그사이 대개 사라진다)
-			if (IsAdventurer(b) && pkt.request() == Protocol::CS_PICKUP_ITEM && pkt.result() == Protocol::ITEM_RESULT_BUSY && b.pickupTarget != 0)
+			if (IsAdventurer(b) && pkt.request() == Protocol::CS_PICKUP_ITEM && (pkt.result() == Protocol::ITEM_RESULT_BUSY || pkt.result() == Protocol::ITEM_RESULT_TRY_LATER) && b.pickupTarget != 0)
 				b.dropFreeAtUs[b.pickupTarget] = NowUs() + 1000 * 1000LL;
-			// 남의 드랍·이미 사라짐·가득 참이면 그 드랍은 다시 줍지 않는다. 거리·간격·작업 중(BUSY)은 다시 시도
+			// 남의 드랍·이미 사라짐·가득 참이면 그 드랍은 다시 줍지 않는다. 거리·간격·작업 중(BUSY)·밀림(TRY_LATER)은 다시 시도
 			if (pkt.request() == Protocol::CS_PICKUP_ITEM && b.pickupTarget != 0 && pkt.result() != Protocol::ITEM_RESULT_TOO_FAR
-				&& pkt.result() != Protocol::ITEM_RESULT_TOO_FREQUENT && pkt.result() != Protocol::ITEM_RESULT_BUSY)
+				&& pkt.result() != Protocol::ITEM_RESULT_TOO_FREQUENT && pkt.result() != Protocol::ITEM_RESULT_BUSY && pkt.result() != Protocol::ITEM_RESULT_TRY_LATER)
 				b.skipDrops.insert(b.pickupTarget);
 			b.pickupTarget = 0;
 		}

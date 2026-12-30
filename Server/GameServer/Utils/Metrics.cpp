@@ -40,7 +40,7 @@ namespace
 		"tick_jobs_ahead_p50,tick_jobs_ahead_p99,tick_jobs_ahead_max,tick_moves_p50,tick_moves_p99,tick_moves_max,"
 		"accepts_ps,logins_ps,login_total_p50_ms,login_total_p99_ms,login_total_max_ms,login_db_exec_p50_ms,login_db_exec_p99_ms,"
 		"db_wait_p50_ms,db_wait_p99_ms,db_wait_max_ms,db_queue_max,login_lobby_p99_ms,accept_fails,"
-		"move_ok,move_reject_speed,move_reject_lock,move_reject_nav,move_reject_invalid,move_suspects,move_kicks,flood_kicks";
+		"move_ok,move_reject_speed,move_reject_lock,move_reject_nav,move_reject_invalid,move_suspects,move_kicks,flood_kicks,db_try_later";
 
 	// 누적 카운터의 구간 증가량을 초당 값으로 바꾼다.
 	struct RateCounter
@@ -285,7 +285,7 @@ namespace
 				"quest(total accept/complete/kill/reject save sent/fail inflight)={}/{}/{}/{} {}/{} {} mailNotice={} "
 				"tickSplit(timerLate p99/max ms queueWait p50/p99/max ms ahead p50/p99/max moves p50/p99/max)={:.1f}/{:.1f} {:.1f}/{:.1f}/{:.1f} {:.0f}/{:.0f}/{:.0f} {:.0f}/{:.0f}/{:.0f} "
 				"loginRate(accepts/logins per s)={:.0f}/{:.0f} loginMs(total p50/p99/max dbExec p50/p99 lobby p99)={:.1f}/{:.1f}/{:.1f} {:.1f}/{:.1f} {:.1f} "
-				"dbWait(p50/p99/max ms queueMax)={:.1f}/{:.1f}/{:.1f} {} moveBatch(packets/entries/early per s)={:.0f}/{:.0f}/{:.0f} acceptFails={} monsterIds={}",
+				"dbWait(p50/p99/max ms queueMax total tryLater)={:.1f}/{:.1f}/{:.1f} {} {} moveBatch(packets/entries/early per s)={:.0f}/{:.0f}/{:.0f} acceptFails={} monsterIds={}",
 				NetStats::Sessions.load(), rooms, players, Metrics::Monsters.load(), inPs, outPs, sendCallsPs, bufsPerSend, atkReqPs, atkOkPs, Metrics::ZonesCreated.load(), Metrics::ZoneHits.load(),
 				Metrics::MoveAccepted.load(), Metrics::MoveRejectSpeed.load(), Metrics::MoveRejectLock.load(), Metrics::MoveRejectNav.load(), Metrics::MoveRejectInvalid.load(),
 				Metrics::MoveDroppedStale.load(), Metrics::MoveHeightFixed.load(), Metrics::MoveHeightDiffMaxCm.exchange(0),
@@ -329,7 +329,7 @@ namespace
 				tTimer.p99 / 1000.0, tTimer.max / 1000.0, tWait.p50 / 1000.0, tWait.p99 / 1000.0, tWait.max / 1000.0,
 				tAhead.p50, tAhead.p99, tAhead.max, tMoves.p50, tMoves.p99, tMoves.max,
 				acceptsPs, loginsPs, lgTotal.p50 / 1000.0, lgTotal.p99 / 1000.0, lgTotal.max / 1000.0, lgExec.p50 / 1000.0, lgExec.p99 / 1000.0, lgLobby.p99 / 1000.0,
-				dbWait.p50 / 1000.0, dbWait.p99 / 1000.0, dbWait.max / 1000.0, dbQueueMax,
+				dbWait.p50 / 1000.0, dbWait.p99 / 1000.0, dbWait.max / 1000.0, dbQueueMax, Metrics::DbTryLater.load(),
 				mbPacketsPs, mbEntriesPs, mbEarlyPs, NetStats::AcceptFails.load(), Room::MonsterIds().InUseCount());
 
 			ReportItemOpKinds();
@@ -357,7 +357,7 @@ namespace
 				<< lgExec.p50 / 1000.0 << "," << lgExec.p99 / 1000.0 << "," << dbWait.p50 / 1000.0 << "," << dbWait.p99 / 1000.0 << "," << dbWait.max / 1000.0 << ","
 				<< dbQueueMax << "," << lgLobby.p99 / 1000.0 << "," << NetStats::AcceptFails.load() << ","
 				<< Metrics::MoveAccepted.load() << "," << Metrics::MoveRejectSpeed.load() << "," << Metrics::MoveRejectLock.load() << "," << Metrics::MoveRejectNav.load() << "," << Metrics::MoveRejectInvalid.load() << ","
-				<< Metrics::MoveSuspects.load() << "," << Metrics::MoveKicks.load() << "," << Metrics::FloodKicks.load() << "\n";
+				<< Metrics::MoveSuspects.load() << "," << Metrics::MoveKicks.load() << "," << Metrics::FloodKicks.load() << "," << Metrics::DbTryLater.load() << "\n";
 			csv.flush();
 		}
 	}

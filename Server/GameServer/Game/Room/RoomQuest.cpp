@@ -42,6 +42,7 @@ namespace
 		case Protocol::ITEM_RESULT_NOT_IN_ROOM: return Protocol::QUEST_RESULT_NOT_IN_ROOM;
 		case Protocol::ITEM_RESULT_TOO_FREQUENT: return Protocol::QUEST_RESULT_TOO_FREQUENT;
 		case Protocol::ITEM_RESULT_BUSY: return Protocol::QUEST_RESULT_BUSY;
+		case Protocol::ITEM_RESULT_TRY_LATER: return Protocol::QUEST_RESULT_TRY_LATER;
 		default: return Protocol::QUEST_RESULT_NOT_ALLOWED;
 		}
 	}

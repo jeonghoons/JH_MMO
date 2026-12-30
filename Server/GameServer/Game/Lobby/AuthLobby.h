@@ -38,7 +38,12 @@ public:
 	// 캐릭터 조회 실패. 판정은 OnLoginSuccess와 같다(유효한 조회의 실패만 SERVER_ERROR로 응답).
 	void OnLoadFailed(shared_ptr<GameSession> session, int64_t accountUID, uint64_t loadId, long long readStartUs);
 	void OnLoginFailed(shared_ptr<GameSession> session, Protocol::LoginResult result);
-	void OnSignUpResult(shared_ptr<GameSession> session, bool success, bool idTaken);
+	// 가입 시작(핸들러가 입력 규칙을 검사한 뒤 부름): 이 연결의 진행 중 1건과 DB 줄 밀림을 보고 DatabaseWorker::TrySignUP을 넣는다.
+	void BeginSignUp(shared_ptr<GameSession> session, string accountId, string accountPw, int playerType);
+	// 가입 DB 작업이 끝났다: 진행 표시를 풀고 응답한다. TrySignUP이 끝나는 모든 길이 이 함수로 온다.
+	void OnSignUpDone(shared_ptr<GameSession> session, bool success, bool idTaken);
+	// 가입 결과 응답. tryLater = 밀림·진행 중이라 받지 않음.
+	void OnSignUpResult(shared_ptr<GameSession> session, bool success, bool idTaken, bool tryLater);
 
 	// 끊긴 플레이어의 퇴장 처리와 진행 중이던 DB 작업이 모두 끝났다(A2.7). 접속 목록에서 빼고, 기다리던 로그인이 있으면 DB 조회부터 다시 한다.
 	// sessionId가 목록 항목과 같을 때만 뺀다 — 신호가 두 번 오거나 늦게 와도 새 접속의 항목을 지우지 않는다.
@@ -54,6 +59,9 @@ public:
 	void StartAcceptStallCheck(weak_ptr<class ServerService> service);
 
 private:
+	// 새 인증·가입을 DB에 넣어도 되는가(이 연결의 진행 중 1건, DB 줄 밀림). true면 진행 표시를 켠 것이라, 끝난 곳(OnAuthDone·OnSignUpDone)이 반드시 푼다.
+	bool TryBeginAuth(GameSession& session);
+
 	// 접속 중 캐릭터 목록(A2.7, D-158). 로비 잡 안에서만 읽고 쓴다. 더미 봇(전원이 한 캐릭터)은 넣지 않는다.
 	struct OnlineEntry
 	{

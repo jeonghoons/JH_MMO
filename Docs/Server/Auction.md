@@ -12,7 +12,8 @@
 - 경매 조회(검색·내 목록)는 `itemOp`를 쓰지 않습니다. Room은 검증만 하고 서비스가 세션에 직접 답합니다. 더미 봇도 검색은 받습니다(부하 시험용).
 - 사망 중과 던전 안에서는 어느 경매 요청도 받지 않습니다(`AUCTION_RESULT_DEAD`·`AUCTION_RESULT_IN_DUNGEON`). 서버에 창을 연 상태는 없고 요청마다 검증합니다.
 - 혼잡 기준: 새 요청까지 더한 경매 DB 작업이 `[Database] AuctionDbMaxInFlight`건을 넘으면 그 요청을 `AUCTION_RESULT_TRY_LATER`로 거부합니다(0이면 제한 없음). 메모리 목록에서 답하는 검색은 받습니다. 경매가 DB 작업 스레드를 독차지해 줍기·장착이 늦어지는 것을 막습니다.
-  - 실패 뒤의 복구 읽기(`VerifyListing`·`ResyncSeller`)는 예외입니다 — 혼잡할수록 복구가 늦어지면 안 됩니다.
+  - DB 줄 전체가 밀렸을 때도 같은 값으로 거부합니다([Architecture.md](Architecture.md#db-작업-줄과-밀림)).
+  - 실패 뒤의 복구 읽기(`VerifyListing`·`ResyncSeller`)는 두 거부 모두의 예외입니다 — 혼잡할수록 복구가 늦어지면 안 됩니다.
 - 경매 간격은 `EconomyTable`에서 읽습니다.
   - 검색은 `AuctionSearchIntervalMs`(5초)입니다.
   - 정렬·다음 묶음·구매·등록·취소·수령은 `AuctionActionIntervalMs`(1초)를 함께 쓰고, 내 목록은 같은 1초를 따로 잽니다. 함께 쓰면 등록 성공 뒤 자동으로 나가는 내 목록 요청 때문에 사용자의 다음 등록·구매가 막힙니다.
