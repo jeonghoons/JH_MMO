@@ -34,7 +34,7 @@
 
 백로그는 순서가 없고, 차례가 정해지면 위 항목으로 올립니다.
 
-- 개발 PC의 SQL Server가 메모리가 남는데도 약 1분마다 5초쯤 메모리 부족으로 판단해 실행 계획과 버퍼를 비웁니다(버퍼 풀 약 13MB). 그동안 모든 DB 작업이 느려지므로 원인을 찾아야 합니다.
+- 개발 PC의 SQL Server가 가끔 약 1분마다 5초쯤 실행 계획과 버퍼를 비워 모든 DB 작업이 느려집니다. Windows가 SQL Server의 메모리를 RAM에서 밀어내 RAM에 있는 비율이 70% 아래로 떨어지면 시작되고, 70%를 넘으면 멈춥니다. 무엇이 밀어내게 하는지는 모릅니다. DB 성능을 잴 때는 앞뒤로 `SELECT memory_utilization_percentage FROM sys.dm_os_process_memory`를 확인해 70% 아래면 SQL Server를 재시작하고 다시 잽니다. 메모리 잠금(Lock pages in memory)은 Standard 판 이상용이라 지금 쓰는 Express 판에는 쓸 수 없습니다.
 
 ---
 
