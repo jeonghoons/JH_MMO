@@ -260,6 +260,9 @@ def run_1003(port):
           f"끝 위치 거리 {math.hypot(c.x - px, c.y - py):.0f}")
 
     # 돌진: 경고 칸(직사각형·폭·이동 시간·끝점 거리 ≤ Range) → 경로에 서 있으면 맞고, 판정 뒤 보스가 끝점에 있음
+    # 돌진 길이(800)보다 멀면 닿지 않아 "맞는다"를 볼 수 없으므로 먼저 붙는다
+    if not approach(c, boss, 500.0):
+        check("dash-telegraph", False, "보스에 붙지 못함"); return
     t = time.time()
     c.dev(boss, row=ROW[1003]["dash"])
     a = wait_attack(c, boss, DASH, t, 8.0, [o])
@@ -274,11 +277,11 @@ def run_1003(port):
     pump_all(both, 0.6)
     hit = damage_in(c, boss, a["t"] + 1.0, a["t"] + 1.6, DMG[1003][DASH])
     on_path = dlen > 0 and math.hypot(c.x - bx, c.y - by) <= dlen + 50
-    if hit: check("damage-skill-id-dash", hit[0][4] == DASH, f"skill_id {hit[0][4]} (기대 {DASH})")
-    # 경로 밖이라 돌진 피해가 없어도 이 회차의 보스 피해(장판은 반드시 맞음)가 모두 스킬 번호를 싣는지 본다(필드 5가 없으면 0)
+    check("damage-skill-id-dash", len(hit) == 1 and hit[0][4] == DASH, f"skill_id {[d[4] for d in hit]} (기대 {DASH})")
+    # 이 회차의 보스 피해가 모두 스킬 번호를 싣는지 본다(필드 5가 없으면 0)
     boss_dmg = [d for d in c.damages if d[1] == boss and d[2] == c.id]
     check("damage-skill-id-all", boss_dmg and all(d[4] != 0 for d in boss_dmg), f"{[d[4] for d in boss_dmg]}")
-    check("dash-stay-hit", (len(hit) == 1) == on_path, f"경로 위 {on_path}, 피해 {[(round(d[0]-a['t'],2), d[3]) for d in c.damages if d[0] > a['t']]}")
+    check("dash-stay-hit", on_path and len(hit) == 1, f"경로 위 {on_path}, 피해 {[(round(d[0]-a['t'],2), d[3]) for d in c.damages if d[0] > a['t']]}")
     moved = ob is not None and a["dash_end"] and math.hypot(ob[1] - a["dash_end"][0], ob[2] - a["dash_end"][1]) <= 120
     check("dash-boss-at-end", bool(moved), f"보스 ({ob[1]:.0f},{ob[2]:.0f}) 끝점 {a['dash_end']}" if ob else "보스 없음")
 
@@ -376,16 +379,29 @@ def run_1005(port):
     check("spread-dodged", not hit_sp, f"{hit_sp}")
 
     # 돌진 2연속: 두 번째 경고는 첫 경고 + 행동 잠금 + RepeatGapMs 0.3초 뒤(판단 주기 0.2초 여유).
-    # 2단계에서는 같은 행이 저절로도 나오므로(쿨타임 15초) 강제 시전 뒤 10초 동안의 돌진 중 그 간격인 쌍을 찾는다
+    # 2단계에서는 같은 행이 저절로도 나오므로(쿨타임 15초) 강제 시전 뒤 최대 10초 동안의 돌진 중 그 간격인 쌍을 찾는다
     # (반복이 아닌 다음 행동은 잠금 + 판단 주기라 잠금 + 0~0.2초)
     lock = dash_lock_s()
     pump_all(both, 1.0)
     t = time.time()
     c.dev(boss, row=ROW[1005]["dash2"])
-    pump_all(both, 10.0)
-    dashes = [x["t"] for x in c.attacks if x["t"] > t - 3.0 and x["attacker"] == boss and x["skill"] == DASH]
-    gaps = [round(b - a, 2) for a, b in zip(dashes, dashes[1:])]
-    check("dash-repeat-two", any(lock + 0.27 <= g <= lock + 0.6 for g in gaps), f"돌진 간격 {gaps} (잠금 {lock:.2f}s)")
+    # 다 서서 맞으면(한 번 635, 많으면 네 번) 죽어서 뒤의 복귀를 보지 못하므로, 경고마다 옆으로 비킨다
+    repeated, seen, gaps = False, 0, []
+    while time.time() < t + 10.0 and not repeated:
+        pump_all(both, 0.05)
+        dashes = [x for x in c.attacks if x["t"] > t - 3.0 and x["attacker"] == boss and x["skill"] == DASH]
+        gaps = [round(b["t"] - a["t"], 2) for a, b in zip(dashes, dashes[1:])]
+        repeated = any(lock + 0.27 <= g <= lock + 0.6 for g in gaps)
+        if len(dashes) > seen:
+            seen = len(dashes)
+            (bx, by), (ex, ey) = dashes[-1]["boss_pos"], dashes[-1]["dash_end"]
+            if time.time() - dashes[-1]["t"] < 0.5:
+                step_side(c, math.degrees(math.atan2(ey - by, ex - bx)), 320)
+    check("dash-repeat-two", repeated, f"돌진 간격 {gaps} (잠금 {lock:.2f}s)")
+
+    log(f"돌진 뒤 Test1 HP {c.hp}")
+    if c.dead:
+        raise RuntimeError("Test1이 죽어 보스 복귀를 볼 수 없음")
 
     # 복귀 리셋: 다음 경고를 받는 순간 Test1이 끊음 → 경고는 판정 없이 취소, 보스는 복귀하며 1단계 알림, 홈에 닿으면 HP 가득(Test3이 봄)
     t = time.time()

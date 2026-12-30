@@ -68,7 +68,7 @@ stop_own_server "$WPID" "$(basename "$OUT")*" "$CTL" "$SPID" || { echo "FAIL 서
 wait $SPID 2>/dev/null
 unset JH_DATA_DIR
 sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after.txt" 2>&1 || { echo "FAIL 계정 복원 실패(끝난 뒤)"; RC=1; }
-[ "$TEST_RC" = "0" ] || { echo "FAIL 시나리오 종료값 $TEST_RC"; RC=1; }
+WANT=10; why="$(scenario_ok "$TEST_RC" "$OUT/test_out.txt" "$WANT")" && echo "PASS $WANT/$WANT" || { echo "FAIL $why"; RC=1; }
 grep -q " ERROR " "$OUT/server_console.txt" && { echo "FAIL 서버 ERROR"; RC=1; }
 echo "결과: $OUT"
 exit $RC

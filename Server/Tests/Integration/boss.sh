@@ -17,6 +17,7 @@ TOTAL_FAIL=0
 sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_before.txt" 2>&1 || { echo "FAIL 계정 복원 실패"; exit 1; }
 
 for BOSS in 1003 1005; do
+  WANT=12; [ "$BOSS" = "1005" ] && WANT=11
   port_free $PORT || { echo "FAIL 포트 $PORT 사용 중"; TOTAL_FAIL=1; break; }
   RUN="$OUT/$BOSS"; mkdir -p "$RUN"
   cp -r "$DATATABLE_DIR" "$RUN/data"
@@ -46,15 +47,16 @@ PY
   wait_port $PORT
   sleep 7
   (cd "$HERE/scenarios" && python -I -X utf8 boss_test.py $PORT $BOSS) 2>&1 | tee "$RUN/test_out.txt"
+  TEST_RC=${PIPESTATUS[0]}
   sleep 3
   stop_own_server "$WPID" "$(basename "$OUT")*" "$CTL" "$SPID" || { echo "FAIL 서버 정상 종료 실패($BOSS)"; TOTAL_FAIL=1; }
   wait $SPID 2>/dev/null
   unset JH_DATA_DIR
-  grep -q "^FAIL" "$RUN/test_out.txt" && TOTAL_FAIL=1
-  grep -c "^PASS" "$RUN/test_out.txt" | xargs echo "[$BOSS] PASS 수:"
+  why="$(scenario_ok "$TEST_RC" "$RUN/test_out.txt" "$WANT")" && echo "[$BOSS] PASS $WANT/$WANT" || { echo "FAIL [$BOSS] $why"; TOTAL_FAIL=1; }
   # 서버 로그의 오류·경고(거부 시험의 Dev 경고와, 사본에서 일부러 뺀 forest_n 구역의 스폰 오류는 기대값이라 뺌)
   grep -h -E " (ERROR|WARN) " "$RUN"/logs/*.log 2>/dev/null | grep -v "\[Dev\] 몬스터 조작 거부" | grep -v "구역 'forest_n' 이 SpawnTable" > "$RUN/server_warn_error.txt"
   echo "[$BOSS] 서버 오류·경고(Dev 거부 제외): $(wc -l < "$RUN/server_warn_error.txt")줄"
+  grep -q " ERROR " "$RUN/server_warn_error.txt" && { echo "FAIL [$BOSS] 서버 ERROR"; TOTAL_FAIL=1; }
 done
 
 sql_file "$HERE/sql/restore_accounts.sql" > "$OUT/restore_after.txt" 2>&1 || { echo "FAIL 계정 복원 실패(끝난 뒤)"; TOTAL_FAIL=1; }

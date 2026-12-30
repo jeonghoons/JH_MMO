@@ -58,10 +58,9 @@ STOP_OK=1; stop_own_server "$WPID" "$(basename "$OUT")*" "$CTL" "$SPID" || STOP_
 wait $SPID 2>/dev/null
 unset JH_DATA_DIR
 RESTORE_OK=1; sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_after.txt" 2>&1 || RESTORE_OK=0
-grep -c "^PASS" "$RUN/test_out.txt" | xargs echo "PASS 수:"
 echo "결과: $RUN"
-RC=0
+RC=0; WANT=32
 [ "$STOP_OK" = "1" ] || { echo "FAIL 서버 정상 종료 실패"; RC=1; }
-[ "$TEST_RC" = "0" ] || { echo "FAIL 시나리오 종료값 $TEST_RC(FAIL 줄 $(grep -c "^FAIL" "$RUN/test_out.txt"))"; RC=1; }
+why="$(scenario_ok "$TEST_RC" "$RUN/test_out.txt" "$WANT")" && echo "PASS $WANT/$WANT" || { echo "FAIL $why"; RC=1; }
 [ "$RESTORE_OK" = "1" ] || { echo "FAIL 계정 복원 실패(끝난 뒤)"; RC=1; }
 exit $RC

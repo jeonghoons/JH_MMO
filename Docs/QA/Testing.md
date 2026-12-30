@@ -14,7 +14,8 @@
 ### 통합 시험
 
 - `Server/Tests/Integration/`은 서버를 띄워 Python 원시 소켓으로 붙는 각본 시나리오입니다(Test1~4 계정, 검사마다 PASS/FAIL, DB 값 대조).
-- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`read_err`·`raw`·`guard`·`cut`·`net`·`login`·`db_busy`와 서버를 직접 띄우는 `exp_save`(경험치 저장)·`shutdown`(정상 종료)입니다. 뒤의 둘을 뺀 묶음의 기대 PASS 수는 `regress.sh`의 `WANT`가 정하고, `exp_save`와 `shutdown`은 안의 묶음이 모두 통과했는지로 봅니다.
+- 실행기(측정용 `pack_size.sh` 제외)는 시나리오의 PASS 수가 실행기에 적힌 기대 수(`WANT`)와 같아야 통과로 봅니다. FAIL 줄이 없다는 것만 보면 시나리오가 시작하다 죽거나 검사를 건너뛰어도 통과로 나옵니다. 검사를 더하거나 빼면 `WANT`도 고칩니다.
+- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`read_err`·`raw`·`guard`·`cut`·`net`·`login`·`db_busy`와 서버를 직접 띄우는 `exp_save`(경험치 저장)·`shutdown`(정상 종료)입니다.
 - 회귀의 `auction_*`·`read_err`·`raw`·`guard`·`cut`·`net`·`login`·`db_busy` 묶음은 개발 서버 기본 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고 차 있으면 그 묶음을 실패로 세며, 남의 서버는 끄지 않습니다.
 - `guard`는 이동 검증과 추방 시험입니다(네트워크 막힘, 시계 조작, 벽 나눠 통과, 추방, 대량 전송, 계정 정지). `raw`는 일부러 과속하는 각본이 있어 추방을 끄고(`MoveKick=false`) 돌립니다.
 - `db_busy`는 DB 줄이 밀렸을 때의 시험입니다. DB 스레드를 하나로 줄이고 작업을 3초씩 늦춘 서버에서, 새 요청·로그인·가입은 바로 거부되고 이미 확정한 거래는 성사되는지, 줄이 풀리면 다시 받는지를 봅니다.
@@ -46,6 +47,7 @@
 
 ### 시나리오를 쓸 때
 
+- 상황이 만들어졌을 때만 부르는 검사(`if hit: check(...)`)를 쓰지 않습니다. 상황을 시험이 직접 만들고, 못 만들면 실패로 적습니다. 검사하지 못한 것과 통과한 것을 구별할 수 없기 때문입니다.
 - 시야·검증 작업은 "보여야 하는 경우"와 "보이면 안 되는 경우"를 둘 다 시험합니다. 한쪽만 보면 항상 통과하는 검사를 못 잡습니다.
 - 배회하는 몬스터에게 걸어가 때리는 시나리오는 조금씩 끊어 다시 겨누고, 피해가 올 때까지 다시 때립니다. 배회 속도(400)가 시험 걷기(`movekit.walk_to` 380)보다 빨라 한 번에 걸어가면 `ATTACK_RESULT_TOO_FAR`로 거부됩니다.
 

@@ -53,22 +53,19 @@ for W in $WHAT; do
     login)         PORT=8888; NORANGE=true; WANT=6 ;;
     db_busy)       PORT=8888; CONNS=1; DELAY=3000; WANT=15 ;;
     shutdown|exp_save)
-      if [ "$W" = "shutdown" ]; then BUNDLES="progress inflight timeout idle"; else BUNDLES="quest retry levelup leave behind"; fi
-      BUNDLE_COUNT=$(echo $BUNDLES | wc -w)
-      # 서버를 시나리오가 띄우고 끈다 — 계정만 되돌리고 판정은 시나리오의 BUNDLE 줄
+      if [ "$W" = "shutdown" ]; then BUNDLES="progress inflight timeout idle"; WANT=33; else BUNDLES="quest retry levelup leave behind"; WANT=21; fi
+      # 서버를 시나리오가 띄우고 끈다 — 계정만 되돌리고 판정은 시나리오의 결과로 한다
       port_free 8890 || { echo "REGRESS FAIL $W (포트 8890 사용 중)"; TOTAL_FAIL=1; continue; }
       RAN=1; sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
       sql_file "$HERE/sql/growth_pre.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (전제 맞추기 실패)"; TOTAL_FAIL=1; continue; }
       unset JH_DATA_DIR
       (cd "$SC" && JH_SERVER_EXE="$(cygpath -w "$SERVER_EXE_DEBUG")" JH_CONFIG_SRC="$(cygpath -w "$CONFIG_SRC")" JH_SERVER_CWD="$(cygpath -w "$SERVER_CWD")" \
         JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 ${W}_test.py 8890 $BUNDLES) 2>&1 | tee "$RUN/test_out.txt"
-      bundles="$(grep -c "^BUNDLE PASS" "$RUN/test_out.txt")"
-      fails="$(grep -c "^FAIL" "$RUN/test_out.txt")"
-      passes="$(grep -c "^PASS" "$RUN/test_out.txt")"
-      if [ "$bundles" = "$BUNDLE_COUNT" ] && [ "$fails" = "0" ]; then
-        echo "REGRESS PASS $W (묶음 $bundles/$BUNDLE_COUNT, PASS $passes)" | tee -a "$RUN/test_out.txt"
+      TEST_RC=${PIPESTATUS[0]}
+      if why="$(scenario_ok "$TEST_RC" "$RUN/test_out.txt" "$WANT")"; then
+        echo "REGRESS PASS $W (PASS $WANT/$WANT)" | tee -a "$RUN/test_out.txt"
       else
-        echo "REGRESS FAIL $W (묶음 $bundles/$BUNDLE_COUNT, PASS $passes, FAIL $fails)" | tee -a "$RUN/test_out.txt"; TOTAL_FAIL=1
+        echo "REGRESS FAIL $W ($why)" | tee -a "$RUN/test_out.txt"; TOTAL_FAIL=1
       fi
       continue ;;
     *) echo "모르는 이름: $W"; TOTAL_FAIL=1; continue ;;

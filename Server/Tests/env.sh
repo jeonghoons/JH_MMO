@@ -152,6 +152,15 @@ port_free() {   # port_free <포트> — 이미 열려 있으면 그 프로세�
     return 1
   fi
 }
+# 시나리오가 할 검사를 다 하고 모두 통과했는지. 아니면 이유를 출력하고 1.
+# PASS 수까지 보는 이유: 시나리오가 시작하다 죽거나 검사를 건너뛰면 FAIL 줄이 없어 통과로 보인다. 검사를 더하거나 빼면 실행기의 기대 수도 고친다.
+scenario_ok() {   # scenario_ok <시나리오 종료값> <출력 파일> <기대 PASS 수>
+  local fails passes
+  fails="$(grep -c "^FAIL" "$2")"; passes="$(grep -c "^PASS" "$2")"
+  [ "$1" = "0" ] && [ "$fails" = "0" ] && [ "$passes" = "$3" ] && return 0
+  echo "시나리오 종료값 $1, PASS $passes/$3, FAIL $fails"
+  return 1
+}
 # 이 실행이 띄운 서버를 끈다: PID를 못 찾았으면 다시 찾고, 그래도 없으면 이 실행의 bash 파이프라인만 끊고 1(남의 서버는 건드리지 않음)
 stop_own_server() {   # stop_own_server <WPID 또는 빈 값> <찾을 이름 패턴> <CTL> <SPID>
   local wpid="$1"
