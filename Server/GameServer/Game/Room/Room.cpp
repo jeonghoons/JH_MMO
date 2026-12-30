@@ -370,7 +370,7 @@ void Room::PlayerEnterRoom(shared_ptr<Player> player)
 	// 주기 저장 시각(A2.5): 입장 시각 + 간격에 id로 흩어 같은 틱에 몰리지 않게 한다.
 	const long long saveIntervalMs = static_cast<long long>(GServerConfig.playerSaveIntervalSec) * 1000;
 	player->nextProgressSaveMs = nowMs + saveIntervalMs + (player->GetId() % GServerConfig.playerSaveIntervalSec) * 1000LL;
-	player->progressSaveRetries = 0;
+	player->leaveRetry = {};
 
 	LOG_DEBUG("Room", "Client[{}] Enter Room", player->GetId());
 

@@ -142,6 +142,9 @@ public:
 		// 진행 중인 작업이 무기 슬롯 장착·해제다. 결과가 올 때까지 시전을 받지 않는다(RoomCombat::CastSkill) —
 		// 받으면 시전 도중 무기가 바뀌고, 결과 적용 때 거는 스왑 잠금이 시전의 행동 잠금을 덮어써 짧아진다.
 		bool weaponSwapPending = false;
+		// 진행 중인 작업이 레벨·경험치도 쓴다(보상 경험치가 있는 퀘스트 완료). 결과가 올 때까지 진행 저장을 미룬다(RoomSaves::RequestProgressSave) —
+		// 보상이 빠진 옛 값이 완료 뒤에 쓰이면 보상이 지워진다.
+		bool writesExp = false;
 		Cooldown interval;       // 아이템 요청 최소 간격(EconomyTable.ItemMinIntervalMs). 장착은 equipCooldown을 쓴다
 	};
 	ItemOpState itemOp;
@@ -188,7 +191,6 @@ public:
 	};
 	std::map<int32_t, QuestEntry> quests;                    // QuestId → 상태
 	std::map<int32_t, int32_t> lastSavedQuestProgress;       // 진행 중인 퀘스트의 DB 값(로그인 때 읽은 값 → 수락·저장 성공 때마다 갱신)
-	int questSaveRetries = 0;                                // 방을 나간 뒤 마지막 저장이 실패해 다시 시도한 횟수
 	Protocol::QuestState GetQuestState(int32_t questId) const
 	{
 		const auto it = quests.find(questId);
@@ -211,7 +213,6 @@ public:
 	// Room 잡 안에서만 읽고 쓴다.
 	QuickSlotArray quickSlots{};
 	QuickSlotArray lastSavedQuickSlots{};   // DB에 있는 값(로그인 때 읽은 값 → 저장 성공 때마다 갱신)
-	int quickSlotSaveRetries = 0;           // 방을 나간 뒤 마지막 저장이 실패해 다시 시도한 횟수
 
 	// 소비 아이템 재사용 시간(A3.6): 아이템 종류 → 다음에 쓸 수 있는 시각(steady_clock ms). 저장하지 않는다(재접속하면 초기화).
 	std::unordered_map<int, long long> itemCooldownUntilMs;
@@ -221,7 +222,13 @@ public:
 	DB_PlayerProgress MakeProgressSnapshot() const;
 	DB_PlayerProgress lastSavedProgress;   // DB에 있는 값(로그인 때 읽은 값 → 저장 성공 때마다 갱신)
 	long long nextProgressSaveMs = 0;      // 다음 주기 저장 시각(steady_clock ms). 방에 들어올 때 정한다
-	int progressSaveRetries = 0;           // 방을 나간 뒤 마지막 저장이 실패해 다시 시도한 횟수
+	// 방을 나간 뒤 실패한 저장(진행·액티브 칸·퀘스트)을 다시 시도하는 상태(RoomSaves::ScheduleLeaveRetry). 방에 들어올 때 비운다.
+	struct LeaveRetryState
+	{
+		bool scheduled = false;     // 다음 시도가 예약돼 있다
+		long long deadlineMs = 0;   // 이 시각(steady_clock ms)이 지나면 포기한다. 0 = 아직 실패한 적 없음
+	};
+	LeaveRetryState leaveRetry;
 
 	// 접속 목록에서 빼라는 신호(AuthLobby::OnPlayerClosed)를 이미 보냈다(A2.7). 소유 Room 잡에서 쓰지만,
 	// Room 이동과 접속 해제가 겹치는 순간에 두 Room이 함께 볼 수 있어 원자적으로 둔다(DG3b).
@@ -244,9 +251,9 @@ public:
 	RoomMoveState roomMove;
 	// 서버가 내보내려는데(RoomTransfer::EjectPlayer) 다른 이동의 응답을 기다리는 중(transfer)이었다 — 그 이동이 취소되면 내보낸다. 소유 Room 잡 안에서만.
 	bool ejectPending = false;
-	// DB에 가 있는 이 플레이어의 작업이 있는가(아이템 작업 — 확정 중인 1:1 거래의 양쪽·퀘스트 수락/완료 포함, 진행 상황·액티브 칸·퀘스트 진행 저장).
+	// DB에 가 있는 이 플레이어의 작업이 있는가(아이템 작업 — 확정 중인 1:1 거래의 양쪽·퀘스트 수락/완료 포함, 진행 상황·액티브 칸·퀘스트 진행 저장과 그 재시도 예약).
 	// RoomSaves::NotifyClosedIfDone과 Room 이동이 같은 조건을 본다 — DB로 가는 플레이어 작업을 추가하면 여기에 넣는다.
-	bool HasUnfinishedWork() const { return itemOp.inFlight || progressSave.inFlight || quickSlotSave.inFlight || questSave.inFlight; }
+	bool HasUnfinishedWork() const { return itemOp.inFlight || progressSave.inFlight || quickSlotSave.inFlight || questSave.inFlight || leaveRetry.scheduled; }
 
 	// 경험치·레벨(A2.3b, D-253). exp = 지금 레벨 안의 누적(다음 레벨까지 PlayerStatTable.ExpToNext). 소유 Room 잡 안에서만.
 	int64_t GetExp() const { return _dbPlayerData.exp; }
@@ -255,11 +262,14 @@ public:
 		int64_t gained = 0;   // 실제로 쌓은 양(이미 최대 레벨이었으면 0)
 		int oldLevel = 0;
 		int newLevel = 0;
+		int64_t newExp = 0;  // 더한 뒤 새 레벨 안의 누적
 		bool LeveledUp() const { return newLevel != oldLevel; }
 	};
 	// 경험치를 더하고 필요한 만큼 레벨을 올린다(한 번에 여러 레벨). 최대 레벨이면 0으로 고정하고 더 쌓지 않는다.
 	// 레벨이 오르면 새 레벨 행으로 RecalcStat → HP·MP 가득. 패킷·명부 통지는 부른 쪽(RoomGrowth::ApplyExpGain)이 한다.
 	ExpGain AddExp(int64_t amount);
+	// 더하지 않고 결과만 계산한다(퀘스트 완료 트랜잭션에 실을 레벨·경험치).
+	ExpGain PreviewExp(int64_t amount) const;
 
 	// 자연 회복(A2.3b, D-253): Room의 1초 처리(RoomGrowth::UpdateRegen)가 센다. 소유 Room 잡 안에서만.
 	int hpRegenSec = 0;   // 전투 밖에서 HP가 덜 찬 채 지난 초. HP_REGEN_INTERVAL_SEC가 되면 회복하고 0으로

@@ -294,7 +294,7 @@ def t_leave():
 
 
 def relogin_ok(account, limit=8.0):
-    """정리가 끝나면 곧바로 다시 로그인된다(막히면 LoginCloseForceSec 30초)."""
+    """정리가 끝나면 곧바로 다시 로그인된다(막히면 LoginCloseForceSec 40초)."""
     t0 = time.time()
     c = Client(account).enter()
     took = time.time() - t0

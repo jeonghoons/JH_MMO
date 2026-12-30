@@ -428,6 +428,7 @@ void RoomItems::StartItemOp(const shared_ptr<Player>& player, DB_ItemOp op)
 		op.forceFail = true;
 
 	player->itemOp.inFlight = true;
+	player->itemOp.writesExp = op.newLevel > 0;
 	player->itemOp.weaponSwapPending = (op.kind == ItemOpKind::Equip && op.equipPart == Protocol::EQUIP_PART_WEAPON);
 	Metrics::ItemOpSent.fetch_add(1);
 	Metrics::ItemOpInFlight.fetch_add(1);
@@ -493,6 +494,7 @@ void RoomItems::ApplyItemOpResult(shared_ptr<Player> player, DB_ItemOp op, DB_It
 	Metrics::ItemOpInFlight.fetch_sub(1);
 	player->itemOp.inFlight = false;
 	player->itemOp.weaponSwapPending = false;
+	player->itemOp.writesExp = false;
 
 	const long long totalUs = Metrics::NowUs() - op.requestUs;
 	Metrics::ItemOpTotalUs.Add(totalUs);

@@ -92,10 +92,13 @@ namespace DbQueries
         SET @PlayerID = SCOPE_IDENTITY(); ") + starterInsert + L"COMMIT TRAN; SELECT 1;";
 	}
 
-	// 진행 상황 저장(A2.5). 파라미터: 1 Level, 2 Exp, 3 Hp, 4 PlayerId. 골드는 여기서 쓰지 않는다(A3.3, D-152 — 아이템 트랜잭션에서 증감).
+	// 진행 상황 저장(A2.5). 파라미터: 1 Level, 2 Exp, 3 Hp, 4 PlayerId, 5 최대 레벨. 결과 1행 = 바뀐 행 수.
+	// 레벨·경험치가 DB 값보다 작아지면 쓰지 않는다(0행) — 늦게 온 옛 저장이 새 값을 덮지 않게. 최대 레벨에서는 경험치를 비교하지 않는다. 골드는 여기서 쓰지 않는다(A3.3, D-152 — 아이템 트랜잭션에서 증감).
 	// 필드가 늘면(A2.3b 등) DB_PlayerProgress(ServerData.h)와 이 쿼리, DatabaseWorker::SavePlayerProgress의 바인딩을 함께 고친다.
 	inline const wchar_t* const UpdatePlayerProgress =
-		L"UPDATE [Player_Info] SET [Level] = ?, Exp = ?, Hp = ?, UpdatedAt = SYSDATETIME() WHERE PlayerId = ?";
+		L"SET NOCOUNT ON; DECLARE @L INT = ?, @E BIGINT = ?, @H INT = ?, @P BIGINT = ?, @Max INT = ?; "
+		L"UPDATE [Player_Info] SET [Level] = @L, Exp = @E, Hp = @H, UpdatedAt = SYSDATETIME() "
+		L"WHERE PlayerId = @P AND ([Level] < @L OR ([Level] = @L AND (Exp <= @E OR @L >= @Max))); SELECT @@ROWCOUNT;";
 
 	// 퀘스트 처치 진행 저장(Q1, D-261). 파라미터: 1 Progress, 2 PlayerId, 3 QuestId, 4 Progress
 	// 진행 중(State 1)이고 값이 커질 때만 바꾼다 — 완료(아이템 트랜잭션)와 순서가 뒤바뀌어도 완료를 덮거나 진행을 되돌리지 않는다.
@@ -351,6 +354,7 @@ namespace DbQueries
 	//      **회수 → 추가 순서를 지킨다** — 보상 배치 계획은 회수를 적용한 뒤의 인벤토리로 세운 것이라, 회수로 빈 칸을 새 행이 다시 쓸 수 있다
 	//      (순서를 바꾸면 칸 유니크 인덱스 UX_Player_Item_BagSlot을 어긴다).
 	//   ④ 보상 골드: 상한 안에서 증액하고 잔액을 Kind 2 행으로.
+	//   ⑤ 보상 경험치: 더한 뒤의 레벨·경험치. 진행 저장처럼 DB 값보다 작아지면 쓰지 않는다(0행 → 롤백).
 	inline std::wstring BuildQuestComplete(const DB_ItemOp& op)
 	{
 		std::wstring q = L"SET NOCOUNT ON; SET XACT_ABORT ON; DECLARE @P BIGINT = ?, @Fail INT = ?; ";
@@ -390,6 +394,13 @@ namespace DbQueries
 		{
 			q += std::format(L"UPDATE [Player_Info] SET Gold = Gold + ({0}) WHERE PlayerId = @P AND Gold + ({0}) BETWEEN 0 AND {1}; SET @n += @@ROWCOUNT; "
 				L"INSERT INTO @R (Kind, V) SELECT 2, Gold FROM [Player_Info] WHERE PlayerId = @P; ", op.goldDelta, op.goldMax);
+			++want;
+		}
+
+		if (op.newLevel > 0)
+		{
+			q += std::format(L"UPDATE [Player_Info] SET [Level] = {0}, Exp = {1} WHERE PlayerId = @P AND ([Level] < {0} OR ([Level] = {0} AND Exp <= {1})); SET @n += @@ROWCOUNT; ",
+				op.newLevel, op.newExp);
 			++want;
 		}
 		return q + ItemOpTail(std::to_wstring(want));

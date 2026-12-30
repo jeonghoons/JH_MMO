@@ -1,7 +1,7 @@
 #!/bin/bash
 # 서버 공통 회귀(원시 소켓) + 정상 종료 shutdown(CC3). 묶음마다 기대하는 PASS 수는 아래 WANT에 있다.
 # 옛 실행기 두 개(PerfData 2026-11-22_Q1/run_regress.sh, 2026-11-21_A4.3/run_regress.sh raw)를 하나로 옮긴 것(CC4-0, D-319·D-323). 판정은 그대로.
-# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [read_err] [raw] [guard] [cut] [net] [login] [db_busy] [shutdown]   (생략하면 전부)
+# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [read_err] [raw] [guard] [cut] [net] [login] [db_busy] [exp_save] [shutdown]   (생략하면 전부)
 #   결과: Server/PerfResults/<날짜_시각>_regress/<이름>/  (OUT=<폴더>로 바꿀 수 있음)
 #   growth_* : 포트 8897. 시험 전에 계정을 되돌린 뒤 sql/growth_pre.sql로 전제(Test1~4 = 1레벨, Test1 HP 300)를 맞춘다.
 #   auction_*: 포트 8888(auction_test.py는 기본 포트로 붙는다 — 주 줄 서버가 꺼져 있어야 한다). 시험 전에 계정을 되돌리고 sql/reset_db.sql.
@@ -17,6 +17,7 @@
 #   db_busy  : 포트 8888, Connections 1·DbSaveDelayMs 3000. DB 줄이 밀린 동안 새 요청·로그인·가입만 거부되고 합의된 거래는 성사된다(db_busy_test.py).
 #   묶음마다 포트가 비어 있는지 보고, 남의 서버가 쓰고 있으면 그 묶음을 실패로 센다(남의 서버는 끄지 않음 — D-341).
 #   shutdown : 포트 8890. shutdown_test.py가 묶음(progress inflight timeout idle)마다 서버를 직접 띄우고 quit으로 끈 뒤 DB를 대조한다(CC3, D-330).
+#   exp_save : 포트 8890. exp_save_test.py가 묶음(quest retry levelup leave behind)마다 서버를 직접 띄우고, DB 저장이 실패하거나 서버가 갑자기 꺼져도 경험치가 남는지 본다.
 #   서버는 모두 "quit"(표준 입력)으로 끈다 — 40초 안에 끝나지 않으면 강제로 끄고 그 묶음을 실패로 센다(CC3).
 # 시험 계정 Test1~4는 끝나면 고정 상태(sql/restore_accounts.sql)로 남는다 — 돌리기 전에 조회해 두고 끝나면 되살릴지 정한다.
 # 시험 계정 잠금(test-accounts)과 실행기 포트 잠금(runner-ports — load.sh와 포트 8897 공유)을 잡고 돈다(D-341) — 다른 담당이 잡고 있으면 시작하지 않는다.
@@ -26,7 +27,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"
 acquire_lock test-accounts "regress.sh ${*:-전체}" || exit 1
 acquire_lock runner-ports "regress.sh ${*:-전체}" || exit 1
-WHAT="${*:-growth_main growth_err auction_plain auction_race read_err raw guard cut net login db_busy shutdown}"
+WHAT="${*:-growth_main growth_err auction_plain auction_race read_err raw guard cut net login db_busy exp_save shutdown}"
 OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_regress}"
 mkdir -p "$OUT"
 SC="$HERE/scenarios"
@@ -51,21 +52,23 @@ for W in $WHAT; do
     net)           PORT=8888; NORANGE=true; WANT=5 ;;
     login)         PORT=8888; NORANGE=true; WANT=6 ;;
     db_busy)       PORT=8888; CONNS=1; DELAY=3000; WANT=15 ;;
-    shutdown)
+    shutdown|exp_save)
+      if [ "$W" = "shutdown" ]; then BUNDLES="progress inflight timeout idle"; else BUNDLES="quest retry levelup leave behind"; fi
+      BUNDLE_COUNT=$(echo $BUNDLES | wc -w)
       # 서버를 시나리오가 띄우고 끈다 — 계정만 되돌리고 판정은 시나리오의 BUNDLE 줄
       port_free 8890 || { echo "REGRESS FAIL $W (포트 8890 사용 중)"; TOTAL_FAIL=1; continue; }
       RAN=1; sql_file "$HERE/sql/restore_accounts.sql" > "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (계정 복원 실패)"; TOTAL_FAIL=1; continue; }
       sql_file "$HERE/sql/growth_pre.sql" >> "$RUN/restore_before.txt" 2>&1 || { echo "REGRESS FAIL $W (전제 맞추기 실패)"; TOTAL_FAIL=1; continue; }
       unset JH_DATA_DIR
       (cd "$SC" && JH_SERVER_EXE="$(cygpath -w "$SERVER_EXE_DEBUG")" JH_CONFIG_SRC="$(cygpath -w "$CONFIG_SRC")" JH_SERVER_CWD="$(cygpath -w "$SERVER_CWD")" \
-        JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 shutdown_test.py 8890 progress inflight timeout idle) 2>&1 | tee "$RUN/test_out.txt"
+        JH_RUN_DIR="$(cygpath -w "$RUN")" python -I -X utf8 ${W}_test.py 8890 $BUNDLES) 2>&1 | tee "$RUN/test_out.txt"
       bundles="$(grep -c "^BUNDLE PASS" "$RUN/test_out.txt")"
       fails="$(grep -c "^FAIL" "$RUN/test_out.txt")"
       passes="$(grep -c "^PASS" "$RUN/test_out.txt")"
-      if [ "$bundles" = "4" ] && [ "$fails" = "0" ]; then
-        echo "REGRESS PASS $W (묶음 4/4, PASS $passes)" | tee -a "$RUN/test_out.txt"
+      if [ "$bundles" = "$BUNDLE_COUNT" ] && [ "$fails" = "0" ]; then
+        echo "REGRESS PASS $W (묶음 $bundles/$BUNDLE_COUNT, PASS $passes)" | tee -a "$RUN/test_out.txt"
       else
-        echo "REGRESS FAIL $W (묶음 $bundles/4, PASS $passes, FAIL $fails)" | tee -a "$RUN/test_out.txt"; TOTAL_FAIL=1
+        echo "REGRESS FAIL $W (묶음 $bundles/$BUNDLE_COUNT, PASS $passes, FAIL $fails)" | tee -a "$RUN/test_out.txt"; TOTAL_FAIL=1
       fi
       continue ;;
     *) echo "모르는 이름: $W"; TOTAL_FAIL=1; continue ;;

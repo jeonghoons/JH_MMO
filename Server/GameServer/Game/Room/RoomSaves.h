@@ -17,7 +17,11 @@ public:
 	// 진행 상황(레벨·경험치·HP)을 DB에 저장한다(A2.5). 골드는 아이템 트랜잭션에서 증감한다(A3.3). DB에 있는 값과 다를 때만 보낸다. 더미 봇은 저장하지 않는다
 	// (전원이 dummy 계정 한 행을 쓴다). 주기(UpdateSaves)와 퇴장 때 부르고, 방을 나간 플레이어도 받는다.
 	void RequestProgressSave(shared_ptr<Player> player);
-	void OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress saved, bool success);
+	void OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress saved, ProgressSaveResult result);
+	// 방을 나간 플레이어의 저장이 실패했을 때: 잠시 뒤 다시 저장하도록 예약한다. 시한(ServerConfig LeaveSaveRetrySec)이 지났으면 false — 부른 쪽이 잃은 값을 로그에 남긴다.
+	bool ScheduleLeaveRetry(const shared_ptr<Player>& player);
+	// 예약한 재시도: 아직 저장되지 않은 것을 종류마다 다시 보낸다.
+	void RetryLeaveSaves(shared_ptr<Player> player);
 	// 1초에 한 번: 주기 저장 시각(ServerConfig Database.PlayerSaveIntervalSec)이 된 플레이어를 저장한다.
 	void UpdateSaves(long long nowMs);
 	// 중복 접속 차단(A2.7): 끊긴 플레이어가 방에 없고 DB에 가 있는 작업이 0건이면 로비에 알려 접속 목록에서 빼게 한다(플레이어당 한 번).

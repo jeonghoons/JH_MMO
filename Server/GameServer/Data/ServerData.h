@@ -33,6 +33,14 @@ struct DB_PlayerProgress {
 constexpr int QUICK_SLOT_COUNT = 5;
 using QuickSlotArray = std::array<int32_t, QUICK_SLOT_COUNT>;
 
+// 진행 저장(DatabaseWorker::SavePlayerProgress)의 결과
+enum class ProgressSaveResult
+{
+	Saved,
+	Behind,   // DB의 레벨·경험치가 더 커서 쓰지 않았다
+	Failed,   // 실행 오류
+};
+
 // Player_Item.Location (Docs/Server/ItemsTrade.md "`Player_Item` 테이블")
 constexpr int ITEM_LOC_INVENTORY = 1;
 constexpr int ITEM_LOC_EQUIPPED = 2;
@@ -169,6 +177,8 @@ struct DB_ItemOp {
 	int32_t questProgress = 0;                // 완료 때 함께 적는 처치 수(진행 저장이 늦었어도 완료 행에 최종 값이 남는다). 수집형은 0
 	int32_t questTakeItemId = 0;              // 회수하는 종류(수집형의 TargetId, 처치형은 0)
 	std::vector<QuestTake> questTakes;        // 회수 계획(수량이 적은 스택부터)
+	int32_t newLevel = 0;                     // 보상 경험치를 더한 레벨(0 = 경험치를 쓰지 않음 — 보상이 없거나 최대 레벨)
+	int64_t newExp = 0;                       // 보상 경험치를 더한 경험치
 };
 
 struct DB_ItemOpResult {

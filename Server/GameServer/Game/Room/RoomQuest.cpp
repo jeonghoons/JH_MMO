@@ -178,6 +178,12 @@ void RoomQuest::BeginQuestComplete(const shared_ptr<Player>& player, const Quest
 		op.goldDelta = quest->rewardGold;
 		op.goldMax = economy.goldMax;
 	}
+	// 보상 경험치도 같은 트랜잭션에 쓴다. 최대 레벨이면 쌓이지 않으므로 쓰지 않는다.
+	if (const Player::ExpGain gain = player->PreviewExp(quest->rewardExp); gain.gained > 0)
+	{
+		op.newLevel = gain.newLevel;
+		op.newExp = gain.newExp;
+	}
 
 	player->itemOp.interval.Reset(economy.itemMinIntervalMs);
 	_room.GetItems().StartItemOp(player, op);
@@ -230,19 +236,10 @@ void RoomQuest::OnQuestSaved(shared_ptr<Player> player, QuestProgressList saved,
 			RequestQuestSave(player);
 	}
 	// 실패: 방에 있으면 다음 처치·주기 저장·퇴장 때 다시 저장한다(DB 값 기록이 그대로라 다시 보낸다).
-	// 방을 나갔으면 다음 기회가 없으므로 몇 번 더 시도한다.
-	else if (!inRoom)
+	// 방을 나갔으면 다음 기회가 없으므로 시한까지 다시 시도한다.
+	else if (!inRoom && false == _room.GetSaves().ScheduleLeaveRetry(player))
 	{
-		constexpr int MAX_LEAVE_SAVE_RETRIES = 3;
-		if (player->questSaveRetries < MAX_LEAVE_SAVE_RETRIES)
-		{
-			++player->questSaveRetries;
-			RequestQuestSave(player);
-		}
-		else
-		{
-			LOG_ERROR("Room", "퀘스트 진행 퇴장 저장을 포기합니다 (PlayerId {}) — DB에는 이전 처치 수가 남습니다", player->GetPlayerUID());
-		}
+		LOG_ERROR("Room", "퀘스트 진행 퇴장 저장을 포기합니다 (PlayerId {}) — DB에는 이전 처치 수가 남습니다", player->GetPlayerUID());
 	}
 
 	_room.GetTransfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
@@ -328,6 +325,8 @@ void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 	if (!result.committed)
 	{
 		if (session) session->Send(PacketSerializer::MAKE_SC_QUEST_RESULT(Protocol::CS_QUEST_REQUEST, op.questId, Protocol::QUEST_RESULT_DB_ERROR));
+		// 완료를 기다리며 미룬 진행 저장(RoomSaves::RequestProgressSave)
+		if (player->progressSave.dirty || !inRoom) _room.GetSaves().RequestProgressSave(player);
 		return;
 	}
 	Metrics::QuestCompleted.fetch_add(1);
@@ -338,8 +337,8 @@ void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 	if (!inRoom || !result.success)
 	{
 		// 결과를 기다리는 동안 접속이 끊겨 방을 나갔거나, 완료는 커밋됐는데 새 행 번호·잔액을 다 읽지 못해 접속을 끊었다: 아이템·골드·퀘스트 상태는 DB에 들어갔고 다음 로그인 때 읽는다.
-		// 보상 경험치만은 이 트랜잭션에 없다(레벨·경험치는 진행 상황 저장이 통째로 쓴다) — 완료 행은 이미 남았으므로 여기서 더해
-		// 마지막 진행 상황 저장에 실리게 한다(패킷·명부 통지 없음). 다른 Room으로 옮긴 플레이어에게는 경험치를 더하지 않는다(CheckDbResultOwner가 접속 종료를 요청했다).
+		// 보상 경험치도 DB에 들어갔지만 메모리에 더해 두어야, 완료를 기다리는 동안 사냥으로 얻은 경험치까지 합친 값이
+		// 마지막 진행 상황 저장에 실린다(패킷·명부 통지 없음). 다른 Room으로 옮긴 플레이어에게는 경험치를 더하지 않는다(CheckDbResultOwner가 접속 종료를 요청했다).
 		const shared_ptr<Room> owner = player->GetCurrentRoom();
 		if (rewardExp > 0 && (owner == nullptr || owner.get() == &_room))
 		{
@@ -408,7 +407,7 @@ void RoomQuest::ApplyCompleteResult(ItemOpContext& ctx)
 	player->lastSavedQuestProgress.erase(op.questId);
 	if (session) session->Send(PacketSerializer::MAKE_SC_QUEST_UPDATE(op.questId, entry.state, entry.progress));
 
-	// 보상 경험치: 메모리에 더하고(레벨업 방송 포함) 바로 저장을 요청한다 — 완료 행은 DB에 남았는데 경험치가 주기 저장을 기다리다 사라지지 않게.
+	// 보상 경험치: 메모리에 더하고(레벨업 방송 포함) 바로 저장을 요청한다 — 보상은 완료 트랜잭션에 있지만, 그동안 미룬 저장(사냥 경험치·HP)을 이어서 보낸다.
 	if (rewardExp > 0)
 	{
 		_room.GetGrowth().ApplyExpGain(player, rewardExp);

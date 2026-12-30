@@ -28,8 +28,8 @@ struct ServerConfig
 	std::string attackEarlyToleranceMsFrom = "default";
 	// 중복 접속 차단(A2.7, D-158)
 	int loginWaitTimeoutSec = 10;   // 같은 캐릭터의 이전 접속 정리(퇴장·마지막 저장)를 기다리는 시간. 넘으면 LOGIN_RESULT_BUSY
-	int shutdownWaitSec = 30;       // 정상 종료(CC3): 전원의 마지막 저장·DB 작업을 기다리는 상한. 넘으면 ERROR 로그를 남기고 스레드를 멈춘다
-	int loginCloseForceSec = 30;    // 정리가 끝났다는 신호가 이 시간 안에 오지 않으면 오류 로그를 남기고 접속 목록에서 강제로 뺀다
+	int shutdownWaitSec = 40;       // 정상 종료(CC3): 전원의 마지막 저장·DB 작업을 기다리는 상한. 넘으면 ERROR 로그를 남기고 스레드를 멈춘다
+	int loginCloseForceSec = 40;    // 정리가 끝났다는 신호가 이 시간 안에 오지 않으면 오류 로그를 남기고 접속 목록에서 강제로 뺀다
 	// 연결 정리(A5.0)
 	int idleTimeoutSec = 60;        // 이 시간 동안 아무것도 받지 못한 연결을 끊는다(D-220). 0이면 끔. 클라이언트는 5초마다 CS_PING을 보낸다
 	int sendQueueLimit = 4000;      // 세션 하나의 송신 큐에 쌓일 수 있는 패킷 수(D-221). 넘으면 끊는다. 0이면 끔
@@ -59,6 +59,7 @@ struct ServerConfig
 	// [Database]
 	std::string dbConnectionString = "Driver={ODBC Driver 17 for SQL Server};Server=.\\SQLEXPRESS;Database=GameServer;Trusted_Connection=Yes;";
 	int dbConnections = 4;
+	int leaveSaveRetrySec = 30;     // 접속을 끊고 나간 플레이어의 마지막 저장이 실패하면 1초마다 다시 시도하는 시간. loginCloseForceSec보다 짧아야 한다
 	int playerSaveIntervalSec = 60; // 진행 상황(레벨·경험치·HP) 주기 저장 간격(A2.5). 값이 달라진 플레이어만 저장한다
 	// 새 요청이 DB 줄에서 이보다(ms) 오래 기다릴 것 같으면 받지 않고 "잠시 뒤에 다시"로 거부한다(DatabaseWorker::AcceptsNewRequest). 0이면 끔
 	int dbMaxQueueWaitMs = 1000;
@@ -98,6 +99,7 @@ struct ServerConfig
 	// DB 읽기를 도중에 한 번씩 실패시킨다: "이름:행,이름:행"(행은 1부터). 이름은 DatabaseWorker의 RowReader에 넘긴 이름(Player·AuctionBuy 등)
 	struct DbReadFail { std::string name; int row = 0; };
 	std::vector<DbReadFail> dbReadFails;
+	int dbSaveFailCount = 0;        // 처음 이 횟수만큼 플레이어 저장(진행·액티브 칸·퀘스트)을 실패로 만든다(퇴장 저장 재시도 시험)
 	int dbItemFailEvery = 0;        // 0보다 크면 아이템 트랜잭션을 이 횟수마다 한 번 일부러 롤백한다(DB 실패 시험, D-162)
 	// 더미 봇이 처음 들어가는 Room(DG3b): town(기본 — 실제 규칙) / field(사냥터 Room에 바로) / split(들어오는 순서대로 번갈아). 구역으로 나뉜 레벨에서만 뜻이 있다
 	std::string dummyRoom = "town";
@@ -116,7 +118,7 @@ struct ServerConfig
 
 	// 값마다 어디서 왔는지(default / 파일 경로 / env / cli). 시작 로그에 함께 출력한다.
 	std::string bindIpFrom = "default", portFrom = "default", workerThreadsFrom = "default", sendFlushIntervalMsFrom = "default";
-	std::string dbConnectionStringFrom = "default", dbConnectionsFrom = "default", playerSaveIntervalSecFrom = "default", logLevelFrom = "default", logDirFrom = "default";
+	std::string dbConnectionStringFrom = "default", dbConnectionsFrom = "default", playerSaveIntervalSecFrom = "default", leaveSaveRetrySecFrom = "default", dbSaveFailCountFrom = "default", logLevelFrom = "default", logDirFrom = "default";
 	std::string dummySpawnZoneFrom = "default", viewAuditFrom = "default", dbSaveDelayMsFrom = "default";
 	std::string loginWaitTimeoutSecFrom = "default", loginCloseForceSecFrom = "default", shutdownWaitSecFrom = "default";
 	std::string portalNoRangeFrom = "default";

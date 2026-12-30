@@ -11,6 +11,13 @@
 
 namespace
 {
+	// 시험용([Debug] DbSaveFailCount): 서버를 띄운 뒤 처음 몇 번의 플레이어 저장(진행·액티브 칸·퀘스트)을 실패로 만든다.
+	bool TakeSaveFail()
+	{
+		static atomic<int> left{ GServerConfig.dbSaveFailCount };
+		return left.load() > 0 && left.fetch_sub(1) > 0;
+	}
+
 	// 시험용([Debug] DbReadFail): name 읽기의 row번째 행(1부터)에서 오류를 낼 차례인가. 적힌 항목마다 한 번만 낸다.
 	bool TakeReadFail(const char* name, int row)
 	{
@@ -862,7 +869,7 @@ void DatabaseWorker::SaveQuickSlots(shared_ptr<Room> room, shared_ptr<Player> pl
 
 	if (GServerConfig.dbSaveDelayMs > 0) ::Sleep(GServerConfig.dbSaveDelayMs);
 
-	const bool success = dbConn->Execute(DbQueries::SaveQuickSlots);
+	const bool success = !TakeSaveFail() && dbConn->Execute(DbQueries::SaveQuickSlots);
 	_dbConnectionPool->Push(dbConn);
 	if (!success)
 		LOG_ERROR("DB", "액티브 칸 저장 실패 (PlayerId {}, 칸 {} {} {} {} {})", playerUID, slots[0], slots[1], slots[2], slots[3], slots[4]);
@@ -911,7 +918,7 @@ void DatabaseWorker::SaveQuestProgress(shared_ptr<Room> room, shared_ptr<Player>
 		dbConn->BindCol(1, &outRows, &colLen);
 
 		bool saved = false;
-		if (dbConn->Execute(DbQueries::UpdateQuestProgress))
+		if (!TakeSaveFail() && dbConn->Execute(DbQueries::UpdateQuestProgress))
 		{
 			// 끝까지 읽는다(결과가 연결에 남지 않게).
 			while (dbConn->Fetch() == FetchResult::Row)
@@ -937,26 +944,39 @@ void DatabaseWorker::SavePlayerProgress(shared_ptr<Room> room, shared_ptr<Player
 	DbConnection* dbConn = _dbConnectionPool->Pop();
 	dbConn->Unbind();
 
-	SQLLEN len[4] = { 0 };
+	int32_t maxLevel = DataManager::GetPlayerMaxLevel();
+	SQLLEN len[5] = { 0 };
 	dbConn->BindParam(1, &progress.level, &len[0]);
 	dbConn->BindParam(2, &progress.exp, &len[1]);
 	dbConn->BindParam(3, &progress.hp, &len[2]);
 	dbConn->BindParam(4, &playerUID, &len[3]);
+	dbConn->BindParam(5, &maxLevel, &len[4]);
+	int32_t changedRows = 0;
+	SQLLEN colLen = 0;
+	dbConn->BindCol(1, &changedRows, &colLen);
 
 	if (GServerConfig.dbSaveDelayMs > 0) ::Sleep(GServerConfig.dbSaveDelayMs);
 
 	const long long startUs = Metrics::NowUs();
-	const bool success = dbConn->Execute(DbQueries::UpdatePlayerProgress);
+	bool readRow = false;
+	if (!TakeSaveFail() && dbConn->Execute(DbQueries::UpdatePlayerProgress))
+	{
+		// 끝까지 읽는다(결과가 연결에 남지 않게).
+		while (dbConn->Fetch() == FetchResult::Row)
+			readRow = true;
+	}
+	dbConn->Unbind();
 	const long long endUs = Metrics::NowUs();
 	_dbConnectionPool->Push(dbConn);
 
 	Metrics::ProgressSaveExecUs.Add(endUs - startUs);        // DB 실행 시간
 	Metrics::ProgressSaveTotalUs.Add(endUs - requestUs);     // 요청(주기·퇴장) → 저장 완료 (큐 대기 포함)
-	if (!success)
+	const ProgressSaveResult result = !readRow ? ProgressSaveResult::Failed : changedRows > 0 ? ProgressSaveResult::Saved : ProgressSaveResult::Behind;
+	if (result == ProgressSaveResult::Failed)
 	{
 		Metrics::ProgressSaveFailed.fetch_add(1);
 		LOG_ERROR("DB", "진행 상황 저장 실패 (PlayerId {}, Level {}, Exp {}, Hp {})", playerUID, progress.level, progress.exp, progress.hp);
 	}
 
-	room->PushJob(&RoomSaves::OnProgressSaved, player, progress, success);
+	room->PushJob(&RoomSaves::OnProgressSaved, player, progress, result);
 }

@@ -223,6 +223,11 @@ namespace
 				if (!ParseInt(e.value, 1, 3600, cfg.playerSaveIntervalSec)) { err = where + "PlayerSaveIntervalSec must be 1~3600: '" + e.value + "'"; return false; }
 				cfg.playerSaveIntervalSecFrom = from;
 			}
+			else if (name == "Database.LeaveSaveRetrySec")
+			{
+				if (!ParseInt(e.value, 1, 600, cfg.leaveSaveRetrySec)) { err = where + "LeaveSaveRetrySec must be 1~600: '" + e.value + "'"; return false; }
+				cfg.leaveSaveRetrySecFrom = from;
+			}
 			else if (name == "Database.MaxQueueWaitMs")
 			{
 				if (!ParseInt(e.value, 0, 60000, cfg.dbMaxQueueWaitMs)) { err = where + "MaxQueueWaitMs must be 0~60000: '" + e.value + "'"; return false; }
@@ -306,6 +311,11 @@ namespace
 			{
 				if (!ParseInt(e.value, 0, 1000000, cfg.dbItemFailEvery)) { err = where + "DbItemFailEvery must be 0~1000000: '" + e.value + "'"; return false; }
 				cfg.dbItemFailEveryFrom = from;
+			}
+			else if (name == "Debug.DbSaveFailCount")
+			{
+				if (!ParseInt(e.value, 0, 1000000, cfg.dbSaveFailCount)) { err = where + "DbSaveFailCount must be 0~1000000: '" + e.value + "'"; return false; }
+				cfg.dbSaveFailCountFrom = from;
 			}
 			else if (name == "Debug.DbReadFail")
 			{
@@ -441,6 +451,12 @@ bool ServerConfig::Load(int argc, char* argv[], std::string& err)
 	{
 		if (!LoadFile(*this, localPath.string(), err)) return false;
 	}
+	if (loginCloseForceSec <= leaveSaveRetrySec)
+	{
+		// 다시 시도하는 마지막 저장이 끝나기 전에 로그인을 허용하면 옛 값으로 들어온다.
+		err = configPath + ": LoginCloseForceSec (" + std::to_string(loginCloseForceSec) + ") must be greater than LeaveSaveRetrySec (" + std::to_string(leaveSaveRetrySec) + ")";
+		return false;
+	}
 
 	// 3) 환경변수
 	char* env = nullptr;
@@ -501,6 +517,7 @@ void ServerConfig::Print() const
 	LOG_INFO("Config", "Security.MoveKick = {}  ({})", moveKick, moveKickFrom);
 	LOG_INFO("Config", "Database.ConnectionString = {}  ({})", MaskSecrets(dbConnectionString), dbConnectionStringFrom);
 	LOG_INFO("Config", "Database.Connections      = {}  ({})", dbConnections, dbConnectionsFrom);
+	LOG_INFO("Config", "Database.LeaveSaveRetrySec = {}  ({})", leaveSaveRetrySec, leaveSaveRetrySecFrom);
 	LOG_INFO("Config", "Database.PlayerSaveIntervalSec = {}  ({})", playerSaveIntervalSec, playerSaveIntervalSecFrom);
 	LOG_INFO("Config", "Database.MaxQueueWaitMs   = {}  ({})", dbMaxQueueWaitMs, dbMaxQueueWaitMsFrom);
 	LOG_INFO("Config", "Database.AuctionDbMaxInFlight = {}  ({})", auctionDbMaxInFlight, auctionDbMaxInFlightFrom);
@@ -527,6 +544,7 @@ void ServerConfig::Print() const
 	LOG_INFO("Config", "Debug.DbSaveDelayMs       = {}  ({})", dbSaveDelayMs, dbSaveDelayMsFrom);
 	LOG_INFO("Config", "Debug.DevCommands         = {}  ({})", devCommands, devCommandsFrom);
 	LOG_INFO("Config", "Debug.PortalNoRange       = {}  ({})", portalNoRange, portalNoRangeFrom);
+	LOG_INFO("Config", "Debug.DbSaveFailCount     = {}  ({})", dbSaveFailCount, dbSaveFailCountFrom);
 	LOG_INFO("Config", "Debug.DbItemFailEvery     = {}  ({})", dbItemFailEvery, dbItemFailEveryFrom);
 	if (dbReadFails.empty())
 		LOG_INFO("Config", "Debug.DbReadFail          = (끔)  ({})", dbReadFailFrom);

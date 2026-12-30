@@ -159,8 +159,8 @@ public:
 		});
 		_timer->Reserve(ectime, _jobQueue, std::move(job));
 	}
-	// 닫힘과 상관없이 반드시 실행되는 예약(Room을 강하게 잡는다). Room 이동의 인계 지연([Debug] MoveHandoffDelayMs) 전용 —
-	// 이 작업이 버려지면 플레이어가 어느 방에도 없는 채 남는다.
+	// 닫힘과 상관없이 반드시 실행되는 예약(Room을 강하게 잡는다). 버려지면 안 되는 작업에만 쓴다:
+	// Room 이동의 인계 지연([Debug] MoveHandoffDelayMs — 버려지면 플레이어가 어느 방에도 없는 채 남는다), 퇴장 저장 재시도(RoomSaves::ScheduleLeaveRetry).
 	template<typename T, typename... Arguments>
 	void ReserveJobAlways(DWORD ectime, void(T::* memFunc)(Arguments...), Arguments... args)
 	{

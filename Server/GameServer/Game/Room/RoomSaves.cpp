@@ -86,19 +86,10 @@ void RoomSaves::OnQuickSlotsSaved(shared_ptr<Player> player, QuickSlotArray save
 			RequestQuickSlotSave(player);
 	}
 	// 실패: 방에 있으면 다음 변경·퇴장 때 다시 저장한다(lastSavedQuickSlots가 그대로라 값이 다르면 다시 보낸다).
-	// 방을 나갔으면 다음 기회가 없으므로 몇 번 더 시도한다.
-	else if (!inRoom)
+	// 방을 나갔으면 다음 기회가 없으므로 시한까지 다시 시도한다.
+	else if (!inRoom && false == ScheduleLeaveRetry(player))
 	{
-		constexpr int MAX_LEAVE_SAVE_RETRIES = 3;
-		if (player->quickSlotSaveRetries < MAX_LEAVE_SAVE_RETRIES)
-		{
-			++player->quickSlotSaveRetries;
-			RequestQuickSlotSave(player);
-		}
-		else
-		{
-			LOG_ERROR("Room", "액티브 칸 퇴장 저장을 포기합니다 (PlayerId {}) — DB에는 이전 배치가 남습니다", player->GetPlayerUID());
-		}
+		LOG_ERROR("Room", "액티브 칸 퇴장 저장을 포기합니다 (PlayerId {}) — DB에는 이전 배치가 남습니다", player->GetPlayerUID());
 	}
 
 	_room.GetTransfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
@@ -136,6 +127,13 @@ void RoomSaves::RequestProgressSave(shared_ptr<Player> player)
 		return;
 	}
 
+	// 레벨·경험치를 쓰는 퀘스트 완료가 DB에 가 있다. 결과를 받은 뒤(RoomQuest::ApplyCompleteResult) 보낸다.
+	if (player->itemOp.writesExp)
+	{
+		state.dirty = true;
+		return;
+	}
+
 	// DB에 있는 값과 같으면 보내지 않는다.
 	const DB_PlayerProgress snapshot = player->MakeProgressSnapshot();
 	state.dirty = false;
@@ -147,7 +145,7 @@ void RoomSaves::RequestProgressSave(shared_ptr<Player> player)
 	GDbWorker->PushDbJob(&DatabaseWorker::SavePlayerProgress, _room.shared_from_this(), player, player->GetPlayerUID(), snapshot, Metrics::NowUs());
 }
 
-void RoomSaves::OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress saved, bool success)
+void RoomSaves::OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress saved, ProgressSaveResult result)
 {
 	CheckDbResultOwner(player, "progressSave");
 	Metrics::ProgressSaveInFlight.fetch_sub(1);
@@ -158,32 +156,64 @@ void RoomSaves::OnProgressSaved(shared_ptr<Player> player, DB_PlayerProgress sav
 	const auto it = _room._players.find(player->GetId());
 	const bool inRoom = it != _room._players.end() && it->second == player;
 
-	if (success)
+	if (result == ProgressSaveResult::Saved)
 	{
 		player->lastSavedProgress = saved;
 		// 저장하는 동안 다시 요청됐거나 그 사이 방을 나갔으면 최신 값으로 한 번 더 저장한다(값이 같으면 보내지 않는다).
 		if (state.dirty || !inRoom)
 			RequestProgressSave(player);
 	}
-	// 실패: 방에 있으면 다음 주기에 다시 저장한다(lastSavedProgress가 그대로라 값이 다르면 다시 보낸다).
-	// 방을 나갔으면 다음 기회가 없으므로 몇 번 더 시도하고, 그래도 안 되면 값을 로그에 남긴다.
-	else if (!inRoom)
+	else if (result == ProgressSaveResult::Behind)
 	{
-		constexpr int MAX_LEAVE_SAVE_RETRIES = 3;
-		if (player->progressSaveRetries < MAX_LEAVE_SAVE_RETRIES)
+		// 이 저장보다 퀘스트 완료가 먼저 쓰였으면 정상이다: 완료 결과를 기다리거나(writesExp), 이미 반영된 더 새로운 값으로 다시 저장한다.
+		const DB_PlayerProgress latest = player->MakeProgressSnapshot();
+		if (player->itemOp.writesExp || latest.level != saved.level || latest.exp != saved.exp)
 		{
-			++player->progressSaveRetries;
 			RequestProgressSave(player);
 		}
 		else
 		{
-			const DB_PlayerProgress lost = player->MakeProgressSnapshot();
-			LOG_ERROR("Room", "퇴장 저장을 포기합니다 (PlayerId {}, Level {}, Exp {}, Hp {}) — DB에는 이전 값이 남습니다",
-				player->GetPlayerUID(), lost.level, lost.exp, lost.hp);
+			// 더 새로운 값이 없는데도 DB가 앞서 있다: 옛 값을 읽고 들어온 접속이다. 끊어서 다음 로그인 때 DB 값을 읽게 한다.
+			LOG_ERROR("Room", "레벨·경험치가 DB보다 뒤처져 저장하지 않습니다 (PlayerId {}, Level {}, Exp {})", player->GetPlayerUID(), saved.level, saved.exp);
+			player->lastSavedProgress = saved;   // 같은 값을 다시 보내지 않는다
+			const shared_ptr<GameSession> session = inRoom ? player->GetSession() : nullptr;
+			if (session) session->ForceClose(L"Save: progress is behind DB");
 		}
+	}
+	// 실패: 방에 있으면 다음 주기에 다시 저장한다(lastSavedProgress가 그대로라 값이 다르면 다시 보낸다).
+	// 방을 나갔으면 다음 기회가 없으므로 시한까지 다시 시도하고, 그래도 안 되면 값을 로그에 남긴다.
+	else if (!inRoom && false == ScheduleLeaveRetry(player))
+	{
+		const DB_PlayerProgress lost = player->MakeProgressSnapshot();
+		LOG_ERROR("Room", "퇴장 저장을 포기합니다 (PlayerId {}, Level {}, Exp {}, Hp {}) — DB에는 이전 값이 남습니다",
+			player->GetPlayerUID(), lost.level, lost.exp, lost.hp);
 	}
 
 	_room.GetTransfer().TryAdvanceMove(player);   // 이 저장을 기다리던 Room 이동(DG3b)
 	// 방을 나간 플레이어의 마지막 저장이 끝났으면(다시 보낸 저장이 없으면) 접속 목록에서 빼게 한다.
 	NotifyClosedIfDone(player);
+}
+
+bool RoomSaves::ScheduleLeaveRetry(const shared_ptr<Player>& player)
+{
+	constexpr int RETRY_INTERVAL_MS = 1000;
+	const long long nowMs = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now().time_since_epoch()).count();
+	Player::LeaveRetryState& retry = player->leaveRetry;
+	if (retry.deadlineMs == 0) retry.deadlineMs = nowMs + GServerConfig.leaveSaveRetrySec * 1000LL;
+	if (nowMs >= retry.deadlineMs) return false;
+	if (retry.scheduled) return true;   // 다른 종류의 저장이 이미 예약했다(한 번에 모두 다시 보낸다)
+
+	retry.scheduled = true;
+	// 던전이 닫힌 뒤에도 저장은 마쳐야 하므로 닫힘과 상관없이 실행한다.
+	_room.ReserveJobAlways(RETRY_INTERVAL_MS, &RoomSaves::RetryLeaveSaves, player);
+	return true;
+}
+
+void RoomSaves::RetryLeaveSaves(shared_ptr<Player> player)
+{
+	player->leaveRetry.scheduled = false;
+	RequestProgressSave(player);
+	RequestQuickSlotSave(player);
+	_room.GetQuest().RequestQuestSave(player);
+	NotifyClosedIfDone(player);   // 그사이 다른 경로로 모두 저장됐으면 보낼 것이 없다
 }

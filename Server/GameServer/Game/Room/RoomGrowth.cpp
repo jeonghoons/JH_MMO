@@ -1,6 +1,7 @@
 ﻿#include "pch.h"
 #include "Game/Room/RoomGrowth.h"
 #include "Game/Room/Room.h"
+#include "Game/Room/RoomSaves.h"
 #include "Network/Session.h"
 #include "Packet/PacketHandler.h"
 #include "Game/Object/Player.h"
@@ -62,6 +63,8 @@ void RoomGrowth::ApplyExpGain(const shared_ptr<Player>& player, int64_t amount)
 		_room.BroadcastAOI(player, PacketSerializer::MAKE_SC_LEVEL_UP(player->GetId(), gain.newLevel, player->GetInfo().stat()), true);
 		// 파티 창 레벨(DG2): 명부는 서비스 잡의 것이다 — 서비스가 갱신하고 파티원에게 SC_PARTY_STATE를 다시 보낸다.
 		GWorld->PushJob(&WorldService::OnPlayerLevelChanged, player->GetId(), gain.newLevel);
+		// 서버가 갑자기 꺼져도 레벨이 오르기 전으로 돌아가지 않게 바로 저장한다.
+		_room.GetSaves().RequestProgressSave(player);
 	}
 
 	if (shared_ptr<Session> session = player->GetSession())

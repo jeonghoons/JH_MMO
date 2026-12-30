@@ -29,7 +29,7 @@ def check(name, cond, why=""):
 
 
 def relogin_time(account, limit=25.0):
-    """끊은 직후 같은 계정으로 다시 로그인해 걸린 시간을 잰다(이전 접속의 정리가 빠지면 LoginCloseForceSec 30초 가까이 걸린다)."""
+    """끊은 직후 같은 계정으로 다시 로그인해 걸린 시간을 잰다(이전 접속의 정리가 빠지면 LoginCloseForceSec 40초 가까이 걸린다)."""
     t0 = time.time()
     c = mk.Client(account)
     took = time.time() - t0

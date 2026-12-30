@@ -70,15 +70,16 @@ void Player::RecalcStat()
 	_maxSpeed = _statInfo.GetMoveSpeed();
 }
 
-Player::ExpGain Player::AddExp(int64_t amount)
+Player::ExpGain Player::PreviewExp(int64_t amount) const
 {
 	ExpGain result;
 	result.oldLevel = result.newLevel = _objectInfo.level();
+	result.newExp = _dbPlayerData.exp;
 	const int maxLevel = DataManager::GetPlayerMaxLevel();
 	if (amount <= 0 || result.oldLevel >= maxLevel)
 	{
 		// 최대 레벨에서는 쌓지 않는다(D-253 — 경험치 0으로 고정)
-		if (result.oldLevel >= maxLevel) _dbPlayerData.exp = 0;
+		if (result.oldLevel >= maxLevel) result.newExp = 0;
 		return result;
 	}
 	result.gained = amount;
@@ -94,13 +95,20 @@ Player::ExpGain Player::AddExp(int64_t amount)
 		++level;
 	}
 	if (level >= maxLevel) exp = 0;
-	_dbPlayerData.exp = exp;
+	result.newExp = exp;
 	result.newLevel = level;
+	return result;
+}
 
-	if (level != result.oldLevel)
+Player::ExpGain Player::AddExp(int64_t amount)
+{
+	const ExpGain result = PreviewExp(amount);
+	_dbPlayerData.exp = result.newExp;
+
+	if (result.LeveledUp())
 	{
 		// 새 레벨 행 + 장비 보너스로 다시 계산하고 HP·MP를 가득 채운다(D-253). 죽어 있으면 HP는 그대로(FillHpMp)
-		_objectInfo.set_level(level);
+		_objectInfo.set_level(result.newLevel);
 		RecalcStat();
 		_statInfo.FillHpMp();
 	}

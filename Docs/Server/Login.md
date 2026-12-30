@@ -50,4 +50,4 @@
 ## 시한
 
 - `LoginWaitTimeoutSec`가 지나면 유효한 대기 로그인에 `LOGIN_RESULT_BUSY`를 보내고 기존 접속 항목은 유지합니다.
-- 종료 중인 같은 세션이 `LoginCloseForceSec`를 넘기면 오류를 기록하고 강제로 제거하며, 정상 운영에서 이 횟수는 0이어야 합니다.
+- 종료 중인 같은 세션이 `LoginCloseForceSec`를 넘기면 오류를 기록하고 강제로 제거하며, 정상 운영에서 이 횟수는 0이어야 합니다. 이 값은 `LeaveSaveRetrySec`보다 커야 합니다. 작으면 다시 시도하는 마지막 저장이 끝나기 전에 옛 값으로 로그인됩니다.

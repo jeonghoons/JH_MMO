@@ -320,9 +320,11 @@ def t_idle():
 
 CASES = {"progress": t_progress, "inflight": t_inflight, "timeout": t_timeout, "idle": t_idle}
 
-if __name__ == "__main__":
+
+def main(names):
+    """묶음을 차례로 돌리고 끝낸다(exp_save_test.py도 쓴다)."""
     failed = 0
-    for name in sys.argv[2:]:
+    for name in names:
         n0 = len(RESULTS)
         try:
             CASES[name]()
@@ -338,3 +340,7 @@ if __name__ == "__main__":
             CURRENT.proc.wait()
         time.sleep(1.0)
     sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main(sys.argv[2:])
