@@ -354,6 +354,41 @@ bool NavmeshManager::RayCast(const Protocol::PositionInfo& startPos, const Proto
 	return false;
 }
 
+bool NavmeshManager::HasClearLine(const Protocol::PositionInfo& a, const Protocol::PositionInfo& b)
+{
+	if (!_navQuery) return false;
+
+	constexpr float GRAZE_WIDTH_CM = 20.f;   // 내비메시 한 칸(NavGenerator의 cs). 이만큼은 모서리를 스친 것으로 본다
+	const float extents[3] = { 50.0f, 100.0f, 50.0f };
+	float dA[3], dB[3], floorA[3], floorB[3];
+	UeToDetour(a, dA);
+	UeToDetour(b, dB);
+	dtPolyRef refA = 0, refB = 0;
+	_navQuery->findNearestPoly(dA, extents, &_filter, &refA, floorA);
+	_navQuery->findNearestPoly(dB, extents, &_filter, &refB, floorB);
+	if (!refA || !refB) return false;
+
+	float t = 0;
+	float hitNormal[3];
+	dtPolyRef polys[256];
+	int polyCount = 0;
+	if (dtStatusSucceed(_navQuery->raycast(refA, floorA, floorB, &_filter, &t, hitNormal, polys, &polyCount, 256)) && t >= 1.f) return true;
+
+	// 광선이 막혔어도 걸어가는 길이 직선에서 거의 벗어나지 않으면 벽이 아니다
+	polyCount = 0;
+	_navQuery->findPath(refA, refB, floorA, floorB, &_filter, polys, &polyCount, 256);
+	if (polyCount == 0 || polys[polyCount - 1] != refB) return false;
+	float corners[256 * 3];
+	int cornerCount = 0;
+	_navQuery->findStraightPath(floorA, floorB, polys, polyCount, corners, nullptr, nullptr, &cornerCount, 256);
+	for (int i = 0; i < cornerCount; ++i)
+	{
+		float along = 0;
+		if (dtDistancePtSegSqr2D(&corners[i * 3], floorA, floorB, along) > GRAZE_WIDTH_CM * GRAZE_WIDTH_CM) return false;
+	}
+	return cornerCount > 0;
+}
+
 void NavmeshManager::FindDashEnd(const Protocol::PositionInfo& startPos, float yawDeg, float rangeCm, float stopBeforeWallCm, Protocol::PositionInfo& outEnd)
 {
 	outEnd = startPos;

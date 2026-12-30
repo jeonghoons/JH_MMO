@@ -121,8 +121,10 @@ private:
 	void CallPack(const std::shared_ptr<Player>& target);
 	// 패턴 스킬(MonsterSkillTable, D-336): 단계·거리·행 쿨타임이 맞는 행을 가중치로 하나 골라 시전한다. 시전했으면 true
 	bool TryPatternSkill(const std::shared_ptr<Player>& target, float dist);
+	// 대상과의 사이를 벽이 막는가. 막혔으면 기본 공격과 경고 없는 패턴을 쓰지 않고 다가간다
+	bool IsWallBetween(const std::shared_ptr<Player>& target) const;
 	// 원거리 후퇴(D-334): 대상이 KeepRangeCm보다 가까우면 반대쪽으로 길을 찾아 물러난다. 한 번 물러나면 다음 공격 전까지는 다시 물러나지 않는다.
-	// 물러날 자리가 추격 제한 밖이거나 길이 없으면 false(그 자리에서 공격)
+	// 물러날 자리가 추격 제한 밖이거나 대상에게서 벽에 가려지거나 길이 없으면 false(그 자리에서 공격)
 	bool TryRetreat(const std::shared_ptr<Player>& target, float dist);
 	// 대상 쪽으로 돌아서 slot의 스킬을 시전한다(aim 지점 = 대상 위치). 받아들여졌으면 true
 	bool CastAtTarget(int slot, const std::shared_ptr<Player>& target);

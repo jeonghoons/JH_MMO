@@ -37,6 +37,8 @@ public:
 	void CommitCast(shared_ptr<Character> caster, const SkillData& skill, long long actionCarryMs, long long cooldownCarryMs, int targetId, float yaw, float ax, float ay, uint32_t seq, long long playerMs);
 	// damage: 시전 순간에 확정한 피해(BaseDamage + 시전자 공격력)
 	void ExecuteSkillHit(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage);
+	// 두 자리 사이를 벽이 막는가(NavmeshManager::HasClearLine)
+	bool IsWallBetween(const Protocol::PositionInfo& a, const Protocol::PositionInfo& b) const;
 	void ApplyDelayedDamage(int targetId, int attackerId, int damage, int skillId);
 	// 경고 패턴 판정(보스 전투): 경고가 끝나는 순간 원·직사각형 안의 플레이어를 한 번씩 때리고, 돌진이면 시전자를 끝점으로 옮긴다.
 	// 시전자가 없어졌거나 죽었거나 복귀 중이면 판정하지 않는다
@@ -62,6 +64,8 @@ private:
 	float ComputePierceRange(const Protocol::PositionInfo& start, float yawDeg, const SkillData& skill);
 	// 몬스터 경고 패턴의 모양을 정한다: 원은 시전자(Monster::GetPatternPoints)가 고른 지점들(없으면 aim 지점), 돌진은 yaw 방향 Range를 벽 앞에서 자른 끝점
 	MonsterTelegraph BuildTelegraph(const shared_ptr<Character>& caster, const SkillData& skill, float yaw, float ax, float ay);
+	// 장판 가운데의 바닥. 가운데가 걷는 영역 밖(바위 위 등)이면 시전자 쪽으로 당겨 처음 만나는 바닥
+	std::optional<Protocol::PositionInfo> FindZoneFloor(const Protocol::PositionInfo& casterPos, float x, float y) const;
 	struct PendingTelegraph
 	{
 		int attackerId = 0;
@@ -80,6 +84,7 @@ private:
 		int attackerId = 0;
 		int skillId = 0;                // SC_DAMAGE.skill_id(피격 이펙트, D-359)
 		float x = 0.f, y = 0.f;
+		std::optional<Protocol::PositionInfo> wallCheckPos;   // 대상과의 사이에 벽이 있는지 볼 바닥(FindZoneFloor). 없으면 벽을 보지 않는다
 		float radius = 0.f;
 		int damage = 0;
 		int tickMs = 1000;

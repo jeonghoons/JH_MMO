@@ -89,7 +89,7 @@
 
 - UE 맵 지오메트리를 다시 export하면 그때마다 NavGenerator를 다시 돌립니다(`nav-export` 스킬). 빠지면 서버 내비메시가 맵과 어긋나 이동 검증이 틀립니다.
 - 서버 내비메시는 UE에서 캐릭터가 실제로 부딪히는 것(충돌 켜짐 + Pawn Block인 스태틱메시·Landscape)으로만 만듭니다. 충돌 없는 풀·덤불이 들어가 어긋나면, 클라이언트는 지나가는 곳에서 서버가 이동을 거부해 플레이어가 끌려갑니다.
-- `NavmeshManager::CanMove`를 고치면 `Tools/NavGenerator/NavQuery.cpp`의 `move`도 함께 고칩니다. 빠지면 내비 질의 검증이 서버 판정과 달라집니다.
+- `NavmeshManager::CanMove`를 고치면 `Tools/NavGenerator/NavQuery.cpp`의 `move`를, `HasClearLine`을 고치면 `ray`를 함께 고칩니다. 빠지면 내비 질의 검증이 서버 판정과 달라집니다.
 
 ## Room 수명·이동·던전
 

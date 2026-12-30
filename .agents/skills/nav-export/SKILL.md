@@ -36,7 +36,7 @@ NavGenerator만 빌드할 때는 vcxproj를 직접 빌드합니다. `MSBuild.exe
 
 ## 질의 모드
 
-검증용 질의 모드 `NavGenerator.exe --query <nav> <질의 파일>`은 서버 `NavmeshManager`와 같은 질의(노드 2,048개·경로 폴리곤 256개)를 `.nav`에 대고 실행해 CSV로 냅니다. 질의 종류는 `near`·`path`·`route`·`move`(`CanMove`와 같은 판정)입니다. `path`·`route`의 `ok`는 목표에 닿았는지이고, 서버 `FindPath`는 닿지 못해도 도중까지의 경로를 돌려줍니다. 질의 파일의 줄 형식은 `Server/Tools/NavGenerator/NavQuery.cpp` 머리 주석에 있습니다.
+검증용 질의 모드 `NavGenerator.exe --query <nav> <질의 파일>`은 서버 `NavmeshManager`와 같은 질의(노드 2,048개·경로 폴리곤 256개)를 `.nav`에 대고 실행해 CSV로 냅니다. 질의 종류는 `near`·`path`·`route`·`move`(`CanMove`와 같은 판정)·`ray`(`HasClearLine`과 같은 판정)입니다. `path`·`route`의 `ok`는 목표에 닿았는지이고, 서버 `FindPath`는 닿지 못해도 도중까지의 경로를 돌려줍니다. 질의 파일의 줄 형식은 `Server/Tools/NavGenerator/NavQuery.cpp` 머리 주석에 있습니다.
 
 ```bash
 Server/Binaries/Debug/NavGenerator.exe --query Server/Data/Map/<맵>/<맵>_Geo.nav <질의 파일>

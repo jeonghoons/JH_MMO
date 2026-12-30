@@ -11,6 +11,7 @@
 //   near <id> <x> <y> <z> <수평 범위> <높이 범위>      가장 가까운 폴리곤 (서버 AdjustPositionToNavMesh = 50 400, CanMove 시작점 = 200 300)
 //   path <id> <x1> <y1> <z1> <x2> <y2> <z2>            서버 FindPath와 같음 (범위 100 200)
 //   route <id> <x1> <y1> <z1> <x2> <y2> <z2>           path와 같고, 꺾임점을 pt 줄로 덧붙임
+//   ray <id> <x1> <y1> <z1> <x2> <y2> <z2>             서버 HasClearLine과 같음 (범위 50 100, 광선이 끝까지 가거나 걸어가는 길이 직선에서 20cm 안이면 막히지 않음)
 //   move <id> <x1> <y1> <z1> <x2> <y2> <z2> <허용 cm>  서버 CanMove와 같음 (범위 200 300, 바닥 높이 포함 — SV8) — NavmeshManager::CanMove를 고치면 아래 CheckMove도 같이 고친다
 //   chain <id> <허용 cm> <x y z> <x y z> ...            서버가 이어서 받은 이동과 같음: 두 번째 점부터 하나씩, 앞 이동이 닿은 바닥(NavFloor)에서 출발해 검사
 
@@ -193,6 +194,29 @@ int RunQueryMode(const std::string& navPath, const std::string& queryPath)
 			if (kind == "route")
 				for (int i = 0; i < sn; ++i)
 					std::cout << "pt," << id << "," << i << "," << -sp[i * 3 + 2] << "," << sp[i * 3] << "," << sp[i * 3 + 1] << ",0,0,0" << std::endl;
+		}
+		else if (kind == "ray") {
+			// 출력: ok(막히지 않음), 광선이 간 비율, 걸어가는 길이 직선에서 벗어난 폭(cm, 길이 없으면 -1), 0, 0, 0, 0. 끝점 근처에 걷는 바닥이 없으면 비율이 -1
+			float x1, y1, z1, x2, y2, z2;
+			ss >> x1 >> y1 >> z1 >> x2 >> y2 >> z2;
+			float s[3], e[3]; UeToDetour(x1, y1, z1, s); UeToDetour(x2, y2, z2, e);
+			const float ext[3] = { 50.0f, 100.0f, 50.0f };
+			dtPolyRef sr = 0, er = 0; float ns[3], ne[3];
+			query->findNearestPoly(s, ext, &filter, &sr, ns);
+			query->findNearestPoly(e, ext, &filter, &er, ne);
+			if (!sr || !er) { std::cout << "ray," << id << ",0,-1,-1,0,0,0,0" << std::endl; continue; }
+			float t = 0, hn[3]; dtPolyRef polys[256]; int n = 0;
+			if (!dtStatusSucceed(query->raycast(sr, ns, ne, &filter, &t, hn, polys, &n, 256))) t = 0;
+			n = 0;
+			query->findPath(sr, er, ns, ne, &filter, polys, &n, 256);
+			float width = -1;
+			if (n > 0 && polys[n - 1] == er) {
+				float sp[256 * 3]; int sn = 0;
+				query->findStraightPath(ns, ne, polys, n, sp, nullptr, nullptr, &sn, 256);
+				for (int i = 0; i < sn; ++i) { float along = 0; width = std::max(width, sqrtf(dtDistancePtSegSqr2D(&sp[i * 3], ns, ne, along))); }
+			}
+			const bool ok = t >= 1.0f || (width >= 0.0f && width <= 20.0f);
+			std::cout << "ray," << id << "," << (ok ? 1 : 0) << "," << std::min(t, 1.0f) << "," << width << ",0,0,0,0" << std::endl;
 		}
 		else if (kind == "move") {
 			// 출력: ok(서버 CanMove 결과), 막힌 비율 t, 막힌 점과 목표의 수평 거리, 돌아가는 길 규칙으로 통과했는지(1), 바닥 높이 z(통과했을 때), 0, 0

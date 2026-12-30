@@ -66,12 +66,17 @@ private:
 	struct FAimResult
 	{
 		bool bValid = false;
+		bool bBlockedByWall = false;     // Targeted: 겨눈 몬스터가 모두 벽에 가려져 대상이 없다
 		float Yaw = 0.f;                 // 시전 방향(deg)
 		int32 TargetId = 0;              // Targeted: 서버 오브젝트 id
 		FVector2D Point = FVector2D::ZeroVector; // 지면 지정 스킬의 목표 지점
 	};
 
 	const FSkillTableRow* FindMySkill(int32 Slot) const;
+	// 내 캐릭터에서 Npc까지 지형·건물·벽이 막는가(몸 가운데와 머리가 모두 가려졌을 때).
+	// 대상 지정 공격은 서버가 사거리만 보므로 벽은 여기서만 거른다
+	bool IsBlockedByWall(const ANpcCharacter& Npc) const;
+	void ShowBlockedNotice() const;
 	bool ComputeAim(const FSkillTableRow& Skill, FAimResult& Out) const;
 	// 범위 표시(D-199 → SK2 데칼, D-278). FillSec < 0 = 조준 중 테두리(매 틱 다시 놓음), 0 이상 = 시전 후 그 시간 동안 채움.
 	// 대상 지정(Targeted)·투사체(Projectile)는 표시하지 않는다.

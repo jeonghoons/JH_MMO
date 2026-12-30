@@ -22,6 +22,7 @@ description: 회귀·단위·DummyClient 봇 부하·원시 소켓·드랍 롤 �
 | `monster_ai.sh` | 몬스터 AI | 없음 |
 | `boss.sh` | 보스 전투 | 없음 |
 | `quest.sh` | 퀘스트 | 묶음 `main`·`cut`·`err`·`fail`·`ladder`(`main ladder`) |
+| `wall_shot.sh` | 벽 너머 공격 | 없음 |
 | `trade.sh` | 개인 거래 확정 | 묶음 `check`·`fail`·`speed`(`check fail`) |
 | `pack_size.sh` | 사냥터 무리 합류 측정 | 바퀴 수(3) |
 

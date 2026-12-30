@@ -7,6 +7,7 @@
 #include "Managers/JMDataManager.h"
 #include "Managers/JMObjectManager.h"
 #include "Managers/JMFxManager.h"
+#include "UI/JMUIManager.h"
 #include "Game/ProjectileFx.h"
 #include "Character/NpcCharacter.h"
 #include "Network/JMNetworkManager.h"
@@ -83,6 +84,28 @@ float UMyCastComponent::AimRangeCm(const FSkillTableRow& Skill, const ANpcCharac
 	return Skill.CastRange + Target.GetBodyRadiusCm();
 }
 
+bool UMyCastComponent::IsBlockedByWall(const ANpcCharacter& Npc) const
+{
+	const AJMMyPlayer* Me = GetMyPlayer();
+	const UWorld* World = GetWorld();
+	if (World == nullptr) return false;
+
+	const FVector Eye = Me->GetActorLocation() + FVector(0.f, 0.f, Me->BaseEyeHeight);
+	const FVector Body = Npc.GetActorLocation();
+	const FVector Head = Body + FVector(0.f, 0.f, Npc.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	const FCollisionObjectQueryParams WallTypes(ECC_WorldStatic);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(AimWall), false, Me);
+	Params.AddIgnoredActor(&Npc);
+	return World->LineTraceTestByObjectType(Eye, Body, WallTypes, Params) && World->LineTraceTestByObjectType(Eye, Head, WallTypes, Params);
+}
+
+void UMyCastComponent::ShowBlockedNotice() const
+{
+	const UGameInstance* GameInstance = GetMyPlayer()->GetGameInstance();
+	if (UJMUIManager* UIManager = GameInstance ? GameInstance->GetSubsystem<UJMUIManager>() : nullptr)
+		UIManager->ShowRejectNotice(FText::FromString(TEXT("대상이 벽에 가려져 있습니다.")));
+}
+
 // 화면 중앙(크로스헤어)을 지나는 카메라 레이로 시전 방향/대상/지면 지점을 구한다.
 bool UMyCastComponent::ComputeAim(const FSkillTableRow& Skill, FAimResult& Out) const
 {
@@ -116,6 +139,7 @@ bool UMyCastComponent::ComputeAim(const FSkillTableRow& Skill, FAimResult& Out) 
 
 			const float DistSq = FVector::DistSquaredXY(Self, Npc->GetActorLocation());
 			if (DistSq > FMath::Square(AimRangeCm(Skill, *Npc))) continue;   // 사거리 + 몸 반경 밖
+			if (IsBlockedByWall(*Npc)) { Out.bBlockedByWall = true; continue; }
 			if (DistSq < BestDistSq) { BestDistSq = DistSq; Best = Npc; }
 		}
 		if (Best == nullptr)
@@ -337,7 +361,11 @@ void UMyCastComponent::CastSkillSlot(int32 Slot)
 	if (!CanCastLocally(SkillId)) return;
 
 	FAimResult Aim;
-	if (!ComputeAim(*Skill, Aim)) return;   // 대상 없음: 조준 중이면 조준을 유지한다.
+	if (!ComputeAim(*Skill, Aim))   // 대상 없음: 조준 중이면 조준을 유지한다.
+	{
+		if (Aim.bBlockedByWall) ShowBlockedNotice();
+		return;
+	}
 
 	UJMNetworkManager* NetManager = UJMNetworkManager::Get(Me);
 	if (NetManager == nullptr) return;

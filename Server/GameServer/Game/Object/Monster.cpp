@@ -386,7 +386,7 @@ void Monster::UpdateTrace()
 	// 쫓는 중에도 패턴 스킬(사거리가 긴 마법 등)이 맞으면 멈춰서 쓴다
 	if (TryPatternSkill(target, sqrtf(distSq))) return;
 
-	if (distSq <= _attackRange * _attackRange)
+	if (distSq <= _attackRange * _attackRange && !IsWallBetween(target))
 	{
 		ChangeState(MonsterState::Attack);
 		return;
@@ -441,6 +441,13 @@ void Monster::UpdateAttack()
 	// 공격 간격은 공용 행동 잠금(Character::BeginCast, 애니메이션 1회 ÷ AttackSpeed)이 정한다. 물러나는 중에는 공격하지 않는다.
 	if (IsActing() || IsHit() || _hasPath) return;
 
+	// 벽에 가려졌으면 막히지 않는 자리까지 다시 쫓는다
+	if (IsWallBetween(target))
+	{
+		ChangeState(MonsterState::Trace);
+		return;
+	}
+
 	const float dist = sqrtf(distSq);
 	if (TryRetreat(target, dist)) return;
 	if (TryPatternSkill(target, dist)) return;
@@ -457,6 +464,12 @@ bool Monster::CastAtTarget(int slot, const std::shared_ptr<Player>& target)
 	room->GetCombat().CastSkill(static_pointer_cast<Character>(shared_from_this()), slot, target->GetId(), _objectInfo.position().yaw(), tx, ty, 0u, 0LL);
 	// 시전이 받아들여지면 행동 잠금이 걸린다(부르기 전에는 행동 중이 아니었다)
 	return IsActing();
+}
+
+bool Monster::IsWallBetween(const std::shared_ptr<Player>& target) const
+{
+	auto room = GetCurrentRoom();
+	return room != nullptr && room->GetCombat().IsWallBetween(target->GetPosition(), _objectInfo.position());
 }
 
 bool Monster::TryPatternSkill(const std::shared_ptr<Player>& target, float dist)
@@ -505,25 +518,27 @@ bool Monster::TryPatternSkill(const std::shared_ptr<Player>& target, float dist)
 	if (rows.empty()) return false;
 
 	// 4) 단계·거리·행 쿨타임이 맞는 행 중 가중치로 하나
+	const bool walled = IsWallBetween(target);
+	auto isUsable = [&](const MonsterSkillData& row)
+	{
+		if (row.phase != 0 && row.phase != _phase) return false;
+		if (dist < row.minRangeCm || dist > row.maxRangeCm) return false;
+		auto it = _patternCooldowns.find(row.id);
+		if (it != _patternCooldowns.end() && !it->second.IsReady()) return false;
+		// 벽에 가려진 대상에게는 경고 패턴만 쓴다(표시된 원은 벽과 상관없이 맞는다)
+		const SkillData* skill = DataManager::GetSkillData(row.skillId);
+		return !walled || (skill != nullptr && skill->telegraphMs > 0);
+	};
 	int totalWeight = 0;
 	for (const MonsterSkillData& row : rows)
-	{
-		if (row.phase != 0 && row.phase != _phase) continue;
-		if (dist < row.minRangeCm || dist > row.maxRangeCm) continue;
-		auto it = _patternCooldowns.find(row.id);
-		if (it != _patternCooldowns.end() && !it->second.IsReady()) continue;
-		totalWeight += row.weight;
-	}
+		if (isUsable(row)) totalWeight += row.weight;
 	if (totalWeight <= 0) return false;
 
 	int pick = Utils::GetRandom(1, totalWeight);
 	const MonsterSkillData* chosen = nullptr;
 	for (const MonsterSkillData& row : rows)
 	{
-		if (row.phase != 0 && row.phase != _phase) continue;
-		if (dist < row.minRangeCm || dist > row.maxRangeCm) continue;
-		auto it = _patternCooldowns.find(row.id);
-		if (it != _patternCooldowns.end() && !it->second.IsReady()) continue;
+		if (!isUsable(row)) continue;
 		pick -= row.weight;
 		if (pick <= 0) { chosen = &row; break; }
 	}
@@ -729,6 +744,8 @@ bool Monster::TryRetreat(const std::shared_ptr<Player>& target, float dist)
 	dest.set_x(target->GetPosition().x() + dirX * want);
 	dest.set_y(target->GetPosition().y() + dirY * want);
 	if (DistSqFromHome(dest.x(), dest.y()) > _leashRange * _leashRange) return false;
+	// 벽 뒤로 물러나면 공격하지 못하고 다시 나와야 한다
+	if (!room->GetNavManager()->AdjustPositionToNavMesh(dest) || room->GetCombat().IsWallBetween(target->GetPosition(), dest)) return false;
 
 	std::vector<Protocol::PositionInfo> newPath;
 	if (!room->GetNavManager()->FindPath(GetPosition(), dest, newPath) || newPath.empty()) return false;

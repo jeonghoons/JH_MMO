@@ -4,7 +4,6 @@
 #include "Game/Room/RoomCombat.h"
 #include "Game/Object/Character.h"
 #include "Data/ServerData.h"
-#include "Game/World/NavmeshManager.h"
 
 void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_ptr<Character> attacker, Protocol::PositionInfo origin, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage)
 {
@@ -87,9 +86,7 @@ void CombatProcessor::ProcessSkillHit(std::shared_ptr<Room> room, std::shared_pt
 
 		if (bIsHit)
 		{
-			bool hitRayCast = room->GetNavManager()->RayCast(origin, targetChar->GetPosition());
-
-			if (hitRayCast)
+			if (!room->GetCombat().IsWallBetween(origin, targetChar->GetPosition()))
 			{
 				if (skillData->hitShape == HitShape::Projectile)
 				{

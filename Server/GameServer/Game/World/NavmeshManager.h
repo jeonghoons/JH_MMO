@@ -45,6 +45,9 @@ public:
 	bool FindPath(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos, std::vector<Protocol::PositionInfo>& outPath);
 	
 	bool RayCast(const Protocol::PositionInfo& startPos, const Protocol::PositionInfo& destPos);
+	// 두 자리 사이에 벽(내비메시가 끊긴 곳)이 없는가. 양끝을 가까운 바닥에 맞춰 광선을 쏘고, 막히면 걸어가는 길이 직선에서 거의 벗어나지 않는지 본다.
+	// 플레이어는 벽에 붙으면 내비메시 밖에 설 수 있고, 내비메시 경계선 위에서 쏜 광선은 뚫려 있어도 출발하자마자 막힘으로 나오기 때문이다.
+	bool HasClearLine(const Protocol::PositionInfo& a, const Protocol::PositionInfo& b);
 	// 보스 돌진 끝점(D-338): 시작점에서 yaw 방향으로 rangeCm까지 내비메시 위로 곧게 가고, 벽에 막히면 그 지점에서 stopBeforeWallCm 앞.
 	// 끝점 높이는 광선이 지나간 폴리곤 중 그 점을 품은 것에서 읽는다(층이 겹친 곳에서 다른 층에 내리지 않게).
 	// 시작점이 내비메시 위가 아니거나 끝점 높이를 못 찾으면 outEnd = 시작점(제자리)

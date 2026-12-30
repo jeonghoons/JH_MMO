@@ -250,6 +250,12 @@ void RoomCombat::CommitCast(shared_ptr<Character> caster, const SkillData& skill
 	_room.ReserveJob(static_cast<DWORD>(timing.hitDelayMs), &RoomCombat::ExecuteSkillHit, caster->GetId(), skill->skillId, targetId, yaw, ax, ay, damage);
 }
 
+bool RoomCombat::IsWallBetween(const Protocol::PositionInfo& a, const Protocol::PositionInfo& b) const
+{
+	NavmeshManager* nav = _room.GetNavManager();
+	return nav != nullptr && !nav->HasClearLine(a, b);
+}
+
 void RoomCombat::ExecuteSkillHit(int attackerId, int skillId, int targetId, float aimYaw, float aimX, float aimY, int damage)
 {
 	auto attackerObj = _room.GetGameObject(attackerId);
@@ -387,6 +393,25 @@ void RoomCombat::DevMonster(shared_ptr<Player> player, int monsterId, int hpPct,
 	if (nextPatternRow != 0) monster->DevForcePattern(nextPatternRow);
 }
 
+std::optional<Protocol::PositionInfo> RoomCombat::FindZoneFloor(const Protocol::PositionInfo& casterPos, float x, float y) const
+{
+	NavmeshManager* nav = _room.GetNavManager();
+	if (nav == nullptr) return std::nullopt;
+
+	constexpr float STEP_CM = 50.f;   // AdjustPositionToNavMesh가 찾는 수평 범위와 같다
+	const float dx = casterPos.x() - x, dy = casterPos.y() - y;
+	const float dist = std::sqrt(dx * dx + dy * dy);
+	for (float back = 0.f; back <= dist; back += STEP_CM)
+	{
+		const float ratio = dist > 0.f ? back / dist : 0.f;
+		Protocol::PositionInfo floor = casterPos;
+		floor.set_x(x + dx * ratio);
+		floor.set_y(y + dy * ratio);
+		if (nav->AdjustPositionToNavMesh(floor)) return floor;
+	}
+	return std::nullopt;
+}
+
 void RoomCombat::CreateZone(shared_ptr<Character> attacker, const SkillData& skill, float x, float y, int damage)
 {
 	if (_room._closed.load()) return;
@@ -395,6 +420,7 @@ void RoomCombat::CreateZone(shared_ptr<Character> attacker, const SkillData& ski
 	zone.skillId = skill.skillId;
 	zone.x = x;
 	zone.y = y;
+	zone.wallCheckPos = FindZoneFloor(attacker->GetPosition(), x, y);
 	zone.radius = skill.radius;
 	zone.damage = damage;
 	zone.tickMs = max(1, skill.tickMs);
@@ -440,6 +466,7 @@ void RoomCombat::UpdateZones()
 
 				auto& nextHit = zone.nextHit[id];
 				if (now < nextHit) continue;
+				if (zone.wallCheckPos && IsWallBetween(target->GetPosition(), *zone.wallCheckPos)) continue;
 
 				nextHit = now + chrono::milliseconds(zone.tickMs);
 				Metrics::ZoneHits.fetch_add(1);
