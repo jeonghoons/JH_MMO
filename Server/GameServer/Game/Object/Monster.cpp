@@ -667,7 +667,8 @@ void Monster::BroadcastPhase()
 
 void Monster::CancelPattern()
 {
-	++_patternEpoch;
+	if (auto room = GetCurrentRoom())
+		room->GetCombat().CancelTelegraphs(static_pointer_cast<Monster>(shared_from_this()));
 	_repeatLeft = 0;
 	_pendingEnterSkillId = 0;
 	_forcedRowId = 0;

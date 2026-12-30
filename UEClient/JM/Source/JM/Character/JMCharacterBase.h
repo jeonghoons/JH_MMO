@@ -29,6 +29,8 @@ public:
 	// 몬스터 돌진(보스 전투, D-338): DelaySec 뒤(경고가 끝나는 순간)부터 DurationSec 동안 그때 자리에서 End까지 곧게 따라간다.
 	// 원격 보간의 속도 상한·순간이동 거리를 건너뛰기 위한 것이고, 끝나면 서버가 보낸 끝점 위치로 평소처럼 맞춘다
 	void BeginDash(const FVector2D& End, float DelaySec, float DurationSec);
+	// 서버가 판정 전에 그만둔 시전(SC_MONSTER_ATTACK_CANCEL): 공격 동작·돌진·방향 고정을 멈춘다
+	void CancelAttack();
 	// 시전 직후 Seconds 동안 이동 방향 회전을 끄고 현재 방향을 유지한다. 이동하며 시전해도 조준 방향이 바로 풀리지 않게 한다.
 	void LockFacing(float Seconds);
 	// 스킬의 타격 시점(HitDelayMs ÷ 재생 배율)까지 방향을 유지한다.

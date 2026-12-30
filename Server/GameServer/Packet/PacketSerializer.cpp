@@ -114,6 +114,13 @@ shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_MONSTER_ATTACK(int attackerId, 
 	return MakeSendBuffer(packet, Protocol::SC_MONSTER_ATTACK);
 }
 
+shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_MONSTER_ATTACK_CANCEL(int attackerId)
+{
+	Protocol::SC_MONSTER_ATTACK_CANCEL_PACKET packet;
+	packet.set_attacker_id(attackerId);
+	return MakeSendBuffer(packet, Protocol::SC_MONSTER_ATTACK_CANCEL);
+}
+
 shared_ptr<SendBuffer> PacketSerializer::MAKE_SC_BOSS_PHASE(int bossId, int phase, int phaseRowId)
 {
 	Protocol::SC_BOSS_PHASE_PACKET packet;

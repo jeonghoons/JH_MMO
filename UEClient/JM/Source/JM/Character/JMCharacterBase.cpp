@@ -285,6 +285,18 @@ void AJMCharacterBase::BeginDash(const FVector2D& End, float DelaySec, float Dur
 	DashTo = End;
 }
 
+void AJMCharacterBase::CancelAttack()
+{
+	bDashPending = false;
+	if (IsAttackMontagePlaying())
+		GetMesh()->GetAnimInstance()->Montage_Stop(0.2f, ActiveAttackMontage.Get());
+	if (GetWorldTimerManager().IsTimerActive(FacingLockTimer))
+	{
+		GetWorldTimerManager().ClearTimer(FacingLockTimer);
+		UnlockFacing();
+	}
+}
+
 void AJMCharacterBase::OnDead()
 {
 	bIsDead = true;

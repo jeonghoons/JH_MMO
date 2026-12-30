@@ -617,28 +617,23 @@ void UJMNetworkManager::HandleLogin(int32 ObjectId, const FString& MapName)
 void UJMNetworkManager::EnterGame(const FString& MapName)
 {
 	// 들어갈 레벨은 서버가 정한다(ServerConfig [World] MapName → SC_LOGIN map_name, D-185).
-	// 이름이 비었거나 그 레벨이 클라이언트에 없으면 기본 맵으로 떨어지지 않게 로그인 화면에 남아 사유를 보여 준다.
+	// 서버는 이미 로그인된 것으로 보므로, 들어가지 못하면 연결을 끊어야 다시 로그인할 수 있다.
+	if (CheckLevelOrReturnToLogin(MapName)) SwitchGameMapLevel(FName(*MapName));
+}
+
+bool UJMNetworkManager::CheckLevelOrReturnToLogin(const FString& MapName)
+{
 	const FString PackageName = FString(TEXT("/Game/Maps/")) + MapName;
-	if (MapName.IsEmpty() || !FPackageName::DoesPackageExist(PackageName))
-	{
-		UE_LOG(LogJMNet, Error, TEXT("[Network] EnterGame: level not found '%s'"), *PackageName);
-		if (UJMUIManager* UIManager = GetGameInstance()->GetSubsystem<UJMUIManager>())
-			UIManager->ShowSystemMessage(FText::FromString(TEXT("지역 정보를 불러오지 못했습니다.")));   // 자세한 이름은 위 로그
-		return;
-	}
-	SwitchGameMapLevel(FName(*MapName));
+	if (!MapName.IsEmpty() && FPackageName::DoesPackageExist(PackageName)) return true;
+	UE_LOG(LogJMNet, Error, TEXT("[Network] level not found '%s'"), *PackageName);
+	ReturnToLogin(FText::FromString(TEXT("지역 정보를 불러오지 못했습니다.")));   // 자세한 이름은 위 로그
+	return false;
 }
 
 void UJMNetworkManager::TravelToRoomLevel(const FString& MapName)
 {
-	// 레벨 이름은 서버가 준다(D-185). 클라이언트에 없는 레벨이면 로딩을 끝낼 수 없어 서버가 LoadTimeoutSec 뒤 끊으므로, 바로 로그인 화면으로 돌아가 사유를 보여 준다.
-	const FString PackageName = FString(TEXT("/Game/Maps/")) + MapName;
-	if (MapName.IsEmpty() || !FPackageName::DoesPackageExist(PackageName))
-	{
-		UE_LOG(LogJMNet, Error, TEXT("[Network] TravelToRoomLevel: level not found '%s'"), *PackageName);
-		ReturnToLogin(FText::FromString(TEXT("지역 정보를 불러오지 못했습니다.")));
-		return;
-	}
+	// 레벨 이름은 서버가 준다(D-185). 클라이언트에 없는 레벨이면 로딩을 끝낼 수 없어 서버가 LoadTimeoutSec 뒤 끊으므로 바로 돌아간다.
+	if (!CheckLevelOrReturnToLogin(MapName)) return;
 
 	// OpenLevel은 맵을 읽는 동안 게임 스레드를 막는다. 멈춘 게임 화면 대신 대기 창이 보이도록 먼저 띄우고, 한 번 그려진 뒤(Tick 두 번 뒤) 레벨을 연다.
 	// 이 창은 레벨 전환(ClearWidgets) 때 사라지고, 새 레벨의 AJMPlayerController::BeginPlay가 다시 띄운다.

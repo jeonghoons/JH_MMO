@@ -27,6 +27,7 @@ void FPacketHandler::Init()
 	RegisterHandler(Protocol::SC_MOVE_BATCH, &FPacketHandler::Handle_SC_MOVE_BATCH);
 	RegisterHandler(Protocol::SC_PLAYER_ATTACK, &FPacketHandler::Handle_SC_PLAYER_ATTACK);
 	RegisterHandler(Protocol::SC_MONSTER_ATTACK, &FPacketHandler::Handle_SC_MONSTER_ATTACK);
+	RegisterHandler(Protocol::SC_MONSTER_ATTACK_CANCEL, &FPacketHandler::Handle_SC_MONSTER_ATTACK_CANCEL);
 	RegisterHandler(Protocol::SC_BOSS_PHASE, &FPacketHandler::Handle_SC_BOSS_PHASE);
 	RegisterHandler(Protocol::SC_ATTACK_RESULT, &FPacketHandler::Handle_SC_ATTACK_RESULT);
 	RegisterHandler(Protocol::SC_DAMAGE, &FPacketHandler::Handle_SC_DAMAGE);
@@ -282,6 +283,12 @@ void FPacketHandler::Handle_SC_MONSTER_ATTACK(TSharedPtr<FNetworkSession>& sessi
 	if (pkt.has_dash_end()) Telegraph.DashEnd = FVector2D(pkt.dash_end().x(), pkt.dash_end().y());
 	Telegraph.DashMs = pkt.dash_ms();
 	ObjectManager->HandleMonsterAttack(pkt.attacker_id(), pkt.skill_id(), pkt.target_id(), pkt.aim_yaw(), pkt.aim_x(), pkt.aim_y(), Telegraph);
+}
+
+void FPacketHandler::Handle_SC_MONSTER_ATTACK_CANCEL(TSharedPtr<FNetworkSession>& session, Protocol::SC_MONSTER_ATTACK_CANCEL_PACKET& pkt)
+{
+	if (UJMObjectManager* ObjectManager = GetObjectManager(session))
+		ObjectManager->HandleMonsterAttackCancel(pkt.attacker_id());
 }
 
 void FPacketHandler::Handle_SC_BOSS_PHASE(TSharedPtr<FNetworkSession>& session, Protocol::SC_BOSS_PHASE_PACKET& pkt)

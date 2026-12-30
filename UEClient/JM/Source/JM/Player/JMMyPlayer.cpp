@@ -421,6 +421,7 @@ void AJMMyPlayer::RollbackCast(uint32 Seq, int32 Result, int32 RemainMs) { CastC
 void AJMMyPlayer::OnServerAimOff(uint32 Seq) { CastComp->OnServerAimOff(Seq); }
 void AJMMyPlayer::CancelLocalAim() { CastComp->EndLocalAim(true); }
 void AJMMyPlayer::NoteSkillCooldown(int32 SkillId, int32 CooldownMs) { CastComp->NoteSkillCooldown(SkillId, CooldownMs); }
+int32 AJMMyPlayer::GetSkillCooldownRemainMs(int32 SkillId) const { return CastComp->GetSkillCooldownRemainMs(SkillId); }
 void AJMMyPlayer::DevAutoAttack(int32 Count, int32 Slot) { CastComp->DevAutoAttack(Count, Slot); }
 FString AJMMyPlayer::DevAttackStats(bool bReset) { return CastComp->DevAttackStats(bReset); }
 FString AJMMyPlayer::DevAimProbe(int32 Slot) const { return CastComp->DevAimProbe(Slot); }

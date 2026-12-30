@@ -77,6 +77,7 @@ public:
 	void CancelLocalAim();
 	// 서버가 적용한 스킬 쿨타임(SC_PLAYER_ATTACK.cooldown_ms)을 기록한다. 쿨타임 중에는 조준에 들어가지 않는다.
 	void NoteSkillCooldown(int32 SkillId, int32 CooldownMs);
+	int32 GetSkillCooldownRemainMs(int32 SkillId) const;
 	virtual void OnDead() override;
 
 	// 아래 시전·조준 함수는 UMyCastComponent(CastComp)로 넘긴다(CC9, D-327 — 부르는 쪽을 바꾸지 않으려고 액터에 남김).

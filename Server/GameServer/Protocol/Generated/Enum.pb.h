@@ -261,6 +261,7 @@ enum PacketId : int {
   SC_MOVE_BATCH = 2046,
   SC_MONSTER_ATTACK = 2047,
   SC_BOSS_PHASE = 2048,
+  SC_MONSTER_ATTACK_CANCEL = 2049,
   PacketId_INT_MIN_SENTINEL_DO_NOT_USE_ =
       ::std::numeric_limits<::int32_t>::min(),
   PacketId_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -271,11 +272,11 @@ extern const uint32_t PacketId_internal_data_[];
 inline constexpr PacketId PacketId_MIN =
     static_cast<PacketId>(0);
 inline constexpr PacketId PacketId_MAX =
-    static_cast<PacketId>(2048);
+    static_cast<PacketId>(2049);
 [[nodiscard]] inline bool PacketId_IsValid(int value) {
   return ::google::protobuf::internal::ValidateEnum(value, PacketId_internal_data_);
 }
-inline constexpr int PacketId_ARRAYSIZE = 2048 + 1;
+inline constexpr int PacketId_ARRAYSIZE = 2049 + 1;
 [[nodiscard]] const ::google::protobuf::EnumDescriptor* PROTOBUF_NONNULL
 PacketId_descriptor();
 [[nodiscard]] inline auto ProtobufInternalGetEnumDescriptor(PacketId) {

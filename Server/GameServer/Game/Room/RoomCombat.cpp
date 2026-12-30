@@ -230,9 +230,8 @@ void RoomCombat::CommitCast(shared_ptr<Character> caster, const SkillData& skill
 		MonsterTelegraph telegraph = BuildTelegraph(caster, *skill, yaw, ax, ay);
 		if (telegraph.shape == Protocol::TELEGRAPH_SHAPE_RECT) { ax = telegraph.endX; ay = telegraph.endY; }
 		_room.BroadcastAOI(caster, PacketSerializer::MAKE_SC_MONSTER_ATTACK(caster->GetId(), skill->skillId, targetId, yaw, ax, ay, &telegraph), true);
-		const int epoch = caster->GetType() == Protocol::ObjectType::OBJECT_TYPE_MONSTER ? static_pointer_cast<Monster>(caster)->GetPatternEpoch() : 0;
 		const int id = ++_nextTelegraphId;
-		_telegraphs[id] = PendingTelegraph{ caster->GetId(), skill->skillId, ComputeSkillDamage(*skill, caster->GetStat().GetAttackDamage()), epoch, std::move(telegraph) };
+		_telegraphs[id] = PendingTelegraph{ caster->GetId(), skill->skillId, ComputeSkillDamage(*skill, caster->GetStat().GetAttackDamage()), std::move(telegraph) };
 		_room.ReserveJob(static_cast<DWORD>(timing.hitDelayMs), &RoomCombat::ExecuteTelegraphHit, id);
 		return;
 	}
@@ -319,13 +318,7 @@ void RoomCombat::ExecuteTelegraphHit(int telegraphId)
 	if (attackerObj == nullptr) return;
 	shared_ptr<Character> attacker = static_pointer_cast<Character>(attackerObj);
 	if (attacker->GetStat().IsDead()) return;
-	// 경고 중 복귀·잠듦으로 리셋됐으면(그 뒤 다시 싸우는 중이어도) 판정·돌진 이동을 하지 않는다 — 끝난 전투의 패턴이 뒤늦게 때리지 않게
 	shared_ptr<Monster> monster = attacker->GetType() == Protocol::ObjectType::OBJECT_TYPE_MONSTER ? static_pointer_cast<Monster>(attacker) : nullptr;
-	if (monster && (monster->GetPatternEpoch() != pending.patternEpoch || monster->IsReturning()))
-	{
-		LOG_DEBUG("Combat", "경고 패턴 취소(리셋) monster={} skill={}", pending.attackerId, pending.skillId);
-		return;
-	}
 
 	// 판정 순간의 서버 위치로 본다(D-338). 시야 안 살아 있는 플레이어만, 대상의 몸 반경을 더한다(MN1 — 플레이어는 0). 안전 구역은 Player::OnDamaged가 막는다
 	// 돌진 직사각형: 시작→끝 방향 축으로 앞뒤 [-몸, 길이 + 몸], 옆 |폭/2 + 몸| (모서리까지 경고 칸과 같게 — MathUtils::CheckLine은 거리로 먼저 잘라 모서리가 빠짐)
@@ -369,6 +362,15 @@ void RoomCombat::ExecuteTelegraphHit(int telegraphId)
 	// 돌진: 판정 뒤 끝점으로 옮긴다. 클라이언트는 SC_MONSTER_ATTACK의 dash_end·dash_ms로 따라간다
 	if (monster && t.shape == Protocol::TELEGRAPH_SHAPE_RECT)
 		monster->FinishDash(t.endX, t.endY, t.endZ, t.yaw);
+}
+
+void RoomCombat::CancelTelegraphs(const shared_ptr<Monster>& monster)
+{
+	const int monsterId = monster->GetId();
+	const size_t cancelled = std::erase_if(_telegraphs, [monsterId](const auto& entry) { return entry.second.attackerId == monsterId; });
+	if (cancelled == 0) return;
+	LOG_DEBUG("Combat", "경고 패턴 취소(리셋) monster={}", monsterId);
+	_room.BroadcastAOI(monster, PacketSerializer::MAKE_SC_MONSTER_ATTACK_CANCEL(monsterId));
 }
 
 void RoomCombat::DevMonster(shared_ptr<Player> player, int monsterId, int hpPct, int nextPatternRow)

@@ -137,6 +137,8 @@ public:
 private:
 	// 서버가 로그인 응답(SC_LOGIN map_name)으로 알려 준 레벨을 연다(D-185). 레벨은 /Game/Maps/<이름>에 있어야 한다.
 	void EnterGame(const FString& MapName);
+	// 서버가 준 레벨이 클라이언트에 있는가. 없으면 들어갈 수 없으므로 연결을 끊고 로그인 화면으로 돌아가 사유를 보여 준다
+	bool CheckLevelOrReturnToLogin(const FString& MapName);
 
 	int32 NetworkId = -1;
 

@@ -340,6 +340,7 @@ bool UMyCastComponent::CanCastLocally(int32 SkillId)
 		if (Now - PendingCast.StartTime < PendingCastTimeoutSec) return false;
 		UE_LOG(LogJMPlayer, Warning, TEXT("[Cast] 응답 없음 seq=%u skill=%d — 대기 해제"), PendingCast.Seq, PendingCast.SkillId);
 		PendingCast.bActive = false;
+		NoteUnansweredCast();
 		++StatCastTimeout;
 	}
 	return true;
@@ -453,7 +454,11 @@ bool UMyCastComponent::ConfirmCast(uint32 Seq, int32 SkillId, float AimX, float 
 	if (Seq == 0) return false;   // 내가 먼저 시작한 시전이 아니다
 
 	if (!PendingCast.bActive || PendingCast.Seq != Seq)
-		return true;   // 이미 정리된 시전의 늦은 확정: 다시 재생하지 않는다
+	{
+		// 이미 정리된 시전의 늦은 확정: 다시 재생하지 않는다. 쿨타임은 서버가 받은 것이 맞으므로 그대로 둔다
+		UnansweredCasts.RemoveAll([Seq](const FUnansweredCast& Cast) { return Cast.Seq == Seq; });
+		return true;
+	}
 
 	if (PendingCast.SkillId != SkillId)
 	{
@@ -505,17 +510,7 @@ void UMyCastComponent::UndoPendingCast()
 		if (AActor* Proj = PendingCast.Projectile->Get()) Proj->Destroy();
 
 	// 쿨타임: 시전 전 값으로
-	UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
-	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(PendingCast.SkillId) : nullptr;
-	const double PlatformNow = FPlatformTime::Seconds();
-	if (PendingCast.PrevCooldownEnd > PlatformNow) SkillCooldownEnd.Add(PendingCast.SkillId, PendingCast.PrevCooldownEnd);
-	else SkillCooldownEnd.Remove(PendingCast.SkillId);
-	// HUD 칸은 무기가 그대로일 때만 고친다(무기를 바꿨으면 그 칸은 이미 다른 스킬이다).
-	if (Skill && Skill->CooldownMs > 0 && DataManager->FindSkillIdBySlot(Me->GetWeaponType(), PendingCast.Slot) == PendingCast.SkillId)
-	{
-		const int32 RemainMs = FMath::Max(0, FMath::RoundToInt32((PendingCast.PrevCooldownEnd - PlatformNow) * 1000.0));
-		if (UJMObjectManager* ObjectManager = GetObjectManager()) ObjectManager->BroadcastCooldown(EJMCooldownEvent::SkillRemain, Skill->Slot, RemainMs, Skill->CooldownMs);
-	}
+	SetSkillCooldownEnd(PendingCast.SkillId, PendingCast.Slot, PendingCast.PrevCooldownEnd);
 
 	// 잠금·방향 고정·범위 표시
 	LocalActionUntil = PendingCast.PrevLocalActionUntil;
@@ -528,6 +523,43 @@ void UMyCastComponent::UndoPendingCast()
 	HideSkillIndicator();
 }
 
+void UMyCastComponent::SetSkillCooldownEnd(int32 SkillId, int32 Slot, double EndSec)
+{
+	const double Now = FPlatformTime::Seconds();
+	if (EndSec > Now) SkillCooldownEnd.Add(SkillId, EndSec);
+	else SkillCooldownEnd.Remove(SkillId);
+
+	// HUD 칸은 무기가 그대로일 때만 고친다(무기를 바꿨으면 그 칸은 이미 다른 스킬이다).
+	const AJMMyPlayer* Me = GetMyPlayer();
+	UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
+	const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
+	if (Skill == nullptr || Skill->CooldownMs <= 0 || DataManager->FindSkillIdBySlot(Me->GetWeaponType(), Slot) != SkillId) return;
+	if (UJMObjectManager* ObjectManager = GetObjectManager())
+		ObjectManager->BroadcastCooldown(EJMCooldownEvent::SkillRemain, Skill->Slot, GetSkillCooldownRemainMs(SkillId), Skill->CooldownMs);
+}
+
+int32 UMyCastComponent::GetSkillCooldownRemainMs(int32 SkillId) const
+{
+	const double* End = SkillCooldownEnd.Find(SkillId);
+	return End ? FMath::Max(0, FMath::CeilToInt32((*End - FPlatformTime::Seconds()) * 1000.0)) : 0;
+}
+
+void UMyCastComponent::NoteUnansweredCast()
+{
+	const double Now = FPlatformTime::Seconds();
+	UnansweredCasts.RemoveAll([Now](const FUnansweredCast& Cast) { return Cast.CooldownEnd <= Now; });
+	const double* CooldownEnd = SkillCooldownEnd.Find(PendingCast.SkillId);
+	if (CooldownEnd == nullptr || *CooldownEnd <= Now) return;
+	UnansweredCasts.Add({ PendingCast.Seq, PendingCast.SkillId, PendingCast.Slot, *CooldownEnd });
+}
+
+void UMyCastComponent::ReleaseUnansweredCooldown(const FUnansweredCast& Cast, int32 RemainMs)
+{
+	const double* CooldownEnd = SkillCooldownEnd.Find(Cast.SkillId);
+	if (CooldownEnd == nullptr || *CooldownEnd != Cast.CooldownEnd) return;
+	SetSkillCooldownEnd(Cast.SkillId, Cast.Slot, FPlatformTime::Seconds() + RemainMs / 1000.0);
+}
+
 void UMyCastComponent::RollbackCast(uint32 Seq, int32 Result, int32 RemainMs)
 {
 	++StatCastRejected;
@@ -536,6 +568,10 @@ void UMyCastComponent::RollbackCast(uint32 Seq, int32 Result, int32 RemainMs)
 	if (!PendingCast.bActive || PendingCast.Seq != Seq)
 	{
 		UE_LOG(LogJMPlayer, Log, TEXT("[Cast] 거부(이미 정리됨) seq=%u result=%d"), Seq, Result);
+		const int32 Index = UnansweredCasts.IndexOfByPredicate([Seq](const FUnansweredCast& Cast) { return Cast.Seq == Seq; });
+		if (Index == INDEX_NONE) return;
+		ReleaseUnansweredCooldown(UnansweredCasts[Index], Result == Protocol::ATTACK_RESULT_COOLDOWN ? RemainMs : 0);
+		UnansweredCasts.RemoveAt(Index);
 		return;
 	}
 
@@ -561,11 +597,7 @@ void UMyCastComponent::RollbackCast(uint32 Seq, int32 Result, int32 RemainMs)
 	}
 	else if (Result == Protocol::ATTACK_RESULT_COOLDOWN)
 	{
-		SkillCooldownEnd.Add(SkillId, FPlatformTime::Seconds() + RemainMs / 1000.0);
-		UJMDataManager* DataManager = Me->GetGameInstance() ? Me->GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
-		const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillById(SkillId) : nullptr;
-		if (Skill && DataManager->FindSkillIdBySlot(Me->GetWeaponType(), Slot) == SkillId)
-			if (UJMObjectManager* ObjectManager = GetObjectManager()) ObjectManager->BroadcastCooldown(EJMCooldownEvent::SkillRemain, Skill->Slot, RemainMs, Skill->CooldownMs);
+		SetSkillCooldownEnd(SkillId, Slot, FPlatformTime::Seconds() + RemainMs / 1000.0);
 	}
 }
 
@@ -681,6 +713,8 @@ void UMyCastComponent::ResetForRoomChange()
 {
 	// 응답을 기다리던 시전은 서버가 받지 않은 것이다(받았다면 SC_PLAYER_ATTACK이 먼저 와서 이미 확정됐다): 몽타주·이펙트·쿨타임·잠금을 되돌린다.
 	UndoPendingCast();
+	for (const FUnansweredCast& Cast : UnansweredCasts) ReleaseUnansweredCooldown(Cast, 0);
+	UnansweredCasts.Reset();
 
 	// 조준은 서버가 이미 해제했으므로 끄기 패킷 없이 로컬에서만 끈다.
 	EndLocalAim(false);

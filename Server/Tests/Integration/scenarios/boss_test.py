@@ -10,6 +10,7 @@ import movekit as mk
 CS_DEV_MONSTER, CS_USE_ITEM = 1040, 1015
 BIG_POTION, POTION_BELOW, POTION_CD_S = 8003, 2500, 5.3   # 큰 HP 물약(600, 쿨타임 5초) — 보스 기본 공격(1003 180·1005 260/2초)에 버티게
 SC_DAMAGE, SC_CHANGE_HP, SC_MONSTER_ATTACK, SC_BOSS_PHASE = 2009, 2028, 2047, 2048
+SC_MONSTER_ATTACK_CANCEL = 2049
 ITEM_NOT_ALLOWED, ITEM_NO_ITEM = 6, 7
 CIRCLE, DASH, BIG = 9103, 9104, 9107
 SHAPE_CIRCLE, SHAPE_RECT = 1, 2
@@ -57,6 +58,7 @@ class BossClient(mk.Client):
         self.attacks = []     # dict: t, attacker, skill, target, tms, shape, radius, width, points[(x,y)], dash_end(x,y)|None, dash_ms, boss_pos(x,y)
         self.damages = []     # (t, attacker, target, damage, skill) — skill = SC_DAMAGE.skill_id(D-359)
         self.phases = []      # (t, boss, phase, row)
+        self.cancels = []     # (t, attacker)
         self.hp_changes = []  # (t, id, hp)
         self.deaths = []      # (t, id)
         self.hp = None
@@ -82,6 +84,8 @@ class BossClient(mk.Client):
             self.attacks.append(dict(t=now, attacker=mk.first(m, 1), skill=mk.first(m, 2), target=mk.first(m, 3),
                                      tms=mk.first(m, 7), shape=mk.first(m, 8), radius=f32(m, 9), width=f32(m, 10),
                                      points=pts, dash_end=de, dash_ms=mk.first(m, 13), boss_pos=(o[1], o[2]) if o else None))
+        elif pid == SC_MONSTER_ATTACK_CANCEL:
+            self.cancels.append((now, mk.first(mk.decode(body), 1)))
         elif pid == SC_DAMAGE:
             m = mk.decode(body)
             self.damages.append((now, mk.first(m, 1), mk.first(m, 2), mk.first(m, 3), mk.first(m, 5)))
@@ -385,9 +389,10 @@ def run_1005(port):
 
     # 복귀 리셋: 다음 경고를 받는 순간 Test1이 끊음 → 경고는 판정 없이 취소, 보스는 복귀하며 1단계 알림, 홈에 닿으면 HP 가득(Test3이 봄)
     t = time.time()
-    while time.time() < t + 10 and not any(x["t"] > t and x["attacker"] == boss for x in c.attacks):
-        pump_all(both, 0.05)
+    c.dev(boss, row=ROW[1005]["spread"])
+    a = wait_attack(c, boss, CIRCLE, t, 10.0, [o])
     t_cut = time.time()
+    false_cancels = c.cancels + o.cancels   # 여기까지의 경고는 모두 판정까지 갔다
     c.close(rst=False)
     end = time.time() + 25
     while time.time() < end and not (any(p[0] > t_cut and p[1] == boss and p[2] == 1 for p in o.phases)
@@ -397,6 +402,10 @@ def run_1005(port):
     full = [h for h in o.hp_changes if h[0] > t_cut and h[1] == boss]
     check("reset-phase1", bool(ph1) and ph1[0][2] == 1 and ph1[0][3] == 1, f"{ph1}")
     check("reset-full-hp", any(h[2] == 8750 for h in full), f"{full}")
+    # 화면의 경고도 지우게 알린다: 경고가 끝나기 전에 그 보스의 취소가 한 번 온다
+    got = [round(x[0] - a["t"], 2) for x in o.cancels if x[1] == boss] if a else []
+    check("reset-cancel-notice", a is not None and not false_cancels and len(got) == 1 and got[0] < TELEGRAPH_S[CIRCLE],
+          f"경고 뒤 {got}초, 그 전의 취소 {len(false_cancels)}건")
     check("observer-not-hit", not [d for d in o.damages if d[2] == o.id and d[0] > t_cut], "")
     o.close(rst=False)
 

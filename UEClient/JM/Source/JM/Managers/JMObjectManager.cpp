@@ -34,8 +34,9 @@ void UJMObjectManager::ClearObjects()
 	Drops.Empty();
 	Npcs.Empty();
 	Portals.Empty();
-	// 옛 공격자의 마지막 스킬·투사체 기록(전투 연출)도 함께 버린다.
+	// 옛 공격자의 마지막 스킬·투사체 기록(전투 연출)과 경고도 함께 버린다.
 	if (UJMFxManager* Fx = GetFxManager()) Fx->Clear();
+	DropAllMonsterTelegraphs();
 	// 사망 기록의 시각은 월드 시간이라 새 레벨(0부터 다시 셈)에서는 지워지지 않는다(CL1 리뷰 C4).
 	RecentMonsterDeaths.Empty();
 	MyPlayer = nullptr;
@@ -381,7 +382,7 @@ void UJMObjectManager::HandleDespawn(int32 ObjectId)
 			(*FoundActor)->Destroy();
 		}
 		Objects.Remove(ObjectId);
-		if (UJMFxManager* Fx = GetFxManager()) Fx->CancelTelegraphs(ObjectId);   // 시야에서 사라진 시전자의 경고(보스 전투)
+		DropMonsterTelegraph(ObjectId);   // 시야에서 사라진 시전자의 경고(보스 전투)
 	}
 }
 
@@ -526,21 +527,48 @@ void UJMObjectManager::HandleMonsterAttack(int32 AttackerId, int32 SkillId, int3
 			Attacker->BeginDash(Telegraph.DashEnd, Telegraph.TelegraphMs / 1000.f, Telegraph.DashMs / 1000.f);
 	}
 
-	// 몽타주의 타격 순간(HitDelayMs)이 경고 끝에 오게 늦춰 건다. 그 사이 시전자가 사라지면 PlayAttack이 아무것도 하지 않는다
+	// 몽타주의 타격 순간(HitDelayMs)이 경고 끝에 오게 늦춰 건다. 그 사이 시전자가 죽거나 사라지거나 시전을 그만두면 DropMonsterTelegraph가 지운다
 	const float DelaySec = Row ? FMath::Max(0, Telegraph.TelegraphMs - Row->HitDelayMs) / 1000.f : 0.f;
 	if (DelaySec <= 0.f || GetWorld() == nullptr)
 	{
 		PlayAttack(AttackerId, SkillId, TargetId, AimYaw, AimX, AimY, 0, Skill);
 		return;
 	}
-	FTimerHandle Handle;
-	GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, AttackerId, SkillId, TargetId, AimYaw, AimX, AimY]()
+	GetWorld()->GetTimerManager().SetTimer(DelayedMonsterAttacks.FindOrAdd(AttackerId), FTimerDelegate::CreateWeakLambda(this, [this, AttackerId, SkillId, TargetId, AimYaw, AimX, AimY]()
 	{
-		const TObjectPtr<AJMCharacterBase>* Found = Objects.Find(AttackerId);
-		if (Found == nullptr || *Found == nullptr || (*Found)->IsDeadActor()) return;
 		const FSkillTableRow* Played = nullptr;
 		PlayAttack(AttackerId, SkillId, TargetId, AimYaw, AimX, AimY, 0, Played);
 	}), DelaySec, false);
+}
+
+void UJMObjectManager::HandleMonsterAttackCancel(int32 AttackerId)
+{
+	UE_LOG(LogJMGame, Log, TEXT("경고 공격 취소 monster=%d"), AttackerId);
+	DropMonsterTelegraph(AttackerId);
+	if (AJMCharacterBase* Attacker = FindObject(AttackerId)) Attacker->CancelAttack();
+}
+
+void UJMObjectManager::DropMonsterTelegraph(int32 AttackerId)
+{
+	if (UJMFxManager* Fx = GetFxManager()) Fx->CancelTelegraphs(AttackerId);
+	FTimerHandle Handle;
+	if (DelayedMonsterAttacks.RemoveAndCopyValue(AttackerId, Handle) && GetWorld())
+		GetWorld()->GetTimerManager().ClearTimer(Handle);
+}
+
+void UJMObjectManager::DropAllMonsterTelegraphs()
+{
+	TArray<int32> AttackerIds;
+	DelayedMonsterAttacks.GetKeys(AttackerIds);
+	for (const int32 AttackerId : AttackerIds) DropMonsterTelegraph(AttackerId);
+}
+
+int32 UJMObjectManager::GetMyItemCooldownRemainMs(int32 ItemId, int32& OutTotalMs) const
+{
+	const FItemCooldown* Cooldown = MyItemCooldowns.Find(ItemId);
+	if (Cooldown == nullptr) return 0;
+	OutTotalMs = Cooldown->TotalMs;
+	return FMath::Max(0, FMath::CeilToInt32((Cooldown->EndSec - FPlatformTime::Seconds()) * 1000.0));
 }
 
 void UJMObjectManager::HandleBossPhase(int32 BossId, int32 Phase, int32 PhaseRowId)
@@ -731,7 +759,7 @@ void UJMObjectManager::HandleDead(int32 CharacterId, int32 ReviveDelayMs)
 		if (*FoundActor == nullptr) return;
 
 		(*FoundActor)->OnDead();
-		if (UJMFxManager* Fx = GetFxManager()) Fx->CancelTelegraphs(CharacterId);   // 경고 중 죽으면 서버도 판정하지 않는다(보스 전투)
+		DropMonsterTelegraph(CharacterId);   // 경고 중 죽으면 서버도 판정하지 않는다(보스 전투)
 		if (Cast<ANpcCharacter>(*FoundActor) && GetWorld())
 			RecentMonsterDeaths.Add({ (*FoundActor)->GetActorLocation(), GetWorld()->GetTimeSeconds() });
 
@@ -771,8 +799,9 @@ void UJMObjectManager::HandleRoomChange(const Protocol::SC_ROOM_CHANGE_PACKET& P
 
 	// 던전 상태는 옛 Room의 것이다. 나갈 때 해제 패킷이 없으므로 여기서 지운다(새 Room이 던전이면 SC_DUNGEON_STATE가 다시 온다).
 	ClearDungeonState();
-	// 옛 Room 공격자의 마지막 스킬·투사체 기록(전투 연출)과 몬스터 사망 기록(드랍 낙하 높이용)도 버린다.
+	// 옛 Room 공격자의 마지막 스킬·투사체 기록(전투 연출)·경고와 몬스터 사망 기록(드랍 낙하 높이용)도 버린다.
 	if (UJMFxManager* Fx = GetFxManager()) Fx->Clear();
+	DropAllMonsterTelegraphs();
 	RecentMonsterDeaths.Empty();
 
 	// 레벨 이름은 PIE 접두사를 뺀 짧은 이름으로 비교한다. 레벨 전환이 걸려 있으면(아직 옛 레벨이 열려 있음) 가는 중인 레벨이 기준이다.

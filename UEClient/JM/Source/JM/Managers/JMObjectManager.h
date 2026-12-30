@@ -67,6 +67,8 @@ public:
 	// SC_MONSTER_ATTACK(D-337). 경고 패턴(Telegraph.TelegraphMs > 0, 보스 전투 D-338)이면 경고 칸을 그리고, 몽타주는 타격 순간이 경고 끝에 오게 늦추고,
 	// 돌진은 경고가 끝나면 끝점으로 따라가게 한다
 	void HandleMonsterAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, const struct FMonsterTelegraphInfo& Telegraph);
+	// SC_MONSTER_ATTACK_CANCEL: 몬스터가 복귀하거나 잠들어 경고 공격을 그만뒀다. 경고 칸·예약된 동작·돌진을 지운다
+	void HandleMonsterAttackCancel(int32 AttackerId);
 	// SC_BOSS_PHASE(보스 전투, D-338): 단계 행의 알림 문구를 띄운다(1단계 되돌림은 문구 없음)
 	void HandleBossPhase(int32 BossId, int32 Phase, int32 PhaseRowId);
 	// SC_ATTACK_RESULT(CP1): 서버가 내 시전을 거부했다. Result = Protocol::AttackResult
@@ -95,6 +97,8 @@ public:
 	FOnJMMyCooldown OnMyCooldown;
 	FOnJMDungeonStateChanged OnDungeonStateChanged;
 	FOnJMInteractPromptChanged OnInteractPromptChanged;
+	// 내 아이템 재사용 대기의 남은 시간(ms, 없으면 0)과 전체 길이
+	int32 GetMyItemCooldownRemainMs(int32 ItemId, int32& OutTotalMs) const;
 	void BroadcastCooldown(EJMCooldownEvent Kind, int32 Id, int32 RemainMs, int32 TotalMs) { OnMyCooldown.Broadcast({ Kind, Id, RemainMs, TotalMs }); }
 
 	// 레벨이 바뀌는 Room 이동이 진행 중인가(SC_ROOM_CHANGE를 받은 뒤 새 레벨에서 내 캐릭터가 스폰되기 전까지)
@@ -181,6 +185,11 @@ private:
 	// SC_PLAYER_ATTACK·SC_MONSTER_ATTACK 공통: 시전 방향·몽타주를 반영하고 연출은 UJMFxManager에 알린다. 시전자가 없거나 내 시전을 확정만 했으면 nullptr.
 	// OutSkill = 찾은 스킬 행(몬스터 스킬은 없을 수 있음)
 	class AJMCharacterBase* PlayAttack(int32 AttackerId, int32 SkillId, int32 TargetId, float AimYaw, float AimX, float AimY, uint32 Seq, const struct FSkillTableRow*& OutSkill);
+
+	// 경고가 끝날 때로 늦춰 둔 몬스터의 시전 동작(시전자 id → 타이머). 시전자가 죽거나 사라지거나 시전을 그만두면 경고 칸과 함께 지운다
+	TMap<int32, FTimerHandle> DelayedMonsterAttacks;
+	void DropMonsterTelegraph(int32 AttackerId);
+	void DropAllMonsterTelegraphs();
 
 	// 오브젝트 id가 나 또는 내 파티원인가(몬스터 HP바 표시, FP1 D-286). 0은 아님
 	bool IsAllyId(int32 ObjectId) const;

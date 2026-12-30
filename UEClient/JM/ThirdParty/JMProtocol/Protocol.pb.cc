@@ -123,6 +123,8 @@ PROTOBUF_CONSTINIT ::google::protobuf::internal::ReflectionData
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
         // ::Protocol::SC_MONSTER_ATTACK_PACKET
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
+        // ::Protocol::SC_MONSTER_ATTACK_CANCEL_PACKET
+        {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
         // ::Protocol::SC_BOSS_PHASE_PACKET
         {&::_pbi::kDescriptorMethods, &::descriptor_table_Protocol_2eproto, /* tracker*/ nullptr,},
         // ::Protocol::SC_ATTACK_RESULT_PACKET
@@ -305,7 +307,7 @@ constexpr auto ShopItem::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[72],
+      &file_reflection_data[73],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -466,7 +468,7 @@ constexpr auto SC_USE_ITEM_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[62],
+      &file_reflection_data[63],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -613,7 +615,7 @@ constexpr auto SC_TRADE_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[82],
+      &file_reflection_data[83],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -773,7 +775,7 @@ constexpr auto SC_TRADE_REQUEST_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[79],
+      &file_reflection_data[80],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -913,7 +915,7 @@ constexpr auto SC_TRADE_END_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[81],
+      &file_reflection_data[82],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1074,7 +1076,7 @@ constexpr auto SC_SKILL_AIM_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[77],
+      &file_reflection_data[78],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1516,7 +1518,7 @@ constexpr auto SC_QUEST_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[69],
+      &file_reflection_data[70],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1656,7 +1658,7 @@ constexpr auto SC_PONG_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[78],
+      &file_reflection_data[79],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -1992,7 +1994,7 @@ constexpr auto SC_PARTY_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[86],
+      &file_reflection_data[87],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2152,7 +2154,7 @@ constexpr auto SC_PARTY_INVITE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[83],
+      &file_reflection_data[84],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2292,7 +2294,7 @@ constexpr auto SC_MOVE_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[57],
+      &file_reflection_data[58],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2339,6 +2341,146 @@ const ::_pbi::ClassData* SC_MOVE_RESULT_PACKET_get_class_data() {
   return SC_MOVE_RESULT_PACKET_globals_.GetClassData();
 #else
   return SC_MOVE_RESULT_PACKET_class_data_.base();
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+}
+}  // namespace
+#endif  // PROTOBUF_CUSTOM_VTABLE
+class SC_MONSTER_ATTACK_CANCEL_PACKET::_Internal {
+ public:
+  using HasBits = decltype(::std::declval<SC_MONSTER_ATTACK_CANCEL_PACKET>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_CANCEL_PACKET, _impl_._has_bits_);
+};
+
+constexpr SC_MONSTER_ATTACK_CANCEL_PACKET::ParseTableT_ SC_MONSTER_ATTACK_CANCEL_PACKET::InternalGenerateParseTable_(const ::_pbi::ClassData* class_data) {
+  return ParseTableT_{
+    {
+      PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_CANCEL_PACKET, _impl_._has_bits_),
+      0, // no _extensions_
+      1, 0,  // max_field_number, fast_idx_mask
+      offsetof(ParseTableT_, field_lookup_table),
+      4294967294,  // skipmap
+      offsetof(ParseTableT_, field_entries),
+      1,  // num_field_entries
+      0,  // num_aux_entries
+      offsetof(ParseTableT_, field_names),  // no aux_entries
+      class_data,
+      nullptr,  // post_loop_handler
+      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+      ::_pbi::TcParser::GetTable<::Protocol::SC_MONSTER_ATTACK_CANCEL_PACKET>(),  // to_prefetch
+      #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+    }, {{
+      // int32 attacker_id = 1;
+      {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(SC_MONSTER_ATTACK_CANCEL_PACKET, _impl_.attacker_id_), 0>(),
+       {8, 0, 0,
+        PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_CANCEL_PACKET, _impl_.attacker_id_)}},
+    }}, {{
+      65535, 65535
+    }}, {{
+      // int32 attacker_id = 1;
+      {PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_CANCEL_PACKET, _impl_.attacker_id_), _Internal::kHasBitsOffset + 0, 0, (0 | ::_fl::kFcOptional | ::_fl::kInt32)},
+    }},
+    // no aux_entries
+    {{
+    }},
+  };
+}
+
+
+inline constexpr SC_MONSTER_ATTACK_CANCEL_PACKET::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    ::_pbi::ConstantInitialized) noexcept
+      : attacker_id_{0} {}
+
+template <typename>
+constexpr SC_MONSTER_ATTACK_CANCEL_PACKET::SC_MONSTER_ATTACK_CANCEL_PACKET(::_pbi::ConstantInitialized,
+                       const ::_pbi::ClassData* PROTOBUF_NONNULL class_data)
+    : Super_(
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          class_data
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          ),
+      _impl_(internal_visibility(), ::_pbi::ConstantInitialized()) {
+}
+inline void* PROTOBUF_NONNULL SC_MONSTER_ATTACK_CANCEL_PACKET::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) SC_MONSTER_ATTACK_CANCEL_PACKET(arena);
+}
+constexpr auto SC_MONSTER_ATTACK_CANCEL_PACKET::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(SC_MONSTER_ATTACK_CANCEL_PACKET), alignof(SC_MONSTER_ATTACK_CANCEL_PACKET));
+}
+constexpr auto SC_MONSTER_ATTACK_CANCEL_PACKET::InternalGenerateClassData_(
+    const MessageLite& prototype,
+    const ::google::protobuf::internal::TcParseTableBase* tc_table) {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &prototype,
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+          &_table_.header,
+#else
+          tc_table,
+#endif
+          nullptr,  // IsInitialized
+          &SC_MONSTER_ATTACK_CANCEL_PACKET::MergeImpl,
+          Super_::GetNewImpl<SC_MONSTER_ATTACK_CANCEL_PACKET>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &SC_MONSTER_ATTACK_CANCEL_PACKET::SharedDtor,
+          Super_::GetClearImpl<SC_MONSTER_ATTACK_CANCEL_PACKET>(), &SC_MONSTER_ATTACK_CANCEL_PACKET::ByteSizeLong,
+              &SC_MONSTER_ATTACK_CANCEL_PACKET::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_CANCEL_PACKET, _impl_._cached_size_),
+          false,
+      },
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+      &file_reflection_data[47],
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+      &::_pbi::kDescriptorMethods,
+      &descriptor_table_Protocol_2eproto,
+      nullptr,  // tracker
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  };
+}
+struct SC_MONSTER_ATTACK_CANCEL_PACKETGlobalsTypeInternal : ::_pbi::MessageGlobalsBase {
+  constexpr SC_MONSTER_ATTACK_CANCEL_PACKETGlobalsTypeInternal()
+      :
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+        _default(::_pbi::ConstantInitialized{},
+                 SC_MONSTER_ATTACK_CANCEL_PACKET_class_data_.base())
+#else   // !PROTOBUF_MESSAGE_GLOBALS
+        MessageGlobalsBase(SC_MONSTER_ATTACK_CANCEL_PACKET::InternalGenerateClassData_(
+            _default, &SC_MONSTER_ATTACK_CANCEL_PACKET_globals_._table.header)),
+        _default(::_pbi::ConstantInitialized{}, GetClassData()),
+        _table(::_pbi::PrivateAccess::GenerateParseTable<SC_MONSTER_ATTACK_CANCEL_PACKET>(
+            GetClassData()))
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+  {
+  }
+  ~SC_MONSTER_ATTACK_CANCEL_PACKETGlobalsTypeInternal() {}
+  union {
+    alignas(::_pbi::kMaxMessageAlignment) SC_MONSTER_ATTACK_CANCEL_PACKET _default;
+  };
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  decltype(::_pbi::PrivateAccess::GenerateParseTable<SC_MONSTER_ATTACK_CANCEL_PACKET>(
+      ::std::declval<const ::_pbi::ClassData*>())) _table;
+#endif
+};
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+static_assert(PROTOBUF_FIELD_OFFSET(SC_MONSTER_ATTACK_CANCEL_PACKETGlobalsTypeInternal, _default) ==
+              ::_pbi::MessageGlobalsBase::OffsetToDefault());
+#endif  // PROTOBUF_MESSAGE_GLOBALS
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 PROTOBUF_MESSAGE_GLOBALS_CONST SC_MONSTER_ATTACK_CANCEL_PACKETGlobalsTypeInternal SC_MONSTER_ATTACK_CANCEL_PACKET_globals_
+        PROTOBUF_MESSAGE_GLOBALS_SECTION(.data.rel.ro);
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+namespace {
+const ::_pbi::ClassData* SC_MONSTER_ATTACK_CANCEL_PACKET_get_class_data() {
+#ifdef PROTOBUF_MESSAGE_GLOBALS
+  return SC_MONSTER_ATTACK_CANCEL_PACKET_globals_.GetClassData();
+#else
+  return SC_MONSTER_ATTACK_CANCEL_PACKET_class_data_.base();
 #endif  // PROTOBUF_MESSAGE_GLOBALS
 }
 }  // namespace
@@ -2463,7 +2605,7 @@ constexpr auto SC_MAIL_NOTICE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[70],
+      &file_reflection_data[71],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2603,7 +2745,7 @@ constexpr auto SC_KICK_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[87],
+      &file_reflection_data[88],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2750,7 +2892,7 @@ constexpr auto SC_ITEM_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[71],
+      &file_reflection_data[72],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -2897,7 +3039,7 @@ constexpr auto SC_GAIN_EXP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[64],
+      &file_reflection_data[65],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3044,7 +3186,7 @@ constexpr auto SC_DUNGEON_STATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[54],
+      &file_reflection_data[55],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3191,7 +3333,7 @@ constexpr auto SC_DEAD_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[50],
+      &file_reflection_data[51],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3362,7 +3504,7 @@ constexpr auto SC_DAMAGE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[49],
+      &file_reflection_data[50],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3665,7 +3807,7 @@ constexpr auto SC_CHANGE_MP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[66],
+      &file_reflection_data[67],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3812,7 +3954,7 @@ constexpr auto SC_CHANGE_HP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[63],
+      &file_reflection_data[64],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -3973,7 +4115,7 @@ constexpr auto SC_CHANGE_EQUIP_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[59],
+      &file_reflection_data[60],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -4128,7 +4270,7 @@ constexpr auto SC_BOSS_PHASE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[47],
+      &file_reflection_data[48],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -4289,7 +4431,7 @@ constexpr auto SC_AUCTION_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[76],
+      &file_reflection_data[77],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -4450,7 +4592,7 @@ constexpr auto SC_ATTACK_RESULT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[48],
+      &file_reflection_data[49],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -4627,7 +4769,7 @@ constexpr auto PortalInfo::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[53],
+      &file_reflection_data[54],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -4793,7 +4935,7 @@ constexpr auto PartyMember::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[84],
+      &file_reflection_data[85],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10095,7 +10237,7 @@ constexpr auto SC_TELEPORT_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[52],
+      &file_reflection_data[53],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10252,7 +10394,7 @@ constexpr auto SC_SHOP_OPEN_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[73],
+      &file_reflection_data[74],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10434,7 +10576,7 @@ constexpr auto SC_ROOM_CHANGE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[56],
+      &file_reflection_data[57],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10601,7 +10743,7 @@ constexpr auto SC_REVIVE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[51],
+      &file_reflection_data[52],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10747,7 +10889,7 @@ constexpr auto SC_QUEST_UPDATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[68],
+      &file_reflection_data[69],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -10897,7 +11039,7 @@ constexpr auto SC_QUEST_LIST_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[67],
+      &file_reflection_data[68],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11047,7 +11189,7 @@ constexpr auto SC_PORTAL_LIST_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[55],
+      &file_reflection_data[56],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11212,7 +11354,7 @@ constexpr auto SC_PARTY_STATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[85],
+      &file_reflection_data[86],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11615,7 +11757,7 @@ constexpr auto SC_LEVEL_UP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[65],
+      &file_reflection_data[66],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11794,7 +11936,7 @@ constexpr auto SC_INVENTORY_UPDATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[61],
+      &file_reflection_data[62],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -11991,7 +12133,7 @@ constexpr auto SC_INVENTORY_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[60],
+      &file_reflection_data[61],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -12158,7 +12300,7 @@ constexpr auto SC_CHANGE_EQUIP_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[58],
+      &file_reflection_data[59],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -12354,7 +12496,7 @@ constexpr auto SC_AUCTION_MY_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[75],
+      &file_reflection_data[76],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -12594,7 +12736,7 @@ constexpr auto SC_AUCTION_LIST_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[74],
+      &file_reflection_data[75],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -13236,7 +13378,7 @@ constexpr auto SC_TRADE_STATE_PACKET::InternalGenerateClassData_(
           false,
       },
 #ifdef PROTOBUF_MESSAGE_GLOBALS
-      &file_reflection_data[80],
+      &file_reflection_data[81],
 #else   // !PROTOBUF_MESSAGE_GLOBALS
       &::_pbi::kDescriptorMethods,
       &descriptor_table_Protocol_2eproto,
@@ -14278,6 +14420,11 @@ const ::uint32_t
         1,
         12,
         0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_CANCEL_PACKET, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::Protocol::SC_MONSTER_ATTACK_CANCEL_PACKET, _impl_.attacker_id_),
+        0,
+        0x081, // bitmap
         PROTOBUF_FIELD_OFFSET(::Protocol::SC_BOSS_PHASE_PACKET, _impl_._has_bits_),
         6, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::Protocol::SC_BOSS_PHASE_PACKET, _impl_.boss_id_),
@@ -14713,47 +14860,48 @@ static const ::_pbi::MigrationSchema
         {302, sizeof(::Protocol::SC_MOVE_PACKET)},
         {311, sizeof(::Protocol::SC_PLAYER_ATTACK_PACKET)},
         {330, sizeof(::Protocol::SC_MONSTER_ATTACK_PACKET)},
-        {359, sizeof(::Protocol::SC_BOSS_PHASE_PACKET)},
-        {368, sizeof(::Protocol::SC_ATTACK_RESULT_PACKET)},
-        {379, sizeof(::Protocol::SC_DAMAGE_PACKET)},
-        {392, sizeof(::Protocol::SC_DEAD_PACKET)},
-        {399, sizeof(::Protocol::SC_REVIVE_PACKET)},
-        {410, sizeof(::Protocol::SC_TELEPORT_PACKET)},
-        {419, sizeof(::Protocol::PortalInfo)},
-        {434, sizeof(::Protocol::SC_DUNGEON_STATE_PACKET)},
-        {441, sizeof(::Protocol::SC_PORTAL_LIST_PACKET)},
-        {446, sizeof(::Protocol::SC_ROOM_CHANGE_PACKET)},
-        {459, sizeof(::Protocol::SC_MOVE_RESULT_PACKET)},
-        {464, sizeof(::Protocol::SC_CHANGE_EQUIP_PACKET)},
-        {475, sizeof(::Protocol::SC_CHANGE_EQUIP_RESULT_PACKET)},
-        {486, sizeof(::Protocol::SC_INVENTORY_PACKET)},
-        {503, sizeof(::Protocol::SC_INVENTORY_UPDATE_PACKET)},
-        {514, sizeof(::Protocol::SC_USE_ITEM_PACKET)},
-        {525, sizeof(::Protocol::SC_CHANGE_HP_PACKET)},
-        {532, sizeof(::Protocol::SC_GAIN_EXP_PACKET)},
-        {539, sizeof(::Protocol::SC_LEVEL_UP_PACKET)},
-        {548, sizeof(::Protocol::SC_CHANGE_MP_PACKET)},
-        {553, sizeof(::Protocol::SC_QUEST_LIST_PACKET)},
-        {558, sizeof(::Protocol::SC_QUEST_UPDATE_PACKET)},
-        {563, sizeof(::Protocol::SC_QUEST_RESULT_PACKET)},
-        {572, sizeof(::Protocol::SC_MAIL_NOTICE_PACKET)},
-        {585, sizeof(::Protocol::SC_ITEM_RESULT_PACKET)},
-        {592, sizeof(::Protocol::ShopItem)},
-        {599, sizeof(::Protocol::SC_SHOP_OPEN_PACKET)},
-        {606, sizeof(::Protocol::SC_AUCTION_LIST_PACKET)},
-        {633, sizeof(::Protocol::SC_AUCTION_MY_PACKET)},
-        {648, sizeof(::Protocol::SC_AUCTION_RESULT_PACKET)},
-        {659, sizeof(::Protocol::SC_SKILL_AIM_PACKET)},
-        {670, sizeof(::Protocol::SC_PONG_PACKET)},
-        {675, sizeof(::Protocol::SC_TRADE_REQUEST_PACKET)},
-        {684, sizeof(::Protocol::SC_TRADE_STATE_PACKET)},
-        {691, sizeof(::Protocol::SC_TRADE_END_PACKET)},
-        {696, sizeof(::Protocol::SC_TRADE_RESULT_PACKET)},
-        {703, sizeof(::Protocol::SC_PARTY_INVITE_PACKET)},
-        {712, sizeof(::Protocol::PartyMember)},
-        {723, sizeof(::Protocol::SC_PARTY_STATE_PACKET)},
-        {732, sizeof(::Protocol::SC_PARTY_RESULT_PACKET)},
-        {739, sizeof(::Protocol::SC_KICK_PACKET)},
+        {359, sizeof(::Protocol::SC_MONSTER_ATTACK_CANCEL_PACKET)},
+        {364, sizeof(::Protocol::SC_BOSS_PHASE_PACKET)},
+        {373, sizeof(::Protocol::SC_ATTACK_RESULT_PACKET)},
+        {384, sizeof(::Protocol::SC_DAMAGE_PACKET)},
+        {397, sizeof(::Protocol::SC_DEAD_PACKET)},
+        {404, sizeof(::Protocol::SC_REVIVE_PACKET)},
+        {415, sizeof(::Protocol::SC_TELEPORT_PACKET)},
+        {424, sizeof(::Protocol::PortalInfo)},
+        {439, sizeof(::Protocol::SC_DUNGEON_STATE_PACKET)},
+        {446, sizeof(::Protocol::SC_PORTAL_LIST_PACKET)},
+        {451, sizeof(::Protocol::SC_ROOM_CHANGE_PACKET)},
+        {464, sizeof(::Protocol::SC_MOVE_RESULT_PACKET)},
+        {469, sizeof(::Protocol::SC_CHANGE_EQUIP_PACKET)},
+        {480, sizeof(::Protocol::SC_CHANGE_EQUIP_RESULT_PACKET)},
+        {491, sizeof(::Protocol::SC_INVENTORY_PACKET)},
+        {508, sizeof(::Protocol::SC_INVENTORY_UPDATE_PACKET)},
+        {519, sizeof(::Protocol::SC_USE_ITEM_PACKET)},
+        {530, sizeof(::Protocol::SC_CHANGE_HP_PACKET)},
+        {537, sizeof(::Protocol::SC_GAIN_EXP_PACKET)},
+        {544, sizeof(::Protocol::SC_LEVEL_UP_PACKET)},
+        {553, sizeof(::Protocol::SC_CHANGE_MP_PACKET)},
+        {558, sizeof(::Protocol::SC_QUEST_LIST_PACKET)},
+        {563, sizeof(::Protocol::SC_QUEST_UPDATE_PACKET)},
+        {568, sizeof(::Protocol::SC_QUEST_RESULT_PACKET)},
+        {577, sizeof(::Protocol::SC_MAIL_NOTICE_PACKET)},
+        {590, sizeof(::Protocol::SC_ITEM_RESULT_PACKET)},
+        {597, sizeof(::Protocol::ShopItem)},
+        {604, sizeof(::Protocol::SC_SHOP_OPEN_PACKET)},
+        {611, sizeof(::Protocol::SC_AUCTION_LIST_PACKET)},
+        {638, sizeof(::Protocol::SC_AUCTION_MY_PACKET)},
+        {653, sizeof(::Protocol::SC_AUCTION_RESULT_PACKET)},
+        {664, sizeof(::Protocol::SC_SKILL_AIM_PACKET)},
+        {675, sizeof(::Protocol::SC_PONG_PACKET)},
+        {680, sizeof(::Protocol::SC_TRADE_REQUEST_PACKET)},
+        {689, sizeof(::Protocol::SC_TRADE_STATE_PACKET)},
+        {696, sizeof(::Protocol::SC_TRADE_END_PACKET)},
+        {701, sizeof(::Protocol::SC_TRADE_RESULT_PACKET)},
+        {708, sizeof(::Protocol::SC_PARTY_INVITE_PACKET)},
+        {717, sizeof(::Protocol::PartyMember)},
+        {728, sizeof(::Protocol::SC_PARTY_STATE_PACKET)},
+        {737, sizeof(::Protocol::SC_PARTY_RESULT_PACKET)},
+        {744, sizeof(::Protocol::SC_KICK_PACKET)},
 };
 static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
     file_message_globals[] = {
@@ -14804,6 +14952,7 @@ static const ::_pbi::MessageGlobalsBase* PROTOBUF_NONNULL const
         &::Protocol::SC_MOVE_PACKET_globals_,
         &::Protocol::SC_PLAYER_ATTACK_PACKET_globals_,
         &::Protocol::SC_MONSTER_ATTACK_PACKET_globals_,
+        &::Protocol::SC_MONSTER_ATTACK_CANCEL_PACKET_globals_,
         &::Protocol::SC_BOSS_PHASE_PACKET_globals_,
         &::Protocol::SC_ATTACK_RESULT_PACKET_globals_,
         &::Protocol::SC_DAMAGE_PACKET_globals_,
@@ -14937,111 +15086,113 @@ const char descriptor_table_protodef_Protocol_2eproto[] ABSL_ATTRIBUTE_SECTION_V
     "elegraph_radius\030\t \001(\002\022\027\n\017telegraph_width"
     "\030\n \001(\002\022%\n\006points\030\013 \003(\0132\025.Protocol.Ground"
     "Point\022\'\n\010dash_end\030\014 \001(\0132\025.Protocol.Groun"
-    "dPoint\022\017\n\007dash_ms\030\r \001(\005\"L\n\024SC_BOSS_PHASE"
-    "_PACKET\022\017\n\007boss_id\030\001 \001(\005\022\r\n\005phase\030\002 \001(\005\022"
-    "\024\n\014phase_row_id\030\003 \001(\005\"u\n\027SC_ATTACK_RESUL"
-    "T_PACKET\022&\n\006result\030\001 \001(\0162\026.Protocol.Atta"
-    "ckResult\022\013\n\003seq\030\002 \001(\r\022\022\n\nskill_slot\030\003 \001("
-    "\005\022\021\n\tremain_ms\030\004 \001(\005\"o\n\020SC_DAMAGE_PACKET"
-    "\022\023\n\013attacker_id\030\001 \001(\005\022\021\n\ttarget_id\030\002 \001(\005"
-    "\022\016\n\006damage\030\003 \001(\005\022\021\n\tremain_hp\030\004 \001(\005\022\020\n\010s"
-    "kill_id\030\005 \001(\005\"<\n\016SC_DEAD_PACKET\022\021\n\tobjec"
-    "t_id\030\001 \001(\005\022\027\n\017revive_delay_ms\030\002 \001(\005\"s\n\020S"
-    "C_REVIVE_PACKET\022\021\n\tobject_id\030\001 \001(\005\022(\n\010po"
-    "s_info\030\002 \001(\0132\026.Protocol.PositionInfo\022\n\n\002"
-    "hp\030\003 \001(\005\022\026\n\016correction_seq\030\004 \001(\r\"i\n\022SC_T"
-    "ELEPORT_PACKET\022\021\n\tobject_id\030\001 \001(\005\022(\n\010pos"
-    "_info\030\002 \001(\0132\026.Protocol.PositionInfo\022\026\n\016c"
-    "orrection_seq\030\003 \001(\r\"w\n\nPortalInfo\022\021\n\tpor"
-    "tal_id\030\001 \001(\005\022\t\n\001x\030\002 \001(\002\022\t\n\001y\030\003 \001(\002\022\t\n\001z\030"
-    "\004 \001(\002\022\021\n\tradius_cm\030\005 \001(\002\022\"\n\004kind\030\006 \001(\0162\024"
-    ".Protocol.PortalKind\"T\n\027SC_DUNGEON_STATE"
-    "_PACKET\022%\n\005state\030\001 \001(\0162\026.Protocol.Dungeo"
-    "nState\022\022\n\nremain_sec\030\002 \001(\005\">\n\025SC_PORTAL_"
-    "LIST_PACKET\022%\n\007portals\030\001 \003(\0132\024.Protocol."
-    "PortalInfo\"\236\001\n\025SC_ROOM_CHANGE_PACKET\022\020\n\010"
-    "map_name\030\001 \001(\t\022 \n\004kind\030\002 \001(\0162\022.Protocol."
-    "RoomKind\022\017\n\007channel\030\003 \001(\005\022(\n\010pos_info\030\004 "
-    "\001(\0132\026.Protocol.PositionInfo\022\026\n\016correctio"
-    "n_seq\030\005 \001(\r\"=\n\025SC_MOVE_RESULT_PACKET\022$\n\006"
-    "result\030\001 \001(\0162\024.Protocol.MoveResult\"\201\001\n\026S"
-    "C_CHANGE_EQUIP_PACKET\022\021\n\tobject_id\030\001 \001(\005"
-    "\022!\n\004part\030\002 \001(\0162\023.Protocol.EquipPart\022\017\n\007i"
-    "tem_id\030\003 \001(\005\022 \n\004stat\030\004 \001(\0132\022.Protocol.St"
-    "atInfo\"\216\001\n\035SC_CHANGE_EQUIP_RESULT_PACKET"
-    "\022%\n\006result\030\001 \001(\0162\025.Protocol.EquipResult\022"
-    "!\n\004part\030\002 \001(\0162\023.Protocol.EquipPart\022\017\n\007it"
-    "em_id\030\003 \001(\005\022\022\n\nitem_db_id\030\004 \001(\003\"\266\001\n\023SC_I"
-    "NVENTORY_PACKET\022!\n\005items\030\001 \003(\0132\022.Protoco"
-    "l.ItemInfo\022\014\n\004gold\030\002 \001(\003\022\021\n\tmax_slots\030\003 "
-    "\001(\005\022\027\n\017pickup_range_cm\030\004 \001(\005\022\026\n\016trade_ra"
-    "nge_cm\030\005 \001(\005\022\025\n\rshop_range_cm\030\007 \001(\005\022\023\n\013q"
-    "uick_slots\030\006 \003(\005\"u\n\032SC_INVENTORY_UPDATE_"
-    "PACKET\022#\n\007changed\030\001 \003(\0132\022.Protocol.ItemI"
-    "nfo\022\017\n\007removed\030\002 \003(\003\022\014\n\004gold\030\003 \001(\003\022\023\n\013qu"
-    "ick_slots\030\004 \003(\005\"Y\n\022SC_USE_ITEM_PACKET\022\021\n"
-    "\tobject_id\030\001 \001(\005\022\017\n\007item_id\030\002 \001(\005\022\n\n\002hp\030"
-    "\003 \001(\005\022\023\n\013cooldown_ms\030\004 \001(\005\"4\n\023SC_CHANGE_"
-    "HP_PACKET\022\021\n\tobject_id\030\001 \001(\005\022\n\n\002hp\030\002 \001(\005"
-    "\"1\n\022SC_GAIN_EXP_PACKET\022\013\n\003exp\030\001 \001(\003\022\016\n\006g"
-    "ained\030\002 \001(\003\"X\n\022SC_LEVEL_UP_PACKET\022\021\n\tobj"
-    "ect_id\030\001 \001(\005\022\r\n\005level\030\002 \001(\005\022 \n\004stat\030\003 \001("
-    "\0132\022.Protocol.StatInfo\"!\n\023SC_CHANGE_MP_PA"
-    "CKET\022\n\n\002mp\030\001 \001(\005\";\n\024SC_QUEST_LIST_PACKET"
-    "\022#\n\006quests\030\001 \003(\0132\023.Protocol.QuestInfo\"<\n"
-    "\026SC_QUEST_UPDATE_PACKET\022\"\n\005quest\030\001 \001(\0132\023"
-    ".Protocol.QuestInfo\"v\n\026SC_QUEST_RESULT_P"
-    "ACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Packet"
-    "Id\022\020\n\010quest_id\030\002 \001(\005\022%\n\006result\030\003 \001(\0162\025.P"
-    "rotocol.QuestResult\"{\n\025SC_MAIL_NOTICE_PA"
-    "CKET\022 \n\004kind\030\001 \001(\0162\022.Protocol.MailKind\022\017"
-    "\n\007item_id\030\002 \001(\005\022\r\n\005count\030\003 \001(\003\022\014\n\004gold\030\004"
-    " \001(\003\022\022\n\nlisting_id\030\005 \001(\003\"b\n\025SC_ITEM_RESU"
-    "LT_PACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Pa"
-    "cketId\022$\n\006result\030\002 \001(\0162\024.Protocol.ItemRe"
-    "sult\".\n\010ShopItem\022\017\n\007item_id\030\001 \001(\005\022\021\n\tbuy"
-    "_price\030\002 \001(\003\"H\n\023SC_SHOP_OPEN_PACKET\022\016\n\006n"
-    "pc_id\030\001 \001(\005\022!\n\005items\030\002 \003(\0132\022.Protocol.Sh"
-    "opItem\"\324\002\n\026SC_AUCTION_LIST_PACKET\022\014\n\004slo"
-    "t\030\001 \001(\005\022\023\n\013total_count\030\003 \001(\005\022.\n\010listings"
-    "\030\005 \003(\0132\034.Protocol.AuctionListingInfo\022%\n\005"
-    "query\030\006 \001(\0162\026.Protocol.AuctionQuery\022#\n\004s"
-    "ort\030\007 \001(\0162\025.Protocol.AuctionSort\022\014\n\004desc"
-    "\030\010 \001(\010\022\020\n\010has_more\030\t \001(\010\022\023\n\013cursor_keys\030"
-    "\n \003(\003\022\017\n\007keyword\030\013 \001(\t\022\021\n\tpage_rows\030\014 \001("
-    "\005\022\032\n\022search_interval_ms\030\r \001(\005\022\032\n\022action_"
-    "interval_ms\030\016 \001(\005J\004\010\002\020\003J\004\010\004\020\005\"\270\001\n\024SC_AUC"
-    "TION_MY_PACKET\022.\n\010listings\030\001 \003(\0132\034.Proto"
-    "col.AuctionListingInfo\022!\n\005mails\030\002 \003(\0132\022."
-    "Protocol.MailInfo\022\021\n\tmail_more\030\003 \001(\010\022\024\n\014"
-    "max_listings\030\004 \001(\005\022\021\n\tmin_price\030\005 \001(\003\022\021\n"
-    "\tmax_price\030\006 \001(\003\"\204\001\n\030SC_AUCTION_RESULT_P"
-    "ACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Packet"
-    "Id\022\'\n\006result\030\002 \001(\0162\027.Protocol.AuctionRes"
-    "ult\022\n\n\002id\030\003 \001(\003\022\016\n\006remain\030\004 \001(\003\"W\n\023SC_SK"
-    "ILL_AIM_PACKET\022\021\n\tobject_id\030\001 \001(\005\022\020\n\010ski"
-    "ll_id\030\002 \001(\005\022\016\n\006active\030\003 \001(\010\022\013\n\003seq\030\004 \001(\r"
-    "\"%\n\016SC_PONG_PACKET\022\023\n\013client_time\030\001 \001(\003\""
-    "R\n\027SC_TRADE_REQUEST_PACKET\022\017\n\007from_id\030\001 "
-    "\001(\005\022\021\n\tfrom_name\030\002 \001(\t\022\023\n\013timeout_sec\030\003 "
-    "\001(\005\"b\n\025SC_TRADE_STATE_PACKET\022#\n\005phase\030\001 "
-    "\001(\0162\024.Protocol.TradePhase\022$\n\006offers\030\002 \003("
-    "\0132\024.Protocol.TradeOffer\"<\n\023SC_TRADE_END_"
-    "PACKET\022%\n\006result\030\001 \001(\0162\025.Protocol.TradeR"
-    "esult\"d\n\026SC_TRADE_RESULT_PACKET\022#\n\007reque"
-    "st\030\001 \001(\0162\022.Protocol.PacketId\022%\n\006result\030\002"
-    " \001(\0162\025.Protocol.TradeResult\"Q\n\026SC_PARTY_"
-    "INVITE_PACKET\022\017\n\007from_id\030\001 \001(\005\022\021\n\tfrom_n"
-    "ame\030\002 \001(\t\022\023\n\013timeout_sec\030\003 \001(\005\"X\n\013PartyM"
-    "ember\022\n\n\002id\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\r\n\005level"
-    "\030\003 \001(\005\022 \n\004kind\030\004 \001(\0162\022.Protocol.RoomKind"
-    "\"d\n\025SC_PARTY_STATE_PACKET\022\020\n\010party_id\030\001 "
-    "\001(\005\022\021\n\tleader_id\030\002 \001(\005\022&\n\007members\030\003 \003(\0132"
-    "\025.Protocol.PartyMember\"d\n\026SC_PARTY_RESUL"
-    "T_PACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Pac"
-    "ketId\022%\n\006result\030\002 \001(\0162\025.Protocol.PartyRe"
-    "sult\"6\n\016SC_KICK_PACKET\022$\n\006reason\030\001 \001(\0162\024"
-    ".Protocol.KickReasonb\006proto3"
+    "dPoint\022\017\n\007dash_ms\030\r \001(\005\"6\n\037SC_MONSTER_AT"
+    "TACK_CANCEL_PACKET\022\023\n\013attacker_id\030\001 \001(\005\""
+    "L\n\024SC_BOSS_PHASE_PACKET\022\017\n\007boss_id\030\001 \001(\005"
+    "\022\r\n\005phase\030\002 \001(\005\022\024\n\014phase_row_id\030\003 \001(\005\"u\n"
+    "\027SC_ATTACK_RESULT_PACKET\022&\n\006result\030\001 \001(\016"
+    "2\026.Protocol.AttackResult\022\013\n\003seq\030\002 \001(\r\022\022\n"
+    "\nskill_slot\030\003 \001(\005\022\021\n\tremain_ms\030\004 \001(\005\"o\n\020"
+    "SC_DAMAGE_PACKET\022\023\n\013attacker_id\030\001 \001(\005\022\021\n"
+    "\ttarget_id\030\002 \001(\005\022\016\n\006damage\030\003 \001(\005\022\021\n\trema"
+    "in_hp\030\004 \001(\005\022\020\n\010skill_id\030\005 \001(\005\"<\n\016SC_DEAD"
+    "_PACKET\022\021\n\tobject_id\030\001 \001(\005\022\027\n\017revive_del"
+    "ay_ms\030\002 \001(\005\"s\n\020SC_REVIVE_PACKET\022\021\n\tobjec"
+    "t_id\030\001 \001(\005\022(\n\010pos_info\030\002 \001(\0132\026.Protocol."
+    "PositionInfo\022\n\n\002hp\030\003 \001(\005\022\026\n\016correction_s"
+    "eq\030\004 \001(\r\"i\n\022SC_TELEPORT_PACKET\022\021\n\tobject"
+    "_id\030\001 \001(\005\022(\n\010pos_info\030\002 \001(\0132\026.Protocol.P"
+    "ositionInfo\022\026\n\016correction_seq\030\003 \001(\r\"w\n\nP"
+    "ortalInfo\022\021\n\tportal_id\030\001 \001(\005\022\t\n\001x\030\002 \001(\002\022"
+    "\t\n\001y\030\003 \001(\002\022\t\n\001z\030\004 \001(\002\022\021\n\tradius_cm\030\005 \001(\002"
+    "\022\"\n\004kind\030\006 \001(\0162\024.Protocol.PortalKind\"T\n\027"
+    "SC_DUNGEON_STATE_PACKET\022%\n\005state\030\001 \001(\0162\026"
+    ".Protocol.DungeonState\022\022\n\nremain_sec\030\002 \001"
+    "(\005\">\n\025SC_PORTAL_LIST_PACKET\022%\n\007portals\030\001"
+    " \003(\0132\024.Protocol.PortalInfo\"\236\001\n\025SC_ROOM_C"
+    "HANGE_PACKET\022\020\n\010map_name\030\001 \001(\t\022 \n\004kind\030\002"
+    " \001(\0162\022.Protocol.RoomKind\022\017\n\007channel\030\003 \001("
+    "\005\022(\n\010pos_info\030\004 \001(\0132\026.Protocol.PositionI"
+    "nfo\022\026\n\016correction_seq\030\005 \001(\r\"=\n\025SC_MOVE_R"
+    "ESULT_PACKET\022$\n\006result\030\001 \001(\0162\024.Protocol."
+    "MoveResult\"\201\001\n\026SC_CHANGE_EQUIP_PACKET\022\021\n"
+    "\tobject_id\030\001 \001(\005\022!\n\004part\030\002 \001(\0162\023.Protoco"
+    "l.EquipPart\022\017\n\007item_id\030\003 \001(\005\022 \n\004stat\030\004 \001"
+    "(\0132\022.Protocol.StatInfo\"\216\001\n\035SC_CHANGE_EQU"
+    "IP_RESULT_PACKET\022%\n\006result\030\001 \001(\0162\025.Proto"
+    "col.EquipResult\022!\n\004part\030\002 \001(\0162\023.Protocol"
+    ".EquipPart\022\017\n\007item_id\030\003 \001(\005\022\022\n\nitem_db_i"
+    "d\030\004 \001(\003\"\266\001\n\023SC_INVENTORY_PACKET\022!\n\005items"
+    "\030\001 \003(\0132\022.Protocol.ItemInfo\022\014\n\004gold\030\002 \001(\003"
+    "\022\021\n\tmax_slots\030\003 \001(\005\022\027\n\017pickup_range_cm\030\004"
+    " \001(\005\022\026\n\016trade_range_cm\030\005 \001(\005\022\025\n\rshop_ran"
+    "ge_cm\030\007 \001(\005\022\023\n\013quick_slots\030\006 \003(\005\"u\n\032SC_I"
+    "NVENTORY_UPDATE_PACKET\022#\n\007changed\030\001 \003(\0132"
+    "\022.Protocol.ItemInfo\022\017\n\007removed\030\002 \003(\003\022\014\n\004"
+    "gold\030\003 \001(\003\022\023\n\013quick_slots\030\004 \003(\005\"Y\n\022SC_US"
+    "E_ITEM_PACKET\022\021\n\tobject_id\030\001 \001(\005\022\017\n\007item"
+    "_id\030\002 \001(\005\022\n\n\002hp\030\003 \001(\005\022\023\n\013cooldown_ms\030\004 \001"
+    "(\005\"4\n\023SC_CHANGE_HP_PACKET\022\021\n\tobject_id\030\001"
+    " \001(\005\022\n\n\002hp\030\002 \001(\005\"1\n\022SC_GAIN_EXP_PACKET\022\013"
+    "\n\003exp\030\001 \001(\003\022\016\n\006gained\030\002 \001(\003\"X\n\022SC_LEVEL_"
+    "UP_PACKET\022\021\n\tobject_id\030\001 \001(\005\022\r\n\005level\030\002 "
+    "\001(\005\022 \n\004stat\030\003 \001(\0132\022.Protocol.StatInfo\"!\n"
+    "\023SC_CHANGE_MP_PACKET\022\n\n\002mp\030\001 \001(\005\";\n\024SC_Q"
+    "UEST_LIST_PACKET\022#\n\006quests\030\001 \003(\0132\023.Proto"
+    "col.QuestInfo\"<\n\026SC_QUEST_UPDATE_PACKET\022"
+    "\"\n\005quest\030\001 \001(\0132\023.Protocol.QuestInfo\"v\n\026S"
+    "C_QUEST_RESULT_PACKET\022#\n\007request\030\001 \001(\0162\022"
+    ".Protocol.PacketId\022\020\n\010quest_id\030\002 \001(\005\022%\n\006"
+    "result\030\003 \001(\0162\025.Protocol.QuestResult\"{\n\025S"
+    "C_MAIL_NOTICE_PACKET\022 \n\004kind\030\001 \001(\0162\022.Pro"
+    "tocol.MailKind\022\017\n\007item_id\030\002 \001(\005\022\r\n\005count"
+    "\030\003 \001(\003\022\014\n\004gold\030\004 \001(\003\022\022\n\nlisting_id\030\005 \001(\003"
+    "\"b\n\025SC_ITEM_RESULT_PACKET\022#\n\007request\030\001 \001"
+    "(\0162\022.Protocol.PacketId\022$\n\006result\030\002 \001(\0162\024"
+    ".Protocol.ItemResult\".\n\010ShopItem\022\017\n\007item"
+    "_id\030\001 \001(\005\022\021\n\tbuy_price\030\002 \001(\003\"H\n\023SC_SHOP_"
+    "OPEN_PACKET\022\016\n\006npc_id\030\001 \001(\005\022!\n\005items\030\002 \003"
+    "(\0132\022.Protocol.ShopItem\"\324\002\n\026SC_AUCTION_LI"
+    "ST_PACKET\022\014\n\004slot\030\001 \001(\005\022\023\n\013total_count\030\003"
+    " \001(\005\022.\n\010listings\030\005 \003(\0132\034.Protocol.Auctio"
+    "nListingInfo\022%\n\005query\030\006 \001(\0162\026.Protocol.A"
+    "uctionQuery\022#\n\004sort\030\007 \001(\0162\025.Protocol.Auc"
+    "tionSort\022\014\n\004desc\030\010 \001(\010\022\020\n\010has_more\030\t \001(\010"
+    "\022\023\n\013cursor_keys\030\n \003(\003\022\017\n\007keyword\030\013 \001(\t\022\021"
+    "\n\tpage_rows\030\014 \001(\005\022\032\n\022search_interval_ms\030"
+    "\r \001(\005\022\032\n\022action_interval_ms\030\016 \001(\005J\004\010\002\020\003J"
+    "\004\010\004\020\005\"\270\001\n\024SC_AUCTION_MY_PACKET\022.\n\010listin"
+    "gs\030\001 \003(\0132\034.Protocol.AuctionListingInfo\022!"
+    "\n\005mails\030\002 \003(\0132\022.Protocol.MailInfo\022\021\n\tmai"
+    "l_more\030\003 \001(\010\022\024\n\014max_listings\030\004 \001(\005\022\021\n\tmi"
+    "n_price\030\005 \001(\003\022\021\n\tmax_price\030\006 \001(\003\"\204\001\n\030SC_"
+    "AUCTION_RESULT_PACKET\022#\n\007request\030\001 \001(\0162\022"
+    ".Protocol.PacketId\022\'\n\006result\030\002 \001(\0162\027.Pro"
+    "tocol.AuctionResult\022\n\n\002id\030\003 \001(\003\022\016\n\006remai"
+    "n\030\004 \001(\003\"W\n\023SC_SKILL_AIM_PACKET\022\021\n\tobject"
+    "_id\030\001 \001(\005\022\020\n\010skill_id\030\002 \001(\005\022\016\n\006active\030\003 "
+    "\001(\010\022\013\n\003seq\030\004 \001(\r\"%\n\016SC_PONG_PACKET\022\023\n\013cl"
+    "ient_time\030\001 \001(\003\"R\n\027SC_TRADE_REQUEST_PACK"
+    "ET\022\017\n\007from_id\030\001 \001(\005\022\021\n\tfrom_name\030\002 \001(\t\022\023"
+    "\n\013timeout_sec\030\003 \001(\005\"b\n\025SC_TRADE_STATE_PA"
+    "CKET\022#\n\005phase\030\001 \001(\0162\024.Protocol.TradePhas"
+    "e\022$\n\006offers\030\002 \003(\0132\024.Protocol.TradeOffer\""
+    "<\n\023SC_TRADE_END_PACKET\022%\n\006result\030\001 \001(\0162\025"
+    ".Protocol.TradeResult\"d\n\026SC_TRADE_RESULT"
+    "_PACKET\022#\n\007request\030\001 \001(\0162\022.Protocol.Pack"
+    "etId\022%\n\006result\030\002 \001(\0162\025.Protocol.TradeRes"
+    "ult\"Q\n\026SC_PARTY_INVITE_PACKET\022\017\n\007from_id"
+    "\030\001 \001(\005\022\021\n\tfrom_name\030\002 \001(\t\022\023\n\013timeout_sec"
+    "\030\003 \001(\005\"X\n\013PartyMember\022\n\n\002id\030\001 \001(\005\022\014\n\004nam"
+    "e\030\002 \001(\t\022\r\n\005level\030\003 \001(\005\022 \n\004kind\030\004 \001(\0162\022.P"
+    "rotocol.RoomKind\"d\n\025SC_PARTY_STATE_PACKE"
+    "T\022\020\n\010party_id\030\001 \001(\005\022\021\n\tleader_id\030\002 \001(\005\022&"
+    "\n\007members\030\003 \003(\0132\025.Protocol.PartyMember\"d"
+    "\n\026SC_PARTY_RESULT_PACKET\022#\n\007request\030\001 \001("
+    "\0162\022.Protocol.PacketId\022%\n\006result\030\002 \001(\0162\025."
+    "Protocol.PartyResult\"6\n\016SC_KICK_PACKET\022$"
+    "\n\006reason\030\001 \001(\0162\024.Protocol.KickReasonb\006pr"
+    "oto3"
 };
 static const ::_pbi::DescriptorTable* PROTOBUF_NONNULL const
     descriptor_table_Protocol_2eproto_deps[2] = {
@@ -15052,13 +15203,13 @@ static ::absl::once_flag descriptor_table_Protocol_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_Protocol_2eproto = {
     false,
     false,
-    7748,
+    7804,
     descriptor_table_protodef_Protocol_2eproto,
     "Protocol.proto",
     &descriptor_table_Protocol_2eproto_once,
     descriptor_table_Protocol_2eproto_deps,
     2,
-    88,
+    89,
     schemas,
     file_message_globals,
     TableStruct_Protocol_2eproto::offsets,
@@ -25678,6 +25829,192 @@ void SC_MONSTER_ATTACK_PACKET::InternalSwap(SC_MONSTER_ATTACK_PACKET* PROTOBUF_R
 }
 
 ::google::protobuf::Metadata SC_MONSTER_ATTACK_PACKET::GetMetadata() const {
+  return Super_::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+SC_MONSTER_ATTACK_CANCEL_PACKET::SC_MONSTER_ATTACK_CANCEL_PACKET(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, SC_MONSTER_ATTACK_CANCEL_PACKET_get_class_data()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:Protocol.SC_MONSTER_ATTACK_CANCEL_PACKET)
+}
+SC_MONSTER_ATTACK_CANCEL_PACKET::SC_MONSTER_ATTACK_CANCEL_PACKET(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const SC_MONSTER_ATTACK_CANCEL_PACKET& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : Super_(arena, SC_MONSTER_ATTACK_CANCEL_PACKET_get_class_data()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : Super_(arena),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(from._impl_) {
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+PROTOBUF_NDEBUG_INLINE SC_MONSTER_ATTACK_CANCEL_PACKET::Impl_::Impl_(
+    [[maybe_unused]] ::google::protobuf::internal::InternalVisibility visibility,
+    [[maybe_unused]] ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+     {}
+
+inline void SC_MONSTER_ATTACK_CANCEL_PACKET::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.attacker_id_ = {};
+}
+SC_MONSTER_ATTACK_CANCEL_PACKET::~SC_MONSTER_ATTACK_CANCEL_PACKET() {
+  // @@protoc_insertion_point(destructor:Protocol.SC_MONSTER_ATTACK_CANCEL_PACKET)
+  SharedDtor(*this);
+}
+inline void SC_MONSTER_ATTACK_CANCEL_PACKET::SharedDtor(MessageLite& self) {
+  SC_MONSTER_ATTACK_CANCEL_PACKET& this_ = static_cast<SC_MONSTER_ATTACK_CANCEL_PACKET&>(self);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull SC_MONSTER_ATTACK_CANCEL_PACKET_class_data_ =
+        SC_MONSTER_ATTACK_CANCEL_PACKET::InternalGenerateClassData_(SC_MONSTER_ATTACK_CANCEL_PACKET_globals_._default);
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SC_MONSTER_ATTACK_CANCEL_PACKET::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SC_MONSTER_ATTACK_CANCEL_PACKET_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(SC_MONSTER_ATTACK_CANCEL_PACKET_class_data_.tc_table);
+  return SC_MONSTER_ATTACK_CANCEL_PACKET_class_data_.base();
+}
+#else
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+SC_MONSTER_ATTACK_CANCEL_PACKET::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&SC_MONSTER_ATTACK_CANCEL_PACKET_globals_);
+  ::google::protobuf::internal::PrefetchToLocalCache(
+      ::google::protobuf::internal::MessageGlobalsBase::ToParseTableBase(&SC_MONSTER_ATTACK_CANCEL_PACKET_globals_));
+  return SC_MONSTER_ATTACK_CANCEL_PACKET_globals_.GetClassData();
+}
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#ifndef PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const SC_MONSTER_ATTACK_CANCEL_PACKET::ParseTableT_
+    SC_MONSTER_ATTACK_CANCEL_PACKET::_table_ =
+        SC_MONSTER_ATTACK_CANCEL_PACKET::InternalGenerateParseTable_(SC_MONSTER_ATTACK_CANCEL_PACKET_class_data_.base());
+#endif  // !PROTOBUF_MESSAGE_GLOBALS
+PROTOBUF_NOINLINE void SC_MONSTER_ATTACK_CANCEL_PACKET::Clear() {
+  auto& this_ [[maybe_unused]] = *this;
+  // @@protoc_insertion_point(message_clear_start:Protocol.SC_MONSTER_ATTACK_CANCEL_PACKET)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+  this_._impl_.attacker_id_ = 0;
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL SC_MONSTER_ATTACK_CANCEL_PACKET::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const SC_MONSTER_ATTACK_CANCEL_PACKET& this_ = static_cast<const SC_MONSTER_ATTACK_CANCEL_PACKET&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL SC_MONSTER_ATTACK_CANCEL_PACKET::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const SC_MONSTER_ATTACK_CANCEL_PACKET& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    this_.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(serialize_to_array_start:Protocol.SC_MONSTER_ATTACK_CANCEL_PACKET)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = this_._impl_._has_bits_[0];
+  // int32 attacker_id = 1;
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (this_._internal_attacker_id() != 0) {
+      target =
+          ::google::protobuf::internal::WireFormatLite::WriteInt32ToArrayWithField<1>(
+              stream, this_._internal_attacker_id(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:Protocol.SC_MONSTER_ATTACK_CANCEL_PACKET)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t SC_MONSTER_ATTACK_CANCEL_PACKET::ByteSizeLong(const MessageLite& base) {
+  const SC_MONSTER_ATTACK_CANCEL_PACKET& this_ = static_cast<const SC_MONSTER_ATTACK_CANCEL_PACKET&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t SC_MONSTER_ATTACK_CANCEL_PACKET::ByteSizeLong() const {
+  const SC_MONSTER_ATTACK_CANCEL_PACKET& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:Protocol.SC_MONSTER_ATTACK_CANCEL_PACKET)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits [[maybe_unused]] = 0;
+
+   {
+    // int32 attacker_id = 1;
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+      if (this_._internal_attacker_id() != 0) {
+        total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+            this_._internal_attacker_id());
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void SC_MONSTER_ATTACK_CANCEL_PACKET::MergeImpl(::google::protobuf::MessageLite& to_msg,
+                      const ::google::protobuf::MessageLite& from_msg) {
+   auto* const _this = static_cast<SC_MONSTER_ATTACK_CANCEL_PACKET*>(&to_msg);
+  auto& from = static_cast<const SC_MONSTER_ATTACK_CANCEL_PACKET&>(from_msg);
+  if constexpr (::_pbi::DebugHardenCheckHasBitConsistency()) {
+    from.CheckHasBitConsistency();
+  }
+  // @@protoc_insertion_point(class_specific_merge_from_start:Protocol.SC_MONSTER_ATTACK_CANCEL_PACKET)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (CheckHasBit(cached_has_bits, 0x00000001U)) {
+    if (from._internal_attacker_id() != 0) {
+      _this->_impl_.attacker_id_ = from._impl_.attacker_id_;
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+
+void SC_MONSTER_ATTACK_CANCEL_PACKET::CopyFrom(const SC_MONSTER_ATTACK_CANCEL_PACKET& from) {
+  // @@protoc_insertion_point(class_specific_copy_from_start:Protocol.SC_MONSTER_ATTACK_CANCEL_PACKET)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SC_MONSTER_ATTACK_CANCEL_PACKET::InternalSwap(SC_MONSTER_ATTACK_CANCEL_PACKET* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.attacker_id_, other->_impl_.attacker_id_);
+}
+
+::google::protobuf::Metadata SC_MONSTER_ATTACK_CANCEL_PACKET::GetMetadata() const {
   return Super_::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================

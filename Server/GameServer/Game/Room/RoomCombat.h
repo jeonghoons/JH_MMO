@@ -41,8 +41,10 @@ public:
 	bool IsWallBetween(const Protocol::PositionInfo& a, const Protocol::PositionInfo& b) const;
 	void ApplyDelayedDamage(int targetId, int attackerId, int damage, int skillId);
 	// 경고 패턴 판정(보스 전투): 경고가 끝나는 순간 원·직사각형 안의 플레이어를 한 번씩 때리고, 돌진이면 시전자를 끝점으로 옮긴다.
-	// 시전자가 없어졌거나 죽었거나 복귀 중이면 판정하지 않는다
+	// 시전자가 없어졌거나 죽었으면 판정하지 않는다
 	void ExecuteTelegraphHit(int telegraphId);
+	// 이 몬스터의 아직 판정하지 않은 경고 패턴을 버리고 화면의 경고도 지우게 알린다(복귀·잠듦)
+	void CancelTelegraphs(const shared_ptr<Monster>& monster);
 
 	// 시험용 몬스터 조작(CS_DEV_MONSTER, [Debug] DevCommands=true일 때만): HP%(단계 전환 검사 포함)·다음 패턴 행. 거부는 SC_ITEM_RESULT(request = CS_DEV_MONSTER)
 	void DevMonster(shared_ptr<Player> player, int monsterId, int hpPct, int nextPatternRow);
@@ -71,10 +73,9 @@ private:
 		int attackerId = 0;
 		int skillId = 0;
 		int damage = 0;
-		int patternEpoch = 0;   // 시전 때 몬스터의 리셋 세대(Monster::GetPatternEpoch). 판정 때 다르면 그 사이 복귀·잠듦으로 리셋된 것이라 취소
 		MonsterTelegraph telegraph;
 	};
-	unordered_map<int, PendingTelegraph> _telegraphs;   // key = 판정 예약 번호(ExecuteTelegraphHit가 꺼내 지운다)
+	unordered_map<int, PendingTelegraph> _telegraphs;   // key = 판정 예약 번호(ExecuteTelegraphHit·CancelTelegraphs가 지운다)
 	int _nextTelegraphId = 0;
 	// 투사체 판정 예약 작업(ReserveJob)과 그 본문 — 부품 안에서만 부른다
 	void ProjectileTick();

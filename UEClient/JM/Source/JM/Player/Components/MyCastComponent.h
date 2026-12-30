@@ -44,6 +44,8 @@ public:
 	void RollbackCast(uint32 Seq, int32 Result, int32 RemainMs);
 	void OnServerAimOff(uint32 Seq);
 	void NoteSkillCooldown(int32 SkillId, int32 CooldownMs);
+	// 그 스킬의 남은 쿨타임(ms, 없으면 0)
+	int32 GetSkillCooldownRemainMs(int32 SkillId) const;
 	void DevAutoAttack(int32 Count, int32 Slot);
 	FString DevAttackStats(bool bReset);
 	// 개발용 조준 점검(GP6): 시야 안 몬스터마다 거리·클라이언트 기준·서버 허용 거리, 그리고 Slot 시전이 지금 고를 대상 id
@@ -88,6 +90,8 @@ private:
 	bool CanCastLocally(int32 SkillId);
 	// 먼저 시작한 것을 되돌린다(몽타주·이펙트·쿨타임 표시·이동 잠금·방향 고정·범위 표시).
 	void UndoPendingCast();
+	// 쿨타임 끝 시각(FPlatformTime::Seconds)을 정하고 HUD 칸을 맞춘다. 이미 지난 시각이면 쿨타임을 지운다
+	void SetSkillCooldownEnd(int32 SkillId, int32 Slot, double EndSec);
 	// HUD 쿨타임 표시는 UJMObjectManager::OnMyCooldown으로 알린다(위젯을 직접 찾지 않음)
 	class UJMObjectManager* GetObjectManager() const;
 
@@ -129,6 +133,19 @@ private:
 		TSharedPtr<TWeakObjectPtr<class AActor>> Projectile;          // 타격 시점에 날린 투사체 연출(거부 때 지움 — SK2)
 	};
 	FPendingCast PendingCast;
+
+	// 응답이 없어 대기를 푼 시전 중 쿨타임이 아직 남은 것. 뒤늦게 거부가 오면(또는 응답 없이 Room이 바뀌면) 그 시전이 건 쿨타임만 푼다.
+	// 몽타주·잠금은 이미 끝났고 다음 시전의 것일 수 있어 건드리지 않는다
+	struct FUnansweredCast
+	{
+		uint32 Seq = 0;
+		int32 SkillId = 0;
+		int32 Slot = 0;
+		double CooldownEnd = 0.0;   // 이 시전이 건 끝 시각. 지금 값과 다르면 다른 것이 정한 쿨타임이다
+	};
+	TArray<FUnansweredCast> UnansweredCasts;
+	void NoteUnansweredCast();
+	void ReleaseUnansweredCooldown(const FUnansweredCast& Cast, int32 RemainMs);
 	uint32 AttackSeq = 0;              // CS_ATTACK을 보낼 때마다 +1
 
 	// 개발용 통계·자동 공격

@@ -81,13 +81,10 @@ public:
 	void SetHome(const Protocol::PositionInfo& pos) { _homePos = pos; _hasHome = true; }
 
 	// 보스 전투(D-338) — RoomCombat이 경고 패턴을 만들고 판정할 때 부른다
-	bool IsReturning() const { return _monsterState == MonsterState::Return; }
 	// 지금 시전하는 원 패턴의 지점들(MonsterSkillTable.Aim으로 고름 — 시전 호출 동안만 채워짐)
 	const std::vector<std::pair<float, float>>& GetPatternPoints() const { return _patternPoints; }
 	// 돌진 판정 뒤 끝점으로 옮긴다(끝점·높이는 시전 때 RoomCombat::BuildTelegraph가 내비메시로 정함)
 	void FinishDash(float x, float y, float z, float yaw);
-	// 리셋 세대: 복귀·잠듦으로 패턴을 끊을 때마다 1 오른다. 시전 때 값과 판정 때 값이 다르면 그 경고는 취소
-	int GetPatternEpoch() const { return _patternEpoch; }
 	// 시험용(CS_DEV_MONSTER): 이 몬스터의 MonsterSkillTable 행인가 / HP를 최대치의 pct%로(단계 전환 검사 포함) / 다음 판단 때 그 행을 거리·쿨타임과 상관없이 씀
 	bool HasPatternRow(int rowId) const;
 	void DevSetHpPct(int pct);
@@ -136,7 +133,7 @@ private:
 	// 보스 단계(MonsterPhaseTable): HP가 다음 단계 기준 아래면 올리고 알린다(여러 단계를 한 번에 넘을 수 있음). 진입 스킬은 다음 판단 때 먼저 쓴다
 	void CheckPhase();
 	void BroadcastPhase();
-	// 복귀를 시작하거나 잠들 때: 진행 중인 경고(세대 +1)·반복·대기 중인 진입 스킬·강제 행을 버린다. 단계·HP는 그대로
+	// 복귀를 시작하거나 잠들 때: 진행 중인 경고(화면에서도 지움)·반복·대기 중인 진입 스킬·강제 행을 버린다. 단계·HP는 그대로
 	void CancelPattern();
 	// 홈에 닿아 HP가 가득 찼을 때(보스만 — 단계 행이 있는 몬스터): 1단계(바뀌었으면 알림)·행 쿨타임을 처음으로 (D-338 리셋).
 	// 단계는 HP와 함께 돌아가야 한다(HP가 그대로인데 1단계로 돌리면 다음 피해에 다시 2단계로 오름)
@@ -161,7 +158,6 @@ private:
 	Cooldown _repeatTimer;                // 다음 반복 시각 = 앞 시전의 행동 잠금이 끝난 뒤 RepeatGapMs
 	int _pendingEnterSkillId = 0;         // 단계 진입 스킬(다음 판단 때 먼저 씀)
 	int _forcedRowId = 0;                 // 시험용 강제 행(CS_DEV_MONSTER)
-	int _patternEpoch = 0;                // 리셋 세대(GetPatternEpoch)
 
 private:
 	Cooldown _hitTimer;               // 피격 경직

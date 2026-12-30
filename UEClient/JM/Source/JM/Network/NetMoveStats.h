@@ -17,7 +17,12 @@ struct FNetMoveStats
 	FString Report(bool bReset);
 
 private:
-	TArray<float> Ratios;
+	// 비율 0.01마다 한 칸(마지막 칸 = 그 이상). 출시 빌드에서도 모든 이동 프레임에 불리므로 값을 쌓지 않고 개수만 센다
+	static constexpr int32 RatioBuckets = 501;
+	int64 RatioCounts[RatioBuckets] = {};
+	int64 Frames = 0;
+	float RatioMax = 0.f;
+	float RatioPercentile(double P) const;
 	int64 OverCount = 0;       // 1.2배 초과 프레임
 	double ErrorSum = 0.0;
 	float ErrorMax = 0.f;

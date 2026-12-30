@@ -310,6 +310,11 @@ message SC_MONSTER_ATTACK_PACKET {
 	int32 dash_ms = 13;                  // 경고가 끝난 뒤 돌진 이동 시간
 }
 
+// 몬스터가 복귀하거나 잠들어 판정 전에 버린 경고 공격. 죽음·퇴장은 SC_DEAD·SC_REMOVE_OBJECT로 알 수 있어 보내지 않는다
+message SC_MONSTER_ATTACK_CANCEL_PACKET {
+	int32 attacker_id = 1;
+}
+
 // 보스 단계가 바뀜 (보스 전투, D-338). 문구는 클라이언트가 MonsterPhaseTable 행에서 찾는다
 message SC_BOSS_PHASE_PACKET {
 	int32 boss_id = 1;

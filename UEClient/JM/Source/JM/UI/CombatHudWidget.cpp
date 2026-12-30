@@ -524,23 +524,34 @@ void UCombatHudWidget::SetQuickSlots(const TArray<FQuickSlot>& QuickSlots, EWeap
 
 	UJMDataManager* DataManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMDataManager>() : nullptr;
 	const UJMInventoryManager* Inventory = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMInventoryManager>() : nullptr;
+	const UJMObjectManager* ObjectManager = GetGameInstance() ? GetGameInstance()->GetSubsystem<UJMObjectManager>() : nullptr;
+	const AJMMyPlayer* MyPlayer = ObjectManager ? ObjectManager->GetMyPlayer() : nullptr;
 	for (USkillSlotWidget* SlotWidget : GetSlotWidgets())
 	{
 		const int32 Index = SlotWidget->GetSkillSlot() - 1;   // 위젯의 칸 번호 1~5
 		const FQuickSlot QuickSlot = CurrentQuickSlots.IsValidIndex(Index) ? CurrentQuickSlots[Index] : FQuickSlot();
 
+		// 재사용 표시는 칸이 아니라 내용에 딸린 값이다. 내용이 바뀌면 앞 스킬·아이템의 표시가 남지 않게 지금 내용의 남은 시간으로 맞춘다
+		int32 RemainMs = 0, TotalMs = 0;
 		switch (QuickSlot.Kind)
 		{
 		case EQuickSlotKind::Skill:
-			SlotWidget->SetSkill(DataManager ? DataManager->FindSkillBySlot(WeaponType, QuickSlot.Value) : nullptr);
+		{
+			const FSkillTableRow* Skill = DataManager ? DataManager->FindSkillBySlot(WeaponType, QuickSlot.Value) : nullptr;
+			SlotWidget->SetSkill(Skill);
+			if (Skill) TotalMs = Skill->CooldownMs;
+			if (Skill && MyPlayer) RemainMs = MyPlayer->GetSkillCooldownRemainMs(DataManager->FindSkillIdBySlot(WeaponType, QuickSlot.Value));
 			break;
+		}
 		case EQuickSlotKind::Item:
+			if (ObjectManager) RemainMs = ObjectManager->GetMyItemCooldownRemainMs(QuickSlot.Value, TotalMs);
 			SlotWidget->SetItem(DataManager ? DataManager->FindItemById(QuickSlot.Value) : nullptr, Inventory ? Inventory->GetBagItemCount(QuickSlot.Value) : 0);
 			break;
 		default:
 			SlotWidget->SetSkill(nullptr);   // 빈 칸: 아이콘 숨김, 키 글자만
 			break;
 		}
+		SlotWidget->SetCooldownRemain(RemainMs, TotalMs);
 	}
 }
 
