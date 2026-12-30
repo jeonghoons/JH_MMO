@@ -473,6 +473,7 @@ DB_ItemOpResult DatabaseWorker::RunItemOp(DB_ItemOp& op)
 	// 줍기 고정 쿼리의 파라미터(없는 것은 0). Execute가 끝날 때까지 살아 있어야 한다.
 	int64_t fillDbId = 0;
 	int32_t fillExpect = 0, fillAdd = 0, newCount = 0, newSlot = -1;
+	wstring tradeMoves;   // 거래 쿼리의 옮길 목록(위와 같은 이유로 여기에 둔다)
 	dbConn->BindParam(1, &playerUID, &paramLen[0]);
 	dbConn->BindParam(2, &forceFail, &paramLen[1]);
 
@@ -546,8 +547,13 @@ DB_ItemOpResult DatabaseWorker::RunItemOp(DB_ItemOp& op)
 		break;
 	case ItemOpKind::Trade:
 		kindName = "Trade";
-		built = DbQueries::BuildItemTrade(op);
-		query = built.c_str();
+		tradeMoves = DbQueries::TradeMovesJson(op);
+		dbConn->BindParam(3, &op.tradeOtherUID, &paramLen[2]);
+		dbConn->BindParam(4, &op.tradeGoldA, &paramLen[3]);
+		dbConn->BindParam(5, &op.tradeGoldB, &paramLen[4]);
+		dbConn->BindParam(6, &op.goldMax, &paramLen[5]);
+		dbConn->BindParam(7, tradeMoves.c_str(), DbQueries::TRADE_MOVES_MAX_CHARS, &paramLen[6]);
+		query = DbQueries::ItemTrade.c_str();
 		break;
 	case ItemOpKind::Give:
 		kindName = "Give";

@@ -256,72 +256,65 @@ namespace DbQueries
 		return q + ItemOpTail(std::to_wstring(want));
 	}
 
-	// 1:1 거래 확정(조립식, A4.2·D-158). 파라미터: 1 PlayerId(A = 요청한 쪽), 2 Fail. 나머지는 Room이 검증한 정수라 쿼리에 그대로 넣는다.
+	// 1:1 거래 확정(고정 쿼리, A4.2·D-158). 값을 문장에 적으면 거래마다 글자가 달라져 SQL Server가 매번 새로 해석하므로, 옮길 목록도 파라미터 하나(JSON)로 넘긴다.
+	// 파라미터: 1 PlayerId(A = 요청한 쪽), 2 Fail, 3 상대 PlayerId(B), 4 A가 내놓은 골드, 5 B가 내놓은 골드, 6 GoldMax, 7 옮길 목록(TradeMovesJson)
 	//   ① 통째로 넘기는 행(넘기는 수량 = 행의 수량)은 **UPDATE 한 문장**으로 OwnerId·BagSlot을 바꾼다 — 받는 쪽이 방금 내놓은 칸을
 	//      다시 써도 칸 유니크 인덱스를 중간에 어기지 않는다(문장이 끝날 때 검사).
-	//   ② 일부만 넘기는 행은 원래 행의 수량을 줄이고 받는 쪽에 새 행을 넣는다(새 ItemDbId는 Kind 1 행으로, tradeMoves 순서대로).
+	//   ② 일부만 넘기는 행은 원래 행의 수량을 줄이고 받는 쪽에 새 행을 넣는다(새 ItemDbId는 받는 사람·칸으로 짝을 찾아 Kind 1 행으로, tradeMoves 순서대로).
 	//   ③ 골드는 양쪽을 각각 증감하고(차감 뒤 0 이상·상한 이하) 잔액을 Kind 2(A)·3(B) 행으로 돌려준다.
 	//   ④ Trade_Log 1행. 모든 UPDATE는 기대 상태(OwnerId·Location 1·Count)를 조건으로 하고 바뀐 행 수가 다르면 롤백한다.
-	inline std::wstring BuildItemTrade(const DB_ItemOp& op)
-	{
-		std::wstring q = std::format(L"SET NOCOUNT ON; SET XACT_ABORT ON; DECLARE @P BIGINT = ?, @Fail INT = ?; DECLARE @B BIGINT = {}; ", op.tradeOtherUID);
-		q += ItemOpHead;
-		int want = 0;
-		auto owner = [](int side) { return side == 0 ? L"@P" : L"@B"; };
-
+	// 힌트(LOOP JOIN, FORCE ORDER): 옮길 목록의 행마다 기본 키로 찾는다. 없으면 Player_Item 전체를 훑는 계획이 저장돼 계속 쓰일 수 있다.
+	inline const std::wstring ItemTrade =
+		std::wstring(L"SET NOCOUNT ON; SET XACT_ABORT ON; "
+		L"DECLARE @P BIGINT = ?, @Fail INT = ?, @B BIGINT = ?, @GoldA BIGINT = ?, @GoldB BIGINT = ?, @GoldMax BIGINT = ?, @Moves NVARCHAR(4000) = ?; "
+		L"DECLARE @M TABLE (Seq INT PRIMARY KEY, Giver BIGINT, Taker BIGINT, ItemDbId BIGINT, ItemId INT, Cnt INT, Expect INT, ToSlot INT); "
+		L"DECLARE @New TABLE (ItemDbId BIGINT, OwnerId BIGINT, BagSlot INT); "
+		L"DECLARE @Whole INT, @Part INT, @want INT; ")
+		+ ItemOpHead +
+		L"INSERT INTO @M (Seq, Giver, Taker, ItemDbId, ItemId, Cnt, Expect, ToSlot) "
+		L"SELECT Seq, IIF(Side = 0, @P, @B), IIF(Side = 0, @B, @P), ItemDbId, ItemId, Cnt, Expect, ToSlot FROM OPENJSON(@Moves) "
+		L"WITH (Seq INT '$[0]', Side INT '$[1]', ItemDbId BIGINT '$[2]', ItemId INT '$[3]', Cnt INT '$[4]', Expect INT '$[5]', ToSlot INT '$[6]'); "
+		L"SELECT @Whole = COUNT(IIF(Cnt = Expect, 1, NULL)), @Part = COUNT(IIF(Cnt <> Expect, 1, NULL)) FROM @M; "
+		L"SET @want = @Whole + @Part + IIF(@GoldA <> 0 OR @GoldB <> 0, 2, 0); "
 		// ① 통째로 넘기는 행
-		std::wstring ids, ownerCase, slotCase, cond;
-		int wholeCount = 0;
-		for (const DB_ItemOp::TradeMove& m : op.tradeMoves)
-		{
-			if (m.count != m.expectCount) continue;
-			if (wholeCount++ > 0) { ids += L", "; cond += L" OR "; }
-			ids += std::to_wstring(m.itemDbId);
-			ownerCase += std::format(L"WHEN {} THEN {} ", m.itemDbId, owner(1 - m.fromSide));
-			slotCase += std::format(L"WHEN {} THEN {} ", m.itemDbId, m.toSlot);
-			cond += std::format(L"(ItemDbId = {} AND OwnerId = {} AND ItemId = {} AND [Count] = {})", m.itemDbId, owner(m.fromSide), m.itemId, m.expectCount);
-		}
-		if (wholeCount > 0)
-		{
-			q += L"UPDATE [Player_Item] SET OwnerId = CASE ItemDbId " + ownerCase + L"END, BagSlot = CASE ItemDbId " + slotCase + L"END, UpdatedAt = SYSDATETIME() "
-				L"WHERE ItemDbId IN (" + ids + L") AND Location = 1 AND (" + cond + L"); SET @n += @@ROWCOUNT; ";
-			want += wholeCount;
-		}
-
+		L"IF @Whole > 0 BEGIN "
+		L"UPDATE I SET OwnerId = M.Taker, BagSlot = M.ToSlot, UpdatedAt = SYSDATETIME() FROM @M M JOIN [Player_Item] I ON I.ItemDbId = M.ItemDbId "
+		L"WHERE M.Cnt = M.Expect AND I.OwnerId = M.Giver AND I.Location = 1 AND I.ItemId = M.ItemId AND I.[Count] = M.Expect OPTION (LOOP JOIN, FORCE ORDER); "
+		L"SET @n += @@ROWCOUNT; END "
 		// ② 일부만 넘기는 행
-		for (const DB_ItemOp::TradeMove& m : op.tradeMoves)
-		{
-			if (m.count == m.expectCount) continue;
-			q += std::format(L"UPDATE [Player_Item] SET [Count] = [Count] - {}, UpdatedAt = SYSDATETIME() "
-				L"WHERE ItemDbId = {} AND OwnerId = {} AND Location = 1 AND ItemId = {} AND [Count] = {}; SET @n += @@ROWCOUNT; ",
-				m.count, m.itemDbId, owner(m.fromSide), m.itemId, m.expectCount);
-			q += std::format(L"INSERT INTO [Player_Item] (OwnerId, ItemId, [Count], Location, EquipSlot, BagSlot) VALUES ({}, {}, {}, 1, 0, {}); "
-				L"INSERT INTO @R (Kind, V) VALUES (1, SCOPE_IDENTITY()); ", owner(1 - m.fromSide), m.itemId, m.count, m.toSlot);
-			++want;
-		}
-
+		L"IF @Part > 0 BEGIN "
+		L"UPDATE I SET [Count] = I.[Count] - M.Cnt, UpdatedAt = SYSDATETIME() FROM @M M JOIN [Player_Item] I ON I.ItemDbId = M.ItemDbId "
+		L"WHERE M.Cnt <> M.Expect AND I.OwnerId = M.Giver AND I.Location = 1 AND I.ItemId = M.ItemId AND I.[Count] = M.Expect OPTION (LOOP JOIN, FORCE ORDER); "
+		L"SET @n += @@ROWCOUNT; "
+		L"INSERT INTO [Player_Item] (OwnerId, ItemId, [Count], Location, EquipSlot, BagSlot) "
+		L"OUTPUT inserted.ItemDbId, inserted.OwnerId, inserted.BagSlot INTO @New (ItemDbId, OwnerId, BagSlot) "
+		L"SELECT Taker, ItemId, Cnt, 1, 0, ToSlot FROM @M WHERE Cnt <> Expect; "
+		L"INSERT INTO @R (Kind, V) SELECT 1, N.ItemDbId FROM @New N JOIN @M M ON M.Taker = N.OwnerId AND M.ToSlot = N.BagSlot ORDER BY M.Seq; END "
 		// ③ 골드
-		if (op.tradeGoldA != 0 || op.tradeGoldB != 0)
-		{
-			q += std::format(L"UPDATE [Player_Info] SET Gold = Gold - ({0}) + ({1}) WHERE PlayerId = @P AND Gold - ({0}) >= 0 AND Gold - ({0}) + ({1}) <= {2}; SET @n += @@ROWCOUNT; "
-				L"UPDATE [Player_Info] SET Gold = Gold - ({1}) + ({0}) WHERE PlayerId = @B AND Gold - ({1}) >= 0 AND Gold - ({1}) + ({0}) <= {2}; SET @n += @@ROWCOUNT; "
-				L"INSERT INTO @R (Kind, V) SELECT 2, Gold FROM [Player_Info] WHERE PlayerId = @P; "
-				L"INSERT INTO @R (Kind, V) SELECT 3, Gold FROM [Player_Info] WHERE PlayerId = @B; ", op.tradeGoldA, op.tradeGoldB, op.goldMax);
-			want += 2;
-		}
+		L"IF @GoldA <> 0 OR @GoldB <> 0 BEGIN "
+		L"UPDATE [Player_Info] SET Gold = Gold - @GoldA + @GoldB WHERE PlayerId = @P AND Gold - @GoldA >= 0 AND Gold - @GoldA + @GoldB <= @GoldMax; SET @n += @@ROWCOUNT; "
+		L"UPDATE [Player_Info] SET Gold = Gold - @GoldB + @GoldA WHERE PlayerId = @B AND Gold - @GoldB >= 0 AND Gold - @GoldB + @GoldA <= @GoldMax; SET @n += @@ROWCOUNT; "
+		L"INSERT INTO @R (Kind, V) SELECT 2, Gold FROM [Player_Info] WHERE PlayerId = @P; "
+		L"INSERT INTO @R (Kind, V) SELECT 3, Gold FROM [Player_Info] WHERE PlayerId = @B; END "
+		// ④ 거래 로그: 내놓은 것을 "ItemDbId:ItemId:수량" 목록으로
+		L"INSERT INTO [Trade_Log] (PlayerA, PlayerB, GoldA, GoldB, ItemsA, ItemsB) SELECT @P, @B, @GoldA, @GoldB, "
+		L"ISNULL(STRING_AGG(IIF(Giver = @P, CONCAT(ItemDbId, N':', ItemId, N':', Cnt), NULL), N',') WITHIN GROUP (ORDER BY Seq), N''), "
+		L"ISNULL(STRING_AGG(IIF(Giver = @B, CONCAT(ItemDbId, N':', ItemId, N':', Cnt), NULL), N',') WITHIN GROUP (ORDER BY Seq), N'') FROM @M; "
+		+ ItemOpTail(L"@want");
 
-		// ④ 거래 로그
-		std::wstring itemsA, itemsB;
-		for (const DB_ItemOp::TradeMove& m : op.tradeMoves)
-		{
-			std::wstring& out = m.fromSide == 0 ? itemsA : itemsB;
-			if (!out.empty()) out += L",";
-			out += std::format(L"{}:{}:{}", m.itemDbId, m.itemId, m.count);
-		}
-		q += std::format(L"INSERT INTO [Trade_Log] (PlayerA, PlayerB, GoldA, GoldB, ItemsA, ItemsB) VALUES (@P, @B, {}, {}, N'{}', N'{}'); ",
-			op.tradeGoldA, op.tradeGoldB, itemsA, itemsB);
+	constexpr int TRADE_MOVES_MAX_CHARS = 4000;   // ItemTrade의 @Moves 크기
 
-		return q + ItemOpTail(std::to_wstring(want));
+	// ItemTrade의 7번 파라미터: [[순서, 내놓은 쪽(0 = A, 1 = B), ItemDbId, ItemId, 넘기는 수량, 지금 수량, 받는 칸], ...]. Room이 검증한 정수뿐이다.
+	// 가장 긴 한 줄이 64자쯤이라 TradeMaxItems 상한(ServerData.cpp, 한쪽 14개)에서 TRADE_MOVES_MAX_CHARS의 절반을 넘지 않는다.
+	inline std::wstring TradeMovesJson(const DB_ItemOp& op)
+	{
+		std::wstring json = L"[";
+		for (size_t i = 0; i < op.tradeMoves.size(); ++i)
+		{
+			const DB_ItemOp::TradeMove& m = op.tradeMoves[i];
+			json += std::format(L"{}[{},{},{},{},{},{},{}]", i == 0 ? L"" : L",", i, m.fromSide, m.itemDbId, m.itemId, m.count, m.expectCount, m.toSlot);
+		}
+		return json + L"]";
 	}
 
 	// 로그인 보정: 맞지 않는 장착 행(슬롯 불일치, 검이 아닌데 방패)을 인벤토리로 내린다. 파라미터: 1 PlayerId, 2 Fail

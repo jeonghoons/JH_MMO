@@ -929,7 +929,7 @@ bool DataManager::LoadEconomyTable(const fs::path& dir)
 			{ "TradeRangeCm", &e.tradeRangeCm, 1, 5000 },
 			{ "TradeRequestTimeoutSec", &e.tradeRequestTimeoutSec, 1, 600 },
 			{ "TradeTimeoutSec", &e.tradeTimeoutSec, 1, 3600 },
-			{ "TradeMaxItems", &e.tradeMaxItems, 1, 200 },
+			{ "TradeMaxItems", &e.tradeMaxItems, 1, 14 },   // Trade_Log.ItemsA·ItemsB(600자)에 한 건 최대 42자씩 적을 수 있는 수
 			{ "AuctionDurationSec", &e.auctionDurationSec, 1, 2592000 },
 			{ "AuctionMaxListings", &e.auctionMaxListings, 1, 100 },
 			{ "AuctionMinPrice", &e.auctionMinPrice, 1, 2000000000 },

@@ -61,7 +61,7 @@ enum class ItemOpKind
 	Pickup,     // 바닥 드랍 줍기: Give와 같은 계획(fills·newCounts·goldDelta)을 쓴다 (고정 쿼리, A3.5)
 	Discard,    // 버리기: 인벤토리 행 DELETE, 성공 뒤 바닥 드랍 생성 (고정 쿼리, A3.5)
 	Use,        // 소비 아이템 사용: 수량 1 감소(1개였으면 DELETE), 성공 뒤 효과 적용 (고정 쿼리, A3.6)
-	Trade,      // 1:1 거래 확정: 양쪽 아이템 이동 + 골드 증감 + Trade_Log 1행 (조립식 쿼리, A4.2). playerUID = 요청한 쪽(A)
+	Trade,      // 1:1 거래 확정: 양쪽 아이템 이동 + 골드 증감 + Trade_Log 1행 (고정 쿼리, A4.2). playerUID = 요청한 쪽(A)
 	ShopBuy,    // 상점 구매: Pickup과 같은 계획·쿼리(fills·newCounts)에 goldDelta = -총액 (L4, D-202)
 	ShopSell,   // 상점 판매: 행 DELETE(전량) 또는 수량 감소(일부) + 골드 증액 (고정 쿼리, L4)
 	// 경매장(A4.3). 앞의 셋은 Room → AuctionService → DB → AuctionService → Room으로 돌고(RoomItems::StartItemOp), 수령은 서비스를 거치지 않는다

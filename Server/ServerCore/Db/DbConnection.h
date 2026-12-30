@@ -26,6 +26,8 @@ public:
 	bool			BindParam(int paramIndex, int64_t* value, SQLLEN* index);
 	bool			BindParam(int paramIndex, float* value, SQLLEN* index);
 	bool			BindParam(int paramIndex, const WCHAR* str, SQLLEN* index);
+	// 길이가 매번 다른 문자열용: 크기를 maxChars(4000 이하)로 고정한다. 위 함수는 길이마다 크기가 달라져 같은 쿼리의 실행 계획이 길이별로 따로 생긴다
+	bool			BindParam(int paramIndex, const WCHAR* str, int maxChars, SQLLEN* index);
 
 
 	bool			BindCol(int columnIndex, int* value, SQLLEN* index);

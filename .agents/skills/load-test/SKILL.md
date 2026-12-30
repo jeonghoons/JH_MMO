@@ -22,9 +22,10 @@ description: 회귀·단위·DummyClient 봇 부하·원시 소켓·드랍 롤 �
 | `monster_ai.sh` | 몬스터 AI | 없음 |
 | `boss.sh` | 보스 전투 | 없음 |
 | `quest.sh` | 퀘스트 | 묶음 `main`·`cut`·`err`·`fail`·`ladder`(`main ladder`) |
+| `trade.sh` | 개인 거래 확정 | 묶음 `check`·`fail`·`speed`(`check fail`) |
 | `pack_size.sh` | 사냥터 무리 합류 측정 | 바퀴 수(3) |
 
-1. 실행기 다섯은 모두 시작 전과 끝난 뒤 Test1~4를 `Server/Tests/Integration/sql/restore_accounts.sql`의 고정 상태로 되돌립니다. 그래서 돌리기 전에 이 스크립트가 덮는 표를 모두 조회해 둡니다. 빠지면 PIE용으로 쌓아 둔 장비·레벨·퀘스트가 사라집니다.
+1. 실행기 여섯은 모두 시작 전과 끝난 뒤 Test1~4를 `Server/Tests/Integration/sql/restore_accounts.sql`의 고정 상태로 되돌립니다. 그래서 돌리기 전에 이 스크립트가 덮는 표를 모두 조회해 둡니다. 빠지면 PIE용으로 쌓아 둔 장비·레벨·퀘스트가 사라집니다.
    - `Player_Info`(Level·Exp·Hp·Gold)
    - `Player_Item`(ItemDbId·OwnerId·ItemId·Count·Location·EquipSlot·BagSlot): Test1~4가 가진 행과, 스크립트 목록에 있는 `ItemDbId`의 행을 모두 봅니다. 목록의 행은 거래로 다른 계정에 넘어가 있어도 시험 계정으로 되돌아옵니다.
    - `Player_Quest`, `Player_QuickSlot`, `Player_Mail`

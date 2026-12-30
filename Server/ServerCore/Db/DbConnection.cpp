@@ -126,6 +126,12 @@ bool DbConnection::BindParam(int paramIndex, const WCHAR* str, SQLLEN* index)
 		return BindParam(paramIndex, SQL_C_WCHAR, SQL_WVARCHAR, size, (SQLPOINTER)str, index);
 }
 
+bool DbConnection::BindParam(int paramIndex, const WCHAR* str, int maxChars, SQLLEN* index)
+{
+	*index = SQL_NTSL;
+	return BindParam(paramIndex, SQL_C_WCHAR, SQL_WVARCHAR, static_cast<SQLULEN>(maxChars), (SQLPOINTER)str, index);
+}
+
 bool DbConnection::BindCol(int columnIndex, int* value, SQLLEN* index)
 {
 	return BindCol(columnIndex, SQL_C_LONG, sizeof(int), value, index);

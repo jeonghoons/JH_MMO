@@ -334,7 +334,7 @@
 
 - `TradeRangeCm`는 거래 요청·유지 거리입니다.
 - `TradeRequestTimeoutSec`는 거래 요청의 응답 대기 시간, `TradeTimeoutSec`는 수락부터 완료까지의 제한 시간입니다.
-- `TradeMaxItems`는 거래에서 한 사람이 올리는 아이템 수이고 `InventorySlots` 이하입니다.
+- `TradeMaxItems`는 거래에서 한 사람이 올리는 아이템 수이고 `InventorySlots` 이하, 최대 14입니다. `Trade_Log`의 아이템 목록 열(600자)에 다 적을 수 있는 수입니다.
 
 ### 경매
 
