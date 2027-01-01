@@ -26,19 +26,14 @@ description: 회귀·단위·DummyClient 봇 부하·원시 소켓·드랍 롤 �
 | `trade.sh` | 개인 거래 확정 | 묶음 `check`·`fail`·`speed`(`check fail`) |
 | `pack_size.sh` | 사냥터 무리 합류 측정 | 바퀴 수(3) |
 
-1. 실행기 여섯은 모두 시작 전과 끝난 뒤 Test1~4를 `Server/Tests/Integration/sql/restore_accounts.sql`의 고정 상태로 되돌립니다. 그래서 돌리기 전에 이 스크립트가 덮는 표를 모두 조회해 둡니다. 빠지면 PIE용으로 쌓아 둔 장비·레벨·퀘스트가 사라집니다.
-   - `Player_Info`(Level·Exp·Hp·Gold)
-   - `Player_Item`(ItemDbId·OwnerId·ItemId·Count·Location·EquipSlot·BagSlot): Test1~4가 가진 행과, 스크립트 목록에 있는 `ItemDbId`의 행을 모두 봅니다. 목록의 행은 거래로 다른 계정에 넘어가 있어도 시험 계정으로 되돌아옵니다.
-   - `Player_Quest`, `Player_QuickSlot`, `Player_Mail`
-   - 판매 중 `Auction_Listing`
-2. 실행기를 돌립니다.
+1. 실행기 여섯은 모두 시작 전과 끝난 뒤 Test1~4를 `Server/Tests/Integration/sql/restore_accounts.sql`의 고정 상태로 되돌립니다. PIE로 쌓은 장비·레벨·퀘스트는 사라지며, 미리 조회하거나 되살리지 않습니다. 지우고 싶지 않으면 `JH_TEST_DB`로 시험 DB에서 돌립니다.
+2. 고친 기능의 시험만 골라 돌립니다. 기능별 시험과 전체 회귀를 돌릴 때는 [완료 기준](../../../Docs/QA/Testing.md#완료-기준)에 있습니다.
 
    ```bash
    bash Server/Tests/Integration/regress.sh [묶음...]
    ```
 
 3. 출력에 `계정 복원 실패`가 없는지 확인합니다. 실행기는 끝난 뒤의 복원에 실패해도 실패로 끝납니다.
-4. 조회해 둔 계정 상태를 되살릴지 사용자에게 묻습니다.
 
 ## 단위
 
@@ -53,6 +48,8 @@ description: 회귀·단위·DummyClient 봇 부하·원시 소켓·드랍 롤 �
 ## 봇 부하
 
 - `load.sh`는 Release `GameServer.exe`·`DummyClient.exe`를 쓰므로 먼저 두 프로젝트를 Release로 빌드합니다(`run-server` 스킬의 빌드 명령에서 `-p:Configuration=Release`). 빠지면 옛 코드를 잽니다. 다른 exe는 `SERVER_EXE=`·`BOT_EXE=`로 줍니다.
+
+돌릴 때는 [완료 기준](../../../Docs/QA/Testing.md#완료-기준)에 있습니다.
 
 1. 짧은 부하를 돌리고 결과 폴더(`Server/PerfResults/<날짜_시각>_load/hunt_200/`)를 요약합니다.
 

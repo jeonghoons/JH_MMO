@@ -20,7 +20,7 @@
 #   shutdown : 포트 8890. shutdown_test.py가 묶음(progress inflight timeout idle)마다 서버를 직접 띄우고 quit으로 끈 뒤 DB를 대조한다(CC3, D-330).
 #   exp_save : 포트 8890. exp_save_test.py가 묶음(quest retry levelup leave behind)마다 서버를 직접 띄우고, DB 저장이 실패하거나 서버가 갑자기 꺼져도 경험치가 남는지 본다.
 #   서버는 모두 "quit"(표준 입력)으로 끈다 — 40초 안에 끝나지 않으면 강제로 끄고 그 묶음을 실패로 센다(CC3).
-# 시험 계정 Test1~4는 끝나면 고정 상태(sql/restore_accounts.sql)로 남는다 — 돌리기 전에 조회해 두고 끝나면 되살릴지 정한다.
+# 시험 계정 Test1~4는 끝나면 고정 상태(sql/restore_accounts.sql)로 남는다. 그 전 상태는 되살리지 않는다.
 # 시험 계정 잠금(test-accounts)과 실행기 포트 잠금(runner-ports — load.sh와 포트 8897 공유)을 잡고 돈다(D-341) — 다른 담당이 잡고 있으면 시작하지 않는다.
 # 포트가 차 있어 모든 묶음을 건너뛰면 마지막 계정 복원도 하지 않는다(남이 쓰는 계정을 덮지 않게).
 set -u

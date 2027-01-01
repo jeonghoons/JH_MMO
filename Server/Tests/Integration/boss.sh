@@ -3,7 +3,7 @@
 # 데이터 사본(JH_DATA_DIR): 숲 일반 몬스터(SpawnTable 1004·1009 — forest_n)를 빼서 피해가 섞이지 않게 하고, 2차는 숲 우두머리 자리(forest_boss)에 1005를 둔다
 # (던전 입장 절차 없이 1005의 단계·패턴을 본다 — 던전 클리어 경로는 바뀌지 않음).
 # Test 계정 배치: BotAccountPrefix=Test·DummyRoom=field·DummySpawnZone = 입장 순서대로 ① Test1 보스 옆(약 500cm) ② Test3 보스에서 약 2,500cm(추격 제한 밖 관찰자).
-# DevCommands=true(CS_DEV_MONSTER로 HP%·다음 패턴 지정). 시험 계정은 시작 전·끝난 뒤 고정 상태(sql/restore_accounts.sql)로 맞춘다 — 돌리기 전에 조회해 둘 것.
+# DevCommands=true(CS_DEV_MONSTER로 HP%·다음 패턴 지정). 시험 계정은 시작 전·끝난 뒤 고정 상태(sql/restore_accounts.sql)로 맞춘다.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"

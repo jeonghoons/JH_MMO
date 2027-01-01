@@ -1,6 +1,6 @@
 #!/bin/bash
 # 개인 거래 원시 소켓 시험 — scenarios/trade_test.py를 묶음마다 포트 8898 Debug 서버로 돌린다. 묶음 설명은 그 파일 머리에 있다.
-# 묶음마다 서버를 띄우기 전에 시험 계정을 고정 상태(sql/restore_accounts.sql)로 맞추고, 끝나면 한 번 더 맞춘다 — 돌리기 전에 조회해 둘 것.
+# 묶음마다 서버를 띄우기 전에 시험 계정을 고정 상태(sql/restore_accounts.sql)로 맞추고, 끝나면 한 번 더 맞춘다.
 # 판정: 검사마다 PASS/FAIL과 묶음의 기대 PASS 수(WANT), 서버 정상 종료, ERROR 0. speed의 시간은 MEASURE 줄로 적고 합격선은 두지 않는다(PC마다 다름).
 # 사용: bash trade.sh [check] [fail] [speed]   (생략하면 check fail)
 set -u

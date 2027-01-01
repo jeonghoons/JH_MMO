@@ -3,7 +3,7 @@
 # Test1(활)을 처음에는 숲 우두머리 자리 옆 제단 화로 뒤에, 다시 들어올 때는 얇은 바위가 많은 숲 자리에 바로 넣는다(BotAccountPrefix=Test·DummySpawnZone).
 # 데이터 사본에서만 우두머리 대신 사제 1008을 세우고 숲을 근접 몬스터로 채운다. 모두 움직이지 않고 맞기 전에는 덤비지 않으며, 오래 버티고 약하다.
 # 근접 몬스터 자리는 무작위라 벽 뒤에 선 것이 거의 늘 있도록 지점마다 60마리를 둔다.
-# 시험 계정은 시작 전·끝난 뒤 고정 상태(sql/restore_accounts.sql)로 맞춘다 — 돌리기 전에 조회해 둘 것.
+# 시험 계정은 시작 전·끝난 뒤 고정 상태(sql/restore_accounts.sql)로 맞춘다.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"

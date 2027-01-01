@@ -55,19 +55,35 @@
 
 ### 서버
 
-- 서버 기능 항목은 각 항목의 완료 기준에 더해 오류 시험(비정상 입력, 중간 접속 해제, 중복·상태 불일치 요청)과 200명 짧은 부하 램프를 통과해야 완료입니다. 설계 문서·UI·산출물 항목에는 이 기준을 적용하지 않습니다.
-- 서버 코드 항목의 공통 완료 기준은 아래를 모두 통과하는 것입니다. 회귀를 돌리기 전에는 아래 "시험 계정"대로 Test1~4 상태를 조회해 둡니다.
-  - Debug·Release 빌드
-  - 회귀 전부
-  - 정상 종료 `shutdown` 묶음 전부
-  - 단위 시험 전부(`ServerUnitTests.exe`)
-  - 200명 짧은 램프(`Server/Tests/Load/load.sh hunt_200 200 50 75 "--profile hunt"`)
+서버 코드 항목의 공통 완료 기준은 셋입니다.
+
+- Debug 빌드
+- 단위 시험 전부(`ServerUnitTests.exe`)
+- 고친 기능의 시험(아래 표). 새 기능이면 오류 시험(비정상 입력, 중간 접속 해제, 중복·상태 불일치 요청)도 넣습니다.
+
+| 고친 기능 | 돌릴 시험 |
+|---|---|
+| 성장·스탯·경험치 | `regress.sh growth_main growth_err exp_save` |
+| 이동·이동 검증 | `regress.sh raw guard move_batch` |
+| Room 이동·던전·파티 | `regress.sh raw cut` |
+| 패킷 송수신·세션 | `regress.sh net move_batch` |
+| 로그인·가입 | `regress.sh login` |
+| DB 읽기·저장 | `regress.sh read_err db_busy exp_save` |
+| 경매 | `regress.sh auction_plain auction_race read_err` |
+| 정상 종료 | `regress.sh shutdown` |
+| 거래 / 퀘스트 | `trade.sh` / `quest.sh` |
+| 몬스터 AI / 보스 / 벽 너머 공격 | `monster_ai.sh` / `boss.sh` / `wall_shot.sh` |
+
+아래는 항상 하지 않고 정한 때에만 합니다.
+
+- 전체 회귀(`regress.sh`를 인자 없이): [위험한 변경](../../AGENTS.md#작업-절차)을 했을 때와 `main` 병합 전. 위험한 변경이면 위 표의 시험도 함께 돌립니다.
+- Release 빌드와 200명 짧은 부하(`Server/Tests/Load/load.sh hunt_200 200 50 75 "--profile hunt"`): 송수신·이동·시야·틱 처리를 고쳤을 때와 `main` 병합 전. 이 부하는 틱 지연과 오류 로그만 보므로 기능 오류를 찾는 데는 쓰지 않습니다.
 
 ### 클라이언트와 PIE 확인
 
 - 클라이언트 항목의 완료 기준은 `ue-build` 통과, Claude PIE 확인, 마지막에 사용자 PIE입니다.
   - Claude PIE 확인은 서버가 필요한 기능이면 Test 계정 2인으로, 애니메이션·외형·이펙트면 `TestLevel`에서 합니다.
-- 클라이언트 작업이라도 서버가 읽는 데이터가 바뀌면 클라이언트 공통 기준에 서버 재시작과 회귀를 더합니다.
+- 클라이언트 작업이라도 서버가 읽는 데이터가 바뀌면 클라이언트 공통 기준에 서버 재시작과 그 데이터를 쓰는 기능의 시험을 더합니다.
 
 ## 성능 합격선
 
@@ -112,7 +128,7 @@
 - Test1~Test4의 체형은 홀수 번호가 남성(`PLAYER_TYPE_MALE`), 짝수 번호가 여성(`PLAYER_TYPE_FEMALE`)입니다.
 - 원시 소켓·기능 시험도 [AGENTS.md](../../AGENTS.md#공유-실행-자원)의 고정 계정 규칙을 따릅니다. Test1~Test4가 아닌 계정을 쓰는 예외는 부하 시험 봇 계정(`bot_*`·`fem_*`·더미 로그인)과 가입 시험의 고정 계정 `SignupProbe`입니다.
 - `Server/Tests/`의 시험 실행기는 필요한 잠금(`test-accounts`·`runner-ports`)을 `env.sh`의 `acquire_lock`으로 스스로 잡고 끝날 때 풉니다. 다른 담당이 잡고 있으면 시작하지 않습니다.
-- `Server/Tests/Integration/`의 실행기는 Test1~4를 고정 상태로 되돌립니다. 돌리기 전에 계정 상태를 조회해 두고 끝나면 되살릴지 묻는 절차는 `load-test` 스킬의 "통합 시험"에 있습니다.
+- `Server/Tests/Integration/`의 실행기는 Test1~4를 고정 상태로 되돌립니다. 그 전에 PIE로 쌓은 장비·레벨·퀘스트는 사라지고, 되살리지 않습니다.
 - 실행기 없이 Test 계정으로 시험할 때는 계정 상태(인벤토리·장착)가 앞 시험의 영향을 받았는지 먼저 보고 필요하면 맞춥니다. 실행기는 시작 전에 고정 상태로 되돌리므로 따로 맞추지 않습니다.
 - 낮은 레벨의 시험 계정으로 던전을 확인할 때는 개발 지급(`CS_DEV_GIVE`, `[Debug] DevCommands=true`)으로 경험치와 장비를 맞춥니다.
 - Test 계정에 `ItemTable`의 모든 종류가 필요하면 서버를 `[Debug] DevCommands=true`로 띄우고 `python -I -X utf8 Server/Tests/Integration/tools/fill_items.py Test1 Test2 Test3 Test4`로 채웁니다.

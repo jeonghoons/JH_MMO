@@ -1,6 +1,6 @@
 #!/bin/bash
 # 퀘스트 원시 소켓 시험 — scenarios/quest_test.py를 묶음마다 포트 8899 Debug 서버로 돌린다(옛 Q1 run_tests.sh를 Tests/로 옮긴 것, GP4).
-# 묶음마다 서버를 띄우기 전에 시험 계정을 고정 상태(sql/restore_accounts.sql)로 맞추고, 끝나면 한 번 더 맞춘다 — 돌리기 전에 조회해 둘 것.
+# 묶음마다 서버를 띄우기 전에 시험 계정을 고정 상태(sql/restore_accounts.sql)로 맞추고, 끝나면 한 번 더 맞춘다.
 # 데이터 테이블 사본이 필요 없는 묶음만 받는다: main cut err fail ladder (dungeon·mail은 옛 실행기 Server/PerfArchive/2026-11-22_Q1).
 # 판정: 검사마다 PASS/FAIL과 묶음의 기대 PASS 수(WANT), 묶음 끝 DB 합계(quest_test.py), 마지막 [metrics]의 quest(... save fail/inflight) 0·sessions 0·ERROR 0.
 # 사용: bash quest.sh [묶음...]   (생략하면 main ladder)

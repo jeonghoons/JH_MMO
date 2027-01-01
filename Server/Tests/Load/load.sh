@@ -1,5 +1,5 @@
 #!/bin/bash
-# 짧은 부하(서버 공통 완료 기준의 "200명 짧은 램프"): bash load.sh hunt_200 200 50 75 "--profile hunt"
+# 200명 짧은 부하(돌릴 때는 Docs/QA/Testing.md "완료 기준"): bash load.sh hunt_200 200 50 75 "--profile hunt"
 # 옛 실행기 PerfData/2026-11-22_Q1/run_load.sh를 옮긴 것(CC4-0, D-319·D-323) — 포트 8897, 이 스크립트가 띄운 서버 PID만 끄고 그 PID의 CPU만 잰다.
 # 사용: [SERVER_EXE=<Release exe>] [DATA=<DataTable 폴더>] [DUMMYROOM=field] [LOGIN=account] load.sh <이름> <봇 수> <초당 접속> <지속 초> [봇 추가 인자]
 #   LOGIN=account(SV1): 서버를 띄우기 전에 봇 계정 bot_0~(make_bot_accounts.py가 만든 SQL)을 처음 상태로 되돌리고 설정에 BotAccountPrefix=bot_를 넣는다.

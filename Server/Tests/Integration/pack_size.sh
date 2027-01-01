@@ -3,7 +3,7 @@
 # Test 계정을 서·동 초원 스폰 지점 한가운데에 번갈아 넣는다: BotAccountPrefix=Test·DummyRoom=field·
 # DummySpawnZone = 서·동 지점을 번갈아 ROUNDS 바퀴(입장 순서 = 구역 순서, 한 바퀴 22회).
 # 무리 규모는 지금 Common/DataTable/SpawnTable.csv의 CountPerSpawn 그대로다(서 4·동 6 실험).
-# 시험 계정은 시작 전·끝난 뒤 고정 상태(sql/restore_accounts.sql)로 맞춘다 — 돌리기 전에 조회해 둘 것.
+# 시험 계정은 시작 전·끝난 뒤 고정 상태(sql/restore_accounts.sql)로 맞춘다.
 # 사용: bash pack_size.sh [바퀴 수, 기본 3 = 서·동 각 33회]
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
