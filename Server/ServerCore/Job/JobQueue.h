@@ -52,6 +52,10 @@ public:
 	// 그 작업이 끝날 때 바로 나가므로, 목록에 남아 _flushPending이 켜진 채 멈추는 세션이 생기지 않는다.
 	void CloseSendBatch();
 
+	// 보낼 때가 된 세션을 지금 보낸다(작업이 끝날 때까지 기다리지 않음). 이 큐의 작업 안에서만 부른다(Current() == this).
+	// 작업이 끝나면 어차피 나가므로, 송신 뒤에 급하지 않은 일이 남았거나 송신 시간을 재야 할 때만 쓴다.
+	void SendDueNow();
+
 	static long long NowUs()
 	{
 		return chrono::duration_cast<chrono::microseconds>(chrono::steady_clock::now().time_since_epoch()).count();

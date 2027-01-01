@@ -15,7 +15,7 @@
 
 - `Server/Tests/Integration/`은 서버를 띄워 Python 원시 소켓으로 붙는 각본 시나리오입니다(Test1~4 계정, 검사마다 PASS/FAIL, DB 값 대조).
 - 실행기(측정용 `pack_size.sh` 제외)는 시나리오의 PASS 수가 실행기에 적힌 기대 수(`WANT`)와 같아야 통과로 봅니다. FAIL 줄이 없다는 것만 보면 시나리오가 시작하다 죽거나 검사를 건너뛰어도 통과로 나옵니다. 검사를 더하거나 빼면 `WANT`도 고칩니다.
-- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`read_err`·`raw`·`guard`·`cut`·`net`·`login`·`db_busy`와 서버를 직접 띄우는 `exp_save`(경험치 저장)·`shutdown`(정상 종료)입니다.
+- `regress.sh` 묶음은 `growth_main`·`growth_err`·`auction_plain`·`auction_race`·`read_err`·`raw`·`guard`·`cut`·`net`·`move_batch`·`login`·`db_busy`와 서버를 직접 띄우는 `exp_save`(경험치 저장)·`shutdown`(정상 종료)입니다.
 - 회귀의 `auction_*`·`read_err`·`raw`·`guard`·`cut`·`net`·`login`·`db_busy` 묶음은 개발 서버 기본 포트 8888을 씁니다. 묶음마다 포트가 비어 있는지 보고 차 있으면 그 묶음을 실패로 세며, 남의 서버는 끄지 않습니다.
 - `guard`는 이동 검증과 추방 시험입니다(네트워크 막힘, 시계 조작, 벽 나눠 통과, 추방, 대량 전송, 계정 정지). `raw`는 일부러 과속하는 각본이 있어 추방을 끄고(`MoveKick=false`) 돌립니다.
 - `db_busy`는 DB 줄이 밀렸을 때의 시험입니다. DB 스레드를 하나로 줄이고 작업을 3초씩 늦춘 서버에서, 새 요청·로그인·가입은 바로 거부되고 이미 확정한 거래는 성사되는지, 줄이 풀리면 다시 받는지를 봅니다.

@@ -274,11 +274,12 @@ void Room::Update(long long elapsedTime)
 	GetCombat().UpdateZones();
 	// 투사체는 ProjectileTick(33ms)이 따로 돈다(FP1 D-288)
 	GetCombat().UpdateAims(currentTick);
-	{
-		const long long bodyUs = chrono::duration_cast<chrono::microseconds>(chrono::steady_clock::now() - bodyStart).count();
-		Metrics::TickBody.Add(bodyUs);
-		Metrics::TickBodyByKind[static_cast<int>(_info.kind)].Add(bodyUs);
-	}
+	const long long bodyUs = chrono::duration_cast<chrono::microseconds>(chrono::steady_clock::now() - bodyStart).count();
+	Metrics::TickBody.Add(bodyUs);
+	Metrics::TickBodyByKind[static_cast<int>(_info.kind)].Add(bodyUs);
+
+	// 몬스터까지 움직인 뒤에 보내야 이번 틱의 몬스터 위치가 다음 틱까지 밀리지 않는다.
+	SendTickMoves(bodyUs);
 
 	// 1초(10틱)마다 플레이어별 시야 인원을 표본으로 남긴다(지표용, 틱 본문 시간에는 넣지 않음).
 	if (++_tickCount % 10 == 0)
@@ -775,24 +776,29 @@ void Room::SendToViewers(const shared_ptr<Character>& viewableObj, const shared_
 void Room::QueueMove(shared_ptr<Character> obj)
 {
 	if (obj == nullptr) return;
-	if (GServerConfig.moveBatchMs <= 0)
-	{
-		SendToViewers(obj, PacketSerializer::MAKE_SC_MOVE_OBJECT(obj));
-		return;
-	}
 	_pendingMoves[obj->GetId()] = obj;
-	if (!_moveBatchPending)
-	{
-		_moveBatchPending = true;
-		ReserveJob(static_cast<DWORD>(GServerConfig.moveBatchMs), &Room::FlushMoveBatch);
-	}
+}
+
+void Room::SendTickMoves(long long bodyUs)
+{
+	if (_pendingMoves.empty()) return;
+
+	const long long startUs = JobQueue::NowUs();
+	const long long moveCount = static_cast<long long>(_pendingMoves.size());
+	FlushMoveBatch();
+	const long long builtUs = JobQueue::NowUs();
+	_jobQueue->SendDueNow();
+	const long long sentUs = JobQueue::NowUs();
+
+	if (_players.empty()) return;
+	Metrics::TickMoveBuild.Add(builtUs - startUs);
+	Metrics::TickMoveHandoff.Add(sentUs - builtUs);
+	Metrics::TickTotal.Add(bodyUs + sentUs - startUs);
+	Metrics::TickMovesSent.Add(moveCount);
 }
 
 void Room::FlushMoveBatch()
 {
-	_moveBatchPending = false;
-	if (_pendingMoves.empty()) return;
-
 	// 대상마다 MoveEntry를 한 번 직렬화해 시야 안 수신자별 바이트에 붙인다. 한 패킷은 약 4KB에서 끊는다(양쪽 최대 8KB).
 	constexpr size_t MAX_BATCH_BODY = 4000;
 	unordered_map<int, string> perReceiver;

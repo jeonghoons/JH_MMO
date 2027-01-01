@@ -255,7 +255,7 @@ void FPacketHandler::Handle_SC_MOVE_OBJECT(TSharedPtr<FNetworkSession>& session,
 		ObjectManager->HandleMove(pkt.object_info(), pkt.correction_seq());
 }
 
-// 다른 대상(플레이어·몬스터)의 이동 묶음(P2, D-307). 서버가 MoveBatchMs마다 그 사이 움직인 대상의 마지막 위치를 모아 보낸다.
+// 다른 대상(플레이어·몬스터)의 이동 묶음(P2, D-307). 서버가 Room 틱 끝마다 그 사이 움직인 대상의 마지막 위치를 모아 보낸다.
 void FPacketHandler::Handle_SC_MOVE_BATCH(TSharedPtr<FNetworkSession>& session, Protocol::SC_MOVE_BATCH_PACKET& pkt)
 {
 	if (UJMObjectManager* ObjectManager = GetObjectManager(session))

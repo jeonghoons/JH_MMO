@@ -1,7 +1,7 @@
 #!/bin/bash
 # 서버 공통 회귀(원시 소켓) + 정상 종료 shutdown(CC3). 묶음마다 기대하는 PASS 수는 아래 WANT에 있다.
 # 옛 실행기 두 개(PerfData 2026-11-22_Q1/run_regress.sh, 2026-11-21_A4.3/run_regress.sh raw)를 하나로 옮긴 것(CC4-0, D-319·D-323). 판정은 그대로.
-# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [read_err] [raw] [guard] [cut] [net] [login] [db_busy] [exp_save] [shutdown]   (생략하면 전부)
+# 사용: bash regress.sh [growth_main] [growth_err] [auction_plain] [auction_race] [read_err] [raw] [guard] [cut] [net] [move_batch] [login] [db_busy] [exp_save] [shutdown]   (생략하면 전부)
 #   결과: Server/PerfResults/<날짜_시각>_regress/<이름>/  (OUT=<폴더>로 바꿀 수 있음)
 #   growth_* : 포트 8897. 시험 전에 계정을 되돌린 뒤 sql/growth_pre.sql로 전제(Test1~4 = 1레벨, Test1 HP 300)를 맞춘다.
 #   auction_*: 포트 8888(auction_test.py는 기본 포트로 붙는다 — 주 줄 서버가 꺼져 있어야 한다). 시험 전에 계정을 되돌리고 sql/reset_db.sql.
@@ -12,6 +12,7 @@
 #   guard    : 포트 8888. guard_test.py — 막힘·시계 조작·벽 나눠 통과·추방·대량 전송·계정 정지. 기본 추방 설정 그대로.
 #   cut      : 포트 8888, MoveHandoffDelayMs 800. Room 이동의 잡 사이에 끊기거나 요청함 — 이동(cut_a cut_b use) + 던전(cut_b party_cut).
 #   net      : 포트 8888. SV10 조각 수신(byte_login header_first one_and_half split_header burst) — 더미 로그인만 쓴다. 판정은 raw와 같고 acceptFails=0을 더 본다.
+#   move_batch: 포트 8888. move_batch_test.py — 다른 대상의 이동이 틱마다 한 번에 오는지, 공격과의 순서·멈춤·떠난 대상·시야 밖. 더미 로그인만 쓴다. 판정은 raw와 같다.
 #   login    : 포트 8888. SV1 로그인 보안(bounds lock busy dummy dup signup) — 입력 규칙·실패 잠금(30초 대기 포함)·진행 중 1건·중복 접속 대기자 응답 1회·가입 왕복.
 #              고정 계정 SignupProbe를 쓴다(처음 한 번 만들고 지우지 않음). 판정은 raw와 같다.
 #   db_busy  : 포트 8888, Connections 1·DbSaveDelayMs 3000. DB 줄이 밀린 동안 새 요청·로그인·가입만 거부되고 합의된 거래는 성사된다(db_busy_test.py).
@@ -27,7 +28,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/../env.sh"
 acquire_lock test-accounts "regress.sh ${*:-전체}" || exit 1
 acquire_lock runner-ports "regress.sh ${*:-전체}" || exit 1
-WHAT="${*:-growth_main growth_err auction_plain auction_race read_err raw guard cut net login db_busy exp_save shutdown}"
+WHAT="${*:-growth_main growth_err auction_plain auction_race read_err raw guard cut net move_batch login db_busy exp_save shutdown}"
 OUT="${OUT:-$RESULTS_ROOT/$(date +%Y-%m-%d_%H%M%S)_regress}"
 mkdir -p "$OUT"
 SC="$HERE/scenarios"
@@ -50,6 +51,7 @@ for W in $WHAT; do
     guard)         PORT=8888; NORANGE=true; WANT=11 ;;
     cut)           PORT=8888; NORANGE=true; HANDOFF=800; WANT=5 ;;   # move_test 3 + dg4 2
     net)           PORT=8888; NORANGE=true; WANT=5 ;;
+    move_batch)    PORT=8888; NORANGE=true; WANT=5 ;;
     login)         PORT=8888; NORANGE=true; WANT=6 ;;
     db_busy)       PORT=8888; CONNS=1; DELAY=3000; WANT=15 ;;
     shutdown|exp_save)
@@ -146,6 +148,7 @@ EOF
     net)
       # SV10: 패킷을 여러 곳에서 잘라 보내도 응답이 그대로이고 연결이 유지되는지(수신 버퍼 정리)
       (cd "$SC" && python -I -X utf8 net_test.py byte_login header_first one_and_half split_header burst) 2>&1 | tee -a "$RUN/test_out.txt" ;;
+    move_batch)    (cd "$SC" && python -I -X utf8 move_batch_test.py tick attack stop leave far) 2>&1 | tee -a "$RUN/test_out.txt" ;;
     login)
       # SV1: 입력 규칙·실패 잠금·같은 계정 진행 중 1건·더미 예외·중복 접속 대기자·가입 왕복
       # 가입 시험 계정 SignupProbe를 지우고 시작한다(매번 가입 성공 경로까지 확인 — 사용자 승인 2026-12-17). 지우지 못하면 signup이 실패로 드러난다.
@@ -175,8 +178,8 @@ EOF
   monLine="$(grep -h "몬스터 id 점검" "$RUN"/logs/*.log | tail -1)"; echo "$monLine" | grep -oE "monsters=[0-9]+ monsterIds=[0-9]+" | tee -a "$RUN/metrics_last.txt"
   mon="$(echo "$monLine" | grep -oE "monsters=[0-9]+" | cut -d= -f2)"; monIds="$(echo "$monLine" | grep -oE "monsterIds=[0-9]+" | cut -d= -f2)"
   [ -n "$mon" ] && [ "$mon" = "$monIds" ] || { bad=1; why="$why monsterIds"; }
-  if [ "$W" != "raw" ] && [ "$W" != "net" ] && [ "$W" != "login" ]; then
-    # 옛 A4.3 raw 판정에는 아래 셋이 없었다(그대로 둠). net·login도 raw와 같은 판정
+  if [ "$W" != "raw" ] && [ "$W" != "net" ] && [ "$W" != "move_batch" ] && [ "$W" != "login" ]; then
+    # 옛 A4.3 raw 판정에는 아래 셋이 없었다(그대로 둠). net·move_batch·login도 raw와 같은 판정
     echo "$last" | grep -qE "itemOp\([^)]*\)=\S+ 0 " || { bad=1; why="$why itemOpInflight"; }
     echo "$last" | grep -qE "auction\([^)]*\)=[0-9]+/0 " || { bad=1; why="$why auctionDbInFlight"; }
     echo "$last" | grep -qE "quest\([^)]*\)=\S+ [0-9]+/0 0 " || { bad=1; why="$why questSave"; }

@@ -270,7 +270,7 @@ message MoveEntry {
 	uint32 move_time = 4;
 }
 
-// 서버가 MoveBatchMs마다 수신자별로 보낸다. 묶음 안에서 대상은 한 번씩만(그 사이 마지막 위치).
+// 서버가 Room 틱 끝마다 수신자별로 보낸다. 묶음 안에서 대상은 한 번씩만(그 사이 마지막 위치).
 // 본인 위치 보정·순간이동·부활·시야 진입은 지금처럼 따로 즉시 온다
 message SC_MOVE_BATCH_PACKET {
 	repeated MoveEntry moves = 1;

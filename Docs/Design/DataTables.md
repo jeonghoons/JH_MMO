@@ -400,7 +400,7 @@
 - `MoveMinIntervalMs`: 이동 패킷의 최소 전송 간격입니다. 이 간격 안의 전송은 미룹니다.
 - `RemoteSnapMs`: 원격 캐릭터가 이동 스탯으로 이 시간 동안 가는 거리보다 멀면 보간 없이 순간이동합니다.
 - `RemoteTurnInterpSpeed`: 원격 캐릭터가 서버 방향으로 도는 보간 속도입니다. 클수록 빠릅니다.
-- `RemoteExtrapolateMaxMs`: 원격 플레이어를 마지막 패킷 이후 속도로 앞질러 보내는 최대 시간입니다. 몬스터는 상한이 없습니다(서버가 방향이 바뀔 때만 보냄).
+- `RemoteExtrapolateMaxMs`: 원격 플레이어를 마지막 패킷 이후 속도로 앞질러 보내는 최대 시간입니다. `MoveSendIntervalMs` + 서버 틱 100ms보다 길게 둡니다. 몬스터는 상한이 없습니다(서버가 방향이 바뀔 때만 보냄).
 - `RemoteCatchUpSpeedMul`: 원격 캐릭터가 뒤처진 위치를 따라잡는 화면 속도 상한 = 이동 스탯 × 배율. 0 = 상한 없음.
 - `AutoWalkTimeoutMs`·`AutoWalkStuckMs`: 커서 모드 우클릭 자동 걷기의 시간 상한 / 거의 못 움직이면 멈추는 시간.
 - `PickMaxDistCm`·`PickScreenRadiusPx`: 커서 모드 우클릭으로 고를 수 있는 대상의 최대 거리 / 커서와 대상 몸(발~머리)을 화면에 투영한 선분 사이의 허용 거리(세로 1080 기준, 화면 높이에 비례 보정). 캐릭터는 몸 반경이 화면에서 차지하는 만큼 더 넓게 받습니다.

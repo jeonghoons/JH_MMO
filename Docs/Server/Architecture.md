@@ -55,7 +55,9 @@
 
 ## 이동 묶음
 
-- `Room::QueueMove`는 대상 id만 표시해 두고 `[Network] MoveBatchMs` 뒤 대상마다 `MoveEntry`를 한 번 직렬화해 수신자별 `SC_MOVE_BATCH`로 보냅니다. 같은 간격 안에서 대상은 마지막 상태만 갑니다. `MoveBatchMs`가 0이면 묶지 않고 바로 `SC_MOVE_OBJECT`를 보냅니다.
+- `Room::QueueMove`는 움직인 대상을 표시만 하고, Room 틱(100ms)이 몬스터·장판·조준 계산을 마친 뒤 대상마다 `MoveEntry`를 한 번 직렬화해 수신자별 `SC_MOVE_BATCH`로 보냅니다. 한 틱 안에서 대상은 마지막 상태만 갑니다.
+  - 이동을 받는 대로 보내거나 더 짧게 묶으면 송신 호출이 그만큼 늘어 서버 CPU의 대부분을 씁니다. MMORPG의 이동은 클라이언트가 속도로 이어 그리므로 100ms 간격으로 충분합니다.
+  - 틱이 이 송신 때문에 길어지는지는 지표 `tickSend`의 `total`(틱 본문 + 묶기 + 넘기기)로 봅니다. p99가 20ms를 넘으면 뒤에 온 공격 요청이 그만큼 기다립니다.
 - `Room::BroadcastAOI`는 그 대상의 이동이 묶음에서 기다리고 있으면 먼저 보냅니다. 공격·순간이동·피해가 앞선 이동보다 먼저 닿지 않게 하려는 것이고, 횟수는 지표 `moveBatch`의 `early`로 봅니다.
 - 본인 위치 보정, `SC_TELEPORT`, `SC_REVIVE`, 시야 진입 `SC_ADD_OBJECT`는 이동 묶음에 넣지 않고 바로 보냅니다.
 - 클라이언트가 이동 묶음(`MoveEntry`)에서 읽는 것은 id·위치·`target_id`뿐입니다. 새 필드를 읽게 될 때 함께 고칠 곳은 [Server/AGENTS.md](../../Server/AGENTS.md)의 "송신과 연결"에 있습니다.

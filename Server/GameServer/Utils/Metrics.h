@@ -180,6 +180,11 @@ namespace Metrics
 
 	inline SampleStat TickLate;     // Room 틱이 예정보다 늦어진 시간(us) (Timer/JobQueue/IOCP 대기 지연)
 	inline SampleStat TickBody;     // Room::Update 본문 처리 시간(us)
+	// 틱 끝의 이동 송신(모인 이동이 있는 틱만). TickTotal이 20ms를 넘으면 뒤에 온 공격 요청이 그만큼 기다린다
+	inline SampleStat TickMoveBuild;    // 모인 이동을 받는 사람별로 묶는 시간(us)
+	inline SampleStat TickMoveHandoff;  // 묶은 세션들을 보내거나 작업 스레드에 넘기는 시간(us)
+	inline SampleStat TickTotal;        // 본문 + 묶기 + 넘기기(us)
+	inline SampleStat TickMovesSent;    // 한 번에 묶은 대상 수
 	// Room 종류별 틱 표본(DG3b — 채널 인원을 마을·사냥터에 나눠 잴 때 어느 쪽이 느린지 본다). [0] = 마을, [1] = 사냥터, [2] = 던전
 	inline SampleStat TickLateByKind[3];
 	// 틱 지연 분해(A5.4a, D-242): 틱 작업 하나마다 표본 1개. TickLate ≈ 타이머 늦음 + 큐 대기(+ IOCP 배정)

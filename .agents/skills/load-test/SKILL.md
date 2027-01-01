@@ -61,7 +61,7 @@ description: 회귀·단위·DummyClient 봇 부하·원시 소켓·드랍 롤 �
    python -I -X utf8 Server/Tests/Load/summarize_load.py <결과 폴더> 200
    ```
 
-- 봇도 채널 자동 배정(`WorldTable.ChannelCapacity` 500)을 따르므로, 한 채널에 몰아넣는 부하 시험은 정원을 올린 표 사본을 `JH_DATA_DIR`로 지정해서 합니다.
+- 봇도 채널 자동 배정(`WorldTable.ChannelCapacity` 300)을 따르므로, 한 채널에 몰아넣는 부하 시험은 정원을 올린 표 사본을 `JH_DATA_DIR`로 지정해서 합니다.
   - `load.sh`로 돌릴 때는 `DATA=<사본 폴더>`로 줍니다. `load.sh`는 이 값만 `JH_DATA_DIR`에 넣고, 없으면 `JH_DATA_DIR`을 지웁니다.
   - 사본 경로를 주는 법과 확인하는 법은 [Server/AGENTS.md](../../../Server/AGENTS.md#설정데이터-테이블)에 있습니다.
 - 다른 PC 봇은 `Tools/BotPack/make_botpack.ps1`로 만든 zip을 사용자가 옮깁니다.

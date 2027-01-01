@@ -146,7 +146,7 @@ class Client:
                 x, y, z, yaw = pos_of(first(info, 4, b""))
                 self.objects[oid] = (self.objects[oid][0], x, y, z)
         elif pid == SC_MOVE_BATCH:
-            # P2(D-307)부터 다른 대상의 일반 이동은 MoveBatchMs마다 묶어서 온다(SC_MOVE_BATCH_PACKET.moves = MoveEntry{id, position, ...}).
+            # P2(D-307)부터 다른 대상의 일반 이동은 Room 틱 끝마다 묶어서 온다(SC_MOVE_BATCH_PACKET.moves = MoveEntry{id, position, ...}).
             # 본인 보정은 따로 SC_MOVE_OBJECT로 온다. 이것을 읽지 않으면 몬스터 위치가 옛 값으로 남아 범위 스킬이 빗나간다(CC4-0에서 발견).
             for entry in decode(body).get(1, []):
                 e = decode(entry)

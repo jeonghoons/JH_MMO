@@ -124,6 +124,12 @@ void JobQueue::CloseSendBatch()
 	FlushDueSends(NowMs());
 }
 
+void JobQueue::SendDueNow()
+{
+	if (Current() != this) return;
+	FlushDueSends(NowMs());
+}
+
 void JobQueue::AddPendingSend(shared_ptr<Session> session)
 {
 	const long long due = (_sendIntervalMs > 0) ? session->LastFlushMs() + _sendIntervalMs : 0;
